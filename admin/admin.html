@@ -7262,7 +7262,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         tag: !r.enabled ? 'Disabled' : cooling ? 'Limit hit' : 'Active',
         tagClass: !r.enabled ? 'red' : cooling ? 'amber' : 'green',
         sub: '••••••••' + String(r.key || '').slice(-4),
-        sub2: ({gemini:'Gemini',nvidia:'NVIDIA NIM',xkiro:'xKiro',groq:'Groq',openai:'OpenAI',openrouter:'OpenRouter',cerebras:'Cerebras',sambanova:'SambaNova',cohere:'Cohere',cloudflare:'Cloudflare Workers AI'}[r.provider] || r.provider || 'Gemini') + ' · ' + (Number(r.priority) === 0 ? 'Primary' : 'Backup') + ' · ' + (r.uses || 0) + ' uses' + (cooling ? ' · Limited until ' + fmtDate(r.exhausted_until) : '')
+        sub2: ({gemini:'Gemini',nvidia:'NVIDIA NIM',xkiro:'xKiro',groq:'Groq',openai:'OpenAI',openrouter:'OpenRouter',sambanova:'SambaNova',cohere:'Cohere',cloudflare:'Cloudflare Workers AI'}[r.provider] || r.provider || 'Gemini') + ' · ' + (Number(r.priority) === 0 ? 'Primary' : 'Backup') + ' · ' + (r.uses || 0) + ' uses' + (cooling ? ' · Limited until ' + fmtDate(r.exhausted_until) : '')
       };
     }
   });
