@@ -1,157 +1,99 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070D1C">
-<meta name="robots" content="noindex,nofollow">
-<meta name="description" content="Your PRIME EXAMS candidate home and examination preparation hub.">
-<title>PRIME EXAMS — Home</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070D1C"><meta name="description" content="PRIME EXAMS — prepare, practise and progress.">
+<title>PRIME EXAMS — Candidate Home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>
 <style>
-:root{color-scheme:dark;--bg:#070D1C;--panel:#101B2D;--panel2:#14243A;--line:#263A52;--mint:#31D3A2;--muted:#9AABC0;--white:#F5F8FC}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:18px}body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 80% -15%,rgba(49,211,162,.11),transparent 34%),var(--bg);color:var(--white);font-family:"DM Sans",system-ui,sans-serif}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer}
-.app{width:min(1120px,100%);margin:auto;padding:18px 28px 46px}.topbar{height:66px;display:flex;align-items:center;gap:13px;border-bottom:1px solid rgba(148,169,195,.13)}.menu-toggle{width:43px;height:43px;flex:none;border:1px solid rgba(49,211,162,.25);border-radius:14px;background:#14243A;color:#31D3A2;display:grid;place-items:center}.menu-toggle svg{width:20px;height:20px}.brand{display:flex;align-items:center;text-decoration:none}.brand img{width:128px;max-height:43px;object-fit:contain;object-position:left}.top-actions{margin-left:auto;display:flex;align-items:center;gap:12px}.secure-label{display:flex;align-items:center;gap:7px;color:#8FA3BB;font-size:10px;font-weight:800}.secure-dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px #31D3A2}.logout{border:1px solid #344760;background:#101B2D;color:#E6EDF5;padding:10px 14px;border-radius:11px;font-size:11px;font-weight:800}
-.menu-panel{position:fixed;z-index:60;left:0;top:0;bottom:0;width:min(300px,84vw);padding:25px 17px;background:linear-gradient(180deg,#101E32,#091321);border-right:1px solid #2C435B;box-shadow:24px 0 70px #0008;display:flex;flex-direction:column;gap:7px;transform:translateX(-110%);visibility:hidden;transition:transform .25s,visibility .25s}.menu-panel.open{transform:translateX(0);visibility:visible}.drawer-brand{display:flex;align-items:center;justify-content:space-between;padding:4px 7px 20px;margin-bottom:8px;border-bottom:1px solid #ffffff18}.drawer-brand img{width:125px;max-height:42px;object-fit:contain}.drawer-caption{padding:12px 10px 5px;color:#6F879F;font-size:9px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}.menu-panel a{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;color:#DCE7F3;text-decoration:none;font-size:13px;font-weight:700}.menu-panel a span{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:#1A2B40;color:var(--mint)}.menu-panel a:hover{background:#17283D;color:var(--mint)}.drawer-scrim{position:fixed;inset:0;z-index:55;background:#020811a8;backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:.2s}.drawer-scrim.open{opacity:1;visibility:visible}
-.main{padding-top:26px}.welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:19px}.eyebrow{color:var(--mint);font-size:9px;font-weight:900;letter-spacing:.17em}.welcome h1{font-size:clamp(25px,3vw,34px);line-height:1.12;letter-spacing:-.05em;margin:8px 0 5px}.welcome p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}.date-pill{flex:none;padding:8px 11px;border:1px solid var(--line);border-radius:99px;background:#101B2D;color:#AFC0D3;font-size:9px;font-weight:800}
-.hero{position:relative;overflow:hidden;isolation:isolate;padding:24px;border:1px solid #28534E;border-radius:22px;background:radial-gradient(ellipse at 100% 0%,#31D3A222,transparent 48%),linear-gradient(115deg,#10243A,#102B32);box-shadow:0 18px 45px #0003}.hero:after{content:"";position:absolute;width:190px;height:190px;right:-90px;bottom:-130px;border:1px solid #31D3A233;border-radius:50%;box-shadow:0 0 0 24px #31D3A20a,0 0 0 50px #31D3A208;z-index:-1}.hero-kicker{display:inline-flex;align-items:center;gap:7px;color:#B8F2E2;font-size:9px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}.hero-kicker:before{content:"";width:16px;height:2px;background:var(--mint)}.hero h2{max-width:520px;font-size:clamp(27px,4vw,40px);line-height:1.08;letter-spacing:-.055em;margin:13px 0 9px}.hero h2 em{font-style:normal;color:var(--mint)}.hero p{max-width:520px;color:#B5C8D8;font-size:12px;line-height:1.7;margin:0}.hero-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:17px}.primary-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 15px;border-radius:11px;background:var(--mint);color:#06251D;text-decoration:none;font-size:11px;font-weight:900}.hero-note{color:#9BB2C4;font-size:9px;font-weight:700}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.stat{display:flex;align-items:center;gap:11px;padding:13px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,#111E30,#0D1829)}.stat-icon{width:36px;height:36px;display:grid;place-items:center;flex:none;border:1px solid #31D3A233;border-radius:11px;background:#31D3A212;color:var(--mint);font-size:16px}.stat strong{display:block;font-size:17px;letter-spacing:-.04em}.stat small{display:block;margin-top:2px;color:#9AABC0;font-size:9px}
-.section{margin-top:25px}.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:12px}.section-head h2{font-size:17px;letter-spacing:-.035em;margin:0}.section-head p{font-size:10px;color:var(--muted);margin:4px 0 0}.section-count{color:#8FA3BB;font-size:9px;font-weight:900;letter-spacing:.1em}
-.exam-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.exam-card{width:100%;min-width:0;text-align:left;display:flex;align-items:center;gap:11px;padding:13px;border:1px solid var(--line);border-radius:15px;background:#101B2D;color:var(--white);transition:border-color .18s,background .18s}.exam-card.selected{border-color:var(--mint);background:#14352F}.exam-icon{width:39px;height:39px;flex:none;display:grid;place-items:center;border:1px solid #31D3A233;border-radius:12px;background:#31D3A212;color:var(--mint);font-size:15px;font-weight:900}.exam-copy{min-width:0;flex:1}.exam-copy strong{display:block;font-size:12px}.exam-copy small{display:block;margin-top:3px;color:#9AABC0;font-size:9px;line-height:1.35}.exam-check{color:var(--mint);font-size:15px}
-.selected-panel{padding:14px;border:1px solid #28534E;border-radius:15px;background:linear-gradient(110deg,#112D2D,#101E32);margin-top:10px}.selected-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.selected-panel strong{font-size:12px}.selected-panel p{font-size:10px;line-height:1.55;color:#A9C3C2;margin:7px 0 11px}.selected-panel a{display:flex;justify-content:center;align-items:center;gap:8px;padding:11px;border-radius:10px;background:var(--mint);color:#06251D;text-decoration:none;font-size:10px;font-weight:900}
-.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.quick-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:104px;padding:14px;border:1px solid var(--line);border-radius:15px;background:#101B2D;color:var(--white);text-decoration:none}.quick-card .quick-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#31D3A214;color:var(--mint);font-size:17px}.quick-card strong{font-size:11px}.quick-card small{color:#9AABC0;font-size:9px}
-.tip{display:flex;gap:11px;align-items:flex-start;padding:14px;border:1px solid #31D3A226;border-radius:15px;background:#31D3A20b}.tip-icon{color:var(--mint);font-size:18px}.tip strong{font-size:11px}.tip p{margin:4px 0 0;color:#A9B9CC;font-size:10px;line-height:1.55}
-.profile-card{padding:15px;border:1px solid var(--line);border-radius:15px;background:#101B2D}.profile-line{display:flex;align-items:center;gap:11px}.avatar{width:42px;height:42px;display:grid;place-items:center;flex:none;border-radius:14px;background:#17483F;border:1px solid #31D3A244;color:#BDF8E7;font-weight:900}.profile-info{min-width:0}.profile-info strong{display:block;font-size:12px;overflow-wrap:anywhere}.profile-info small{display:block;margin-top:3px;color:#9AABC0;font-size:10px;overflow-wrap:anywhere}.verified{margin-left:auto;flex:none;color:#9AEBD3;font-size:8px;font-weight:900}
-.footer{margin-top:25px;padding:16px 0 4px;border-top:1px solid #ffffff15;color:#657991;font-size:9px;text-align:center}
-.mobile-nav{position:fixed;z-index:30;left:10px;right:10px;bottom:max(8px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px;border:1px solid #2A3D56;border-radius:17px;background:#0C1626f5;backdrop-filter:blur(18px);box-shadow:0 12px 35px #0008}.mobile-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 2px;border-radius:10px;color:#91A4BA;text-decoration:none;font-size:8px;font-weight:800}.mobile-nav a.active{color:var(--mint);background:#31D3A214}.mobile-nav a span:first-child{font-size:15px;line-height:1}
-.error-box{display:none;margin-top:14px;padding:12px;border:1px solid #ff8c8c55;border-radius:12px;background:#5d202a2e;color:#FFD1D1;font-size:11px}
-@media(min-width:761px){.app{padding-top:20px}.main{padding-top:34px}.welcome{margin-bottom:22px}.hero{padding:36px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.exam-list{grid-template-columns:repeat(3,minmax(0,1fr))}.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.quick-card{min-height:125px}.mobile-nav{display:none}.hero h2{font-size:42px}.section{margin-top:32px}}
-@media(max-width:430px){.app{padding:9px 13px 100px}.topbar{height:56px;gap:10px}.brand img{width:116px}.menu-toggle{width:39px;height:39px;border-radius:12px}.top-actions{gap:7px}.logout{padding:9px 10px;font-size:10px}.welcome{display:block;margin:20px 0 14px}.date-pill{display:inline-flex;margin-bottom:12px}.welcome h1{font-size:26px}.welcome p{font-size:11px}.hero{padding:19px 17px;border-radius:19px}.hero h2{font-size:29px}.hero p{font-size:11px}.hero-note{font-size:8px}.stat{padding:11px}.stat small{font-size:8px}.section{margin-top:22px}.section-head h2{font-size:16px}.exam-list{gap:8px}.exam-card{padding:10px;gap:8px}.exam-icon{width:34px;height:34px}.exam-copy strong{font-size:11px}.exam-copy small{font-size:8px}.quick-card{min-height:98px;padding:12px}}
+:root{color-scheme:dark;--bg:#070D1C;--panel:#10192B;--panel2:#14243A;--line:#263A52;--mint:#31D3A2;--muted:#9AABC0;--white:#F5F8FC}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}body{margin:0;background:radial-gradient(ellipse at 84% -12%,#31d3a21b,transparent 34%),var(--bg);color:var(--white);font-family:"DM Sans",system-ui,sans-serif}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer}
+.app{width:min(1100px,100%);margin:auto;padding:0 26px 50px}.topbar{height:72px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #ffffff15}.menu-toggle{width:42px;height:42px;border:1px solid #31d3a244;border-radius:13px;background:#14243a;color:var(--mint);display:grid;place-items:center;font-size:20px}.brand{display:flex;align-items:center}.brand img{width:128px;max-height:43px;object-fit:contain;object-position:left}.top-actions{margin-left:auto;display:flex;align-items:center;gap:13px}.secure{font-size:9px;font-weight:900;letter-spacing:.12em;color:#9aabc0}.secure:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);margin-right:7px}.logout{border:1px solid #344760;background:#10192b;color:#e6edf5;padding:10px 13px;border-radius:11px;font-size:10px;font-weight:800}
+.drawer{position:fixed;z-index:60;inset:0 auto 0 0;width:min(300px,84vw);padding:22px 17px;background:#101e32;border-right:1px solid #2c435b;box-shadow:24px 0 70px #0008;display:flex;flex-direction:column;gap:8px;transform:translateX(-110%);visibility:hidden;transition:.25s}.drawer.open{transform:translateX(0);visibility:visible}.scrim{position:fixed;inset:0;z-index:55;background:#020811aa;opacity:0;visibility:hidden}.scrim.open{opacity:1;visibility:visible}.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 20px;border-bottom:1px solid #ffffff18}.drawer-head img{width:120px}.drawer small{padding:14px 9px 4px;color:#71869f;font-size:9px;font-weight:900;letter-spacing:.14em}.drawer a{padding:12px;border-radius:11px;color:#dce7f3;text-decoration:none;font-size:12px;font-weight:700}.drawer a:hover{background:#1b3046;color:var(--mint)}
+main{padding-top:27px}.intro{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:18px}.eyebrow,.section-kicker{color:var(--mint);font-size:9px;font-weight:900;letter-spacing:.16em}.intro h1{font-size:clamp(27px,4vw,38px);letter-spacing:-.055em;line-height:1.1;margin:8px 0 6px}.intro p{margin:0;color:var(--muted);font-size:12px}.date{flex:none;border:1px solid var(--line);border-radius:30px;padding:8px 11px;color:#b9c8d8;font-size:9px;font-weight:800}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:260px;padding:27px 29px;border:1px solid #28534e;border-radius:23px;background:linear-gradient(112deg,#10243a,#102d32);display:flex;flex-direction:column;justify-content:space-between}.hero:before{content:"";position:absolute;z-index:-1;width:270px;height:270px;border:1px solid #31d3a233;border-radius:50%;right:-95px;top:-120px;box-shadow:0 0 0 28px #31d3a20b,0 0 0 60px #31d3a208}.hero:after{content:"P";position:absolute;z-index:-1;right:35px;bottom:-85px;font-size:290px;line-height:1;font-weight:900;color:#ffffff08;letter-spacing:-.12em}.hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.hero-tag{color:#b8f2e2;font-size:9px;font-weight:900;letter-spacing:.14em}.hero-index{color:#b4c9d2;font-size:9px;font-weight:800}.hero h2{max-width:550px;font-size:clamp(29px,4.8vw,47px);line-height:1.04;letter-spacing:-.06em;margin:19px 0 9px}.hero h2 em{font-style:normal;color:var(--mint)}.hero p{max-width:490px;color:#b5c8d8;font-size:12px;line-height:1.7;margin:0}.hero-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:21px}.cta{display:inline-flex;align-items:center;gap:10px;padding:12px 15px;border-radius:10px;background:var(--mint);color:#06251d;text-decoration:none;font-size:10px;font-weight:900}.dots{display:flex;align-items:center;gap:7px}.dots button{width:7px;height:7px;padding:0;border:0;border-radius:10px;background:#8295a5}.dots button.active{width:24px;background:var(--mint)}
+.section{margin-top:29px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:13px}.section-head h2{font-size:19px;letter-spacing:-.04em;margin:5px 0 0}.section-head p{margin:5px 0 0;color:var(--muted);font-size:10px}.section-link{color:var(--mint);font-size:10px;font-weight:800;text-decoration:none;white-space:nowrap}
+.simulators{display:grid;grid-template-columns:1.2fr 1fr;gap:10px}.sim-card{min-height:142px;padding:17px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#13243a,#10192b);display:flex;flex-direction:column;justify-content:space-between;text-decoration:none;color:var(--white)}.sim-card.primary{background:linear-gradient(130deg,#123a36,#102b32);border-color:#286b5c}.sim-top{display:flex;justify-content:space-between;align-items:center}.sim-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:#31d3a21c;color:var(--mint);font-size:18px}.sim-arrow{color:#a5b7c8;font-size:18px}.sim-card strong{font-size:15px}.sim-card small{display:block;color:#a7b8ca;font-size:10px;line-height:1.5;margin-top:5px}
+.quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.quick-card{min-height:116px;padding:14px;border:1px solid var(--line);border-radius:15px;background:#10192b;color:var(--white);text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;gap:12px}.quick-icon{width:34px;height:34px;border-radius:10px;background:#31d3a216;color:var(--mint);display:grid;place-items:center;font-size:16px}.quick-card strong{font-size:11px}.quick-card small{display:block;margin-top:4px;color:#91a5bb;font-size:9px;line-height:1.4}
+.updates{display:grid;grid-template-columns:1fr 1fr;gap:10px}.event-card,.news-card{padding:17px;border:1px solid var(--line);border-radius:16px;background:#10192b}.event-card{background:linear-gradient(135deg,#132a3d,#10192b)}.pill{display:inline-flex;padding:6px 8px;border-radius:6px;background:#31d3a21a;color:#8cebd0;font-size:8px;font-weight:900;letter-spacing:.1em}.event-card h3,.news-card h3{font-size:15px;line-height:1.3;margin:12px 0 6px}.event-card p,.news-card p{font-size:10px;line-height:1.6;color:#9eafc3;margin:0}.event-date{display:flex;align-items:center;gap:9px;margin-top:15px;padding-top:12px;border-top:1px solid #ffffff18}.event-date strong{font-size:16px;color:var(--mint)}.event-date span{font-size:9px;color:#a9b9c9}.news-list{display:grid;gap:10px;margin-top:10px}.news-item{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #263a52;border-radius:12px;background:#0d1727}.news-mark{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:9px;background:#31d3a216;color:var(--mint)}.news-item strong{display:block;font-size:10px}.news-item small{display:block;color:#91a5bb;font-size:9px;margin-top:3px}
+.premium{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:19px 20px;border:1px solid #286b5c;border-radius:17px;background:linear-gradient(105deg,#e7f8f1,#ccefe2);color:#102d2b}.premium .section-kicker{color:#08775d}.premium h2{font-size:20px;letter-spacing:-.04em;margin:7px 0 5px}.premium p{font-size:10px;color:#42665c;line-height:1.5;margin:0}.premium a{flex:none;padding:11px 13px;border-radius:10px;background:#08775d;color:white;text-decoration:none;font-size:9px;font-weight:900}
+.profile{display:flex;align-items:center;gap:11px;padding:14px;border:1px solid var(--line);border-radius:15px;background:#10192b}.avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#17483f;color:#bdf8e7;font-weight:900}.profile-info{min-width:0}.profile-info strong{display:block;font-size:11px}.profile-info small{display:block;color:#9aabc0;font-size:9px;margin-top:3px;overflow-wrap:anywhere}.profile-status{margin-left:auto;color:#9ae bd3;font-size:8px;font-weight:900;white-space:nowrap}
+.error{display:none;margin-top:14px;padding:12px;border:1px solid #ff8c8c55;border-radius:12px;background:#5d202a2e;color:#ffd1d1;font-size:11px}.footer{padding:22px 0 4px;text-align:center;color:#657991;font-size:9px;letter-spacing:.08em}
+.mobile-nav{position:fixed;z-index:30;left:10px;right:10px;bottom:max(8px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;border:1px solid #2a3d56;border-radius:17px;background:#0c1626f5;backdrop-filter:blur(18px);box-shadow:0 12px 35px #0008}.mobile-nav a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px;border-radius:10px;color:#91a4ba;text-decoration:none;font-size:8px;font-weight:800}.mobile-nav a.active{color:var(--mint);background:#31d3a214}
+@media(min-width:761px){.mobile-nav{display:none}.app{padding-top:0}.hero{min-height:290px;padding:34px}.section{margin-top:35px}}
+@media(max-width:600px){.app{padding:0 14px 100px}.topbar{height:61px}.brand img{width:116px}.secure{display:none}.intro{display:block;margin:21px 0 15px}.date{display:inline-flex;margin-bottom:12px}.intro h1{font-size:28px}.intro p{font-size:11px}.hero{min-height:250px;padding:19px 17px;border-radius:19px}.hero h2{font-size:31px;max-width:330px}.hero p{font-size:11px}.hero:after{right:15px;font-size:220px}.hero-bottom{margin-top:18px}.section{margin-top:25px}.section-head h2{font-size:17px}.simulators{grid-template-columns:1fr 1fr;gap:8px}.sim-card{min-height:136px;padding:12px}.sim-card strong{font-size:12px}.sim-card small{font-size:9px}.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quick-card{min-height:100px;padding:12px}.updates{grid-template-columns:1fr}.premium{align-items:flex-start;flex-direction:column}.premium a{align-self:flex-start}.profile-status{font-size:7px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="app" id="top">
+<div class="app" id="home">
 <header class="topbar">
-  <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <a class="brand" href="/exam-dashboard.html" aria-label="PRIME EXAMS home"><img src="/auth-prime-cbt-logo.svg" alt="PRIME EXAMS"></a>
-  <div class="top-actions"><span class="secure-label"><i class="secure-dot"></i> SECURE SPACE</span><button class="logout" id="logout" type="button">Log out ↗</button></div>
+<button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+<a class="brand" href="/exam-dashboard.html" aria-label="PRIME EXAMS home"><img src="/auth-prime-cbt-logo.svg" alt="PRIME EXAMS"></a>
+<div class="top-actions"><span class="secure">CANDIDATE SPACE</span><button class="logout" id="logout">Log out ↗</button></div>
 </header>
-<nav class="menu-panel" id="menuPanel" aria-label="Main navigation">
-  <div class="drawer-brand"><img src="/auth-prime-cbt-logo.svg" alt="PRIME EXAMS"><span style="color:#7F95AD;font-size:9px;font-weight:900;letter-spacing:.12em">CANDIDATE</span></div>
-  <div class="drawer-caption">Workspace</div>
-  <a href="#top"><span>⌂</span>Home</a><a href="#examHeading"><span>▦</span>All examinations</a><a href="#studyTools"><span>✦</span>Study tools</a><a href="#candidateProfile"><span>◎</span>Candidate profile</a>
-  <div class="drawer-caption">Your account</div><a href="#candidateProfile"><span>↗</span>Account details</a>
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer" aria-label="Main navigation">
+<div class="drawer-head"><img src="/auth-prime-cbt-logo.svg" alt="PRIME EXAMS"><span class="secure">MENU</span></div>
+<small>YOUR SPACE</small><a href="#home">Home</a><a href="#simulators">CBT Simulators</a><a href="#quickLinks">Study resources</a><a href="#events">Events & updates</a><a href="#candidateProfile">My profile</a>
 </nav>
-<div class="drawer-scrim" id="drawerScrim"></div>
-<main class="main">
-  <section class="welcome">
-    <div><div class="eyebrow">PRIME EXAMS · YOUR HOME</div><h1 id="welcome" class="loading">Preparing your candidate space…</h1><p>Your next opportunity starts with preparation.</p></div>
-    <div class="date-pill" id="today"></div>
-  </section>
-  <section class="hero" aria-labelledby="heroTitle">
-    <div class="hero-kicker">YOUR EXAM JOURNEY STARTS HERE</div>
-    <h2 id="heroTitle">Your future. Your preparation. <em>Your success.</em></h2>
-    <p>Explore every examination pathway and find the right place to begin. One account gives you access to all exam types.</p>
-    <div class="hero-actions"><a class="primary-cta" href="#examHeading">Explore all exams <span>↗</span></a><span class="hero-note">ALL EXAMS · ONE ACCOUNT</span></div>
-  </section>
-  <section class="stats" aria-label="Candidate overview">
-    <div class="stat"><div class="stat-icon">▦</div><div><strong id="statExamCount">06</strong><small>Available exam types</small></div></div>
-    <div class="stat"><div class="stat-icon">◎</div><div><strong>01</strong><small>Unified candidate account</small></div></div>
-  </section>
-  <section class="section" aria-labelledby="examHeading">
-    <div class="section-head"><div><h2 id="examHeading">Choose your examination</h2><p>Every exam is open to your account.</p></div><span class="section-count" id="examCount">06 TYPES</span></div>
-    <div class="exam-list" id="examGrid"><div class="loading">Loading examination options…</div></div>
-    <div class="selected-panel">
-      <div class="selected-top"><strong id="selectedExamTitle">JAMB preparation</strong><span class="section-count">READY TO EXPLORE</span></div>
-      <p id="selectedExamDescription">Your selected exam preference does not restrict access to other examination types.</p>
-      <a href="#studyTools" id="selectedExamAction">Continue to preparation <span>→</span></a>
-    </div>
-  </section>
-  <section class="section" id="studyTools">
-    <div class="section-head"><div><h2>Quick access</h2><p>Your essential study tools in one place.</p></div></div>
-    <div class="quick-grid">
-      <a class="quick-card" href="#examHeading"><span class="quick-icon">▣</span><strong>Practice</strong><small>Explore exam preparation</small></a>
-      <a class="quick-card" href="#examHeading"><span class="quick-icon">▤</span><strong>Study materials</strong><small>Find learning resources</small></a>
-      <a class="quick-card" href="#candidateProfile"><span class="quick-icon">▥</span><strong>Performance</strong><small>Your progress overview</small></a>
-      <a class="quick-card" href="#candidateProfile"><span class="quick-icon">◎</span><strong>My profile</strong><small>Manage your account</small></a>
-    </div>
-  </section>
-  <section class="section tip"><span class="tip-icon">✧</span><div><strong>A little progress every day</strong><p>Build a steady preparation routine. Practise consistently, learn from your mistakes and keep moving towards your goal.</p></div></section>
-  <section class="section profile-card" id="candidateProfile">
-    <div class="section-head"><div><h2>Candidate profile</h2><p>Your secure PRIME EXAMS account.</p></div></div>
-    <div class="profile-line"><div class="avatar" id="avatar">P</div><div class="profile-info"><strong id="candidateName">Loading candidate…</strong><small id="candidateEmail"></small></div><span class="verified">● VERIFIED</span></div>
-  </section>
-  <div class="error-box" id="errorBox" role="alert"></div>
+<main>
+<section class="intro"><div><div class="eyebrow">PRIME EXAMS · YOUR NEXT CHAPTER</div><h1 id="welcome">Welcome to PRIME EXAMS.</h1><p>Your preparation deserves a smarter starting point.</p></div><div class="date" id="today"></div></section>
+<section class="hero" aria-label="Featured announcements">
+<div class="hero-top"><span class="hero-tag" id="heroTag">JAMB 2027 · UTME</span><span class="hero-index" id="heroIndex">01 / 05</span></div>
+<div><h2 id="heroTitle">Make your next result <em>your best result.</em></h2><p id="heroText">Prepare with confidence. Practise with purpose. Your next opportunity starts here.</p></div>
+<div class="hero-bottom"><a class="cta" href="#simulators" id="heroCta">Explore preparation <span>↗</span></a><div class="dots" id="heroDots" aria-label="Choose announcement"><button class="active" aria-label="Slide 1"></button><button aria-label="Slide 2"></button><button aria-label="Slide 3"></button><button aria-label="Slide 4"></button><button aria-label="Slide 5"></button></div></div>
+</section>
+<section class="section" id="simulators"><div class="section-head"><div><div class="section-kicker">01 / EXAM PRACTICE</div><h2>Step into the exam room.</h2><p>Choose the simulator that matches your goal.</p></div></div>
+<div class="simulators"><a class="sim-card primary" href="#quickLinks"><div class="sim-top"><span class="sim-icon">▣</span><span class="sim-arrow">↗</span></div><div><strong>CBT Simulator</strong><small>Build confidence with focused computer-based practice.</small></div></a>
+<a class="sim-card" href="#quickLinks"><div class="sim-top"><span class="sim-icon">⌘</span><span class="sim-arrow">↗</span></div><div><strong>JAMB Simulator</strong><small>Get familiar with UTME-style practice.</small></div></a></div></section>
+<section class="section" id="quickLinks"><div class="section-head"><div><div class="section-kicker">02 / LEARNING RESOURCES</div><h2>Your study space.</h2><p>Useful resources, one simple starting point.</p></div><a class="section-link" href="#quickLinks">Explore ↗</a></div>
+<div class="quick-grid">
+<a class="quick-card" href="/practice.html"><span class="quick-icon">▤</span><span><strong>Past Questions</strong><small>Practise with exam questions.</small></span></a>
+<a class="quick-card" href="/materials.html"><span class="quick-icon">▶</span><span><strong>Video Lessons</strong><small>Learn with guided lessons.</small></span></a>
+<a class="quick-card" href="/materials.html"><span class="quick-icon">▧</span><span><strong>Novels</strong><small>Explore recommended reading.</small></span></a>
+<a class="quick-card" href="/materials.html"><span class="quick-icon">◇</span><span><strong>PRIME Store</strong><small>Discover study essentials.</small></span></a>
+</div></section>
+<section class="section" id="events"><div class="section-head"><div><div class="section-kicker">03 / STAY INFORMED</div><h2>Events & updates.</h2><p>Keep important examination information in view.</p></div></div>
+<div class="updates"><article class="event-card"><span class="pill">JAMB 2027 · UTME</span><h3>Get ready for the next UTME season.</h3><p>Follow registration notices, examination guidance and official announcements as they are released.</p><div class="event-date"><strong>15 MAR</strong><span>2027 date supplied for this campaign.<br>Confirm against official JAMB announcements.</span></div></article>
+<article class="news-card"><span class="pill">EDUCATION NEWS</span><h3>What's happening in examinations?</h3><p>Important updates for candidates preparing for national and admission examinations.</p><div class="news-list"><div class="news-item"><span class="news-mark">W</span><span><strong>WAEC & NECO</strong><small>Registration and examination updates</small></span></div><div class="news-item"><span class="news-mark">G</span><span><strong>GCE 2027</strong><small>Candidate information and notices</small></span></div><div class="news-item"><span class="news-mark">U</span><span><strong>Post-UTME</strong><small>Admission screening updates</small></span></div></div></article></div>
+</section>
+<section class="section premium"><div><div class="section-kicker">PRIME PREMIUM</div><h2>Prepare without limits.</h2><p>Discover premium access and study features designed to support your goals.</p></div><a href="/premium.html">Explore Premium ↗</a></section>
+<section class="section" id="candidateProfile"><div class="section-head"><div><div class="section-kicker">YOUR ACCOUNT</div><h2>Candidate profile.</h2></div></div><div class="profile"><div class="avatar" id="avatar">P</div><div class="profile-info"><strong id="candidateName">Loading candidate…</strong><small id="candidateEmail"></small></div><span class="profile-status">● ACCOUNT</span></div></section>
+<div class="error" id="errorBox" role="alert"></div>
 </main>
-<nav class="mobile-nav" aria-label="Mobile navigation">
-  <a class="active" href="#top"><span>⌂</span><span>Home</span></a><a href="#examHeading"><span>▦</span><span>Exams</span></a><a href="#studyTools"><span>✦</span><span>Practice</span></a><a href="#studyTools"><span>▤</span><span>Materials</span></a><a href="#candidateProfile"><span>◎</span><span>Profile</span></a>
-</nav>
 <footer class="footer">PRIME EXAMS · PREPARE. PRACTISE. PASS.</footer>
 </div>
+<nav class="mobile-nav" aria-label="Mobile navigation"><a class="active" href="#home"><span>⌂</span><span>Home</span></a><a href="#simulators"><span>▣</span><span>Practice</span></a><a href="#quickLinks"><span>▤</span><span>Study</span></a><a href="#events"><span>◷</span><span>News</span></a><a href="#candidateProfile"><span>◎</span><span>Profile</span></a></nav>
 <script>
-(()=> {
- const SUPABASE_URL="https://ibuqvaqlkpcqqreybiec.supabase.co";
- const SUPABASE_KEY="sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
- const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
- const $=id=>document.getElementById(id);
- const examMeta={
-  JAMB:{label:"JAMB / UTME",desc:"Unified Tertiary Matriculation Examination",symbol:"J"},
-  WAEC:{label:"WAEC",desc:"West African Senior School Certificate",symbol:"W"},
-  NECO:{label:"NECO",desc:"National Examinations Council",symbol:"N"},
-  NABTEB:{label:"NABTEB",desc:"Technical and business examinations",symbol:"T"},
-  GCE:{label:"GCE",desc:"General Certificate Examination",symbol:"G"},
-  POST_UTME:{label:"Post-UTME",desc:"University admission screening",symbol:"U"}
- };
- let selectedExam="JAMB";
- const safeText=value=>String(value??"");
- const initials=name=>safeText(name).trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join("")||"P";
- const escapeHtml=value=>safeText(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
- function showError(message){$("errorBox").textContent=message;$("errorBox").style.display="block";}
- function selectExam(key){
-  if(!Object.prototype.hasOwnProperty.call(examMeta,key))return;
-  selectedExam=key;
-  document.querySelectorAll(".exam-card").forEach(card=>{const active=card.dataset.exam===key;card.classList.toggle("selected",active);card.setAttribute("aria-pressed",String(active));const mark=card.querySelector(".exam-check");if(mark)mark.textContent=active?"✓":"›";});
-  const meta=examMeta[key];$("selectedExamTitle").textContent=meta.label+" preparation";$("selectedExamDescription").textContent=meta.desc+". Your exam preference does not restrict access to other examination types.";
- }
- function renderExams(interests){
-  const preferred=[...new Set((Array.isArray(interests)?interests:[]).filter(x=>Object.prototype.hasOwnProperty.call(examMeta,x)))];
-  const allExams=Object.keys(examMeta);$("examCount").textContent=String(allExams.length).padStart(2,"0")+" TYPES";$("statExamCount").textContent=String(allExams.length).padStart(2,"0");
-  $("examGrid").replaceChildren();
-  allExams.forEach(key=>{
-   const meta=examMeta[key],card=document.createElement("button");card.type="button";card.className="exam-card";card.dataset.exam=key;card.setAttribute("aria-pressed","false");
-   const icon=document.createElement("span");icon.className="exam-icon";icon.textContent=meta.symbol;
-   const copy=document.createElement("span");copy.className="exam-copy";const title=document.createElement("strong");title.textContent=meta.label;const desc=document.createElement("small");desc.textContent=meta.desc;copy.append(title,desc);
-   const mark=document.createElement("span");mark.className="exam-check";mark.textContent="›";card.append(icon,copy,mark);card.addEventListener("click",()=>selectExam(key));$("examGrid").append(card);
-  });
-  selectExam(preferred[0]||"JAMB");
- }
- function setDate(){
-  const now=new Date();$("today").textContent=new Intl.DateTimeFormat("en-NG",{weekday:"short",day:"numeric",month:"short"}).format(now).toUpperCase();
-  const hour=now.getHours();return hour<12?"Good morning":hour<17?"Good afternoon":"Good evening";
- }
- async function boot(){
-  if(!sb){location.replace("/exam-login.html");return;}
-  const {data,error}=await sb.auth.getUser();if(error||!data?.user){location.replace("/exam-login.html");return;}
-  const {data:profile,error:profileError}=await sb.from("external_exam_profiles").select("full_name,email,exam_interests").eq("user_id",data.user.id).maybeSingle();
-  if(profileError||!profile){location.replace("/exam-login.html");return;}
-  const name=safeText(profile.full_name).trim()||"candidate";
-  $("welcome").textContent=setDate()+", "+name.split(/\s+/)[0]+".";$("welcome").classList.remove("loading");
-  $("candidateName").textContent=name;$("candidateEmail").textContent=profile.email||data.user.email||"Candidate account";$("avatar").textContent=initials(name);
-  renderExams(profile.exam_interests);
- }
- const menuToggle=$("menuToggle"),menuPanel=$("menuPanel"),drawerScrim=$("drawerScrim");
- function closeDrawer(){menuPanel?.classList.remove("open");drawerScrim?.classList.remove("open");menuToggle?.setAttribute("aria-expanded","false");}
- menuToggle?.addEventListener("click",()=>{const open=!menuPanel.classList.contains("open");menuPanel.classList.toggle("open",open);drawerScrim.classList.toggle("open",open);menuToggle.setAttribute("aria-expanded",String(open));});
- menuPanel?.querySelectorAll("a").forEach(link=>link.addEventListener("click",closeDrawer));drawerScrim?.addEventListener("click",closeDrawer);
- document.addEventListener("keydown",event=>{if(event.key==="Escape")closeDrawer();});
- document.querySelectorAll(".mobile-nav a").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".mobile-nav a").forEach(item=>item.classList.remove("active"));link.classList.add("active");}));
- $("logout").addEventListener("click",async()=>{const button=$("logout");button.disabled=true;button.textContent="Signing out…";try{if(!sb){location.replace("/exam-login.html");return;}const {error}=await sb.auth.signOut();if(error)throw error;location.replace("/exam-login.html");}catch(error){button.disabled=false;button.textContent="Log out ↗";showError("Could not sign out. Please try again.");}});
- boot().catch(()=>{showError("We could not load your candidate profile. Please sign in again.");setTimeout(()=>location.replace("/exam-login.html"),1400);});
+(()=>{
+const SUPABASE_URL="https://ibuqvaqlkpcqqreybiec.supabase.co";
+const SUPABASE_KEY="sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+const sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const slides=[
+{tag:"JAMB 2027 · UTME",title:"Make your next result <em>your best result.</em>",text:"Prepare with confidence. Practise with purpose. Your next opportunity starts here.",cta:"Explore preparation"},
+{tag:"PRIME PREMIUM",title:"Your preparation <em>deserves more.</em>",text:"Discover premium access and the tools to take your learning further.",cta:"Explore Premium",href:"/premium.html"},
+{tag:"STUDY ANYWHERE",title:"Learning without <em>boundaries.</em>",text:"Your study resources and examination practice, wherever you go.",cta:"Explore resources"},
+{tag:"PRICE UPDATE",title:"An important <em>pricing update.</em>",text:"Stay informed about premium activation prices and upcoming changes.",cta:"View premium",href:"/premium.html"},
+{tag:"WAEC · NECO · GCE 2027",title:"Start preparing <em>before exam day.</em>",text:"Build your confidence with focused practice and useful learning resources.",cta:"Start preparing"}
+];
+let activeSlide=0,slideTimer;
+function showSlide(index){activeSlide=(index+slides.length)%slides.length;const s=slides[activeSlide];$("heroTag").textContent=s.tag;$("heroTitle").innerHTML=s.title;$("heroText").textContent=s.text;$("heroCta").textContent=s.cta+" ↗";$("heroCta").href=s.href||"#simulators";$("heroIndex").textContent=String(activeSlide+1).padStart(2,"0")+" / 05";$("heroDots").querySelectorAll("button").forEach((b,i)=>{b.classList.toggle("active",i===activeSlide);b.setAttribute("aria-pressed",String(i===activeSlide));});}
+function startCarousel(){clearInterval(slideTimer);slideTimer=setInterval(()=>showSlide(activeSlide+1),6500);}
+$("heroDots").querySelectorAll("button").forEach((b,i)=>b.addEventListener("click",()=>{showSlide(i);startCarousel();}));
+document.querySelector(".hero").addEventListener("mouseenter",()=>clearInterval(slideTimer));document.querySelector(".hero").addEventListener("mouseleave",startCarousel);document.addEventListener("visibilitychange",()=>document.hidden?clearInterval(slideTimer):startCarousel());showSlide(0);startCarousel();
+const drawer=$("drawer"),scrim=$("scrim"),toggle=$("menuToggle");
+function closeDrawer(){drawer.classList.remove("open");scrim.classList.remove("open");toggle.setAttribute("aria-expanded","false");}
+toggle.addEventListener("click",()=>{const open=!drawer.classList.contains("open");drawer.classList.toggle("open",open);scrim.classList.toggle("open",open);toggle.setAttribute("aria-expanded",String(open));});scrim.addEventListener("click",closeDrawer);drawer.querySelectorAll("a").forEach(a=>a.addEventListener("click",closeDrawer));document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDrawer();});
+document.querySelectorAll(".mobile-nav a").forEach(a=>a.addEventListener("click",()=>{document.querySelectorAll(".mobile-nav a").forEach(x=>x.classList.remove("active"));a.classList.add("active");}));
+const initials=name=>String(name||"").trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join("")||"P";
+function showError(message){$("errorBox").textContent=message;$("errorBox").style.display="block";}
+async function boot(){if(!sb){location.replace("/exam-login.html");return;}const {data,error}=await sb.auth.getUser();if(error||!data?.user){location.replace("/exam-login.html");return;}const {data:profile,error:profileError}=await sb.from("external_exam_profiles").select("full_name,email,exam_interests").eq("user_id",data.user.id).maybeSingle();if(profileError||!profile){location.replace("/exam-login.html");return;}const name=String(profile.full_name||"").trim()||"Candidate";const hour=new Date().getHours();const greeting=hour<12?"Good morning":hour<17?"Good afternoon":"Good evening";$("welcome").textContent=greeting+", "+name.split(/\s+/)[0]+".";$("candidateName").textContent=name;$("candidateEmail").textContent=profile.email||data.user.email||"Candidate account";$("avatar").textContent=initials(name);$("today").textContent=new Intl.DateTimeFormat("en-NG",{weekday:"short",day:"numeric",month:"short"}).format(new Date()).toUpperCase();}
+$("logout").addEventListener("click",async()=>{const button=$("logout");button.disabled=true;button.textContent="Signing out…";try{if(!sb){location.replace("/exam-login.html");return;}const {error}=await sb.auth.signOut();if(error)throw error;location.replace("/exam-login.html");}catch(e){button.disabled=false;button.textContent="Log out ↗";showError("Could not sign out. Please try again.");}});
+boot().catch(()=>{showError("We could not load your candidate profile. Please sign in again.");setTimeout(()=>location.replace("/exam-login.html"),1400);});
 })();
 </script>
-</body>
-</html>
+</body></html>
