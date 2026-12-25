@@ -28,7 +28,7 @@ test("Phase 9 identifies evidence-backed weak topics and actionable recommendati
   ]);
   assert.equal(result.needs_attention.length, 1);
   assert.equal(result.needs_attention[0].accuracy, 40);
-  assert.match(result.needs_attention[0].recommendation, /focused practice/i);
+  assert.match(result.needs_attention[0].recommendation, /short set of questions/i);
 });
 
 test("Phase 9 does not label low-evidence topics as weaknesses and detects improvement", () => {
