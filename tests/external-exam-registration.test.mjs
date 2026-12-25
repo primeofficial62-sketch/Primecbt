@@ -66,7 +66,7 @@ test("division chooser displays university and examination logos inside visible 
   assert.match(examsCard, /href="\/exam-login\.html">Sign in/);
   assert.match(chooser, /FUNAAB and other universities/);
   assert.match(chooser, /JAMB, WAEC, NECO, NABTEB and WAEC GCE/);
-  for (const logo of ["funaab.edu.ng", "ui.edu.ng", "unilag.edu.ng", "oauife.edu.ng", "unn.edu.ng", "thenationonlineng.net/wp-content/uploads/2019/06/2019-UTME.jpg", "waecinternational.org/timetable/images/logo.png", "ssceexternal.neco.gov.ng/assets/neco-logo.df6f9256.png", "nabteb.gov.ng/wp-content/uploads/2025/09/logo.png"]) {
+  for (const logo of ["funaab.edu.ng", "ui.edu.ng", "unilag.edu.ng", "oauife.edu.ng", "unn.edu.ng", "waecinternational.org/timetable/images/logo.png", "ssceexternal.neco.gov.ng/assets/neco-logo.df6f9256.png", "nabteb.gov.ng/wp-content/uploads/2025/09/logo.png"]) {
     assert.ok(chooser.includes(logo), "missing institution or examination logo source: " + logo);
   }
   assert.match(chooser, /border-radius:50%/);
@@ -76,6 +76,7 @@ test("division chooser displays university and examination logos inside visible 
   assert.match(chooser, /\.logo-badge img\{[^}]*border-radius:50%/);
   assert.match(chooser, /\.logo-badge img\{[^}]*object-fit:contain/);
   assert.match(chooser, /\.logo-badge\{[^}]*margin:0/);
+  assert.match(chooser, /title="JAMB"><img hidden alt=""><span class="logo-fallback always">JAMB<\/span>/, "JAMB uses its branded circular text fallback instead of an unrelated or stale third-party image");
   assert.match(chooser, /logo-badge img\[hidden\]\+\.logo-fallback/);
   assert.match(chooser, /\.logo-badge \.logo-fallback\.always\{display:grid\}/);
   assert.match(examsCard, /logo-badge/);
