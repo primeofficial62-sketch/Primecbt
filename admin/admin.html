@@ -1692,6 +1692,7 @@ async function sendReviewRequest() {
     }
     if (f.type === 'hidden') return '<input type="hidden" id="' + id + '" value="' + esc(v) + '">';
     if (f.type === 'mcq') return mcqHtml(row);
+    if (f.type === 'api_secret') return '<div class="fld">' + label + '<input id="' + id + '" type="password" autocomplete="new-password" value="" placeholder="' + esc(f.ph || 'Leave blank to keep the current key') + '">' + hint + '</div>';
     if (f.type === 'bool') return '<div class="fld check"><input type="checkbox" id="' + id + '"' + (v ? ' checked' : '') + '><label for="' + id + '" style="margin:0">' + esc(f.label) + '</label></div>';
     if (f.type === 'static') return '<div class="fld"><label>' + esc(f.label) + '</label><div class="static">' + esc(v) + '</div></div>';
     if (f.type === 'textarea') return '<div class="fld">' + label + '<textarea id="' + id + '" rows="' + (f.rows || 3) + '" placeholder="' + esc(f.ph || '') + '">' + esc(v) + '</textarea>' + hint + '</div>';
@@ -1742,6 +1743,8 @@ async function sendReviewRequest() {
       var el = $('f_' + f.key);
       if (!el) continue;
       var val = f.type === 'bool' ? el.checked : el.value.trim();
+      // API secrets are write-only on edit: an empty field means keep the existing secret.
+      if (f.type === 'api_secret' && val === '') continue;
       if (f.required && val === '') throw new Error('Please fill in "' + f.label + '".');
       if (f.type === 'number') val = val === '' ? null : Number(val);
       if (f.type === 'hidden' && val === '') val = null;
@@ -7095,13 +7098,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
   // API Keys section (added just before Settings)
   SECTIONS.splice(SECTIONS.length - 1, 0, {
-    id: 'apikeys', label: 'API Keys', group: 'Security', icon: 'lock', kind: 'list', table: 'api_keys', noun: 'API key', search: false, edit: false,
+    id: 'apikeys', label: 'API Keys', group: 'Security', icon: 'lock', kind: 'list', table: 'api_keys', noun: 'API key', search: false, edit: true,
     empty: 'No API keys yet. Add Gemini, NVIDIA NIM, xKiro, Groq, OpenRouter, Cerebras, SambaNova or Cohere keys.',
     fields: [
       { key: 'label', label: 'Key name', type: 'text', ph: 'e.g. OpenRouter Key 1 / Cerebras Key 1 / SambaNova Key 1 / Cohere Key 1' },
       { key: 'provider', label: 'Provider', type: 'select', opts: [['gemini','Gemini'],['nvidia','NVIDIA NIM'],['xkiro','xKiro'],['groq','Groq'],['openrouter','OpenRouter'],['cerebras','Cerebras'],['sambanova','SambaNova'],['cohere','Cohere']], def: 'gemini', required: true },
       { key: 'priority', label: 'Key priority', type: 'select', opts: [[0,'Primary'],[100,'Backup']], def: 100, required: true },
-      { key: 'key', label: 'API key', type: 'text', required: true, ph: 'Paste provider API key', hint: 'Keys are saved server-side and are never sent to student pages.' },
+      { key: 'key', label: 'Replace API key (optional when editing)', type: 'api_secret', ph: 'Leave blank to keep the current key', hint: 'Saved keys are never shown here. Enter a new key only when you want to replace it.' },
       { key: 'enabled', label: 'Enabled', type: 'bool', def: true }
     ],
     row: function (r) {
