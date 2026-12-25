@@ -2177,6 +2177,12 @@ resendResetLink.addEventListener('click', async (e) => {
         if (!update.error) legacyMeta = Object.assign({}, legacyMeta, { requested_account_role: requestedStaffRole, requested_staff_role: requestedStaffRole });
       }
     }
+    if (legacyMeta.prime_experience === 'external_exams' && legacyMeta.pathway === 'exam_preparation') {
+      // Email verification for PRIME EXAMS returns to its own candidate page.
+      // This is navigation only; user_metadata is not used for authorization.
+      window.location.replace('/exam-signup.html?verified=1');
+      return;
+    }
     if (legacyMeta.prime_experience === 'external_exams' || legacyMeta.pathway === 'exam_preparation') {
       // Never revoke a student's session automatically. This legacy account is
       // blocked from Campus routing, but remains signed in until the student
