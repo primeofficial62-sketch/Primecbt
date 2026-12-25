@@ -15,6 +15,7 @@ const paidPracticeMigration = readFileSync(new URL("../supabase/migrations/20261
 const practiceQuestionLimitMigration = readFileSync(new URL("../supabase/migrations/20261225000113_prime_practice_question_limits_from_admin.sql", import.meta.url), "utf8");
 const practiceUsageLedgerMigration = readFileSync(new URL("../supabase/migrations/20261225000322_prime_practice_question_usage_ledger.sql", import.meta.url), "utf8");
 const practiceCapGuardMigration = readFileSync(new URL("../supabase/migrations/20261225000802_prime_practice_question_limit_basic_cap_guard.sql", import.meta.url), "utf8");
+const practiceUsageTierMigration = readFileSync(new URL("../supabase/migrations/20261225000906_prime_practice_usage_tier_accuracy.sql", import.meta.url), "utf8");
 const cbt = readFileSync(new URL("../cbt.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
 const availabilityGateMigration = readFileSync(new URL("../supabase/migrations/20261224234647_prime_premium_activity_availability_gate.sql", import.meta.url), "utf8");
@@ -133,6 +134,8 @@ test("detailed answer explanations are quota-metered without restricting ordinar
   assert.match(practiceQuestionLimitMigration, /prime_premium_feature_allowed\('unlimited_practice'\)/);
   assert.match(practiceUsageLedgerMigration, /feature_key, plan_tier, usage_units, metadata/);
   assert.match(practiceUsageLedgerMigration, /'unlimited_practice'/);
+  assert.match(practiceUsageTierMigration, /prime_premium_feature_allowed\('unlimited_practice'\)/);
+  assert.match(practiceUsageTierMigration, /v_tier := 'basic'/);
   assert.match(practiceQuestionLimitMigration, /question_limit/);
   assert.match(practiceCapGuardMigration, /if tier = 'basic' then/);
   assert.match(admin, /Basic practice remains available with the question cap shown under Unlimited Practice/);
