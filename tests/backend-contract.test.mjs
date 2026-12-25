@@ -1061,3 +1061,14 @@ test('Premium Management clearly marks unwired catalog entries and prevents inef
   assert.match(adminHtml, /alwaysFree \? ' checked disabled' : \(notConnected \? ' disabled'/);
   assert.match(adminHtml, /alwaysFree \|\| notConnected \? ' disabled'/);
 });
+
+
+test('API key provider list includes OpenAI and Cloudflare Workers AI, and question generation routes to them', () => {
+  assert.match(adminHtml, /\['openai','OpenAI'\]/);
+  assert.match(adminHtml, /\['cloudflare','Cloudflare Workers AI'\]/);
+  assert.match(adminHtml, /sambanova:'SambaNova'/);
+  assert.match(admin, /openai: \{ base: 'https:\/\/api\.openai\.com\/v1'/);
+  assert.match(admin, /cloudflare: \{ base: 'https:\/\/api\.cloudflare\.com\/client\/v4\/accounts\//);
+  assert.match(admin, /askAdditionalProvider\('openai'/);
+  assert.match(admin, /askAdditionalProvider\('cloudflare'/);
+});
