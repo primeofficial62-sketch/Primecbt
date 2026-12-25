@@ -963,3 +963,23 @@ html body .profile-dropdown #primeGoProEntry:focus-visible{
   outline:2px solid var(--bd)!important;
   outline-offset:2px!important;
 }
+
+
+/* Christmas 2026: festive carousel slides, keeping PRIME CBT's navy/emerald identity. */
+html body #studentHero .premium-hero-christmas,
+html body #studentHero .premium-hero-christmas-community{
+  background:radial-gradient(circle at 86% 16%,rgba(49,211,162,.25),transparent 23%),radial-gradient(circle at 12% 100%,rgba(211,49,76,.20),transparent 35%),linear-gradient(125deg,#071326 0%,#10263A 52%,#071326 100%)!important;
+}
+html body #studentHero .premium-hero-christmas::before,
+html body #studentHero .premium-hero-christmas-community::before{
+  content:"✦  ❄  ✧  ❄  ✦";position:absolute;right:5%;top:9%;z-index:1;color:rgba(255,255,255,.32);font-size:clamp(1.1rem,4vw,2rem);letter-spacing:.8rem;pointer-events:none;
+}
+html body #studentHero .premium-hero-christmas::after,
+html body #studentHero .premium-hero-christmas-community::after{
+  content:"🎄";position:absolute;right:7%;bottom:-8%;z-index:1;font-size:clamp(5rem,17vw,9rem);line-height:1;opacity:.32;pointer-events:none;
+}
+html body #studentHero .premium-hero-christmas-community::after{content:"🎁";opacity:.38}
+html body #studentHero .premium-hero-christmas .premium-hero-content,
+html body #studentHero .premium-hero-christmas-community .premium-hero-content{max-width:82%;z-index:2}
+html body #studentHero .premium-hero-christmas .premium-kicker,
+html body #studentHero .premium-hero-christmas-community .premium-kicker{color:#7DE8C5!important}
