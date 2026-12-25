@@ -140,14 +140,15 @@ export async function handleLearningIntelligence(request, env) {
       return json({ completed:true, agents:outputs, synthesis:result.synthesis, disagreements:Array.isArray(result.disagreements)?result.disagreements.slice(0,6):[], next_steps:Array.isArray(result.next_steps)?result.next_steps.slice(0,6):[] });
     }
     if (action === "dashboard") {
-      const [profile, events, cards, plans] = await Promise.all([
+      const [profile, events, practiceEvents, cards, plans] = await Promise.all([
         supa(url,key,token,"/rest/v1/ai_learning_profiles?select=profile,updated_at&user_id=eq."+userId+"&limit=1"),
         supa(url,key,token,"/rest/v1/ai_learning_events?select=event_type,course_code,topic,details,created_at&user_id=eq."+userId+"&order=created_at.desc&limit=100"),
+        supa(url,key,token,"/rest/v1/ai_learning_events?select=event_type,course_code,topic,details,created_at&user_id=eq."+userId+"&event_type=eq.practice_result&order=created_at.desc&limit=200"),
         supa(url,key,token,"/rest/v1/ai_revision_cards?select=id,course_code,topic,front,back,due_at,interval_days,repetitions&user_id=eq."+userId+"&due_at=lte."+encodeURIComponent(new Date().toISOString())+"&order=due_at.asc&limit=30"),
         supa(url,key,token,"/rest/v1/ai_study_plans?select=id,title,goal,plan,status,updated_at&user_id=eq."+userId+"&status=eq.active&order=updated_at.desc&limit=5")
       ]);
-      for (const result of [profile,events,cards,plans]) if (!result.ok) return json({ error: errorMessage(result,"Could not load your learning dashboard.") }, result.status);
-      const practice = (events.data || []).filter(e => e.event_type === "practice_result" && e.details && Number.isFinite(Number(e.details.total)) && Number(e.details.total) > 0).slice(0, 40);
+      for (const result of [profile,events,practiceEvents,cards,plans]) if (!result.ok) return json({ error: errorMessage(result,"Could not load your learning dashboard.") }, result.status);
+      const practice = (practiceEvents.data || []).filter(e => e.details && Number.isFinite(Number(e.details.total)) && Number(e.details.total) > 0).slice(0, 100);
       const attempts = practice.length;
       const questions = practice.reduce((sum,e)=>sum+Math.max(0,Number(e.details.total)||0),0);
       const correct = practice.reduce((sum,e)=>sum+Math.max(0,Math.min(Number(e.details.total)||0,Number(e.details.correct)||0)),0);
@@ -181,7 +182,7 @@ export async function handleLearningIntelligence(request, env) {
         label:estimate>=80?"Strong current practice performance":estimate>=60?"Developing practice performance":"More revision recommended",
         caveat:calibration.status==="personalised_empirical"?"Adjusted using "+calibration.outcomes+" actual exam outcomes you recorded. This is personal historical calibration, not a guarantee; different exams and difficulty levels can still change results.":"This is a provisional practice-based estimate, not yet personally calibrated. Record at least five actual exam outcomes to let PRIME learn how your practice scores relate to your real results."
       } : null;
-      const weakness_analysis = buildWeaknessAnalysis(events.data || []);
+      const weakness_analysis = buildWeaknessAnalysis(practiceEvents.data || []);
       return json({ profile: profile.data?.[0]?.profile || {}, recent_events: events.data || [], due_cards: cards.data || [], plans: plans.data || [], readiness, weakness_analysis });
     }
     if (action === "record_turn") {
