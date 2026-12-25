@@ -4801,9 +4801,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="count">Set a daily or monthly allowance for each plan and metered Premium feature. Leave a limit blank for unlimited usage. A limit of 0 blocks use. Other Premium features remain controlled by the feature and plan switches. Basic practice questions per session are configured separately; Full Mock Exams and Advanced Practice Modes use these plan quotas.</div>' +
       '<div class="row" style="gap:12px;flex-wrap:wrap;margin:10px 0"><div class="fld" style="max-width:260px"><label for="premiumPracticeQuestionLimit">Basic questions per practice session</label><input id="premiumPracticeQuestionLimit" type="number" min="1" max="500" step="1" value="' + esc(premium.practice_question_limit || usageLimits.practice_question_limit || 10) + '"><div class="count">Basic practice stays free, but each session is capped at this number of questions. Pro and Elite receive Unlimited Practice when enabled above.</div></div><div class="fld"><div class="count">Practice questions today</div><div class="h2">' + num(premium.practice_questions_today) + '</div></div><div class="fld"><div class="count">Practice questions · 30 days</div><div class="h2">' + num(premium.practice_questions_30d) + '</div></div></div>' +
       '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:760px"><thead><tr><th style="text-align:left;padding:8px">Feature</th><th style="padding:8px">Basic</th><th style="padding:8px">Pro</th><th style="padding:8px">Elite</th></tr></thead><tbody>';
-    PREMIUM_FEATURES.forEach(function (feature) {
-      var key = feature[0];
-      if (key === 'unlimited_practice') return;
+     PREMIUM_FEATURES.filter(function (feature) { return PREMIUM_METERED_FEATURES.indexOf(feature[0]) >= 0; }).forEach(function (feature) {
+       var key = feature[0];
       h += '<tr><td style="padding:8px;border-top:1px solid var(--line,#273852)">' + esc(feature[1]) + '</td>';
       ['basic','pro','elite'].forEach(function (plan) {
         var rule = usageLimits[plan] && usageLimits[plan][key] || {};
