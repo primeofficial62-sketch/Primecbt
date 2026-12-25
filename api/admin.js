@@ -5400,8 +5400,14 @@ const actions = {
 
   async premium_subscription_update(req, res, b) {
     const actor = await requireAuth(req);
-    const userId = String(b.user_id || '').trim();
-    const action = String(b.operation || '').trim();
+    let userId = String(b.user_id || '').trim();
+    let action = String(b.operation || '').trim();
+    if (action === 'assign_by_email') {
+      const target = await findAuthUserByEmail(String(b.email || '').trim().toLowerCase());
+      if (!target) throw new HttpError(404, 'No registered PRIME CBT account was found with that email.');
+      userId = target.id;
+      action = 'assign';
+    }
     if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new HttpError(400, 'Choose a valid subscriber account.');
     if (!['assign','extend','revoke'].includes(action)) throw new HttpError(400, 'Choose assign, extend or revoke.');
     const current = ((await sb('/rest/v1/profiles?select=id,plan,plan_code,plan_expires_at&id=eq.' + enc(userId) + '&limit=1')).data || [])[0];
