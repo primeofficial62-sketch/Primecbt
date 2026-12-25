@@ -58,3 +58,23 @@ test("Non-AI metered features consume usage before offline downloads, reading sy
   assert.match(allowlistMigration, /reading_progress_tracker/);
   assert.match(allowlistMigration, /gpa_cgpa_planner/);
 });
+
+test("Premium activity monitor supports feature, plan, date and user filters with manual refresh", () => {
+  assert.match(admin, /id="premiumActivityFeature"/);
+  assert.match(admin, /id="premiumActivityPlan"/);
+  assert.match(admin, /id="premiumActivityRange"/);
+  assert.match(admin, /id="premiumActivitySearch"/);
+  assert.match(admin, /id="premiumActivityRefresh"/);
+  assert.match(admin, /function renderPremiumUsageActivity\(\)/);
+  assert.match(admin, /Showing ' \+ visible\.length \+ ' of ' \+ recentUsage\.length \+ ' loaded events/);
+  assert.match(admin, /var latest=await api\('premium_get'\)/);
+  assert.match(admin, /does not represent every page view or unmetered feature visit/);
+});
+
+test("Usage configuration remains limited to real metered features and validates quota values", () => {
+  assert.match(api, /PREMIUM_METERED_FEATURE_KEYS\.forEach/);
+  assert.match(api, /Number\.isInteger\(limit\)/);
+  assert.match(api, /limit < 0 \|\| limit > 10000/);
+  assert.match(allowlistMigration, /if p_feature_key is null or not \(p_feature_key = any\(v_metered_features\)\)/);
+  assert.match(allowlistMigration, /pg_advisory_xact_lock/);
+});
