@@ -140,8 +140,9 @@
         const { data: { user }, error } = await supabase.auth.getUser();
         if (error) throw error;
         await saveCandidateProfile(user);
-        showNotice('Your email is verified and your PRIME EXAMS candidate profile is saved. Candidate sign-in and dashboard access are being completed in the next phase.', 'success');
+        showNotice('Your email is verified and your PRIME EXAMS candidate profile is saved. Opening your candidate dashboard…', 'success');
         form.hidden = true;
+        window.location.replace('/exam-dashboard.html');
       } catch (error) {
         showNotice('Your email is verified, but we could not finish saving your candidate profile. Please contact support. ' + (error.message || ''), 'error');
       }
@@ -196,7 +197,8 @@
       if (!data.user) throw new Error('The account could not be created. Please try again.');
       if (data.session) {
         await saveCandidateProfile(data.user);
-        showNotice('Your PRIME EXAMS candidate account has been created and your profile saved. You can sign in when the candidate login phase is released.', 'success');
+        showNotice('Your PRIME EXAMS account is ready. Opening your candidate dashboard…', 'success');
+        window.location.replace('/exam-dashboard.html');
       } else {
         showNotice('Your registration has been received. Check your email and follow the verification link to finish creating your candidate profile.', 'success');
         form.hidden = true;
