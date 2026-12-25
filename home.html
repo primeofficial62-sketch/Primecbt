@@ -148,29 +148,48 @@
       </section>
       <div class="online-pill span-all" id="onlinePill"><span class="online-dot"></span><span id="onlineText"></span></div>
 
-      <!-- Christmas greeting notice -->
-      <section class="prime-christmas-notice span-all" id="primeChristmasNotice" aria-labelledby="primeChristmasNoticeTitle">
-        <div class="prime-christmas-notice-art" aria-hidden="true">🎄</div>
-        <div class="prime-christmas-notice-copy">
-          <span class="prime-christmas-notice-eyebrow">A festive note from PRIME CBT</span>
-          <h2 id="primeChristmasNoticeTitle">Merry Christmas, PRIME family!</h2>
-          <p>May your holidays be filled with joy, peace and beautiful moments. Thank you for learning and growing with us. Keep believing in your dreams — your hard work will pay off!</p>
-          <span class="prime-christmas-signoff">With love, the PRIME CBT team <span aria-hidden="true">💚</span></span>
-        </div>
-        <button type="button" class="prime-christmas-notice-close" id="primeChristmasNoticeClose" aria-label="Dismiss Christmas greeting">×</button>
-      </section>
+      <!-- Christmas announcement-style notice -->
+      <div class="prime-christmas-notice-overlay" id="primeChristmasNoticeOverlay" hidden>
+        <section class="prime-christmas-notice" id="primeChristmasNotice" role="dialog" aria-modal="true" aria-labelledby="primeChristmasNoticeTitle" aria-describedby="primeChristmasNoticeCopy">
+          <button type="button" class="prime-christmas-notice-close" id="primeChristmasNoticeClose" aria-label="Close Christmas greeting">×</button>
+          <div class="prime-christmas-notice-art" aria-hidden="true">🎄</div>
+          <div class="prime-christmas-notice-copy">
+            <span class="prime-christmas-notice-eyebrow">A special Christmas message</span>
+            <h2 id="primeChristmasNoticeTitle">Merry Christmas, PRIME family!</h2>
+            <p id="primeChristmasNoticeCopy">May your holidays be filled with joy, peace and beautiful moments. Thank you for learning and growing with us. Keep believing in your dreams — your hard work will pay off!</p>
+            <span class="prime-christmas-signoff">With love, the PRIME CBT team <span aria-hidden="true">💚</span></span>
+          </div>
+        </section>
+      </div>
       <script>
         (function () {
-          var notice = document.getElementById('primeChristmasNotice');
+          var overlay = document.getElementById('primeChristmasNoticeOverlay');
           var close = document.getElementById('primeChristmasNoticeClose');
-          if (!notice || !close) return;
-          try { if (sessionStorage.getItem('primeChristmasNoticeDismissed') === '1') notice.hidden = true; } catch (_) {}
-          close.addEventListener('click', function () {
-            notice.hidden = true;
-            try { sessionStorage.setItem('primeChristmasNoticeDismissed', '1'); } catch (_) {}
+          if (!overlay || !close) return;
+          var key = 'primeChristmasNoticeDismissed';
+          function dismiss() {
+            overlay.hidden = true;
+            document.body.classList.remove('prime-christmas-notice-open');
+            try { sessionStorage.setItem(key, '1'); } catch (_) {}
+          }
+          try {
+            if (sessionStorage.getItem(key) !== '1') {
+              overlay.hidden = false;
+              document.body.classList.add('prime-christmas-notice-open');
+            }
+          } catch (_) {
+            overlay.hidden = false;
+            document.body.classList.add('prime-christmas-notice-open');
+          }
+          close.addEventListener('click', dismiss);
+          overlay.addEventListener('click', function (event) {
+            if (event.target === overlay) dismiss();
+          });
+          document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !overlay.hidden) dismiss();
           });
         })();
-      </script>
+      </script>cript>
 
       <!-- Install app (Chrome only, shown when installable) -->
       <div class="card install span-all" id="installCard" hidden>
