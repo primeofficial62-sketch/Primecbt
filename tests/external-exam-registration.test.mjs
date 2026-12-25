@@ -63,7 +63,7 @@ test("division chooser displays university and examination logos inside visible 
   const chooser = read("get-started.html");
   const examsCard = chooser.slice(chooser.indexOf('<article class="choice exams">'));
   assert.match(examsCard, /href="\/exam-signup\.html"/);
-  assert.match(examsCard, /href="\\/exam-login\\.html">Sign in/);
+  assert.match(examsCard, /href="\/exam-login\.html">Sign in/);
   assert.match(chooser, /FUNAAB and other universities/);
   assert.match(chooser, /JAMB, WAEC, NECO, NABTEB and WAEC GCE/);
   for (const logo of ["funaab.edu.ng", "ui.edu.ng", "unilag.edu.ng", "oauife.edu.ng", "unn.edu.ng", "thenationonlineng.net/wp-content/uploads/2019/06/2019-UTME.jpg", "waecinternational.org/timetable/images/logo.png", "ssceexternal.neco.gov.ng/assets/neco-logo.df6f9256.png", "nabteb.gov.ng/wp-content/uploads/2025/09/logo.png"]) {
