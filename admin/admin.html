@@ -321,6 +321,30 @@
     .summary b { font-family: var(--display); font-size: 1.3rem; display: block; line-height: 1.2; }
     .summary span { color: var(--muted); font-size: .78rem; }
 
+
+    /* Executive Command Dashboard — data-first workspace */
+    .cc-dashboard{display:flex;flex-direction:column;gap:18px;min-width:0}
+    .cc-dashboard .card{background:linear-gradient(155deg,rgba(16,25,43,.98),rgba(10,18,33,.98));border:1px solid #24344d;box-shadow:0 14px 36px rgba(0,0,0,.16)}
+    .cc-welcome{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;overflow:hidden;padding:clamp(22px,4vw,38px);border:1px solid rgba(49,211,162,.24);border-radius:22px;background:radial-gradient(ellipse at 88% 30%,rgba(49,211,162,.16),transparent 36%),linear-gradient(120deg,#10192B 0%,#0A1426 72%,#0B1C2B 100%)}
+    .cc-welcome-copy{position:relative;z-index:1;max-width:720px}.cc-eyebrow{display:block;color:#31D3A2;font-size:.68rem;font-weight:850;letter-spacing:.15em;text-transform:uppercase;margin-bottom:8px}
+    .cc-welcome h2{font-size:clamp(1.55rem,3vw,2.35rem);letter-spacing:-.045em;line-height:1.12;margin:0 0 9px}.cc-welcome p{max-width:650px;color:#A8B6CC;font-size:.9rem;line-height:1.65}
+    .cc-welcome-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}.cc-welcome-actions .btn{min-height:40px}
+    .cc-welcome-orb{width:154px;height:154px;flex:none;display:grid;place-items:center;position:relative;border-radius:50%;border:1px solid rgba(49,211,162,.25);background:radial-gradient(circle,rgba(49,211,162,.18),rgba(49,211,162,.035) 65%,transparent 66%);color:rgba(49,211,162,.55);font-family:var(--display);font-weight:900;letter-spacing:.16em}
+    .cc-welcome-orb:before,.cc-welcome-orb:after{content:"";position:absolute;inset:13px;border:1px solid rgba(49,211,162,.14);border-radius:50%}.cc-welcome-orb:after{inset:27px}.cc-welcome-orb b{position:absolute;font-size:2.3rem;color:#31D3A2;transform:translate(39px,-37px)}
+    .cc-top-grid,.cc-main-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:stretch}
+    .cc-panel{padding:18px;min-width:0}.cc-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}.cc-panel-head h2{font-size:1.05rem;letter-spacing:-.02em}.cc-panel-head p{margin-top:4px}.cc-live-pill{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:#31D3A2;font-size:.7rem;font-weight:750;padding:6px 9px;border:1px solid rgba(49,211,162,.2);border-radius:99px;background:rgba(49,211,162,.08)}.cc-live-pill i{width:7px;height:7px;border-radius:50%;background:#31D3A2;box-shadow:0 0 0 4px rgba(49,211,162,.12)}
+    .cc-online-number{font-family:var(--display);font-size:clamp(2.8rem,6vw,4.2rem);line-height:1;font-weight:850;letter-spacing:-.06em;font-variant-numeric:tabular-nums}.cc-online-caption{font-size:.8rem;color:#A8B6CC;margin-top:5px}.cc-people{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px;min-height:34px}.cc-person{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;border:1px solid #293B55;border-radius:99px;background:#0A1425;font-size:.73rem;max-width:155px}.cc-person span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cc-person .av{width:25px;height:25px}.cc-live-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #273852;margin-top:15px;padding-top:11px;color:#91A2BD;font-size:.7rem}
+    .cc-count{font-size:.72rem;color:#A8B6CC;padding:5px 8px;border-radius:8px;background:#0A1425}.cc-alert-list{display:flex;flex-direction:column}.cc-alert-row{display:flex;align-items:center;gap:10px;text-align:left;padding:12px 2px;border-top:1px solid #273852;font-size:.79rem}.cc-alert-row:first-child{border-top:0}.cc-alert-row b{margin-left:auto;font-variant-numeric:tabular-nums;color:#F1F5FF}.cc-alert-dot{width:8px;height:8px;border-radius:50%;background:#D99A45;flex:none}.cc-alert-dot.muted{background:#8291A8}.cc-arrow{color:#31D3A2;font-size:1.2rem}.cc-clear{display:flex;align-items:center;gap:11px;padding:14px 0}.cc-clear-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(49,211,162,.12);color:#31D3A2;font-weight:900}.cc-clear b,.cc-clear small{display:block}.cc-clear b{font-size:.82rem}.cc-clear small{font-size:.72rem;color:#91A2BD;margin-top:3px}.cc-ops-links{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid #273852}.cc-ops-links button{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #273852;border-radius:9px;background:#070D1C;font-size:.7rem;color:#A8B6CC}
+    .cc-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.cc-metric{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;min-height:135px;padding:15px;border:1px solid #263750;border-radius:15px;background:linear-gradient(155deg,#10192B,#0B1425);transition:border-color .15s,transform .15s}.cc-metric:hover{border-color:rgba(49,211,162,.55);transform:translateY(-2px)}.cc-metric-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:rgba(49,211,162,.1);color:#31D3A2;margin-bottom:12px}.cc-metric-icon svg{width:17px;height:17px}.cc-metric-label{color:#A8B6CC;font-size:.72rem}.cc-metric strong{font-family:var(--display);font-size:1.65rem;line-height:1.15;letter-spacing:-.035em;margin-top:4px;font-variant-numeric:tabular-nums}.cc-metric small{color:#8394AE;font-size:.67rem;margin-top:5px;line-height:1.35}.cc-metric.good strong{color:#31D3A2}.cc-metric.premium .cc-metric-icon{background:rgba(49,211,162,.17)}
+    .cc-chart-panel{min-height:300px}.cc-chart-controls{display:flex;flex-direction:column;align-items:flex-end;gap:7px}.cc-chart-controls .seg{display:flex;gap:3px;padding:3px;background:#070D1C;border:1px solid #273852;border-radius:9px}.cc-chart-controls .seg button{padding:6px 9px;border-radius:6px;color:#91A2BD;font-size:.68rem;white-space:nowrap}.cc-chart-controls .seg button[aria-pressed="true"]{background:#31D3A2!important;color:#070D1C!important;font-weight:850}.cc-chart-panel #chart{margin-top:12px}
+    .cc-planbar{display:flex;height:13px;overflow:hidden;border-radius:99px;background:#273852;margin:22px 0 17px}.cc-planbar i{display:block;height:100%;min-width:0}.cc-planbar .basic{background:#64748B}.cc-planbar .premium{background:#31D3A2}.cc-planbar .pro{background:#7C9DFF}.cc-planbar .other{background:#A78BFA}.cc-plan-legend{display:flex;gap:12px 18px;flex-wrap:wrap}.cc-plan-legend span{display:flex;align-items:center;gap:6px;color:#A8B6CC;font-size:.72rem}.cc-plan-legend i{width:8px;height:8px;border-radius:50%;background:#64748B}.cc-plan-legend i.premium{background:#31D3A2}.cc-plan-legend i.pro{background:#7C9DFF}.cc-plan-legend b{color:#F1F5FF;margin-left:2px}.cc-footnote{color:#8192AC;font-size:.68rem;line-height:1.5;margin-top:14px}
+    .cc-outcome-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.cc-outcome-grid>div{padding:13px;border:1px solid #273852;border-radius:12px;background:#0A1425;min-width:0}.cc-outcome-grid strong{display:block;font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums}.cc-outcome-grid small{display:block;color:#91A2BD;font-size:.68rem;line-height:1.4;margin-top:5px}
+    .cc-list{display:flex;flex-direction:column}.cc-list-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 0;border-top:1px solid #273852;min-width:0}.cc-list-row:first-child{border-top:0;padding-top:0}.cc-list-avatar{flex:none}.cc-list-avatar .av{width:34px;height:34px}.cc-list-main{display:flex;flex-direction:column;min-width:0;flex:1}.cc-list-main b{font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cc-list-main small{color:#91A2BD;font-size:.68rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}.cc-score{color:#31D3A2;font-size:.8rem;font-variant-numeric:tabular-nums}.cc-time{color:#91A2BD;font-size:.68rem;white-space:nowrap}.cc-empty{padding:16px 0;color:#91A2BD;font-size:.77rem}.cc-shortcuts>button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 3px;border-top:1px solid #273852;color:#C7D2E2;font-size:.79rem}.cc-shortcuts>button:first-of-type{border-top:0}.cc-shortcuts>button svg{width:17px;height:17px;color:#31D3A2}.cc-shortcuts>button span{margin-left:auto;color:#31D3A2;font-size:1.1rem}.cc-dashboard-footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:3px 2px;color:#7F90AA;font-size:.68rem}
+    @media(max-width:1050px){.cc-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-top-grid,.cc-main-grid{grid-template-columns:1fr}}
+    @media(max-width:620px){.cc-welcome{padding:21px 17px}.cc-welcome-orb{width:76px;height:76px;font-size:.65rem;letter-spacing:.08em}.cc-welcome-orb:before{inset:7px}.cc-welcome-orb:after{inset:14px}.cc-welcome-orb b{font-size:1.2rem;transform:translate(20px,-19px)}.cc-welcome p{font-size:.82rem}.cc-welcome-actions{margin-top:14px}.cc-welcome-actions .btn{flex:1 1 100%;}.cc-panel{padding:15px}.cc-metric-grid{gap:8px}.cc-metric{min-height:122px;padding:12px}.cc-metric strong{font-size:1.4rem}.cc-panel-head{flex-wrap:wrap}.cc-chart-controls{width:100%;align-items:stretch}.cc-chart-controls .seg{justify-content:space-between}.cc-chart-controls .seg button{flex:1}.cc-outcome-grid{gap:7px}.cc-outcome-grid>div{padding:10px}.cc-outcome-grid strong{font-size:1.2rem}.cc-dashboard-footer{font-size:.63rem}}
+    @media(max-width:380px){.cc-welcome-orb{display:none}.cc-metric-label{font-size:.66rem}.cc-metric small{font-size:.62rem}}
+    @media(prefers-reduced-motion:reduce){.cc-metric{transition:none}.cc-metric:hover{transform:none}}
+
     /* ---------- forms and sheets ---------- */
     .layer { position: fixed; inset: 0; background: rgba(13,13,13,.58); z-index: 70; display: flex; align-items: flex-end; justify-content: center; animation: fade .15s; }
     @keyframes fade { from { opacity: 0; } }
@@ -3353,73 +3377,77 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
   function paintDash() {
     var D = dash.data; if (!D || current !== 'dashboard') return;
-    var s = D.stats || {}, studs = D.students, wk = Date.now() - 7 * 864e5;
-    var online = studs ? studs.filter(isOnline).sort(function (a, b) { return new Date(b.last_seen) - new Date(a.last_seen); }) : [];
-    var onlineN = studs ? online.length : s.online;
-    var newWeek = studs ? studs.filter(function (x) { return x.joined && new Date(x.joined).getTime() > wk; }).length : null;
-    var activeWeek = studs ? studs.filter(function (x) { return x.last_seen && new Date(x.last_seen).getTime() > wk; }).length : null;
-    var testsWeek = D.results ? D.results.rows.filter(function (r) { return new Date(r.created_at).getTime() > wk; }).length : null;
-    var analytics = s.quiz_analytics || null;
-    var quizAttempts = analytics ? analytics.quiz_attempts : s.tests;
-    var studentReach = analytics ? analytics.active_users : null;
-    var quizzesToday = analytics ? analytics.quizzes_today : null;
-    var highestScore = analytics && analytics.highest ? analytics.highest.percentage.toFixed(1) + '%' : '—';
-    var highestCourse = analytics && analytics.highest ? analytics.highest.course : 'No scored attempts yet';
-    var lowestScore = analytics && analytics.lowest ? analytics.lowest.percentage.toFixed(1) + '%' : '—';
-    var lowestCourse = analytics && analytics.lowest ? analytics.lowest.course : 'No scored attempts yet';
-    var averageScore = analytics && analytics.average_percentage != null ? analytics.average_percentage.toFixed(1) + '%' : '—';
-    var openTickets = D.tickets ? D.tickets.rows.filter(function (t) { return !isClosed(t.status); }) : null;
-
-    // hero: who is online right now
-    var chips = online.slice(0, 10).map(function (x) { var n = x.name || x.email || 'Student'; return '<button class="chip" data-student="' + esc(x.id) + '">' + avatar(n) + '<span class="nm">' + esc(n) + '</span></button>'; }).join('');
-    var lastSeen = studs ? studs.filter(function (x) { return x.last_seen; }).sort(function (a, b) { return new Date(b.last_seen) - new Date(a.last_seen); })[0] : null;
-    var heroNote = onlineN ? (onlineN === 1 ? 'student active in the last 5 minutes' : 'students active in the last 5 minutes')
-      : (lastSeen ? 'Nobody right now. Last seen: ' + (lastSeen.name || lastSeen.email || 'a student') + ', ' + ago(lastSeen.last_seen) : 'Nobody has been active yet.');
-    var hero = '<section class="card hero" aria-live="polite"><div class="hero-head"><span class="pulse"></span>Online now</div><div class="big">' + num(onlineN) + '</div><p>' + esc(heroNote) + '</p>' +
-      (chips ? '<div class="chips">' + chips + (online.length > 10 ? '<span class="chip" style="padding:5px 12px">+' + (online.length - 10) + ' more</span>' : '') + '</div>' : '') + '</section>';
-
-    var chartCard = '<section class="card"><div class="card-head"><h2>Activity</h2>' +
-      '<div class="seg" role="group" aria-label="What to chart"><button type="button" data-metric="tests" id="mTests" style="background-color:#070D1C!important;color:#F1F5FF!important;border:1px solid #273852!important">Tests taken</button><button type="button" data-metric="signups" id="mSignups" style="background-color:#070D1C!important;color:#F1F5FF!important;border:1px solid #273852!important">New students</button></div>' +
-      '<div class="seg" role="group" aria-label="Time range"><button type="button" data-days="7" id="d7" style="background-color:#070D1C!important;color:#F1F5FF!important;border:1px solid #273852!important">7 days</button><button type="button" data-days="14" id="d14" style="background-color:#070D1C!important;color:#F1F5FF!important;border:1px solid #273852!important">14 days</button><button type="button" data-days="30" id="d30" style="background-color:#070D1C!important;color:#F1F5FF!important;border:1px solid #273852!important">30 days</button></div></div>' +
-      '<div class="chart" id="chart"></div><p class="muted small" id="chartNote" style="margin-top:12px"></p></section>';
-
-    var stat = function (val, label, ic, goId, note, warn, display) {
-      return '<button class="stat" data-go="' + goId + '"><span class="ic">' + icon(ic) + '</span><b>' + (display == null ? num(val) : esc(display)) + '</b><span>' + esc(label) + '</span>' + (note ? '<em' + (warn ? ' class="warn"' : '') + '>' + esc(note) + '</em>' : '') + '</button>';
+    var s = D.stats || {}, studs = Array.isArray(D.students) ? D.students : null;
+    var now = Date.now(), dayStart = new Date(); dayStart.setHours(0,0,0,0);
+    var weekStart = now - 7 * 864e5;
+    var online = studs ? studs.filter(isOnline).sort(function (a,b) { return new Date(b.last_seen)-new Date(a.last_seen); }) : [];
+    var onlineN = studs ? online.length : Number(s.online || 0);
+    var newWeek = studs ? studs.filter(function(x){return x.joined && new Date(x.joined).getTime()>weekStart;}).length : null;
+    var activeWeek = studs ? studs.filter(function(x){return x.last_seen && new Date(x.last_seen).getTime()>weekStart;}).length : null;
+    var tests = D.results && Array.isArray(D.results.rows) ? D.results.rows : [];
+    var tickets = D.tickets && Array.isArray(D.tickets.rows) ? D.tickets.rows : [];
+    var posts = D.posts && Array.isArray(D.posts.rows) ? D.posts.rows : [];
+    var openTickets = D.tickets ? tickets.filter(function(t){return !isClosed(t.status);}) : null;
+    var todayAttempts = tests.filter(function(r){return r.created_at && new Date(r.created_at).getTime()>=dayStart.getTime();}).length;
+    var planCounts = {basic:0,premium:0,pro:0,other:0};
+    if(studs) studs.forEach(function(x){
+      var p=String(x.plan||'').toLowerCase().trim();
+      if(p==='pro'||p.indexOf('pro_')===0) planCounts.pro++;
+      else if(p==='premium'||p.indexOf('premium_')===0) planCounts.premium++;
+      else if(p==='basic'||!p) planCounts.basic++;
+      else planCounts.other++;
+    });
+    var paidUsers=planCounts.premium+planCounts.pro;
+    var analytics=s.quiz_analytics||null;
+    var averageScore=analytics&&analytics.average_percentage!=null?Number(analytics.average_percentage):null;
+    var totalUsers=Number(s.students||0);
+    var lastSeen=studs?studs.filter(function(x){return x.last_seen;}).sort(function(a,b){return new Date(b.last_seen)-new Date(a.last_seen);})[0]:null;
+    var onlineNames=online.slice(0,6).map(function(x){var n=x.name||x.email||'Student';return '<button class="cc-person" data-student="'+esc(x.id)+'">'+avatar(n,true)+'<span>'+esc(n)+'</span></button>';}).join('');
+    var metric=function(value,label,sub,iconName,goId,tone){
+      return '<button class="cc-metric '+(tone||'')+'" data-go="'+esc(goId)+'"><span class="cc-metric-icon">'+icon(iconName)+'</span><span class="cc-metric-label">'+esc(label)+'</span><strong>'+esc(value==null?'—':String(value))+'</strong><small>'+esc(sub||'')+'</small></button>';
     };
-    var stats = '<div class="stats">' +
-      stat(s.students, 'Total Users', 'users', 'students', 'Registered users on PRIME CBT') +
-      stat(quizAttempts, 'Quiz Attempts', 'chart', 'results', 'All completed quizzes since launch') +
-      stat(highestScore, 'Top Score', 'trophy', 'results', highestCourse, false, highestScore) +
-      stat(lowestScore, 'Lowest Score', 'trending-down', 'results', lowestCourse, false, lowestScore) +
-      stat(averageScore, 'Average Score', 'chart', 'results', analytics ? num(analytics.scored_attempts) + ' scored attempts · average percentage' : 'Analytics unavailable', false, averageScore) +
-      stat(s.questions, 'Question Library', 'help', 'questions', 'Questions available across PRIME CBT') +
-      stat(studentReach, 'Total Active Users', 'users', 'students', analytics ? 'Unique users active since PRIME CBT launched' : 'Activity data unavailable') +
-      stat(quizzesToday, 'Quizzes Today', 'calendar-check', 'results', 'Since midnight · Nigeria time') +
-      stat(s.courses, 'Courses', 'book', 'courses', '') +
-      stat(s.course_students, 'Students who added courses', 'book', 'students', num(s.course_selections) + ' course selections') +
-      stat(s.materials, 'Materials', 'file', 'materials', '') +
-      stat(s.posts, 'Discussion posts', 'chat', 'posts', '') +
-      stat(s.tickets, 'Support tickets', 'life', 'support', openTickets && openTickets.length ? openTickets.length + ' open' : '', true) +
-      stat(s.reviews, 'Reviews', 'star', 'reviews', s.reviews ? s.reviews + ' new' : '', true) + '</div>';
-
-    var none = function (msg) { return '<div class="empty" style="padding:16px">' + msg + '</div>'; };
-    var ticketsBody = !D.tickets ? none('Could not load tickets.')
-      : openTickets.length ? openTickets.slice(0, 5).map(function (t) { return mini('data-go="support"', avatar(t.email || t.subject), t.subject || '(no subject)', t.email || '', ago(t.created_at)); }).join('')
-      : none('No open tickets. You are all caught up.');
-    var resBody = !D.results ? none('Could not load results.')
-      : D.results.rows.length ? D.results.rows.slice(0, 6).map(function (r) { var n = studentNameFrom(studs, r.user_id); return mini('data-go="results"', avatar(n), n, r.course_title || r.course_code || 'Test', r.score + '/' + r.total_questions + '  ' + ago(r.created_at)); }).join('')
-      : none('No tests taken yet.');
-    var newStuds = studs ? studs.filter(function (x) { return x.joined; }).sort(function (a, b) { return new Date(b.joined) - new Date(a.joined); }).slice(0, 6) : [];
-    var stuBody = !studs ? none('Could not load students.')
-      : newStuds.length ? newStuds.map(function (x) { return mini('data-student="' + esc(x.id) + '"', avatar(x.name || x.email, isOnline(x)), x.name || x.email || 'Student', [x.department, x.level].filter(Boolean).join(', ') || x.email || '', ago(x.joined)); }).join('')
-      : none('No students yet.');
-    var postBody = !D.posts ? none('Could not load discussions.')
-      : D.posts.rows.length ? D.posts.rows.slice(0, 5).map(function (p) { var n = studentNameFrom(studs, p.author_id); return mini('data-go="posts"', avatar(n), p.title, n, ago(p.created_at)); }).join('')
-      : none('No discussion posts yet.');
-
-    $('view').innerHTML = '<div class="dash-top">' + hero + chartCard + '</div>' + stats +
-      subjectPerformancePanel(D.results) +
-      '<div class="panels">' + panel('Open support tickets', 'support', ticketsBody) + panel('Latest test results', 'results', resBody) + panel('Newest students', 'students', stuBody) + panel('Recent discussions', 'posts', postBody) + '</div>';
+    var attention=[];
+    if(openTickets&&openTickets.length) attention.push({label:'Support tickets awaiting attention',count:openTickets.length,go:'support',tone:'warn'});
+    if(Number(s.reviews||0)>0) attention.push({label:'New reviews to review',count:Number(s.reviews),go:'reviews',tone:'warn'});
+    if(!D.results) attention.push({label:'Examination activity data unavailable',count:'Check',go:'results',tone:'muted'});
+    if(!D.students) attention.push({label:'Student activity data unavailable',count:'Check',go:'students',tone:'muted'});
+    var attentionHtml=attention.length?attention.map(function(x){
+      return '<button class="cc-alert-row" data-go="'+x.go+'"><span class="cc-alert-dot '+x.tone+'"></span><span>'+esc(x.label)+'</span><b>'+esc(x.count)+'</b><span class="cc-arrow">›</span></button>';
+    }).join(''):'<div class="cc-clear"><span class="cc-clear-mark">✓</span><div><b>No outstanding dashboard alerts</b><small>Based on the support and review queues currently available.</small></div></div>';
+    var newStudents=studs?studs.filter(function(x){return x.joined;}).sort(function(a,b){return new Date(b.joined)-new Date(a.joined);}).slice(0,5):[];
+    var recentResults=tests.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);}).slice(0,5);
+    var recentRows=recentResults.length?recentResults.map(function(r){
+      var n=studentNameFrom(studs,r.user_id),score=Number(r.score),total=Number(r.total_questions);
+      var pct=Number.isFinite(score)&&total>0?Math.max(0,Math.min(100,score/total*100)):null;
+      return '<button class="cc-list-row" data-go="results"><span class="cc-list-avatar">'+avatar(n)+'</span><span class="cc-list-main"><b>'+esc(n)+'</b><small>'+esc(r.course_title||r.course_code||'Practice attempt')+' · '+esc(ago(r.created_at))+'</small></span><strong class="cc-score">'+(pct==null?'—':pct.toFixed(0)+'%')+'</strong></button>';
+    }).join(''):'<div class="cc-empty">No recent examination attempts are available.</div>';
+    var studentRows=newStudents.length?newStudents.map(function(x){
+      var n=x.name||x.email||'Student';
+      return '<button class="cc-list-row" data-student="'+esc(x.id)+'"><span class="cc-list-avatar">'+avatar(n,isOnline(x))+'</span><span class="cc-list-main"><b>'+esc(n)+'</b><small>'+esc([x.department,x.level].filter(Boolean).join(' · ')||x.email||'New student')+'</small></span><small class="cc-time">'+esc(ago(x.joined))+'</small></button>';
+    }).join(''):'<div class="cc-empty">'+(studs?'No new student registrations found.':'Student records could not be loaded.')+'</div>';
+    var premiumBarTotal=Math.max(1,planCounts.basic+planCounts.premium+planCounts.pro+planCounts.other);
+    var premiumBar='<div class="cc-planbar" role="img" aria-label="Plan distribution based on loaded student profiles"><i class="basic" style="width:'+(planCounts.basic/premiumBarTotal*100)+'%"></i><i class="premium" style="width:'+(planCounts.premium/premiumBarTotal*100)+'%"></i><i class="pro" style="width:'+(planCounts.pro/premiumBarTotal*100)+'%"></i><i class="other" style="width:'+(planCounts.other/premiumBarTotal*100)+'%"></i></div>';
+    var planPanel=studs?'<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">SUBSCRIPTION MIX</span><h2>Plan distribution</h2></div><button class="link" data-go="pro">Manage plans</button></div>'+premiumBar+'<div class="cc-plan-legend"><span><i class="basic"></i>Basic <b>'+num(planCounts.basic)+'</b></span><span><i class="premium"></i>Premium <b>'+num(planCounts.premium)+'</b></span><span><i class="pro"></i>Pro <b>'+num(planCounts.pro)+'</b></span></div><p class="cc-footnote">Calculated from the student profiles returned by the admin service; other plan labels are not included in these three groups.</p></section>':'<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">SUBSCRIPTION MIX</span><h2>Plan distribution</h2></div><button class="link" data-go="pro">Manage plans</button></div><div class="cc-empty">Student plan data could not be loaded.</div></section>';
+    var greeting=new Date().getHours()<12?'Good morning':(new Date().getHours()<17?'Good afternoon':'Good evening');
+    var hero='<section class="cc-welcome"><div class="cc-welcome-copy"><span class="cc-eyebrow">PRIME CBT · ADMINISTRATION</span><h2>'+greeting+', Administrator.</h2><p>Your platform at a glance. Monitor learning activity, student growth and the operations that need your attention.</p><div class="cc-welcome-actions"><button class="btn primary" data-go="students">'+icon('users')+'Manage students</button><button class="btn" data-go="primecommand">'+icon('sparkles')+'Open PRIME COMMAND</button></div></div><div class="cc-welcome-orb" aria-hidden="true"><span>PRIME</span><b>✦</b></div></section>';
+    var livePanel='<section class="card cc-live-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">LIVE PLATFORM PULSE</span><h2>Student activity</h2></div><span class="cc-live-pill"><i></i>Updated live</span></div><div class="cc-online-number">'+num(onlineN)+'</div><p class="cc-online-caption">students active in the last 5 minutes</p><div class="cc-people">'+(onlineNames||'<span class="cc-empty">No students currently online.</span>')+'</div><div class="cc-live-foot"><span>'+ (activeWeek==null?'Weekly activity unavailable':num(activeWeek)+' active this week')+'</span><span>'+(lastSeen?'Last activity '+esc(ago(lastSeen.last_seen)):'No recent activity')+'</span></div></section>';
+    var chartCard='<section class="card cc-panel cc-chart-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">ENGAGEMENT OVER TIME</span><h2>Platform activity</h2><p class="muted small">Daily registrations and completed exam attempts</p></div><div class="cc-chart-controls"><div class="seg" role="group" aria-label="Activity metric"><button type="button" data-metric="tests" id="mTests">Exam attempts</button><button type="button" data-metric="signups" id="mSignups">Registrations</button></div><div class="seg" role="group" aria-label="Activity range"><button type="button" data-days="7" id="d7">7D</button><button type="button" data-days="14" id="d14">14D</button><button type="button" data-days="30" id="d30">30D</button></div></div></div><div class="chart" id="chart"></div><p class="muted small" id="chartNote"></p></section>';
+    var quickMetrics='<section class="cc-metric-grid">'+
+      metric(num(totalUsers),'Registered students','All student profiles','users','students')+
+      metric(newWeek==null?'—':num(newWeek),'New this week','Recent registrations','user-plus','students','good')+
+      metric(activeWeek==null?'—':num(activeWeek),'Active this week','Seen in the last 7 days','activity','students')+
+      metric(num(s.tests||0),'Exam attempts','All recorded attempts','chart','results')+
+      metric(num(s.questions||0),'Question library','Available questions','help','questions')+
+      metric(num(s.courses||0),'Academic courses','Courses on the platform','book','courses')+
+      metric(num(s.materials||0),'Learning materials','Uploaded study resources','file','materials')+
+      metric(num(paidUsers),'Premium & Pro users','Based on loaded profile plan labels','star','pro','premium')+
+      '</section>';
+    var attentionPanel='<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">OPERATIONS</span><h2>Needs attention</h2></div><span class="cc-count">'+attention.length+' items</span></div><div class="cc-alert-list">'+attentionHtml+'</div><div class="cc-ops-links"><button data-go="announcement-intelligence">'+icon('radio')+'Announcements</button><button data-go="security">'+icon('shield')+'Security</button><button data-go="supabaseusage">'+icon('database')+'Platform usage</button></div></section>';
+    var examPanel='<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">LEARNING OUTCOMES</span><h2>Examination snapshot</h2></div><button class="link" data-go="results">View results</button></div><div class="cc-outcome-grid"><div><strong>'+(averageScore==null?'—':averageScore.toFixed(1)+'%')+'</strong><small>Average score'+(analytics&&analytics.scored_attempts!=null?' · '+num(analytics.scored_attempts)+' scored attempts':'')+'</small></div><div><strong>'+num(todayAttempts)+'</strong><small>Attempts today in latest loaded results</small></div><div><strong>'+num(s.course_students||0)+'</strong><small>Students who added courses</small></div></div><p class="cc-footnote">'+(D.results&&D.results.rows.length<D.results.total?'Recent result feed is limited to the latest '+num(D.results.rows.length)+' of '+num(D.results.total)+' records.':'Attempt counts use the available results feed.')+'</p></section>';
+    var recentPanel='<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">LATEST LEARNING ACTIVITY</span><h2>Recent exam attempts</h2></div><button class="link" data-go="results">All results</button></div><div class="cc-list">'+recentRows+'</div></section>';
+    var studentsPanel='<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">COMMUNITY GROWTH</span><h2>Newest students</h2></div><button class="link" data-go="students">All students</button></div><div class="cc-list">'+studentRows+'</div></section>';
+    var footer='<div class="cc-dashboard-footer"><span>Dashboard refreshes automatically every 15 seconds.</span><span>Data is supplied by the PRIME CBT admin service.</span></div>';
+    $('view').innerHTML='<div class="cc-dashboard">'+hero+'<div class="cc-top-grid">'+livePanel+attentionPanel+'</div>'+quickMetrics+'<div class="cc-main-grid">'+chartCard+planPanel+'</div><div class="cc-main-grid">'+examPanel+recentPanel+'</div><div class="cc-main-grid">'+studentsPanel+'<section class="card cc-panel cc-shortcuts"><div class="cc-panel-head"><div><span class="cc-eyebrow">ADMIN SHORTCUTS</span><h2>Quick access</h2></div></div><button data-go="materials">'+icon('file')+'Learning materials <span>›</span></button><button data-go="questions">'+icon('help')+'Question bank <span>›</span></button><button data-go="pro">'+icon('star')+'Premium management <span>›</span></button><button data-go="primecommand">'+icon('sparkles')+'PRIME COMMAND <span>›</span></button><button data-go="subadmins">'+icon('shield')+'Staff & permissions <span>›</span></button></section></div>'+footer+'</div>';
     paintChart();
   }
 
