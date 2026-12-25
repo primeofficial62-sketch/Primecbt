@@ -14,6 +14,7 @@ const practiceFreeGuardMigration = readFileSync(new URL("../supabase/migrations/
 const paidPracticeMigration = readFileSync(new URL("../supabase/migrations/20261224235844_prime_premium_activity_restore_paid_practice_entitlements.sql", import.meta.url), "utf8");
 const practiceQuestionLimitMigration = readFileSync(new URL("../supabase/migrations/20261225000113_prime_practice_question_limits_from_admin.sql", import.meta.url), "utf8");
 const practiceUsageLedgerMigration = readFileSync(new URL("../supabase/migrations/20261225000322_prime_practice_question_usage_ledger.sql", import.meta.url), "utf8");
+const practiceCapGuardMigration = readFileSync(new URL("../supabase/migrations/20261225000802_prime_practice_question_limit_basic_cap_guard.sql", import.meta.url), "utf8");
 const cbt = readFileSync(new URL("../cbt.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
 const availabilityGateMigration = readFileSync(new URL("../supabase/migrations/20261224234647_prime_premium_activity_availability_gate.sql", import.meta.url), "utf8");
@@ -55,6 +56,8 @@ test("usage settings are saved and validated server-side for every known feature
   assert.match(api, /enabled: source\.enabled === true/);
   assert.match(api, /defaultPracticeCap/);
   assert.match(api, /key === 'unlimited_practice' \? \['session'\]/);
+  assert.match(api, /Basic practice must keep a per-session question cap/);
+  assert.match(admin, /basicPracticeFixed/);
   assert.match(admin, /key === 'unlimited_practice'/);
   assert.match(admin, /Per session/);
   assert.match(availabilityGateMigration, /feature_config ->> 'enabled'/);
@@ -127,6 +130,7 @@ test("detailed answer explanations are quota-metered without restricting ordinar
   assert.match(practiceUsageLedgerMigration, /feature_key, plan_tier, usage_units, metadata/);
   assert.match(practiceUsageLedgerMigration, /'unlimited_practice'/);
   assert.match(practiceQuestionLimitMigration, /question_limit/);
+  assert.match(practiceCapGuardMigration, /if tier = 'basic' then/);
   assert.match(admin, /Basic practice remains available with the question cap shown under Unlimited Practice/);
   assert.match(availabilityStatusMigration, /and has_access/);
 });
