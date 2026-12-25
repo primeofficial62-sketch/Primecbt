@@ -5089,19 +5089,29 @@ const actions = {
         throw new HttpError(400, 'New packages require a unique code, name, price and duration.');
       }
     }
-    // API keys: trim spaces so a pasted key never has hidden characters.
-    if (b.table === 'api_keys' && 'key' in data) {
-      data.key = String(data.key || '').trim();
-      if (!data.key) throw new HttpError(400, 'Paste the API key.');
-      data.provider = String(data.provider || 'gemini').toLowerCase();
+    // API keys: allow metadata edits without requiring or revealing the saved secret.
+    if (b.table === 'api_keys') {
       const supportedAiProviders = ['gemini','nvidia','xkiro','groq','openrouter','cerebras','sambanova','cohere'];
-      if (!supportedAiProviders.includes(data.provider)) throw new HttpError(400, 'Choose one of the eight supported AI providers.');
-      if (!data.label) {
+      if ('provider' in data || !b.id) {
+        data.provider = String(data.provider || 'gemini').toLowerCase();
+        if (!supportedAiProviders.includes(data.provider)) throw new HttpError(400, 'Choose one of the eight supported AI providers.');
+      }
+      if ('key' in data) {
+        data.key = String(data.key || '').trim();
+        if (!data.key) {
+          if (!b.id) throw new HttpError(400, 'Paste the API key.');
+          delete data.key;
+        }
+      } else if (!b.id) {
+        throw new HttpError(400, 'Paste the API key.');
+      }
+      if (!data.label && !b.id) {
         const providerLabels = { gemini: 'Gemini', nvidia: 'NVIDIA NIM', xkiro: 'xKiro', groq: 'Groq', openrouter: 'OpenRouter', cerebras: 'Cerebras', sambanova: 'SambaNova', cohere: 'Cohere' };
         const n = (await count('api_keys', '&provider=eq.' + enc(data.provider))) + 1;
         data.label = (providerLabels[data.provider] || data.provider) + ' Key ' + n;
       }
-      data.priority = Number(data.priority) === 0 ? 0 : 100;
+      if ('priority' in data) data.priority = Number(data.priority) === 0 ? 0 : 100;
+      // Any key metadata change can affect provider selection, so refresh the runtime cache.
       keyCache = { at: 0, list: null };
     }
     // Never publish a Community announcement/event without a real HTTPS thumbnail.
