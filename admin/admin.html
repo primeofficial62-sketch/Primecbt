@@ -4709,13 +4709,14 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function renderPro() {
     var view = $('view');
     view.innerHTML = '<div class="count">Loading…</div>';
-    var info, pk, premium, unlimited, payments;
+    var info, pk, premium, unlimited, payments, subscriberData;
     try {
       info = await api('pro_get');
       premium = await api('premium_get');
       unlimited = await api('premium_unlimited_list');
       pk = await api('list', { table: 'pro_packages', limit: 10 });
       payments = await api('pro_payments_list', { limit: 200 });
+      subscriberData = await api('premium_subscribers_list');
     } catch (e) { view.innerHTML = emptyHtml(e.message, true); return; }
     var rows = pk.rows || [];
     var mode = premium.launch_mode || 'off';
@@ -4831,6 +4832,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         return '<div class="row"><div class="row-main"><div class="row-title">' + esc(u.email) + '</div><div class="row-sub">Unlimited access · Granted ' + esc(u.granted_at ? new Date(u.granted_at).toLocaleString() : '—') + '</div></div><div class="row-actions"><button class="btn small" data-premium-unlimited-remove="' + esc(u.user_id) + '" type="button">Revoke</button></div></div>';
       }).join('') || '<div class="count">No individual unlimited grants yet.</div>') + '</div></div>';
 
+    var premiumSubscribers = subscriberData && subscriberData.subscribers || [];
+    h += '<div class="card stack" style="margin-top:14px"><div class="h3">Subscriber and subscription management</div>' +
+      '<div class="count">Review every Pro and Elite account, current access status, expiry, and payment history. Manual assignment is an administrator comp and does not create or modify a Paystack payment.</div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="premiumManualEmail" type="email" placeholder="Registered student email" style="flex:1;min-width:190px"><select id="premiumManualPlan" style="max-width:190px"><option value="pro_1m">Pro · 1 month</option><option value="premium_3m">Elite · 3 months</option></select><button class="btn primary" id="premiumManualAssign" type="button">Assign access</button></div><div class="count" id="premiumManualStatus" aria-live="polite"></div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><input id="premiumSubscriberSearch" type="search" placeholder="Search name, email, student ID or user ID" style="flex:1;min-width:220px"><select id="premiumSubscriberStatus" style="max-width:170px"><option value="">All statuses</option><option value="active">Active</option><option value="expired">Expired</option><option value="inactive">Inactive / revoked</option></select><button class="btn small" id="premiumSubscribersRefresh" type="button">Refresh subscribers</button></div>' +
+      '<div class="count" id="premiumSubscriberCount"></div><div id="premiumSubscriberRows" class="stack"></div>' +
+      '<div class="h3" style="margin-top:12px">Recent subscription administration history</div><div id="premiumSubscriptionAudit" class="stack"></div></div>';
     h += '<div class="card stack" style="max-width:900px;margin-top:14px"><div class="h3">Payment activity</div>' +
       '<div class="count">Verified Paystack transaction ledger, refund records and webhook health. Payment status is confirmed by Paystack verification/webhooks; this panel does not manually alter payment records or bypass verification.</div>' +
       '<div id="proPaymentSummary" class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0"></div>' +
@@ -4924,6 +4932,63 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('proPaymentSearch').oninput=renderPaymentLedger;
     $('proPaymentsRefresh').onclick=async function(){var button=$('proPaymentsRefresh');button.disabled=true;try{paymentData=await api('pro_payments_list',{limit:200});paymentRows=paymentData.payments||[];renderPaymentLedger();toast('Payment activity refreshed.');}catch(e){toast(e.message,true);}finally{button.disabled=false;}};
     renderPaymentLedger();
+
+    function renderPremiumSubscribers() {
+      var term = String($('premiumSubscriberSearch').value || '').trim().toLowerCase();
+      var status = $('premiumSubscriberStatus').value;
+      var visible = premiumSubscribers.filter(function (row) {
+        var haystack = [row.name,row.email,row.student_id,row.user_id,row.plan_code,row.department].join(' ').toLowerCase();
+        return (!term || haystack.indexOf(term) >= 0) && (!status || row.status === status);
+      });
+      $('premiumSubscriberCount').textContent = 'Showing ' + visible.length + ' of ' + premiumSubscribers.length + ' subscriber accounts.';
+      $('premiumSubscriberRows').innerHTML = visible.length ? visible.map(function (row) {
+        var expiry = row.expires_at ? new Date(row.expires_at) : null;
+        var planName = row.plan_code === 'premium_3m' ? 'Elite' : row.plan_code ? 'Pro' : 'No paid package';
+        var tone = row.status === 'active' ? 'green' : row.status === 'expired' ? 'amber' : 'red';
+        var payment = row.latest_payment;
+        return '<div class="row" style="display:block;padding:11px;border:1px solid var(--line);border-radius:11px;margin:7px 0"><div class="row" style="justify-content:space-between;gap:8px"><div class="row-main"><div class="row-title">' + esc(row.name || 'Student') + '</div><div class="row-sub">' + esc(row.email || 'Email unavailable') + ' · ' + esc(planName) + ' · ' + esc(row.student_id || String(row.user_id).slice(0,8)) + '</div></div><span class="tag ' + tone + '">' + esc(row.status) + '</span></div><div class="row-sub">User ID: ' + esc(row.user_id) + '</div><div class="row-sub">Expiry: ' + esc(expiry ? expiry.toLocaleString() : 'Not set') + ' · Payments: ' + num(row.payment_count || 0) + (payment ? ' · Latest: ' + esc(payment.status || 'unknown') + ' (' + esc(fmtDate(payment.created_at)) + ')' : '') + '</div><div class="row" style="gap:7px;justify-content:flex-end;margin-top:8px"><button class="btn small" data-premium-subscriber-extend="' + esc(row.user_id) + '" type="button">Extend 30 days</button><button class="btn small danger" data-premium-subscriber-revoke="' + esc(row.user_id) + '" type="button">Revoke access</button></div></div>';
+      }).join('') : '<div class="row-sub">No subscribers match these filters.</div>';
+      var audit = subscriberData && subscriberData.audit || [];
+      $('premiumSubscriptionAudit').innerHTML = audit.length ? audit.slice(0,40).map(function (entry) {
+        var next = entry.new_state || {};
+        return '<div class="row" style="justify-content:space-between;padding:8px;border-bottom:1px solid var(--line)"><div class="row-main"><div class="row-title">' + esc(String(entry.action || '').toUpperCase()) + ' · ' + esc(next.plan_code || 'Basic access') + '</div><div class="row-sub">User ' + esc(String(entry.target_user_id || '').slice(0,12)) + '… · By ' + esc(entry.actor_email || entry.actor_role || 'Admin') + '</div></div><div class="row-sub">' + esc(fmtDate(entry.created_at)) + '</div></div>';
+      }).join('') : '<div class="row-sub">No administrator subscription changes recorded yet.</div>';
+    }
+    $('premiumSubscriberSearch').oninput = renderPremiumSubscribers;
+    $('premiumSubscriberStatus').onchange = renderPremiumSubscribers;
+    $('premiumSubscribersRefresh').onclick = async function () {
+      var button = $('premiumSubscribersRefresh'); button.disabled = true;
+      try { subscriberData = await api('premium_subscribers_list'); premiumSubscribers = subscriberData.subscribers || []; renderPremiumSubscribers(); toast('Subscriber directory refreshed.'); }
+      catch (e) { toast(e.message, true); } finally { button.disabled = false; }
+    };
+    $('premiumManualAssign').onclick = async function () {
+      var email = $('premiumManualEmail').value.trim().toLowerCase();
+      if (!email) return toast('Enter the registered student email.', true);
+      if (!confirm('Assign paid-feature access as an administrator comp? This does not record a payment.')) return;
+      var button = $('premiumManualAssign'); button.disabled = true;
+      try {
+        var result = await api('premium_subscription_update', { operation: 'assign_by_email', email: email, plan_code: $('premiumManualPlan').value });
+        $('premiumManualStatus').textContent = 'Access assigned until ' + new Date(result.subscription.plan_expires_at).toLocaleString() + '. No payment was created.';
+        toast('Subscription access assigned.'); renderPro();
+      } catch (e) { $('premiumManualStatus').textContent = e.message; toast(e.message, true); }
+      finally { button.disabled = false; }
+    };
+    $('premiumSubscriberRows').addEventListener('click', async function (event) {
+      var extendButton = event.target.closest('[data-premium-subscriber-extend]');
+      var revokeButton = event.target.closest('[data-premium-subscriber-revoke]');
+      if (!extendButton && !revokeButton) return;
+      var userId = (extendButton || revokeButton).getAttribute(extendButton ? 'data-premium-subscriber-extend' : 'data-premium-subscriber-revoke');
+      if (extendButton) {
+        if (!confirm('Extend this subscription by 30 days?')) return;
+        try { await api('premium_subscription_update', { operation: 'extend', user_id: userId, days: 30 }); toast('Subscription extended by 30 days.'); renderPro(); }
+        catch (e) { toast(e.message, true); }
+      } else {
+        if (!confirm('Revoke this account’s Pro/Elite access and return it to Basic? Payment history will remain unchanged.')) return;
+        try { await api('premium_subscription_update', { operation: 'revoke', user_id: userId }); toast('Premium access revoked.'); renderPro(); }
+        catch (e) { toast(e.message, true); }
+      }
+    });
+    renderPremiumSubscribers();
 
     $('proExtendSave').onclick = async function () {
       var userId = $('proExtendUser').value.trim();
