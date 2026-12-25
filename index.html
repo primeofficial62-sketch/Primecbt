@@ -129,7 +129,7 @@
     <a href="/about">About PRIME CBT</a>
     <a href="/founder/micheal-aliu">Meet the Founder</a>
     <a href="https://wa.me/2349059538257?text=Hello%20PRIME%20CBT%20Support%2C%20I%20need%20assistance%20with%20the%20app." target="_blank" rel="noopener noreferrer">Contact Support</a>
-    <a href="/get-started.html">Choose your division</a>
+    <a href="/signup.html">Create your account</a>
   </nav>
 
   <div class="pcbt-logo-intro" id="pcbtLogoIntro" aria-label="PRIME CBT logo animation">
@@ -153,7 +153,7 @@
             <svg viewBox="0 0 420 300" role="img" aria-label="Open book and learning resources"><circle class="pcbt-orbit" cx="210" cy="150" r="116"/><g class="pcbt-float"><path class="pcbt-book" d="M70 103q70-31 140 10 70-41 140-10v132q-70-30-140 10-70-40-140-10z"/><path class="pcbt-lines" d="M210 113v132M91 132q53-17 99 8m-99 20q53-17 99 8m140-36q-53-17-99 8m99 20q-53-17-99 8"/></g><g class="pcbt-cap"><path d="m142 79 68-34 68 34-68 34z"/><path d="M163 90v27q47 28 94 0V90m21-11v43"/></g><circle class="pcbt-spark" cx="93" cy="72" r="8"/><circle class="pcbt-spark delay" cx="331" cy="84" r="6"/></svg>
           </div>
           <span class="pcbt-kicker">WELCOME TO PRIME CBT</span><h1>Your academic journey.<br><em>One smarter space.</em></h1>
-          <p>Bring university learning, course-based practice and external examination preparation together in one place.</p>
+          <p>Bring university learning, course-based practice and academic resources together in one place.</p>
         </article>
         <article class="pcbt-slide" data-slide="1">
           <div class="pcbt-art">
@@ -295,7 +295,7 @@ if ("serviceWorker" in navigator) {
   // Reduced-motion users see the finished mark, but the intro is not skipped.
   window.setTimeout(reveal,7200);
   dots.forEach(function(dot){dot.addEventListener('click',function(){reveal();show(Number(dot.dataset.goSlide));play()})});
-  next.addEventListener('click',function(){if(active===slides.length-1){window.location.assign('/get-started.html');return;}show(active+1);play()});
+  next.addEventListener('click',function(){if(active===slides.length-1){window.location.assign('/signup.html');return;}show(active+1);play()});
   menuButton.addEventListener('click',function(){var open=menu.classList.toggle('is-open');menuButton.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-hidden',String(!open));});
   document.addEventListener('click',function(e){if(menu.classList.contains('is-open')&&!menu.contains(e.target)&&!menuButton.contains(e.target)){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true')}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.classList.contains('is-open')){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true');menuButton.focus()}});
