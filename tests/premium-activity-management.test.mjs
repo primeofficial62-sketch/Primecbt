@@ -11,6 +11,9 @@ const unlimitedFixMigration = readFileSync(new URL("../supabase/migrations/20261
 const explanationPromptMigration = readFileSync(new URL("../supabase/migrations/20261224234549_prime_answer_explanation_upgrade_prompt.sql", import.meta.url), "utf8");
 const explanationExpiryMigration = readFileSync(new URL("../supabase/migrations/20261224235151_prime_answer_feedback_expiry_entitlement.sql", import.meta.url), "utf8");
 const practiceFreeGuardMigration = readFileSync(new URL("../supabase/migrations/20261224235300_prime_premium_activity_practice_free_guard.sql", import.meta.url), "utf8");
+const paidPracticeMigration = readFileSync(new URL("../supabase/migrations/20261224235844_prime_premium_activity_restore_paid_practice_entitlements.sql", import.meta.url), "utf8");
+const practiceQuestionLimitMigration = readFileSync(new URL("../supabase/migrations/20261225000113_prime_practice_question_limits_from_admin.sql", import.meta.url), "utf8");
+const practiceUsageLedgerMigration = readFileSync(new URL("../supabase/migrations/20261225000322_prime_practice_question_usage_ledger.sql", import.meta.url), "utf8");
 const cbt = readFileSync(new URL("../cbt.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
 const availabilityGateMigration = readFileSync(new URL("../supabase/migrations/20261224234647_prime_premium_activity_availability_gate.sql", import.meta.url), "utf8");
@@ -49,15 +52,18 @@ test("usage settings are saved and validated server-side for every known feature
   assert.match(api, /key: 'premium_activity_limits'/);
   assert.match(api, /expiry_behavior: current\.expiry_behavior === 'grace_24h' \? 'grace_24h' : 'block'/);
   assert.match(api, /Choose immediate block or 24-hour grace/);
-  assert.match(api, /enabled: alwaysFree\.includes\(key\) \|\| source\.enabled === true/);
+  assert.match(api, /enabled: source\.enabled === true/);
+  assert.match(api, /defaultPracticeCap/);
+  assert.match(api, /key === 'unlimited_practice' \? \['session'\]/);
+  assert.match(admin, /key === 'unlimited_practice'/);
+  assert.match(admin, /Per session/);
   assert.match(availabilityGateMigration, /feature_config ->> 'enabled'/);
   assert.match(availabilityStatusMigration, /activity_limits -> feature_key/);
   assert.match(planCatalogMigration, /'activity_limits'/);
   assert.match(proUi, /activityLimitMatrix\[key\]\?\.enabled !== false/);
   assert.match(proUi, /quota\.limit/);
-  assert.match(proUi, /Unlimited CBT practice/);
-  assert.match(proUi, /Full mock exams/);
-  assert.match(proUi, /Advanced practice modes/);
+  assert.match(proUi, /Basic practice ·/);
+  assert.match(proUi, /quota\.period === 'session'/);
 });
 
 test("central usage RPC records events and enforces daily, weekly and monthly plan allowances", () => {
@@ -114,8 +120,13 @@ test("detailed answer explanations are quota-metered without restricting ordinar
   assert.match(explanationExpiryMigration, /prime_premium_feature_allowed\('detailed_answer_explanations'\)/);
   assert.match(cbt, /You have reached your explanation allowance/);
   assert.match(cbt, /upgradePrompt/);
-  assert.match(usageMigration, /These practice capabilities are always free and can never be quota-limited/);
-  assert.match(practiceFreeGuardMigration, /p_feature_key in \('unlimited_practice','full_mock_exams','advanced_practice_modes'\) then return true/);
-  assert.match(practiceFreeGuardMigration, /p_feature_key not in \('unlimited_practice','full_mock_exams','advanced_practice_modes'\)/);
-  assert.match(admin, /ordinary Practice, full mock exams and advanced practice modes remain free and unlimited/i);
+  assert.match(paidPracticeMigration, /and has_access/);
+  assert.match(practiceQuestionLimitMigration, /prime_practice_question_limit/);
+  assert.match(practiceQuestionLimitMigration, /Practice sessions are limited to % questions/);
+  assert.match(practiceQuestionLimitMigration, /prime_premium_feature_allowed\('unlimited_practice'\)/);
+  assert.match(practiceUsageLedgerMigration, /feature_key, plan_tier, usage_units, metadata/);
+  assert.match(practiceUsageLedgerMigration, /'unlimited_practice'/);
+  assert.match(practiceQuestionLimitMigration, /question_limit/);
+  assert.match(admin, /Basic practice remains available with the question cap shown under Unlimited Practice/);
+  assert.match(availabilityStatusMigration, /and has_access/);
 });
