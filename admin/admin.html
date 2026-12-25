@@ -7247,10 +7247,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   // API Keys section (added just before Settings)
   SECTIONS.splice(SECTIONS.length - 1, 0, {
     id: 'apikeys', label: 'API Keys', group: 'Security', icon: 'lock', kind: 'list', table: 'api_keys', noun: 'API key', search: false, edit: true,
-    empty: 'No API keys yet. Add Gemini, NVIDIA NIM, xKiro, Groq, OpenRouter, Cerebras, SambaNova or Cohere keys.',
+    empty: 'No API keys yet. Add Gemini, NVIDIA NIM, xKiro, Groq, OpenRouter, Cerebras, SambaNova, Cohere, OpenAI or Cloudflare Workers AI keys.',
     fields: [
-      { key: 'label', label: 'Key name', type: 'text', ph: 'e.g. OpenRouter Key 1 / Cerebras Key 1 / SambaNova Key 1 / Cohere Key 1' },
-      { key: 'provider', label: 'Provider', type: 'select', opts: [['gemini','Gemini'],['nvidia','NVIDIA NIM'],['xkiro','xKiro'],['groq','Groq'],['openrouter','OpenRouter'],['cerebras','Cerebras'],['sambanova','SambaNova'],['cohere','Cohere']], def: 'gemini', required: true },
+      { key: 'label', label: 'Key name', type: 'text', ph: 'e.g. OpenAI Key 1 / OpenRouter Key 1 / Cerebras Key 1 / SambaNova Key 1' },
+      { key: 'provider', label: 'Provider', type: 'select', opts: [['gemini','Gemini'],['nvidia','NVIDIA NIM'],['xkiro','xKiro'],['groq','Groq'],['openai','OpenAI'],['openrouter','OpenRouter'],['cerebras','Cerebras'],['sambanova','SambaNova'],['cohere','Cohere'],['cloudflare','Cloudflare Workers AI']], def: 'gemini', required: true },
       { key: 'priority', label: 'Key priority', type: 'select', opts: [[0,'Primary'],[100,'Backup']], def: 100, required: true },
       { key: 'key', label: 'Replace API key (optional when editing)', type: 'api_secret', ph: 'Leave blank to keep the current key', hint: 'Saved keys are never shown here. Enter a new key only when you want to replace it.' },
       { key: 'enabled', label: 'Enabled', type: 'bool', def: true }
@@ -7262,7 +7262,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         tag: !r.enabled ? 'Disabled' : cooling ? 'Limit hit' : 'Active',
         tagClass: !r.enabled ? 'red' : cooling ? 'amber' : 'green',
         sub: '••••••••' + String(r.key || '').slice(-4),
-        sub2: ({gemini:'Gemini',nvidia:'NVIDIA NIM',xkiro:'xKiro',groq:'Groq',openrouter:'OpenRouter',cerebras:'Cerebras',sambanova:'SambaNova',cohere:'Cohere'}[r.provider] || r.provider || 'Gemini') + ' · ' + (Number(r.priority) === 0 ? 'Primary' : 'Backup') + ' · ' + (r.uses || 0) + ' uses' + (cooling ? ' · Limited until ' + fmtDate(r.exhausted_until) : '')
+        sub2: ({gemini:'Gemini',nvidia:'NVIDIA NIM',xkiro:'xKiro',groq:'Groq',openai:'OpenAI',openrouter:'OpenRouter',cerebras:'Cerebras',sambanova:'SambaNova',cohere:'Cohere',cloudflare:'Cloudflare Workers AI'}[r.provider] || r.provider || 'Gemini') + ' · ' + (Number(r.priority) === 0 ? 'Primary' : 'Backup') + ' · ' + (r.uses || 0) + ' uses' + (cooling ? ' · Limited until ' + fmtDate(r.exhausted_until) : '')
       };
     }
   });
