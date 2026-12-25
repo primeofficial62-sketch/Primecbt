@@ -5094,8 +5094,13 @@ const actions = {
       data.key = String(data.key || '').trim();
       if (!data.key) throw new HttpError(400, 'Paste the API key.');
       data.provider = String(data.provider || 'gemini').toLowerCase();
-      if (!['groq','gemini','nvidia','xkiro'].includes(data.provider)) throw new HttpError(400, 'Choose Groq, Gemini, NVIDIA or xKiro as the provider.');
-      if (!data.label) { const n = (await count('api_keys', '&provider=eq.' + enc(data.provider))) + 1; data.label = (data.provider === 'groq' ? 'Groq Key ' : data.provider === 'nvidia' ? 'NVIDIA Key ' : data.provider === 'xkiro' ? 'xKiro Key ' : 'Gemini Key ') + n; }
+      const supportedAiProviders = ['gemini','nvidia','xkiro','groq','openrouter','cerebras','sambanova','cohere'];
+      if (!supportedAiProviders.includes(data.provider)) throw new HttpError(400, 'Choose one of the eight supported AI providers.');
+      if (!data.label) {
+        const providerLabels = { gemini: 'Gemini', nvidia: 'NVIDIA NIM', xkiro: 'xKiro', groq: 'Groq', openrouter: 'OpenRouter', cerebras: 'Cerebras', sambanova: 'SambaNova', cohere: 'Cohere' };
+        const n = (await count('api_keys', '&provider=eq.' + enc(data.provider))) + 1;
+        data.label = (providerLabels[data.provider] || data.provider) + ' Key ' + n;
+      }
       data.priority = Number(data.priority) === 0 ? 0 : 100;
       keyCache = { at: 0, list: null };
     }
