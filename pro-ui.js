@@ -415,7 +415,7 @@
         var featureLimit = activityLimitMatrix[key] || {};
         var quota = featureLimit.plans && featureLimit.plans[planKey] || {};
         if (quota.unlimited === false && quota.limit != null) {
-          var period = quota.period === 'week' ? 'per week' : quota.period === 'month' ? 'per month' : 'per day';
+          var period = quota.period === 'session' ? 'per session' : quota.period === 'week' ? 'per week' : quota.period === 'month' ? 'per month' : 'per day';
           label += ' · ' + Number(quota.limit) + ' ' + period;
         }
         return label;
@@ -434,7 +434,7 @@
         if (!label) return '';
         return label + (item.max_questions ? ' · up to ' + Number(item.max_questions) + ' questions' : '');
       }).filter(Boolean).concat(entitlementBenefits('basic', []), [
-        'Basic practice · ' + Number(planConfig.activity_limits?.basic_practice_question_limit || 10) + ' questions per session'
+        'Basic practice · ' + Number(planConfig.activity_limits?.unlimited_practice?.plans?.basic?.limit || 10) + ' questions per session'
       ]);
     var basicPlan = {
       code: 'basic', name: 'Basic', price: 0, duration: 'Free',
