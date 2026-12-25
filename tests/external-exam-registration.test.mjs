@@ -63,6 +63,13 @@ test("division chooser exposes candidate registration without enabling candidate
   const chooser = read("get-started.html");
   const examsCard = chooser.slice(chooser.indexOf('<article class="choice exams">'));
   assert.match(examsCard, /href="\/exam-signup\.html"/);
-  assert.match(examsCard, /Candidate sign-in — coming next/);
+  assert.match(examsCard, /aria-disabled="true">Sign in/);
+  assert.match(chooser, /FUNAAB and other universities/);
+  assert.match(chooser, /JAMB, WAEC, NECO, NABTEB and GCE/);
+  for (const logo of ["funaab.edu.ng", "ui.edu.ng", "unilag.edu.ng", "oauife.edu.ng", "unn.edu.ng", "jamb.gov.ng", "neco.gov.ng", "nabteb.gov.ng"]) {
+    assert.ok(chooser.includes(logo), "missing institution or examination logo source: " + logo);
+  }
+  assert.match(chooser, /logo-badge/);
+  assert.match(chooser, /logo-fallback/);
   assert.doesNotMatch(examsCard, /href="\/login\.html"/);
 });
