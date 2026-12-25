@@ -5362,8 +5362,14 @@ const actions = {
       sb('/rest/v1/premium_subscription_audit?select=id,actor_email,actor_role,action,target_user_id,previous_state,new_state,created_at&order=created_at.desc&limit=200')
     ]);
     const profiles = profileRows.data || [];
+    const payments = paymentRows.data || [];
+    const paymentUserIds = new Set(payments.map(function (payment) { return payment.user_id; }).filter(Boolean));
     const candidates = profiles.filter(function (p) {
-      return p.plan === 'pro' || !!p.plan_code;
+      return p.plan === 'pro' || !!p.plan_code || paymentUserIds.has(p.id);
+    });
+    const latestAuditByUser = {};
+    (auditRows.data || []).forEach(function (entry) {
+      if (entry.target_user_id && !latestAuditByUser[entry.target_user_id]) latestAuditByUser[entry.target_user_id] = entry;
     });
     const usersById = {};
     for (let page = 1; page <= 10; page++) {
@@ -5372,7 +5378,6 @@ const actions = {
       users.forEach(function (u) { usersById[u.id] = u; });
       if (users.length < 1000) break;
     }
-    const payments = paymentRows.data || [];
     const subscribers = candidates.map(function (p) {
       const user = usersById[p.id] || {};
       const meta = user.user_metadata || {};
@@ -5390,7 +5395,12 @@ const actions = {
         plan_code: paidCode,
         expires_at: p.plan_expires_at || null,
         created_at: p.created_at || user.created_at || null,
-        status: p.plan === 'pro' && (!expiry || expiry > Date.now()) ? 'active' : (p.plan === 'pro' ? 'expired' : 'inactive'),
+        status: p.plan === 'pro' && (!expiry || expiry > Date.now()) ? 'active'
+          : p.plan === 'pro' ? 'expired'
+          : matchingPayments[0] && ['pending','initiated'].includes(matchingPayments[0].status) ? 'pending'
+          : latestAuditByUser[p.id] && latestAuditByUser[p.id].action === 'revoke' ? 'cancelled'
+          : matchingPayments[0] && ['refunded','abandoned','expired','failed'].includes(matchingPayments[0].status) ? 'cancelled'
+          : 'inactive',
         payment_count: matchingPayments.length,
         latest_payment: matchingPayments[0] || null
       };
