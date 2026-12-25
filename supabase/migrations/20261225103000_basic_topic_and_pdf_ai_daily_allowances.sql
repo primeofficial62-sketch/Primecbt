@@ -20,24 +20,18 @@ begin
   if v_rows = 0 then
     raise exception 'Missing Basic AI plan_limits row';
   end if;
-end;
-$migration$;
 
--- Basic users may open the PDF AI assistant, with the server-enforced three-attempt
--- allowance above. The shared Premium feature switch can still disable this feature.
-update public.admin_settings
-set value = jsonb_set(
-  coalesce(value, '{}'::jsonb),
-  '{basic,ai_pdf_explanations}',
-  'true'::jsonb,
-  true
-),
-updated_at = now()
-where key = 'premium_plan_features';
-
-do $migration$
-begin
-  if not found then
+  update public.admin_settings
+  set value = jsonb_set(
+    coalesce(value, '{}'::jsonb),
+    '{basic,ai_pdf_explanations}',
+    'true'::jsonb,
+    true
+  ),
+  updated_at = now()
+  where key = 'premium_plan_features';
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
     raise exception 'Missing premium_plan_features admin setting';
   end if;
 end;
