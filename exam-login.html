@@ -96,6 +96,15 @@ button{width:100%;min-height:49px;border:0;border-radius:11px;background:var(--m
      return;
    }
    const meta=user.user_metadata||{};
+   if(meta.prime_experience==="external_exams"&&meta.pathway==="exam_preparation"){
+     const name=cleanName(meta.full_name||meta.name||"");
+     const interests=Array.isArray(meta.exam_interests)?[...new Set(meta.exam_interests.filter(x=>["JAMB","WAEC","NECO","NABTEB","GCE","POST_UTME"].includes(x)))]:[];
+     if(name.length>=2&&interests.length){
+       const {error}=await sb.from("external_exam_profiles").upsert({user_id:user.id,full_name:name,email:user.email||null,exam_interests:interests,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+       if(error)throw error;
+       location.replace("/exam-dashboard.html");return;
+     }
+   }
    $("candidateName").value=cleanName(meta.full_name||meta.name||meta.full_name);
    showPanel("completeForm","Finish your candidate profile.","Your account is authenticated, but a candidate profile is still required before PRIME EXAMS access can be granted.");
  }
