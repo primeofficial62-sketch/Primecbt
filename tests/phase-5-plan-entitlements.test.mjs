@@ -13,7 +13,7 @@ const [migration, setup, exam, quota, worker, premiumAccess, proUi, home, profil
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
   readFile(new URL('../profile.html', import.meta.url), 'utf8'),
   readFile(new URL('../premium.html', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261225230000_prime_premium_practice_quota_integration.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261225013213_prime_premium_practice_quota_integration.sql', import.meta.url), 'utf8'),
   readFile(new URL('../api/admin.js', import.meta.url), 'utf8'),
   readFile(new URL('../admin/admin.html', import.meta.url), 'utf8')
 ]);
