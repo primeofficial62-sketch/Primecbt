@@ -6,7 +6,7 @@ const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
 const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
 
 test("home loads the current Manage Your Plan UI before the private popup bridge", () => {
-  const ui = home.indexOf("/pro-ui.js?v=20261225-plan-entitlements-1");
+  const ui = home.indexOf("/pro-ui.js?v=20261225-premium-practice-cap-1");
   const bridge = home.indexOf("/prime-pro-popup.js?v=20261224-premium-dropdown-phase2");
   assert.ok(ui >= 0 && bridge > ui, "the current plan UI must load before its popup bridge");
   assert.doesNotMatch(home, /prime-pro-popup\.css\?v=20261222-test2/);
