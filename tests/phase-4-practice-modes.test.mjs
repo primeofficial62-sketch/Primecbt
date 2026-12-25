@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [setup, exam, entitlements, weakMigration, pastMigration] = await Promise.all([
+const [setup, exam, entitlements, weakMigration, pastMigration, planEntitlements, questionLimitMigration, paidPracticeMigration] = await Promise.all([
   readFile(new URL('../practice-setup.html', import.meta.url), 'utf8'),
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261224181854_prime_unlimited_override_consistency.sql', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261224230000_prime_weak_topics_retrieval.sql', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261223173000_prime_practice_unlimited_and_active_question_counts.sql', import.meta.url), 'utf8')
+  readFile(new URL('../supabase/migrations/20261223173000_prime_practice_unlimited_and_active_question_counts.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261224231955_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261225000113_prime_practice_question_limits_from_admin.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261224235844_prime_premium_activity_restore_paid_practice_entitlements.sql', import.meta.url), 'utf8')
 ]);
 
 test('Weak Topics reads incorrect answers from the real completed CBT session history', () => {
@@ -52,9 +55,16 @@ test('Timed Practice passes its selected time limit and starts a deadline-based 
   assert.match(exam, /else refreshTimer\(\)/);
 });
 
-test('Practice entitlement flags remain free for every signed-in student', () => {
-  assert.match(entitlements, /if feature_key in \('unlimited_practice', 'full_mock_exams', 'advanced_practice_modes'\) then[\s\S]*?feature_enabled := true/);
+test('Basic practice stays available with a configurable question cap while premium practice modes require a paid plan', () => {
   assert.match(entitlements, /'practice_free_access', true/);
+  assert.match(planEntitlements, /Basic receives no feature classified as Premium/);
+  assert.match(planEntitlements, /full_mock_exams/);
+  assert.match(planEntitlements, /advanced_practice_modes/);
+  assert.match(questionLimitMigration, /prime_practice_question_limit/);
+  assert.match(questionLimitMigration, /Practice sessions are limited to % questions/);
+  assert.match(setup, /db\.rpc\('prime_practice_question_limit'/);
+  assert.match(exam, /db\.rpc\('prime_practice_question_limit'/);
+  assert.match(paidPracticeMigration, /and has_access/);
 });
 
 test('Past Questions remain course-scoped, active-question-only and fall back to Quick Practice', () => {
