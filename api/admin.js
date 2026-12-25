@@ -5376,24 +5376,20 @@ const actions = {
       scanned += rows.length;
       if (rows.length < 1000 || scanned >= 50000) break;
       offset += 1000;
-      const page = await sb('/rest/v1/pro_payments?select=user_id,amount_kobo,refunded_kobo,status,paid_at,created_at&created_at=gte.' + enc(yearAgo) + '&order=created_at.asc&limit=1000&offset=' + offset);
+      const page = await sb('/rest/v1/pro_payments?select=user_id,amount_kobo,refunded_kobo,status,paid_at,created_at&paid_at=gte.' + enc(yearAgo) + '&order=paid_at.asc&limit=1000&offset=' + offset);
       rows = page.data || [];
     }
     const paidUsers = new Set();
     Object.keys(monthly).forEach(function(key) { monthly[key].revenue_kobo = Math.round(monthly[key].revenue_kobo); });
     // Count each first successful payer once in the monthly subscriber-growth series.
-    const firstPaid = {};
-    let allOffset = 0, allRows = rows;
-    if (scanned < 50000) {
-      allRows = [];
-      do {
-        const page = await sb('/rest/v1/pro_payments?select=user_id,status,paid_at,created_at&status=eq.success&paid_at=not.is.null&order=paid_at.asc&limit=1000&offset=' + allOffset);
-        const batch = page.data || [];
-        allRows = allRows.concat(batch);
-        if (batch.length < 1000) break;
-        allOffset += 1000;
-      } while (allOffset < 50000);
-    }
+    let allOffset = 0, allRows = [];
+    do {
+      const page = await sb('/rest/v1/pro_payments?select=user_id,status,paid_at,created_at&status=eq.success&paid_at=not.is.null&order=paid_at.asc&limit=1000&offset=' + allOffset);
+      const batch = page.data || [];
+      allRows = allRows.concat(batch);
+      if (batch.length < 1000) break;
+      allOffset += 1000;
+    } while (allOffset < 50000);
     allRows.forEach(function(p) {
       if (!p.user_id || !p.paid_at) return;
       const key = String(p.paid_at).slice(0,7);
