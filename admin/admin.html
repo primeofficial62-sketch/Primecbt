@@ -4729,7 +4729,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     return PREMIUM_FEATURES.filter(function (feature) {
       var key = feature[0];
       return flags[key] === true && plan[key] === true && PREMIUM_UNWIRED_FEATURES.indexOf(key) < 0;
-    }).map(function (feature) { return feature[1]; });
+    }).map(function (feature) {
+      var key = feature[0];
+      var label = feature[1];
+      var rule = usageLimits[planKey] && usageLimits[planKey][key];
+      if (rule && rule.limit !== null && rule.limit !== undefined) label += ' · ' + Number(rule.limit) + ' per ' + (rule.period === 'month' ? 'month' : 'day');
+      return label;
+    });
   }
 
     var salesMode = info.mode || 'off';
