@@ -49,14 +49,15 @@ test("PRIME EXAMS chooser has no WhatsApp artwork and labels only the four displ
   const chooser=read("get-started.html");
   const start=chooser.indexOf('<article class="choice exams">');
   const exams=chooser.slice(start,chooser.indexOf("</article>",start));
-  assert.match(exams,/domain=jamb\\.gov\\.ng/);
-  assert.match(exams,/JAMB, WAEC, NECO and NABTEB/);
-  assert.doesNotMatch(exams,/whatsapp|wa\\.me/i);
-  assert.doesNotMatch(exams,/WAEC GCE/);
+  assert.ok(exams.includes("domain=jamb.gov.ng"));
+  assert.ok(exams.includes("JAMB, WAEC, NECO and NABTEB"));
+  assert.doesNotMatch(exams,/whatsapp/i);
+  assert.doesNotMatch(exams,/wa\\.me/i);
+  assert.ok(!exams.includes("WAEC GCE"));
 });
 
 test("Google sign-in failures are caught and the control is restored", () => {
   const page=read("exam-login.html");
-  assert.match(page,/catch\\(err\\)\\{notice\\(err\\.message\\|\\|"Google sign-in could not start\\."/);
-  assert.match(page,/finally\\{busy=false;setBusy\\(\\$\\("google"\\),false/);
+  assert.ok(page.includes('catch(err){notice(err.message||"Google sign-in could not start.","error");}'));
+  assert.ok(page.includes('finally{busy=false;setBusy($("google"),false,"Continue with Google");}'));
 });
