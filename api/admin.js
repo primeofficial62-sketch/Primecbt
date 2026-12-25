@@ -72,9 +72,8 @@ const PREMIUM_FEATURE_KEYS = ["unlimited_practice","full_mock_exams","advanced_p
 const PREMIUM_LAUNCH_MODES = ['off', 'test', 'live'];
 function defaultPremiumPlanFeatures() {
   const result = { basic: {}, pro: {}, elite: {} };
-  const alwaysFree = new Set(['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes']);
   PREMIUM_FEATURE_KEYS.forEach(function (key) {
-    result.basic[key] = alwaysFree.has(key) || key === 'learn_full_lessons';
+    result.basic[key] = false;
     result.pro[key] = true;
     result.elite[key] = true;
   });
@@ -5342,14 +5341,28 @@ const actions = {
     const previewEmails = []
       .concat(Array.isArray(values.premium_preview_emails) ? values.premium_preview_emails : [])
       .concat(Array.isArray(values.pro_test_emails) ? values.pro_test_emails : []);
+    const usageLimits = values.premium_usage_limits && typeof values.premium_usage_limits === 'object' ? values.premium_usage_limits : {};
+    const practiceQuestionLimit = Number.isInteger(Number(usageLimits.practice_question_limit)) && Number(usageLimits.practice_question_limit) >= 1
+      ? Math.min(500, Number(usageLimits.practice_question_limit)) : 10;
+    const now = new Date();
+    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+    const since30d = new Date(now.getTime() - 30 * 86400000).toISOString();
+    const [recentUsage, practiceTodayRows, practice30dRows] = await Promise.all([
+      sb('/rest/v1/premium_usage_events?select=id,user_id,feature_key,plan_tier,usage_units,metadata,session_id,created_at&order=created_at.desc&limit=150'),
+      sb('/rest/v1/premium_usage_events?select=usage_units&feature_key=eq.unlimited_practice&created_at=gte.' + enc(today) + '&limit=10000'),
+      sb('/rest/v1/premium_usage_events?select=usage_units&feature_key=eq.unlimited_practice&created_at=gte.' + enc(since30d) + '&limit=10000')
+    ]);
+    const sumUsageUnits = function (rows) { return (rows || []).reduce(function (sum, row) { return sum + Math.max(0, Number(row.usage_units || 1)); }, 0); };
     return {
       launch_mode: launchMode,
       preview_emails: Array.from(new Set(previewEmails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean))),
       feature_flags: values.premium_feature_flags && typeof values.premium_feature_flags === 'object' ? values.premium_feature_flags : {},
       plan_features: values.premium_plan_features && typeof values.premium_plan_features === 'object' ? values.premium_plan_features : defaultPremiumPlanFeatures(),
       popup_enabled: values.premium_popup_enabled === true,
-      usage_limits: values.premium_usage_limits && typeof values.premium_usage_limits === 'object' ? values.premium_usage_limits : {},
-      recent_usage: (await sb('/rest/v1/premium_usage_events?select=id,user_id,feature_key,plan_tier,created_at&order=created_at.desc&limit=150')).data || []
+      usage_limits: Object.assign({}, usageLimits, { practice_question_limit: practiceQuestionLimit }),
+      practice_questions_today: sumUsageUnits(practiceTodayRows.data),
+      practice_questions_30d: sumUsageUnits(practice30dRows.data),
+      recent_usage: recentUsage.data || []
     };
   },
 
@@ -5395,7 +5408,6 @@ const actions = {
     const inputFlags = b.feature_flags && typeof b.feature_flags === 'object' ? b.feature_flags : {};
     const flags = {};
     PREMIUM_FEATURE_KEYS.forEach(function (key) { flags[key] = inputFlags[key] === true; });
-    ['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes'].forEach(function (key) { flags[key] = true; });
 
     const defaults = defaultPremiumPlanFeatures();
     const inputPlans = b.plan_features && typeof b.plan_features === 'object' ? b.plan_features : defaults;
@@ -5403,18 +5415,21 @@ const actions = {
     ['basic', 'pro', 'elite'].forEach(function (plan) {
       planFeatures[plan] = {};
       PREMIUM_FEATURE_KEYS.forEach(function (key) {
-        planFeatures[plan][key] = ['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes'].includes(key)
-          ? true : !!(inputPlans[plan] && inputPlans[plan][key] === true);
+        planFeatures[plan][key] = plan === 'basic' ? false : !!(inputPlans[plan] && inputPlans[plan][key] === true);
       });
     });
     const popupEnabled = b.popup_enabled === true;
     const inputUsageLimits = b.usage_limits && typeof b.usage_limits === 'object' ? b.usage_limits : {};
-    const usageLimits = {};
+    const practiceQuestionLimit = Number(inputUsageLimits.practice_question_limit == null || inputUsageLimits.practice_question_limit === '' ? 10 : inputUsageLimits.practice_question_limit);
+    if (!Number.isInteger(practiceQuestionLimit) || practiceQuestionLimit < 1 || practiceQuestionLimit > 500) {
+      throw new HttpError(400, 'Basic practice must allow between 1 and 500 questions per session.');
+    }
+    const usageLimits = { practice_question_limit: practiceQuestionLimit };
     ['basic','pro','elite'].forEach(function (plan) {
       const planInput = inputUsageLimits[plan] && typeof inputUsageLimits[plan] === 'object' ? inputUsageLimits[plan] : {};
       usageLimits[plan] = {};
       PREMIUM_FEATURE_KEYS.forEach(function (feature) {
-        if (['unlimited_practice','full_mock_exams','advanced_practice_modes'].includes(feature)) return;
+        if (feature === 'unlimited_practice') return;
         const rule = planInput[feature];
         if (!rule || typeof rule !== 'object' || rule.limit === '' || rule.limit === null || rule.limit === undefined) return;
         const limit = Number(rule.limit);
