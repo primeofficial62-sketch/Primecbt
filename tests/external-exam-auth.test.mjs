@@ -95,3 +95,18 @@ test("candidate dashboard handles logout safely and returns to candidate sign-in
   assert.ok(dashboard.includes('location.replace("/exam-login.html")'));
   assert.ok(dashboard.includes("button.disabled=true"));
 });
+
+test("candidate dashboard shows every supported exam type regardless of registration preferences", () => {
+  const page=read("exam-dashboard.html");
+  assert.match(page, /const allExams=Object\.keys\(examMeta\)/);
+  assert.match(page, /YOUR PREFERENCE/);
+  assert.match(page, /AVAILABLE/);
+  assert.match(page, /allExams\.forEach/);
+});
+test("candidate dashboard uses desktop menu and mobile bottom navigation", () => {
+  const page=read("exam-dashboard.html");
+  assert.match(page, /class="desktop-nav"/);
+  assert.match(page, /id="menuToggle"/);
+  assert.match(page, /class="mobile-nav"/);
+  assert.match(page, /@media\(max-width:760px\)/);
+});
