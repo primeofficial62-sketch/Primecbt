@@ -27,13 +27,16 @@
     .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
     .choice{position:relative;display:flex;flex-direction:column;min-height:390px;padding:clamp(23px,3vw,34px);border:1px solid var(--line);border-radius:22px;background:linear-gradient(150deg,rgba(16,25,43,.98),rgba(11,20,36,.98));box-shadow:0 22px 60px rgba(0,0,0,.18)}
     .choice.campus{border-color:rgba(49,211,162,.55)}
-    .logo-stack{display:flex;align-items:center;min-height:66px;padding:4px 0 0 3px}
-    .logo-badge{position:relative;width:58px;height:58px;flex:0 0 58px;margin-left:-13px;display:grid;place-items:center;overflow:hidden;border:2px solid #fff;border-radius:50%;background:#fff;box-shadow:0 5px 16px rgba(0,0,0,.24)}
-    .logo-badge:first-child{margin-left:0;z-index:6;outline:2px solid rgba(49,211,162,.7);outline-offset:2px}
+    /* Each mark has its own complete circular frame. The small overlap creates a stack
+       without covering the logo artwork or clipping wide examination-board marks. */
+    .logo-stack{display:flex;align-items:center;min-height:82px;padding:5px 0 0 4px;isolation:isolate}
+    .logo-badge{position:relative;width:70px;height:70px;flex:0 0 70px;margin-left:-9px;display:grid;place-items:center;overflow:hidden;border:3px solid #fff;border-radius:50%;background:#fff;box-shadow:0 5px 16px rgba(0,0,0,.3)}
+    .logo-badge:first-child{margin-left:0;z-index:6;outline:2px solid rgba(49,211,162,.75);outline-offset:2px}
     .logo-badge:nth-child(2){z-index:5}.logo-badge:nth-child(3){z-index:4}.logo-badge:nth-child(4){z-index:3}.logo-badge:nth-child(5){z-index:2}
-    .logo-badge img{display:block;width:100%;height:100%;padding:7px;object-fit:contain}
-    .logo-fallback{display:none;width:100%;height:100%;place-items:center;color:#102139;font-size:11px;font-weight:900;letter-spacing:-.04em}
+    .logo-badge img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;padding:8px;object-fit:contain;object-position:center;background:#fff}
+    .logo-fallback{display:none;width:100%;height:100%;place-items:center;text-align:center;padding:5px;color:#102139;font-size:11px;line-height:1.05;font-weight:900;letter-spacing:-.04em}
     .logo-badge img[hidden]+.logo-fallback{display:grid}
+    .logo-badge .logo-fallback.always{display:grid}
     .logo-caption{margin:10px 0 0;color:#91A3B9;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
     .choice.exams .logo-badge:first-child{outline-color:rgba(49,211,162,.7)}
     .label{margin-top:25px;color:var(--mint);font-size:10px;font-weight:900;letter-spacing:.18em}
@@ -48,7 +51,7 @@
     .coming{margin-top:auto;border:1px dashed #40516A;border-radius:12px;padding:13px;color:#B7C5D6;font-size:12px;line-height:1.65}
     .coming strong{display:block;color:var(--mint);margin-bottom:3px}
     footer{text-align:center;color:#718198;font-size:11px;padding:0 20px 24px}
-    @media(max-width:700px){.logo-badge{width:54px;height:54px;flex-basis:54px;margin-left:-12px}header{height:66px}.brand img{width:126px;max-height:52px}main{padding-top:42px}.intro{margin-bottom:25px}.choices{grid-template-columns:1fr;gap:14px}.choice{min-height:0;padding:23px}.label{margin-top:18px}.coming{margin-top:22px}.actions{margin-top:22px}}
+    @media(max-width:700px){.logo-badge{width:62px;height:62px;flex-basis:62px;margin-left:-7px}.logo-stack{min-height:74px}header{height:66px}.brand img{width:126px;max-height:52px}main{padding-top:42px}.intro{margin-bottom:25px}.choices{grid-template-columns:1fr;gap:14px}.choice{min-height:0;padding:23px}.label{margin-top:18px}.coming{margin-top:22px}.actions{margin-top:22px}}
     @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
   </style>
 </head>
@@ -66,12 +69,12 @@
     </section>
     <section class="choices" aria-label="Choose a PRIME CBT division">
       <article class="choice campus">
-<div class="logo-stack" role="img" aria-label="University logos: FUNAAB, University of Ibadan, University of Lagos, Obafemi Awolowo University and University of Nigeria">
-          <span class="logo-badge" title="FUNAAB"><img src="https://www.google.com/s2/favicons?domain=funaab.edu.ng&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">FUNAAB</span></span>
-          <span class="logo-badge" title="University of Ibadan"><img src="https://www.google.com/s2/favicons?domain=ui.edu.ng&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">UI</span></span>
-          <span class="logo-badge" title="University of Lagos"><img src="https://www.google.com/s2/favicons?domain=unilag.edu.ng&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">UNILAG</span></span>
-          <span class="logo-badge" title="Obafemi Awolowo University"><img src="https://www.google.com/s2/favicons?domain=oauife.edu.ng&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">OAU</span></span>
-          <span class="logo-badge" title="University of Nigeria"><img src="https://www.google.com/s2/favicons?domain=unn.edu.ng&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">UNN</span></span>
+        <div class="logo-stack" role="img" aria-label="University logos: FUNAAB, University of Ibadan, University of Lagos, Obafemi Awolowo University and University of Nigeria">
+          <span class="logo-badge" title="FUNAAB"><img src="https://www.google.com/s2/favicons?domain=funaab.edu.ng&amp;sz=128" alt="" loading="eager" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">FUNAAB</span></span>
+          <span class="logo-badge" title="University of Ibadan"><img src="https://www.google.com/s2/favicons?domain=ui.edu.ng&amp;sz=128" alt="" loading="eager" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">UI</span></span>
+          <span class="logo-badge" title="University of Lagos"><img src="https://www.google.com/s2/favicons?domain=unilag.edu.ng&amp;sz=128" alt="" loading="eager" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">UNILAG</span></span>
+          <span class="logo-badge" title="Obafemi Awolowo University"><img src="https://www.google.com/s2/favicons?domain=oauife.edu.ng&amp;sz=128" alt="" loading="eager" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">OAU</span></span>
+          <span class="logo-badge" title="University of Nigeria"><img src="https://www.google.com/s2/favicons?domain=unn.edu.ng&amp;sz=128" alt="" loading="eager" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">UNN</span></span>
         </div>
         <p class="logo-caption">FUNAAB and other universities</p>
         <span class="label">UNIVERSITY EDUCATION</span>
@@ -88,12 +91,12 @@
         </div>
       </article>
       <article class="choice exams">
-<div class="logo-stack" role="img" aria-label="External examination logos: JAMB, WAEC, NECO and NABTEB">
-          <span class="logo-badge" title="JAMB"><img src="https://www.google.com/s2/favicons?domain=jamb.gov.ng&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">JAMB</span></span>
-          <span class="logo-badge" title="WAEC"><img src="https://www.google.com/s2/favicons?domain=waecnigeria.org&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">WAEC</span></span>
-          <span class="logo-badge" title="NECO"><img src="https://www.google.com/s2/favicons?domain=neco.gov.ng&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">NECO</span></span>
-          <span class="logo-badge" title="NABTEB"><img src="https://www.google.com/s2/favicons?domain=nabteb.gov.ng&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">NABTEB</span></span>
-          <span class="logo-badge" title="GCE"><span class="logo-fallback" style="display:grid">GCE</span></span>
+        <div class="logo-stack" role="img" aria-label="External examination logos: JAMB, WAEC, NECO, NABTEB and GCE">
+          <span class="logo-badge" title="JAMB"><img src="https://www.google.com/s2/favicons?domain=jamb.gov.ng&amp;sz=128" alt="" loading="eager" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">JAMB</span></span>
+          <span class="logo-badge" title="WAEC"><img src="https://www.google.com/s2/favicons?domain=waecnigeria.org&amp;sz=128" alt="" loading="eager" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">WAEC</span></span>
+          <span class="logo-badge" title="NECO"><img src="https://www.google.com/s2/favicons?domain=neco.gov.ng&amp;sz=128" alt="" loading="eager" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">NECO</span></span>
+          <span class="logo-badge" title="NABTEB"><img src="https://nabteb.gov.ng/wp-content/uploads/2025/09/logo.png" alt="" loading="eager" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback">NABTEB</span></span>
+          <span class="logo-badge" title="GCE"><span class="logo-fallback always">GCE</span></span>
         </div>
         <p class="logo-caption">JAMB, WAEC, NECO, NABTEB and GCE</p>
         <span class="label">EXTERNAL EXAMINATIONS</span>
