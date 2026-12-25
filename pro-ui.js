@@ -427,7 +427,7 @@
       .map(function (item) {
         var label = basicModeNames[item.feature];
         if (!label) return '';
-        return label + (item.max_questions ? ' · up to ' + Number(item.max_questions) + ' questions' : '');
+        return label;
       }).filter(Boolean).concat(entitlementBenefits('basic', []), ['Basic practice · ' + Number(planConfig.practice_question_limit || 10) + ' questions per session']);
     var basicPlan = {
       code: 'basic', name: 'Basic', price: 0, duration: 'Free',
