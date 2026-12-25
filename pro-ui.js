@@ -389,6 +389,7 @@
     var globalFeatureFlags = planConfig.feature_flags || {};
     var alwaysFreeFeatures = [];
     var featureLabels = {
+      unlimited_practice: 'Unlimited CBT practice', full_mock_exams: 'Full-length mock examinations', advanced_practice_modes: 'Advanced practice modes',
       detailed_answer_explanations: 'Detailed answer explanations',
       advanced_performance_insights: 'Advanced performance insights',
       ai_tutor: 'AI Tutor', ai_summaries: 'AI Summaries', ai_flashcards: 'AI Flashcards',
@@ -422,7 +423,7 @@
         var label = basicModeNames[item.feature];
         if (!label) return '';
         return label + (item.max_questions ? ' · up to ' + Number(item.max_questions) + ' questions' : '');
-      }).filter(Boolean).concat(entitlementBenefits('basic', []));
+      }).filter(Boolean).concat(entitlementBenefits('basic', []), ['Basic practice · ' + Number(planConfig.practice_question_limit || 10) + ' questions per session']);
     var basicPlan = {
       code: 'basic', name: 'Basic', price: 0, duration: 'Free',
       description: 'Your foundation for effective exam preparation.', benefits: basicBenefits
