@@ -35,8 +35,10 @@ test("Phase 9 does not label low-evidence topics as weaknesses and detects impro
   const result = buildWeaknessAnalysis([
     event("Ecology", 5, 5, "2026-12-24T10:00:00Z"),
     event("Ecology", 5, 5, "2026-12-23T10:00:00Z"),
-    event("Ecology", 1, 5, "2026-12-22T10:00:00Z"),
+    event("Ecology", 4, 5, "2026-12-22T10:00:00Z"),
     event("Ecology", 1, 5, "2026-12-21T10:00:00Z"),
+    event("Ecology", 1, 5, "2026-12-20T10:00:00Z"),
+    event("Ecology", 1, 5, "2026-12-19T10:00:00Z"),
     event("One-off topic", 0, 5, "2026-12-24T11:00:00Z")
   ]);
   const ecology = result.topics.find(x => x.topic === "Ecology");
