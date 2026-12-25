@@ -15,6 +15,7 @@ on:
       - "tests/premium-usage-management.test.mjs"
       - "tests/premium-package-management.test.mjs"
       - "tests/premium-subscriber-management.test.mjs"
+      - "tests/premium-analytics-audit.test.mjs"
       - ".github/workflows/premium-management-tests.yml"
 
 permissions:
@@ -36,4 +37,4 @@ jobs:
           node --check learn.js
       - name: Run Premium management regression tests
         run: |
-          node --test tests/premium-usage-management.test.mjs tests/premium-package-management.test.mjs tests/premium-subscriber-management.test.mjs
+          node --test tests/premium-usage-management.test.mjs tests/premium-package-management.test.mjs tests/premium-subscriber-management.test.mjs tests/premium-analytics-audit.test.mjs
