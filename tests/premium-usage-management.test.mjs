@@ -48,6 +48,8 @@ test("Non-AI metered features consume usage before offline downloads, reading sy
   assert.match(worker, /learn_flashcards: "learn_ai_flashcards"/);
   assert.match(pdfReader, /consumePremiumUsage\('offline_study_downloads'\)/);
   assert.match(pdfReader, /consumePremiumUsage\('reading_progress_tracker'\)/);
+  assert.match(pdfReader, /if \(!remoteProgressUsageAllowed\) return;/);
+  assert.match(pdfReader, /storeReadingProgressCheckpoint\(materialId, page, checkpointAt\);[\s\S]*?if \(!remoteProgressUsageAllowed\) return;/);
   assert.match(materialDetails, /consumePremiumUsage\('offline_study_downloads'\)/);
   assert.match(gpaPlanner, /prime_consume_premium_usage/);
   assert.match(admin, /PREMIUM_METERED_FEATURES\.forEach/);
