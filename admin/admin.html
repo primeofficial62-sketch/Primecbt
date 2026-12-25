@@ -2791,7 +2791,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         var results = await Promise.all([fetchAllRows('courses'), questionCounts(), allMaterials()]);
         state.rows = results[0].rows || [];
         state.questions = results[1] || {};
-        state.materials = results[2] || [];
+        state.materials = (results[2] || []).filter(function (m) { return !/supabase\.(co|in)\/storage\//i.test(String(m.file_url || '')); });
         paint();
         $('cwStatus').textContent = 'Live records loaded · Automatically refreshed every 30 seconds.';
       } catch (e) {
@@ -2814,7 +2814,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       var edit = e.target.closest('[data-cw-edit]');
       if (edit) { var editRow = state.rows.filter(function(c){return String(c.id)===edit.getAttribute('data-cw-edit');})[0]; if(editRow) openForm(sec, editRow, load); return; }
       var questions = e.target.closest('[data-cw-questions]');
-      if (questions) { var qs = SECTIONS.filter(function(x){return x.id==='questions';})[0]; if(qs) renderGroups(qs); return; }
+      if (questions) { var qs = SECTIONS.filter(function(x){return x.id==='questions';})[0]; if(qs) { var course = state.rows.filter(function(c){return String(c.id)===questions.getAttribute('data-cw-questions');})[0]; renderList(qs, course ? {course:course.id} : null); } return; }
       var materials = e.target.closest('[data-cw-materials]');
       if (materials) { var ms = SECTIONS.filter(function(x){return x.id==='materials';})[0]; if(ms) renderList(ms); return; }
       var del = e.target.closest('[data-cw-delete]');
