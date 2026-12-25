@@ -31,9 +31,19 @@ test("Google-only new identities must complete a candidate profile before dashbo
 
 test("candidate password recovery returns to the PRIME EXAMS page and updates password", () => {
   const page=read("exam-login.html");
-  assert.match(page, /resetPasswordForEmail\(email,\{redirectTo:location\.origin\+"\/exam-login\.html\?mode=recovery"\}\)/);
+  assert.match(page, /resetPasswordForEmail\(email\)/);
+  assert.match(page, /verifyOtp\(\{email:pendingResetEmail,token:code,type:"recovery"\}\)/);
+  assert.match(page, /Send password reset code/);
   assert.match(page, /auth\.updateUser\(\{password:p\}\)/);
   assert.match(page, /get\("mode"\)==="recovery"/);
+});
+
+test("unverified candidate sign-in can request and verify a six-digit signup code", () => {
+  const page=read("exam-login.html");
+  assert.match(page, /resend\(\{type:"signup",email\}\)/);
+  assert.match(page, /verifyOtp\(\{email:pendingVerifyEmail,token:code,type:"signup"\}\)/);
+  assert.match(page, /const CODE_LENGTH=6/);
+  assert.match(page, /resendSignupCode/);
 });
 
 test("candidate dashboard restores and verifies the candidate profile on every visit", () => {
@@ -62,13 +72,15 @@ test("Google sign-in failures are caught and the control is restored", () => {
   assert.ok(page.includes('finally{busy=false;setBusy($("google"),false,"Continue with Google");}'));
 });
 
-test("email-verified candidate profiles continue into the candidate dashboard", () => {
+test("candidate registration uses six-digit email OTP instead of a verification link", () => {
   const signup=read("exam-signup.html");
-  const callback=read("auth.html");
-  assert.ok(callback.includes("window.location.replace('/exam-signup.html?verified=1')"));
-  assert.ok(signup.includes("Your email is verified and your PRIME EXAMS candidate profile is saved. Opening your candidate dashboard"));
+  assert.match(signup, /const CODE_LENGTH=6/);
+  assert.match(signup, /verifyOtp\(\{email:pendingVerifyEmail,token:code,type:'signup'\}\)/);
+  assert.match(signup, /resend\(\{type:'signup',email:pendingVerifyEmail\}\)/);
+  assert.match(signup, /Enter the six-digit code sent to your email address/);
+  assert.ok(!signup.includes("emailRedirectTo"));
+  assert.ok(!signup.includes("follow the verification link"));
   assert.ok(signup.includes("window.location.replace('/exam-dashboard.html')"));
-  assert.ok(!signup.includes("Candidate sign-in and dashboard access are being completed in the next phase"));
 });
 
 test("immediately authenticated candidate registration enters the dashboard after profile save", () => {
