@@ -1374,6 +1374,20 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
         if (premiumError || !premium) throw premiumError || new Error('Could not verify your practice plan.');
         state.maxQ = premium?.feature_flags?.unlimited_practice === true ? null : 10;
+        if (state.kind === 'topic' && state.maxQ !== null && window.PrimeQuota) {
+          const usage = await PrimeQuota.usage(db, true);
+          const remaining = PrimeQuota.left(usage, 'topic');
+          if (remaining !== null) {
+            el.quotaLine.hidden = false;
+            el.quotaLine.textContent = remaining + ' of 3 free Topic Practice attempts remaining today · Resets at midnight (Lagos time).';
+            if (remaining <= 0) {
+              showMessage('Topic practice limit reached',
+                'You’ve used all 3 free topic-practice attempts for today. Your allowance resets at midnight (Lagos time). Upgrade to PRIME CBT Premium for continued access.',
+                'Upgrade to Premium', null, 'premium.html');
+              return;
+            }
+          }
+        }
         if (state.kind === 'weak' && premium?.feature_flags?.advanced_practice_modes !== true) {
           showMessage('Weak Topics is a Premium feature',
             'Upgrade to an eligible PRIME CBT plan to practise directly from your weak-topic history. Basic practice remains available with up to 10 questions per session.',
