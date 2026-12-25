@@ -3293,6 +3293,128 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     setTask(load, 30000);
   }
 
+  /* ================= redesigned Results workspace ================= */
+  async function renderResultsWorkspace() {
+    freshView();
+    $('pageTitle').textContent = 'Results';
+    var canView = actorRole !== 'subadmin' || subadminHas('results','view');
+    var canExport = actorRole !== 'subadmin' || subadminToolAllowed('results','Export CSV');
+    if (!canView) { $('view').innerHTML = emptyHtml('You do not have permission to view results.'); return; }
+    var state = { rows: [], students: [], q: '', course: '', mode: '', range: 'all', selected: null, busy: false, total: 0 };
+    var root = $('view');
+    root.innerHTML =
+      '<style>' +
+      '#resultsWorkspace{color:#F1F5FF}#resultsWorkspace .rw-hero{background:#070D1C;border:1px solid #273852;border-radius:17px;padding:19px}' +
+      '#resultsWorkspace .rw-eyebrow{font-size:10px;letter-spacing:.13em;font-weight:800;color:#31D3A2}#resultsWorkspace h2{font-size:23px;margin:6px 0}' +
+      '#resultsWorkspace .rw-muted{color:#97A6CF;font-size:12px}#resultsWorkspace .rw-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:13px 0}' +
+      '#resultsWorkspace .rw-stat,#resultsWorkspace .rw-panel{background:#10192B;border:1px solid #273852;border-radius:13px;padding:14px;min-width:0}' +
+      '#resultsWorkspace .rw-stat b{display:block;font-size:23px;color:#31D3A2;font-variant-numeric:tabular-nums;margin:4px 0}#resultsWorkspace .rw-stat span{font-size:11px;color:#97A6CF}' +
+      '#resultsWorkspace .rw-toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}#resultsWorkspace input,#resultsWorkspace select{background:#070D1C;color:#F1F5FF;border:1px solid #30435f;border-radius:9px;padding:10px;min-height:42px;min-width:140px}' +
+      '#resultsWorkspace .rw-search{flex:1 1 230px;min-width:190px}#resultsWorkspace .rw-btn{background:#10192B;color:#DCE7F7;border:1px solid #30435f;border-radius:9px;padding:10px 13px;cursor:pointer;font-weight:650}#resultsWorkspace .rw-btn.primary{background:#31D3A2;border-color:#31D3A2;color:#07131B}' +
+      '#resultsWorkspace .rw-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(250px,.75fr);gap:12px;align-items:start}' +
+      '#resultsWorkspace .rw-list{display:grid;gap:8px}#resultsWorkspace .rw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#10192B;border:1px solid #273852;border-radius:11px;padding:12px}' +
+      '#resultsWorkspace .rw-row h3{font-size:13px;margin:0 0 5px}#resultsWorkspace .rw-score{color:#31D3A2;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}#resultsWorkspace .rw-open{background:#123b37;color:#b6ffe7;border:1px solid #267b69;border-radius:8px;padding:7px 10px;cursor:pointer;margin-left:8px}' +
+      '#resultsWorkspace .rw-bars{display:grid;gap:10px;margin-top:12px}#resultsWorkspace .rw-bar{height:8px;background:#263751;border-radius:20px;overflow:hidden;margin-top:5px}#resultsWorkspace .rw-bar i{display:block;height:100%;background:#31D3A2;border-radius:20px}' +
+      '#resultsWorkspace .rw-detail{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#resultsWorkspace .rw-detail div{background:#070D1C;border:1px solid #273852;border-radius:9px;padding:10px}#resultsWorkspace .rw-detail small{display:block;color:#97A6CF;font-size:10px;margin-bottom:5px}#resultsWorkspace .rw-detail b{font-size:12px;overflow-wrap:anywhere}' +
+      '#resultsWorkspace .rw-empty{padding:28px 12px;text-align:center;color:#97A6CF;border:1px dashed #30435f;border-radius:12px}#resultsWorkspace .rw-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}' +
+      '@media(max-width:760px){#resultsWorkspace .rw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#resultsWorkspace .rw-layout{grid-template-columns:1fr}}@media(max-width:420px){#resultsWorkspace .rw-row{align-items:flex-start}#resultsWorkspace .rw-open{margin:7px 0 0}}' +
+      '</style>' +
+      '<div id="resultsWorkspace">' +
+        '<section class="rw-hero"><div class="rw-eyebrow">ACADEMIC MANAGEMENT / RESULTS</div><h2>Results Centre</h2><div class="rw-muted">Review examination attempts, inspect individual records and monitor academic performance.</div></section>' +
+        '<div class="rw-stats" id="rwStats"></div>' +
+        '<div class="rw-toolbar"><input class="rw-search" id="rwSearch" type="search" placeholder="Search student, course or exam..." aria-label="Search results"><select id="rwCourse" aria-label="Filter by course"><option value="">All courses</option></select><select id="rwMode" aria-label="Filter by exam mode"><option value="">All modes</option></select><select id="rwRange" aria-label="Filter by date"><option value="all">All dates</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select><button class="rw-btn" id="rwRefresh">Refresh</button>'+(canExport?'<button class="rw-btn primary" id="rwExport">Export CSV</button>':'')+'</div>' +
+        '<div class="rw-layout"><section class="rw-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px"><div><b>Student examination records</b><div class="rw-muted" id="rwCount">Loading records…</div></div><span class="rw-eyebrow">ATTEMPTS</span></div><div class="rw-list" id="rwList"><div class="rw-empty">Loading examination records…</div></div></section>' +
+        '<aside style="display:grid;gap:12px"><section class="rw-panel"><b>Score distribution</b><div class="rw-muted">Based on valid scored attempts in the current filter.</div><div class="rw-bars" id="rwDistribution"></div></section><section class="rw-panel"><b>Result details</b><div class="rw-muted">Select an attempt to inspect its recorded information.</div><div id="rwDetail" class="rw-empty" style="margin-top:12px">No result selected.</div></section></aside></div>' +
+        '<div class="rw-foot"><span class="rw-muted" id="rwFootnote">Results are read-only. Original scores and grading are unchanged.</span><span class="rw-muted" id="rwUpdated"></span></div>' +
+      '</div>';
+    function validScore(r) { var score=Number(r.score), total=Number(r.total_questions); return Number.isFinite(score)&&Number.isFinite(total)&&total>0&&score>=0; }
+    function pct(r) { return validScore(r) ? Math.max(0,Math.min(100,Number(r.score)/Number(r.total_questions)*100)) : null; }
+    function dateValue(r) { var d=new Date(r.created_at||0).getTime(); return Number.isFinite(d)?d:0; }
+    function nameFor(r) { var st=state.students.filter(function(x){return String(x.id)===String(r.user_id);})[0]; return st?(st.name||st.email||'Student'):'Student'; }
+    function courseFor(r) { return r.course_title||r.course_code||'Unspecified course'; }
+    function filtered() {
+      var q=state.q.toLowerCase();
+      var cutoff=state.range==='all'?0:Date.now()-Number(state.range)*864e5;
+      return state.rows.filter(function(r){
+        var n=nameFor(r), c=courseFor(r), m=String(r.mode||'');
+        if(q && [n,r.user_id,c,r.course_code,r.course_title,m,r.score,r.total_questions].join(' ').toLowerCase().indexOf(q)<0) return false;
+        if(state.course && c!==state.course) return false;
+        if(state.mode && m!==state.mode) return false;
+        if(cutoff && dateValue(r)<cutoff) return false;
+        return true;
+      }).sort(function(a,b){return dateValue(b)-dateValue(a);});
+    }
+    function paint() {
+      var rows=filtered(), scored=rows.filter(validScore), totalScore=0,totalQuestions=0,students={};
+      rows.forEach(function(r){if(r.user_id)students[String(r.user_id)]=1;if(validScore(r)){totalScore+=Math.min(Number(r.score),Number(r.total_questions));totalQuestions+=Number(r.total_questions);}});
+      var avg=totalQuestions?totalScore/totalQuestions*100:null;
+      var today=new Date();today.setHours(0,0,0,0);
+      var todayCount=rows.filter(function(r){return dateValue(r)>=today.getTime();}).length;
+      $('rwStats').innerHTML=[
+        ['Total attempts',num(rows.length),'Matching current filters'],
+        ['Average score',avg===null?'—':avg.toFixed(1)+'%','Weighted by questions answered'],
+        ['Unique students',num(Object.keys(students).length),'In filtered records'],
+        ["Today's attempts",num(todayCount),'In filtered records']
+      ].map(function(x){return '<div class="rw-stat"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></div>';}).join('');
+      $('rwCount').textContent=num(rows.length)+' matching attempts · '+num(state.total)+' total records loaded';
+      var buckets=[0,0,0,0,0];
+      scored.forEach(function(r){var p=pct(r);buckets[Math.min(4,Math.floor(p/20))]++;});
+      var labels=['0–19%','20–39%','40–59%','60–79%','80–100%'];
+      $('rwDistribution').innerHTML=labels.map(function(label,i){var n=buckets[i],width=scored.length?n/scored.length*100:0;return '<div><div style="display:flex;justify-content:space-between;gap:8px;font-size:11px"><span>'+label+'</span><span class="rw-muted">'+num(n)+'</span></div><div class="rw-bar"><i style="width:'+width.toFixed(1)+'%"></i></div></div>';}).join('');
+      $('rwList').innerHTML=rows.length?rows.slice(0,250).map(function(r){
+        var id=String(r.id),selected=state.selected&&String(state.selected.id)===id;
+        return '<article class="rw-row" style="'+(selected?'border-color:#31D3A2':'')+'"><div style="min-width:0;flex:1"><h3>'+esc(nameFor(r))+'</h3><div class="rw-muted">'+esc(courseFor(r))+' · '+esc(r.mode||'Unspecified mode')+'</div><div class="rw-muted">'+esc(fmtDate(r.created_at)||'Date unavailable')+'</div></div><div style="text-align:right"><div class="rw-score">'+esc((r.score==null?'—':r.score)+' / '+(r.total_questions==null?'—':r.total_questions))+'</div><button class="rw-open" data-rw-open="'+esc(id)+'">Inspect</button></div></article>';
+      }).join(''):'<div class="rw-empty">No results match these filters.</div>';
+      if(rows.length>250) $('rwFootnote').textContent='Showing the latest 250 matching attempts in the directory. CSV export includes all loaded matching records.';
+      else $('rwFootnote').textContent='Results are read-only. Original scores and grading are unchanged.';
+      if(state.selected) {
+        var selected=rows.filter(function(r){return String(r.id)===String(state.selected.id);})[0];
+        if(selected) state.selected=selected; else state.selected=null;
+      }
+      $('rwDetail').className=state.selected?'':'rw-empty';
+      $('rwDetail').innerHTML=state.selected?'<div class="rw-detail">'+[
+        ['Student',nameFor(state.selected)],['Student ID',state.selected.user_id||'—'],['Course',courseFor(state.selected)],['Exam mode',state.selected.mode||'—'],['Score',(state.selected.score==null?'—':state.selected.score)+' / '+(state.selected.total_questions==null?'—':state.selected.total_questions)],['Percentage',pct(state.selected)===null?'Not available':pct(state.selected).toFixed(1)+'%'],['Attempt date',fmtDate(state.selected.created_at)||'—'],['Result ID',state.selected.id]
+      ].map(function(x){return '<div><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>';}).join('')+'</div>':'No result selected.';
+    }
+    async function load() {
+      if(state.busy)return;state.busy=true;$('rwRefresh').disabled=true;$('rwRefresh').textContent='Refreshing…';
+      try {
+        var out=await fetchAllRows('test_results');
+        state.rows=out.rows||[];state.total=out.total||state.rows.length;
+        try { state.students=await getStudents(true); } catch(e) { state.students=state.students||[]; }
+        var courses={},modes={};
+        state.rows.forEach(function(r){courses[courseFor(r)]=1;if(r.mode)modes[String(r.mode)]=1;});
+        var courseSelect=$('rwCourse'),modeSelect=$('rwMode'),oldCourse=state.course,oldMode=state.mode;
+        courseSelect.innerHTML='<option value="">All courses</option>'+Object.keys(courses).sort(azCompare).map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('');
+        modeSelect.innerHTML='<option value="">All modes</option>'+Object.keys(modes).sort(azCompare).map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('');
+        state.course=Object.prototype.hasOwnProperty.call(courses,oldCourse)?oldCourse:'';
+        state.mode=Object.prototype.hasOwnProperty.call(modes,oldMode)?oldMode:'';
+        courseSelect.value=state.course;modeSelect.value=state.mode;
+        paint();$('rwUpdated').textContent='Updated '+fmtDate(new Date().toISOString());
+      } catch(e) {
+        $('rwList').innerHTML=emptyHtml(e.message||'Could not load results.',true);
+        toast(e.message||'Could not load results.',true);
+      } finally {state.busy=false;$('rwRefresh').disabled=false;$('rwRefresh').textContent='Refresh';}
+    }
+    $('rwSearch').oninput=function(){state.q=this.value||'';paint();};
+    $('rwCourse').onchange=function(){state.course=this.value||'';paint();};
+    $('rwMode').onchange=function(){state.mode=this.value||'';paint();};
+    $('rwRange').onchange=function(){state.range=this.value||'all';paint();};
+    $('rwRefresh').onclick=load;
+    if($('rwExport')) $('rwExport').onclick=function(){
+      var rows=filtered();if(!rows.length){toast('No matching results to export.',true);return;}
+      download('prime-cbt-results.csv',toCsv([
+        ['Student',function(r){return nameFor(r);}],['Student ID',function(r){return r.user_id;}],
+        ['Course',function(r){return courseFor(r);}],['Score',function(r){return r.score;}],
+        ['Total questions',function(r){return r.total_questions;}],['Percentage',function(r){return pct(r)===null?'':pct(r).toFixed(1)+'%';}],
+        ['Mode',function(r){return r.mode;}],['Date',function(r){return r.created_at;}],['Result ID',function(r){return r.id;}]
+      ],rows));toast('Exported '+rows.length+' matching results');
+    };
+    $('rwList').addEventListener('click',function(e){var b=e.target.closest('[data-rw-open]');if(!b)return;state.selected=state.rows.filter(function(r){return String(r.id)===String(b.getAttribute('data-rw-open'));})[0]||null;paint();});
+    await load();
+    setTask(load,30000);
+  }
+
   /* ================= generic list view ================= */
   var PAGE = 30;
   async function renderList(sec, opts) {
@@ -3725,7 +3847,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       row: function (r) { return { title: 'Run #' + r.id + ' · ' + String(r.status || 'unknown').toUpperCase(), tag: r.status, tagClass: r.status === 'success' ? 'green' : 'amber', sub: (r.sources_checked || 0) + ' sources checked · ' + (r.collected || 0) + ' collected · ' + (r.inserted || 0) + ' published/queued · ' + (r.skipped || 0) + ' skipped', sub2: r.error_message || (Array.isArray(r.failed_sources) && r.failed_sources.length ? r.failed_sources.map(function (x) { return x.source + ': ' + x.error; }).join(' · ') : 'Started ' + fmtDate(r.started_at) + (r.finished_at ? ' · Finished ' + fmtDate(r.finished_at) : '')) }; }
     },
     {
-      id: 'results', label: 'Test results', group: 'Communication', icon: 'chart', kind: 'list', table: 'test_results', noun: 'result', add: false, del: false, edit: false, tab: 'Results',
+      id: 'results', label: 'Results', group: 'Academic Management', icon: 'chart', kind: 'list', table: 'test_results', noun: 'result', add: false, del: false, edit: false, tab: 'Results',
       prepare: function () { return getStudents(); }, empty: 'No test results yet.',
       row: function (r) { return { title: r.course_title || r.course_code || 'Test', tag: r.score + '/' + r.total_questions, tagClass: 'green', sub: studentName(r.user_id) + '  ' + (r.mode || ''), sub2: fmtDate(r.created_at) }; },
       tools: [{ label: 'Export CSV', icon: 'download', run: function (done, st) {
@@ -6172,6 +6294,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.id === 'materials') await renderMaterialsWorkspace();
       else if (sec.id === 'questions') await renderQuestionBankWorkspace();
       else if (sec.id === 'achievements') await renderAchievementsWorkspace();
+      else if (sec.id === 'results') await renderResultsWorkspace();
       else if (sec.id === 'topics') await renderTopicsWorkspace();
       else if (sec.kind === 'students') await renderStudents();
       else if (sec.kind === 'notifications') await renderNotifications();
