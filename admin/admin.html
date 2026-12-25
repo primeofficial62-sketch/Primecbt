@@ -1366,6 +1366,7 @@ async function sendReviewRequest() {
       '<div class="subadmin-invite-actions"><button class="btn primary" id="subAdminInvite" type="button" disabled>Create invite link</button><span class="muted small" id="subAdminInviteHint">Find a user and select at least one permission.</span></div><div id="subAdminInviteResult" aria-live="polite"></div></div></div>'+
       '<div class="panel subadmin-panel-stack" style="margin-top:16px"><div class="subadmin-panel-box"><div class="card-head"><h2>Sub-admin directory</h2><button class="btn small" id="subAdminRefresh" type="button">Refresh</button></div><p class="muted small">Review staff accounts, assigned access and account status.</p><div class="subadmin-toolbar"><input class="input" id="subAdminListSearch" type="search" placeholder="Search name, email or student ID"><select id="subAdminStatusFilter" aria-label="Filter by status"><option value="all">All statuses</option><option value="invited">Invited</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="expired">Expired</option><option value="accepted">Accepted</option></select></div><div id="subAdminList" class="subadmin-directory-grid">Loading…</div></div></div>'+
       '<div class="panel subadmin-panel-stack" style="margin-top:16px"><div class="subadmin-panel-box"><div class="card-head"><h2>Staff activity log</h2><button class="btn small" id="subAdminActivityRefresh" type="button">Refresh activity</button></div><p class="muted small">A record of staff actions performed in the admin workspace.</p><div id="subAdminActivity" class="subadmin-activity-list">Loading…</div></div></div>';
+     $('view').insertAdjacentHTML('afterbegin','<style>.sa-dashboard{display:grid;gap:14px;margin-bottom:16px}.sa-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px;border:1px solid rgba(49,211,162,.24);border-radius:17px;background:linear-gradient(115deg,rgba(49,211,162,.12),var(--surface) 65%)}.sa-kicker{font-size:.68rem;letter-spacing:.13em;color:var(--accent);font-weight:800}.sa-hero h2{font-size:1.5rem;margin:6px 0}.sa-hero p{color:var(--muted);font-size:.8rem;line-height:1.5;max-width:620px}.sa-hero-mark{width:54px;height:54px;display:grid;place-items:center;flex:none;border-radius:15px;background:var(--accent-soft);color:var(--accent)}.sa-hero-mark svg{width:27px;height:27px}.sa-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.sa-metric{padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}.sa-metric small{display:block;color:var(--muted);font-size:.7rem}.sa-metric strong{display:block;font-size:1.45rem;margin-top:5px;color:var(--text);font-variant-numeric:tabular-nums}.sa-safety{padding:13px 15px;border:1px solid rgba(49,211,162,.2);border-radius:12px;background:rgba(49,211,162,.06);font-size:.76rem;color:var(--muted);line-height:1.5}.sa-safety b{color:var(--accent)}@media(max-width:760px){.sa-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sa-hero{padding:16px}.sa-hero h2{font-size:1.25rem}}</style><div class="sa-dashboard"><section class="sa-hero"><div><div class="sa-kicker">SECURITY & OPERATIONS</div><h2>Staff & Access</h2><p>Manage administrator accounts, review staff applications, control permissions and monitor rollout settings from one workspace.</p></div><div class="sa-hero-mark">'+icon('shield-check')+'</div></section><section class="sa-metrics"><div class="sa-metric"><small>Total sub-admin records</small><strong id="saTotal">—</strong></div><div class="sa-metric"><small>Active sub-admins</small><strong id="saActive">—</strong></div><div class="sa-metric"><small>Pending invitations</small><strong id="saInvited">—</strong></div><div class="sa-metric"><small>Suspended accounts</small><strong id="saSuspended">—</strong></div></section><div class="sa-safety"><b>Access safeguards</b><br>Existing staff accounts, individual permissions, approval records and institution boundaries remain unchanged. All actions continue to use the current permission checks.</div></div>');
     // Section-card navigation: keep every management view inside this section.
     var subadminPanels = Array.from($('view').querySelectorAll('.panel'));
     if (subadminPanels.length >= 3) {
@@ -1472,6 +1473,12 @@ async function sendReviewRequest() {
   async function loadSubadmins(){
     try{
       var d=await api('subadmin_list'),rows=d.rows||[];
+      var accounts=rows.filter(function(r){return r.record_type==='account';});
+      var count=function(status){return accounts.filter(function(r){return String(r.status||'').toLowerCase()===status;}).length;};
+      if($('saTotal'))$('saTotal').textContent=accounts.length;
+      if($('saActive'))$('saActive').textContent=count('active');
+      if($('saInvited'))$('saInvited').textContent=rows.filter(function(r){return String(r.status||'').toLowerCase()==='invited';}).length;
+      if($('saSuspended'))$('saSuspended').textContent=count('suspended');
       $('subAdminList').innerHTML=(rows.length?rows.map(function(r){
         var perms=(r.permissions||[]).map(function(p){var x=SUBADMIN_OPTIONS.find(function(o){return o[0]===p;});return x?x[1]:p;});
         var state=String(r.status||'').toLowerCase(),active=r.record_type==='account';
@@ -6745,13 +6752,14 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       var mode = ['off', 'test', 'live'].indexOf(rollout.mode) !== -1 ? rollout.mode : 'test';
       var labels = { off: 'OFF', test: 'TEST', live: 'LIVE' };
       var descriptions = {
-        off: 'The black-and-orange theme is disabled for every student. Everyone keeps the current PRIME CBT colours.',
-        test: 'Only the approved preview account sees the black-and-orange theme. Every other student keeps the current colours.',
-        live: 'The black-and-orange theme is enabled for every authenticated student.'
+        off: 'The legacy theme override is disabled for every student. Everyone keeps the current PRIME CBT colours.',
+        test: 'The legacy theme override is restricted to the approved preview account. Every other student keeps the current PRIME CBT colours.',
+        live: 'The legacy theme override is enabled for every authenticated student. Review carefully before changing this setting.'
       };
       view.innerHTML = '<div class="stack">' +
+        '<style>.sa-theme-hero{padding:22px;border:1px solid rgba(49,211,162,.24);border-radius:17px;background:linear-gradient(115deg,rgba(49,211,162,.12),var(--surface) 65%)}.sa-theme-hero .sa-kicker{font-size:.68rem;letter-spacing:.13em;color:var(--accent);font-weight:800}.sa-theme-hero h2{font-size:1.4rem;margin:6px 0}.sa-theme-hero p{font-size:.8rem;color:var(--muted);line-height:1.5}</style><section class="sa-theme-hero"><div class="sa-kicker">PLATFORM EXPERIENCE</div><h2>Theme Rollout</h2><p>Review the existing theme rollout control and its current audience setting. The current PRIME CBT navy and emerald interface remains the active design direction.</p><span class="tag ' + (mode === 'live' ? 'green' : mode === 'test' ? 'amber' : '') + '" style="display:inline-flex;margin-top:10px">CURRENT MODE: ' + labels[mode] + '</span></section>' +
         '<div class="card stack"><div class="card-head"><div><span class="tag ' + (mode === 'live' ? 'green' : mode === 'test' ? 'amber' : '') + '">' + labels[mode] + '</span><h2 style="margin-top:8px">PRIME CBT colour theme</h2></div><span class="tag ' + (mode === 'live' ? 'green' : mode === 'test' ? 'amber' : '') + '">CURRENT MODE: ' + labels[mode] + '</span></div>' +
-        '<p class="hint">Choose who can see the new black-and-orange colour theme. This setting does not change the layout or features.</p>' +
+        '<p class="hint">Choose the audience for the existing legacy theme override. This setting does not change the layout or features.</p>' +
         '<div class="theme-mode-buttons" role="group" aria-label="Theme rollout mode">' +
           '<button type="button" class="btn ' + (mode === 'off' ? 'primary' : '') + '" data-theme-mode="off" aria-pressed="' + (mode === 'off') + '">OFF</button>' +
           '<button type="button" class="btn ' + (mode === 'test' ? 'primary' : '') + '" data-theme-mode="test" aria-pressed="' + (mode === 'test') + '">TEST</button>' +
@@ -6765,10 +6773,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           var nextMode = this.getAttribute('data-theme-mode');
           if (nextMode === mode) return;
           var confirmText = nextMode === 'live'
-            ? 'Enable the black-and-orange theme for ALL authenticated students?'
+            ? 'Enable the legacy theme override for ALL authenticated students?'
             : nextMode === 'off'
-              ? 'Turn OFF the black-and-orange theme for everyone?'
-              : 'Restrict the black-and-orange theme to the preview account only?';
+              ? 'Turn OFF the legacy theme override for everyone?'
+              : 'Restrict the legacy theme override to the preview account only?';
           if (!confirm(confirmText)) return;
           var feedback = $('themeRolloutFeedback');
           Array.prototype.forEach.call(view.querySelectorAll('[data-theme-mode]'), function (b) { b.disabled = true; });
@@ -6848,6 +6856,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           '</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + actions + '</div></div>';
       }).join('') || '<div class="empty">No staff applications have been submitted yet.</div>';
       view.innerHTML = '<div class="stack">' +
+        '<style>.sa-role-hero{padding:22px;border:1px solid rgba(49,211,162,.24);border-radius:17px;background:linear-gradient(115deg,rgba(49,211,162,.12),var(--surface) 65%)}.sa-role-hero .sa-kicker{font-size:.68rem;letter-spacing:.13em;color:var(--accent);font-weight:800}.sa-role-hero h2{font-size:1.45rem;margin:6px 0}.sa-role-hero p{font-size:.8rem;color:var(--muted);line-height:1.5}.sa-role-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.sa-role-stat{padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}.sa-role-stat small{font-size:.7rem;color:var(--muted)}.sa-role-stat strong{display:block;font-size:1.4rem;margin-top:5px}@media(max-width:650px){.sa-role-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sa-role-hero{padding:16px}}</style><section class="sa-role-hero"><div class="sa-kicker">STAFF PORTAL & ACCESS CONTROL</div><h2>Staff Roles & Applications</h2><p>Review lecturer, HOC and AHOC applications, confirm academic assignments and manage controlled release settings.</p><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px"><span class="tag ' + (roleMode === 'live' ? 'green' : 'amber') + '">STAFF ' + roleMode.toUpperCase() + '</span><span class="tag ' + (connectMode === 'live' ? 'green' : 'amber') + '">CONNECT ' + connectMode.toUpperCase() + '</span></div></section><section class="sa-role-stats"><div class="sa-role-stat"><small>Total applications</small><strong>' + applications.length + '</strong></div><div class="sa-role-stat"><small>Pending review</small><strong>' + pending.length + '</strong></div><div class="sa-role-stat"><small>Approved applications</small><strong>' + applications.filter(function(a){return a.status==='approved';}).length + '</strong></div></section>' +
         '<div class="card stack"><div class="card-head"><div><span class="tag green">LATEST UPDATE · PRIVATE PREVIEW</span><h2 style="margin-top:8px">PRIME Staff Portal & CONNECT rollout</h2></div><span class="tag ' + (roleMode === 'live' ? 'green' : 'amber') + '">Staff ' + roleMode.toUpperCase() + '</span> <span class="tag ' + (connectMode === 'live' ? 'green' : 'amber') + '">CONNECT ' + connectMode.toUpperCase() + '</span></div>' +
         '<p class="hint">The new lecturer, HOC and AHOC experience is being tested separately from the existing student dashboard. Student records and CBT history remain in place. Only approved test accounts can open the new build until you switch it to Live.</p>' +
         '<div class="count">Release update · 6 December 2026 · Course-level HOC/AHOC assignments, lecturer course restrictions, central approval and single primary role.</div></div>' +
