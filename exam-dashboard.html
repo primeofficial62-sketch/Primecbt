@@ -14,7 +14,7 @@
 button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer}.app{width:min(1180px,100%);margin:auto;padding:22px 28px 56px}
 .topbar{height:66px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(148,169,195,.14)}
 .brand img{display:block;width:138px;max-height:48px;object-fit:contain;object-position:left center}
-.top-actions{display:flex;align-items:center;gap:12px}.secure-label{display:flex;align-items:center;gap:7px;color:#8FA3BB;font-size:11px;font-weight:700}.secure-dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px rgba(49,211,162,.6)}
+.top-actions{display:flex;align-items:center;gap:12px}.desktop-nav{display:flex;align-items:center;gap:7px;margin-left:auto;margin-right:22px}.desktop-nav a{color:#AFC0D3;text-decoration:none;font-size:11px;font-weight:800;padding:10px 12px;border-radius:10px}.desktop-nav a:hover{color:var(--mint);background:rgba(49,211,162,.09)}.menu-wrap{position:relative}.menu-toggle{width:42px;height:42px;border:1px solid var(--line);border-radius:13px;background:#101B2D;color:#DCE7F3;display:grid;place-items:center}.menu-toggle svg{width:19px;height:19px}.menu-panel{display:none;position:absolute;z-index:20;right:0;top:50px;width:210px;padding:8px;border:1px solid var(--line);border-radius:14px;background:#10192B;box-shadow:0 18px 45px rgba(0,0,0,.35)}.menu-panel.open{display:grid}.menu-panel a{padding:12px;border-radius:9px;color:#DCE7F3;text-decoration:none;font-size:12px;font-weight:700}.menu-panel a:hover{background:#17283D;color:var(--mint)}.mobile-nav{display:none}.secure-label{display:flex;align-items:center;gap:7px;color:#8FA3BB;font-size:11px;font-weight:700}.secure-dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px rgba(49,211,162,.6)}
 .icon-btn{width:42px;height:42px;border:1px solid var(--line);border-radius:13px;background:#101B2D;color:#DCE7F3;display:grid;place-items:center}.logout{border:1px solid #344760;background:#101B2D;color:#E6EDF5;padding:11px 16px;border-radius:12px;font-size:12px;font-weight:800}.logout:hover,.icon-btn:hover{border-color:var(--mint)}
 .main{padding-top:34px}.welcome-row{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:24px}.eyebrow{color:var(--mint);font-size:10px;letter-spacing:.2em;font-weight:900;text-transform:uppercase}.welcome h1{font-size:clamp(30px,4vw,43px);line-height:1.08;letter-spacing:-.055em;margin:10px 0 8px}.welcome p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}.date-pill{flex:none;border:1px solid var(--line);background:rgba(16,25,43,.75);border-radius:999px;padding:10px 14px;color:#B6C4D5;font-size:11px;font-weight:700}
 .hero{position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr);gap:22px;align-items:center;min-height:300px;padding:clamp(25px,4vw,42px);border:1px solid rgba(73,111,132,.48);border-radius:27px;background:linear-gradient(112deg,#10243A 0%,#102239 55%,#102C36 100%);box-shadow:0 24px 75px rgba(0,0,0,.18)}
@@ -35,7 +35,7 @@ button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:poin
 .info-strip{display:flex;align-items:center;gap:13px;padding:17px 19px;border:1px solid rgba(49,211,162,.18);border-radius:17px;background:linear-gradient(100deg,rgba(49,211,162,.08),rgba(16,25,43,.65));}.info-strip .info-mark{font-size:19px;color:var(--mint)}.info-strip p{font-size:11px;color:#A9B9CC;line-height:1.7;margin:0}.info-strip strong{color:#EAF7F2}
 .footer{display:flex;justify-content:space-between;gap:14px;margin-top:35px;padding-top:18px;border-top:1px solid rgba(148,169,195,.12);color:#657991;font-size:10px}
 .loading{color:#A6B7CB;font-size:13px}.error-box{display:none;margin-top:14px;padding:14px;border:1px solid rgba(255,140,140,.35);border-radius:13px;background:rgba(93,32,42,.18);color:#FFD1D1;font-size:12px}
-@media(max-width:760px){.app{padding:14px 16px 40px}.hero{grid-template-columns:1fr;gap:8px;min-height:0}.hero-art{min-height:195px}.exam-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-grid{grid-template-columns:1fr}.welcome-row{align-items:flex-start;flex-direction:column}.date-pill{order:-1}.secure-label{display:none}}
+@media(max-width:760px){.app{padding:14px 16px 112px}.desktop-nav,.menu-wrap{display:none}.mobile-nav{position:fixed;z-index:30;left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px;border:1px solid #2A3D56;border-radius:18px;background:rgba(12,22,38,.96);backdrop-filter:blur(18px);box-shadow:0 14px 40px rgba(0,0,0,.4)}.mobile-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 2px;color:#AFC0D3;text-decoration:none;font-size:9px;font-weight:800;border-radius:10px}.mobile-nav a.active{color:var(--mint);background:rgba(49,211,162,.09)}.mobile-nav a span:first-child{font-size:16px;line-height:1}.hero{grid-template-columns:1fr;gap:8px;min-height:0}.hero-art{min-height:195px}.exam-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-grid{grid-template-columns:1fr}.welcome-row{align-items:flex-start;flex-direction:column}.date-pill{order:-1}.secure-label{display:none}}
 @media(max-width:430px){.app{padding:10px 13px 32px}.topbar{height:58px}.brand img{width:118px}.logout{padding:10px 12px}.main{padding-top:25px}.hero{padding:23px 20px;border-radius:22px}.hero h2{font-size:33px}.hero-art{min-height:175px}.exam-visual{width:225px;padding:18px}.exam-grid{gap:9px}.exam-card{padding:15px;min-height:133px}.exam-card .selected{top:15px;right:13px}.overview-card{padding:18px}.section{margin-top:26px}.footer{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
@@ -44,7 +44,8 @@ button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:poin
 <div class="app">
 <header class="topbar">
   <a class="brand" href="/exam-dashboard.html" aria-label="PRIME EXAMS home"><img src="/auth-prime-cbt-logo.svg" alt="PRIME CBT"></a>
-  <div class="top-actions"><span class="secure-label"><i class="secure-dot"></i> SECURE CANDIDATE SPACE</span><button class="icon-btn" id="profileShortcut" type="button" aria-label="Go to candidate profile">◎</button><button class="logout" id="logout" type="button">Log out ↗</button></div>
+  <nav class="desktop-nav" aria-label="Main navigation"><a href="#top">Home</a><a href="#examHeading">All exams</a><a href="#preparationSpace">Practice</a><a href="#preparationSpace">Materials</a><a href="#candidateProfile">Profile</a></nav>
+  <div class="top-actions"><span class="secure-label"><i class="secure-dot"></i> SECURE CANDIDATE SPACE</span><div class="menu-wrap"><button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><nav class="menu-panel" id="menuPanel" aria-label="More navigation"><a href="#top">Home</a><a href="#examHeading">All examinations</a><a href="#preparationSpace">Practice</a><a href="#preparationSpace">Materials</a><a href="#candidateProfile">Candidate profile</a></nav></div><button class="logout" id="logout" type="button">Log out ↗</button></div>
 </header>
 <main class="main">
   <div class="welcome-row">
@@ -81,7 +82,7 @@ button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:poin
   <section class="section info-strip"><span class="info-mark">✧</span><p><strong>One goal. A clearer path.</strong> Your Home page is the starting point for your external examination journey. More preparation tools will be introduced here without affecting your candidate account.</p></section>
   <div class="error-box" id="errorBox" role="alert"></div>
 </main>
-<footer class="footer"><span>PRIME EXAMS · PREPARE. PRACTISE. PASS.</span><span>External examination candidate portal</span></footer>
+<nav class="mobile-nav" aria-label="Mobile navigation"><a class="active" href="#top"><span>⌂</span><span>Home</span></a><a href="#examHeading"><span>▦</span><span>Exams</span></a><a href="#preparationSpace"><span>✦</span><span>Practice</span></a><a href="#preparationSpace"><span>▤</span><span>Materials</span></a><a href="#candidateProfile"><span>◎</span><span>Profile</span></a></nav>\n<footer class="footer"><span>PRIME EXAMS · PREPARE. PRACTISE. PASS.</span><span>External examination candidate portal</span></footer>
 </div>
 <script>
 (()=> {
@@ -102,16 +103,16 @@ button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:poin
  const escapeHtml=value=>safeText(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
  function showError(message){$("errorBox").textContent=message;$("errorBox").style.display="block";}
  function renderExams(interests){
-  const known=[...new Set((Array.isArray(interests)?interests:[]).filter(x=>Object.prototype.hasOwnProperty.call(examMeta,x)))];
-  $("examCount").textContent=known.length+" SELECTED";
+  const preferred=[...new Set((Array.isArray(interests)?interests:[]).filter(x=>Object.prototype.hasOwnProperty.call(examMeta,x)))];
+  const allExams=Object.keys(examMeta);
+  $("examCount").textContent=allExams.length+" AVAILABLE";
   $("examGrid").replaceChildren();
-  if(!known.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="No examination interests are saved to this candidate profile yet. Please contact support if this does not look right.";empty.style.gridColumn="1/-1";$("examGrid").append(empty);$("interestList").textContent="No examination interests saved";return;}
-  known.forEach(key=>{
-   const meta=examMeta[key],card=document.createElement("article");card.className="exam-card";
-   card.innerHTML='<span class="selected">● SELECTED</span><div class="exam-icon">'+escapeHtml(meta.symbol)+'</div><h3>'+escapeHtml(meta.label)+'</h3><p>'+escapeHtml(meta.desc)+'</p>';
+  allExams.forEach(key=>{
+   const meta=examMeta[key],isPreferred=preferred.includes(key),card=document.createElement("article");card.className="exam-card";
+   card.innerHTML='<span class="selected">'+(isPreferred?'● YOUR PREFERENCE':'✓ AVAILABLE')+'</span><div class="exam-icon">'+escapeHtml(meta.symbol)+'</div><h3>'+escapeHtml(meta.label)+'</h3><p>'+escapeHtml(meta.desc)+'</p>';
    $("examGrid").append(card);
   });
-  $("interestList").replaceChildren(...known.map(key=>{const chip=document.createElement("span");chip.className="interest-chip";chip.textContent=examMeta[key].label;return chip;}));
+  $("interestList").replaceChildren(...(preferred.length?preferred.map(key=>{const chip=document.createElement("span");chip.className="interest-chip";chip.textContent=examMeta[key].label;return chip;}):[Object.assign(document.createElement("span"),{className:"empty-state",textContent:"No preferred exam type selected. All examination types remain available below."})]));
  }
  function setDate(){
   const now=new Date();
@@ -132,7 +133,9 @@ button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:poin
   $("avatar").textContent=initials(name);
   renderExams(profile.exam_interests);
  }
- $("profileShortcut").addEventListener("click",()=>$("candidateProfile").scrollIntoView({behavior:"smooth",block:"center"}));
+ const menuToggle=$("menuToggle"),menuPanel=$("menuPanel");
+ if(menuToggle&&menuPanel){menuToggle.addEventListener("click",()=>{const open=menuPanel.classList.toggle("open");menuToggle.setAttribute("aria-expanded",String(open));});menuPanel.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{menuPanel.classList.remove("open");menuToggle.setAttribute("aria-expanded","false");}));document.addEventListener("click",event=>{if(!event.target.closest(".menu-wrap")){menuPanel.classList.remove("open");menuToggle.setAttribute("aria-expanded","false");}});}
+ document.querySelectorAll(".mobile-nav a").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".mobile-nav a").forEach(item=>item.classList.remove("active"));link.classList.add("active");}));
  $("logout").addEventListener("click",async()=>{
   const button=$("logout");button.disabled=true;button.textContent="Signing out…";
   try{if(!sb){location.replace("/exam-login.html");return;}const {error}=await sb.auth.signOut();if(error)throw error;location.replace("/exam-login.html");}
