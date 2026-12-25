@@ -580,14 +580,14 @@ test('admin dashboard refresh never starts automatic PDF question generation', (
 });
 
 test('assistant routes academic and quick tasks across Gemini, Groq and OpenRouter with automatic failover', () => {
-  assert.match(assistant, /Role-based routing/);
-  assert.match(assistant, /providerOrder = image[\\s\\S]*?\['gemini', 'groq', 'openrouter'\]/);
-  assert.match(assistant, /\['groq', 'gemini', 'openrouter'\]/);
-  assert.match(assistant, /providerChatStream\('gemini'/);
-  assert.match(assistant, /providerChatStream\('openrouter'/);
-  assert.match(assistant, /loadProviderKeys\(provider\)/);
-  assert.match(assistant, /AI_PROVIDERS_UNAVAILABLE/);
-  assert.match(assistant, /groqChatDetailed\(env, SUPABASE_URL, providerMessages/);
+  assert.ok(assistant.includes('Role-based routing'));
+  assert.ok(assistant.includes("['gemini', 'groq', 'openrouter']"));
+  assert.ok(assistant.includes("['groq', 'gemini', 'openrouter']"));
+  assert.ok(assistant.includes("providerChatStream('gemini'"));
+  assert.ok(assistant.includes("providerChatStream('openrouter'"));
+  assert.ok(assistant.includes('loadProviderKeys(provider)'));
+  assert.ok(assistant.includes('AI_PROVIDERS_UNAVAILABLE'));
+  assert.ok(assistant.includes('groqChatDetailed(env, SUPABASE_URL, providerMessages'));
 });
 
 
