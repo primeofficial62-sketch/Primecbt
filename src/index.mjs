@@ -52,6 +52,7 @@ async function premiumFeatureForRequest(request) {
   if (path === "/api/study-tools") {
     const map = {
       summary: "ai_summaries", flashcards: "ai_flashcards", quiz: "ai_quiz_me",
+      learn_summary: "learn_ai_summaries", learn_flashcards: "learn_ai_flashcards",
       mind_map: "ai_mind_maps", mastery_test: "learn_mastery_tests",
       exam_insights: "learn_exam_insights", audio_explainer: "audio_explainer",
       video_recommendations: "ai_video_recommendations",

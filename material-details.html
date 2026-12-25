@@ -631,6 +631,11 @@
       if (error) throw error;
       return data === true;
     }
+    async function consumePremiumUsage(featureKey) {
+      const { data, error } = await supabaseClient.rpc('prime_consume_premium_usage', { p_feature_key: featureKey });
+      if (error) throw error;
+      return data || { allowed: false, code: 'USAGE_CHECK_FAILED' };
+    }
 
     $('downloadBtn').addEventListener('click', async () => {
       if (!material || downloading) return;
@@ -644,6 +649,11 @@
       try {
         if (!(await premiumFeatureEnabled('offline_study_downloads'))) {
           toast('Offline downloads are not included in your current plan or are switched off.', true);
+          return;
+        }
+        const usage = await consumePremiumUsage('offline_study_downloads');
+        if (!usage.allowed) {
+          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED' ? 'You have reached your offline-download allowance for this period.' : 'Offline-download access could not be verified.', true);
           return;
         }
       } catch (_) {

@@ -3,9 +3,13 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261225011000_prime_premium_usage_limits_and_activity.sql", import.meta.url), "utf8");
+const allowlistMigration = readFileSync(new URL("../supabase/migrations/20261225012500_prime_premium_metered_feature_allowlist.sql", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../admin/admin.html", import.meta.url), "utf8");
 const api = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
+const pdfReader = readFileSync(new URL("../pdf-reader.html", import.meta.url), "utf8");
+const materialDetails = readFileSync(new URL("../material-details.html", import.meta.url), "utf8");
+const gpaPlanner = readFileSync(new URL("../gpa-cgpa-planner.html", import.meta.url), "utf8");
 
 test("Premium usage is counted per user and feature with atomic quota enforcement", () => {
   assert.match(migration, /create table if not exists public\.premium_usage_events/);
@@ -37,4 +41,18 @@ test("Premium activity is visible in admin and ordinary practice is never quota-
   assert.match(admin, /Recent feature activity/);
   assert.match(admin, /Ordinary CBT practice, full mock exams and advanced practice modes are excluded and remain free and unlimited/);
   assert.match(migration, /p_feature_key in \('unlimited_practice','full_mock_exams','advanced_practice_modes'\)/);
+});
+
+test("Non-AI metered features consume usage before offline downloads, reading sync and GPA planning", () => {
+  assert.match(worker, /learn_summary: "learn_ai_summaries"/);
+  assert.match(worker, /learn_flashcards: "learn_ai_flashcards"/);
+  assert.match(pdfReader, /consumePremiumUsage\('offline_study_downloads'\)/);
+  assert.match(pdfReader, /consumePremiumUsage\('reading_progress_tracker'\)/);
+  assert.match(materialDetails, /consumePremiumUsage\('offline_study_downloads'\)/);
+  assert.match(gpaPlanner, /prime_consume_premium_usage/);
+  assert.match(admin, /PREMIUM_METERED_FEATURES\.forEach/);
+  assert.match(api, /PREMIUM_METERED_FEATURE_KEYS\.forEach/);
+  assert.match(allowlistMigration, /offline_study_downloads/);
+  assert.match(allowlistMigration, /reading_progress_tracker/);
+  assert.match(allowlistMigration, /gpa_cgpa_planner/);
 });

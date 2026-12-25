@@ -102,6 +102,14 @@
       if(error)throw error;
       $('loading').hidden=true;
       if(allowed!==true){$('locked').hidden=false;return;}
+      const {data:usage,error:usageError}=await db.rpc('prime_consume_premium_usage',{p_feature_key:'gpa_cgpa_planner'});
+      if(usageError)throw usageError;
+      if(!usage||usage.allowed!==true){
+        $('lockedText').textContent=usage&&usage.code==='PREMIUM_USAGE_LIMIT_REACHED'
+          ? 'You have reached your GPA and CGPA Planner allowance for this period. Try again after it resets.'
+          : 'Your GPA and CGPA Planner access could not be verified. Please reload and try again.';
+        $('locked').hidden=false;return;
+      }
       let stored=null;try{stored=JSON.parse(localStorage.getItem(key())||'null');}catch(_){}
       if(stored&&Array.isArray(stored.rows)){rows=stored.rows.filter(r=>r&&typeof r.name==='string'&&typeof r.semester==='string'&&Number.isFinite(r.units)&&typeof r.grade==='string').map(r=>({...r,points:0}));scale=stored.scale===4?4:5;rows=rows.map(r=>({...r,points:gradePoints(r.grade)}));}
       $('scale').value=String(scale);refreshGradeOptions();$('planner').hidden=false;render();
