@@ -85,11 +85,18 @@ test("Google profile setup remains limited to newly created Google accounts", ()
   assert.match(gate, /user_metadata\?\.profile_completed !== true/);
 });
 
-test("welcome journey connects the landing page to signup and returning-user login", () => {
+test("welcome journey routes users through the division chooser before authentication", () => {
   const landing = read("index.html");
   const started = read("get-started.html");
-  assert.ok(landing.includes('href="/login.html"'));
+  assert.ok(landing.includes('href="/get-started.html"'));
   assert.ok(landing.includes("location.assign('/get-started.html')"));
   assert.ok(started.includes('href="/signup.html"'));
   assert.ok(started.includes('href="/login.html"'));
+  assert.match(started, /PRIME CAMPUS/);
+  assert.match(started, /PRIME EXAMS/);
+  assert.match(started, /JAMB \/ UTME/);
+  assert.match(started, /WAEC, NECO and GCE/);
+  assert.match(started, /Candidate access is the next build phase/);
+  const examsCard = started.slice(started.indexOf('<article class="choice exams">'));
+  assert.doesNotMatch(examsCard, /href=/);
 });
