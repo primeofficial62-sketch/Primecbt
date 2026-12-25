@@ -2747,8 +2747,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         '</section><section class="cw-list" id="cwCourseList"><div class="cw-empty">Loading live courses…</div></section><div id="cwStatus" class="cw-muted" style="padding:8px 2px"></div></div>';
 
     function levelOf(course) {
-      var m = String(course.code || '').match(/(?:^|\\D)([1-6])\\d{2}(?:\\D|$)/);
-      return m ? m[1] + '00' : 'other';
+      var code = String(course.code || ''), found = code.match(/[0-9]{3}/);
+      return found && /^[1-6]/.test(found[0]) ? found[0].charAt(0) + '00' : 'other';
     }
     function materialCount(course) {
       return state.materials.filter(function (m) { return sameCourse(course, m.course); }).length;
