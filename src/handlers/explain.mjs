@@ -171,6 +171,14 @@ export async function handleExplain(request, env, ctx) {
   }
 
   let token = "";
+  let quotaKey = "";
+  let quotaReserved = false;
+  let quotaInfo = null;
+  const settleQuota = async (success) => {
+    if (!quotaReserved || !quotaKey) return;
+    quotaReserved = false;
+    await studentRpc(cfg, "finish_ai_explanation", { p_key: quotaKey, p_success: success }, token);
+  };
   try {
     token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Please log in to use AI explanations." }, 401);
@@ -225,6 +233,25 @@ export async function handleExplain(request, env, ctx) {
         }
       }
     }
+
+    const featureAllowed = await studentRpc(cfg, "prime_premium_feature_allowed", { p_feature_key: "ai_pdf_explanations" }, token);
+    if (featureAllowed !== true) {
+      return json({ error: "PDF AI assistance is not included in your current access. Upgrade to PRIME CBT Premium to continue.", code: "PREMIUM_FEATURE_RESTRICTED" }, 403);
+    }
+
+    // One shared allowance covers every PDF-reader AI action. Premium accounts bypass it.
+    quotaKey = "pdf-reader:" + crypto.randomUUID();
+    const quota = await studentRpc(cfg, "reserve_ai_explanation", { p_key: quotaKey }, token);
+    if (!quota) return json({ error: "Your PDF AI allowance could not be checked. Please try again.", code: "AI_QUOTA_CHECK_FAILED" }, 503);
+    if (quota.ok !== true) {
+      if (quota.reason === "auth") return json({ error: "Please log in to use PDF AI assistance." }, 401);
+      return json({
+        error: "You’ve used all 3 free PDF AI attempts for today. Upgrade to PRIME CBT Premium for continued access, or come back after midnight (Lagos time).",
+        code: "AI_LIMIT", limit: quota.limit || 3, remaining: 0
+      }, 429);
+    }
+    quotaReserved = quota.charged === true;
+    quotaInfo = quota.charged === true ? { limit: quota.limit, remaining: quota.remaining } : null;
 
     const title = String(body.title ?? "Untitled material").slice(0, 300);
     const course = String(body.category ?? body.course ?? "").slice(0, 120);
@@ -336,8 +363,10 @@ export async function handleExplain(request, env, ctx) {
       if (ctx?.waitUntil) ctx.waitUntil(update);
     }
     if (!explanation) {
+      await settleQuota(false);
       return json({ error: geminiUnavailable ? "The AI providers are unavailable right now. Gemini's daily quota is exhausted; please try again after 9:00 AM Nigeria time. You were not charged." : "The AI is busy right now. You were not charged. Try again shortly." }, 503);
     }
+    await settleQuota(true);
     if (usedKey && usedKey.id) {
       serviceRest(cfg, "api_keys?id=eq." + encodeURIComponent(usedKey.id), {
         method: "PATCH",
@@ -368,8 +397,9 @@ export async function handleExplain(request, env, ctx) {
       // A successful answer must not wait for the shared cache write to finish.
       if (ctx?.waitUntil) ctx.waitUntil(persist);
     }
-    return json({ explanation, cached: false, quota: null });
+    return json({ explanation, cached: false, quota: quotaInfo });
   } catch (error) {
+    await settleQuota(false);
     console.error("explain handler failed:", error?.message || String(error));
     return json({ error: "Something went wrong. You were not charged. Try again." }, 500);
   }
