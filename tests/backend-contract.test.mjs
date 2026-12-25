@@ -453,12 +453,15 @@ test('course question-generation jobs resume through the durable worker', async 
   assert.doesNotMatch(queue, /generation is paused/);
 });
 
-test('study tools and PDF explanations do not enforce legacy daily AI caps for Premium users', async () => {
+test('PDF explanations use a shared refundable daily allowance while Premium bypasses it', async () => {
   const study = await readFile(new URL('../src/handlers/study-tools.mjs', import.meta.url), 'utf8');
   const explain = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
   assert.ok(!study.includes('ai_use_quota'));
   assert.doesNotMatch(study, /AI_DAILY_LIMIT/);
-  assert.doesNotMatch(explain, /reserve_ai_explanation/);
+  assert.match(explain, /reserve_ai_explanation/);
+  assert.match(explain, /finish_ai_explanation/);
+  assert.match(explain, /prime_premium_feature_allowed/);
+  assert.match(explain, /crypto\.randomUUID\(\)/);
   assert.match(study, /maxOutputTokens: 3000/);
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
