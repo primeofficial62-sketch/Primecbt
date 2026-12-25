@@ -5334,7 +5334,7 @@ const actions = {
   // PRIME Premium: private preview and public launch are independent of paid entitlements.
   async premium_get(req) {
     await requireAuth(req);
-    const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled';
+    const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {};
     rows.forEach(function (r) { values[r.key] = r.value; });
@@ -5347,7 +5347,9 @@ const actions = {
       preview_emails: Array.from(new Set(previewEmails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean))),
       feature_flags: values.premium_feature_flags && typeof values.premium_feature_flags === 'object' ? values.premium_feature_flags : {},
       plan_features: values.premium_plan_features && typeof values.premium_plan_features === 'object' ? values.premium_plan_features : defaultPremiumPlanFeatures(),
-      popup_enabled: values.premium_popup_enabled === true
+      popup_enabled: values.premium_popup_enabled === true,
+      usage_limits: values.premium_usage_limits && typeof values.premium_usage_limits === 'object' ? values.premium_usage_limits : {},
+      recent_usage: (await sb('/rest/v1/premium_usage_events?select=id,user_id,feature_key,plan_tier,created_at&order=created_at.desc&limit=150')).data || []
     };
   },
 
@@ -5406,6 +5408,21 @@ const actions = {
       });
     });
     const popupEnabled = b.popup_enabled === true;
+    const inputUsageLimits = b.usage_limits && typeof b.usage_limits === 'object' ? b.usage_limits : {};
+    const usageLimits = {};
+    ['basic','pro','elite'].forEach(function (plan) {
+      const planInput = inputUsageLimits[plan] && typeof inputUsageLimits[plan] === 'object' ? inputUsageLimits[plan] : {};
+      usageLimits[plan] = {};
+      PREMIUM_FEATURE_KEYS.forEach(function (feature) {
+        if (['unlimited_practice','full_mock_exams','advanced_practice_modes'].includes(feature)) return;
+        const rule = planInput[feature];
+        if (!rule || typeof rule !== 'object' || rule.limit === '' || rule.limit === null || rule.limit === undefined) return;
+        const limit = Number(rule.limit);
+        if (!Number.isInteger(limit) || limit < 0 || limit > 10000) throw new HttpError(400, 'Usage limits must be whole numbers between 0 and 10,000.');
+        const period = rule.period === 'month' ? 'month' : 'day';
+        usageLimits[plan][feature] = { limit: limit, period: period };
+      });
+    });
     const now = new Date().toISOString();
     for (const row of [
       { key: 'premium_preview_emails', value: cleanEmails },
@@ -5413,6 +5430,7 @@ const actions = {
       { key: 'premium_feature_flags', value: flags },
       { key: 'premium_plan_features', value: planFeatures },
       { key: 'premium_popup_enabled', value: popupEnabled },
+      { key: 'premium_usage_limits', value: usageLimits },
       { key: 'premium_launch_mode', value: launchMode }
     ]) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
@@ -5421,7 +5439,7 @@ const actions = {
         body: { key: row.key, value: row.value, updated_at: now }
       });
     }
-    return { ok: true, launch_mode: launchMode, preview_emails: cleanEmails, feature_flags: flags, plan_features: planFeatures, popup_enabled: popupEnabled };
+    return { ok: true, launch_mode: launchMode, preview_emails: cleanEmails, feature_flags: flags, plan_features: planFeatures, popup_enabled: popupEnabled, usage_limits: usageLimits };
   },
 
   // Theme rollout is independent of the theme styling itself. It starts in private test mode.
