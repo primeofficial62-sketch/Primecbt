@@ -944,17 +944,164 @@ async function sendReviewRequest() {
     $('restrictedGenerateQuestions').onclick=function(){openGenerateQuestions(function(){});};
   }
 
+  /* ================= redesigned Duplicate & Quality workspace ================= */
   async function renderDuplicatesQuality() {
-    freshView();$('pageTitle').textContent='Duplicates & Quality';var cs=actorRole!=='subadmin'||actorPermissions.indexOf('duplicatesquality_scan')>=0,cu=actorRole!=='subadmin'||actorPermissions.indexOf('duplicatesquality_upgrade')>=0,cr=actorRole!=='subadmin'||actorPermissions.indexOf('duplicatesquality_review')>=0;
-    $('view').innerHTML='<div class="panel"><h2>Scan Duplicates</h2><p class="muted">Scan PDFs/materials, Past Questions, extracted topics, Practice topics and CBT questions. Read-only: nothing is deleted or merged.</p>'+(cs?'<button class="btn primary" id="dqScan">Scan all content</button>':'<p>Scan permission not assigned.</p>')+'<div id="dqResults" style="margin-top:12px"></div></div><div class="panel" style="margin-top:14px"><h2>Upgrade Questions</h2><p class="muted">Create source-grounded university-level drafts. Originals remain until approval; questions with student answer history are protected.</p>'+(cu?'<button class="btn primary" id="dqQueue">Find questions to upgrade</button> <button class="btn" id="dqProcess">Process next batch</button>':'<p>Upgrade permission not assigned.</p>')+'<div id="dqStatus" class="row-sub" style="margin-top:12px"></div>'+(cr?'<div id="dqDrafts" class="rows" style="margin-top:12px"></div>':'')+'</div>';
-    function groups(label,rows){if(!rows||!rows.length)return '<div class="row-sub">No matches found.</div>';return '<div class="panel" style="margin-top:8px"><b>'+esc(label)+'</b><div class="rows">'+rows.slice(0,30).map(function(g){var a=g.items||g.topics||[],n=g.key||(a[0]&&(a[0].title||a[0].topic||a[0].question))||'Possible duplicate';return '<div class="row"><div class="row-main"><div class="row-title">'+esc(n)+'</div><div class="row-sub">'+esc(a.map(function(x){return x.title||x.topic||x.question||x.course||('ID '+x.id);}).join(' · ')||'Flagged candidate')+'</div></div><span class="tag amber">'+Number(g.count||g.duplicate_count||a.length||1)+'</span></div>';}).join('')+'</div></div>';}
-    async function refresh(){var s=await api('quality_review_status',{},60000),c=s.counts||{};$('dqStatus').textContent='Pending '+(c.pending||0)+' · Drafts '+(c.draft_ready||0)+' · Approved '+(c.approved||0)+' · Rejected '+(c.rejected||0)+' · Failed '+(c.failed||0);if(cr){var d=await api('quality_review_list',{},60000),r=d.reviews||[];$('dqDrafts').innerHTML=r.length?'<h3>Drafts awaiting review</h3>'+r.map(function(x){var p=x.proposed_question||{},o=x.original_question||{};return '<div class="panel" style="margin:8px 0"><div class="row-sub">Course '+esc(x.course_id||'')+' · '+esc(o.difficulty||'')+' → '+esc(p.difficulty||'')+'</div><b>Original</b><p>'+esc(o.question||'')+'</p><b>Proposed</b><p>'+esc(p.question||'')+'</p><div class="row-sub">'+(p.options||[]).map(function(v,i){return String.fromCharCode(65+i)+'. '+esc(v);}).join(' · ')+'</div><p>'+esc(p.explanation||'')+'</p><button class="btn primary" data-dq="approve" data-id="'+esc(x.id)+'">Approve</button> <button class="btn" data-dq="reject" data-id="'+esc(x.id)+'">Reject</button></div>';}).join(''):'<div class="row-sub">No drafts awaiting review.</div>';}}
-    var importBtn=document.createElement('button');importBtn.className='btn';importBtn.textContent='Import Topics';importBtn.style.marginTop='10px';importBtn.onclick=function(){openBulkTopicImporter(function(){toast('Topic import completed.');});};$('dqResults').parentNode.insertBefore(importBtn,$('dqResults'));
-    if(cs)$('dqScan').onclick=async function(){var b=$('dqScan');b.disabled=true;b.textContent='Scanning…';try{var d=await api('content_duplicates_scan',{},180000),t=d.totals||{};$('dqResults').innerHTML='<p class="row-sub">Potential duplicates: '+(t.materials||0)+' materials · '+(t.past_questions||0)+' Past Questions · '+(t.material_topics||0)+' extracted topics · '+(t.learning_topics||0)+' Practice topics · '+(t.questions||0)+' questions.</p>'+groups('Materials',d.materials)+groups('Flagged materials',d.flagged_materials)+groups('Past Questions',d.past_questions)+groups('Extracted topics',d.material_topics)+groups('Practice topics',d.learning_topics)+groups('CBT questions',d.questions);}catch(e){$('dqResults').textContent=e.message;toast(e.message,true);}finally{b.disabled=false;b.textContent='Scan all content';}};
-    if(cu)$('dqQueue').onclick=async function(){var b=$('dqQueue');b.disabled=true;try{var r=await api('content_quality_queue',{},180000);toast(r.queued+' questions queued; '+r.without_source+' without sources skipped.');await refresh();}catch(e){toast(e.message,true);}finally{b.disabled=false;}};
-    if(cu)$('dqProcess').onclick=async function(){var b=$('dqProcess');b.disabled=true;try{var r=await api('quality_review_process',{limit:3},180000);toast(r.processed+' questions processed.');await refresh();}catch(e){toast(e.message,true);}finally{b.disabled=false;}};
-    if(cr)$('dqDrafts').addEventListener('click',async function(e){var b=e.target.closest('[data-dq]');if(!b)return;b.disabled=true;try{var r=await api('quality_review_decide',{review_id:b.getAttribute('data-id'),decision:b.getAttribute('data-dq')},60000);toast(r.status==='approved'?'Upgrade approved.':'Draft rejected.');await refresh();}catch(err){toast(err.message,true);b.disabled=false;}});
-    try{await refresh();}catch(e){$('dqStatus').textContent=e.message;}
+    freshView();
+    $('pageTitle').textContent = 'Duplicate & Quality';
+    var canView = actorRole !== 'subadmin' || actorPermissions.indexOf('duplicatesquality_view') >= 0 ||
+      actorPermissions.indexOf('duplicatesquality_scan') >= 0 || actorPermissions.indexOf('duplicatesquality_upgrade') >= 0 ||
+      actorPermissions.indexOf('duplicatesquality_review') >= 0;
+    var canScan = actorRole !== 'subadmin' || actorPermissions.indexOf('duplicatesquality_scan') >= 0;
+    var canUpgrade = actorRole !== 'subadmin' || actorPermissions.indexOf('duplicatesquality_upgrade') >= 0;
+    var canReview = actorRole !== 'subadmin' || actorPermissions.indexOf('duplicatesquality_review') >= 0;
+    if (!canView) { $('view').innerHTML = emptyHtml('You do not have permission to view Duplicate & Quality.'); return; }
+
+    var root = $('view');
+    var state = { scan: null, reviews: [], counts: {}, activeTab: 'duplicates' };
+    root.innerHTML =
+      '<style>' +
+      '#dqWorkspace{color:#F1F5FF}#dqWorkspace .dq-hero{background:linear-gradient(135deg,#070D1C,#10192B);border:1px solid #263852;border-radius:18px;padding:20px;margin-bottom:14px}' +
+      '#dqWorkspace .dq-eyebrow{font-size:10px;letter-spacing:.14em;font-weight:800;color:#31D3A2;text-transform:uppercase}#dqWorkspace h2{font-size:23px;margin:7px 0}' +
+      '#dqWorkspace .dq-muted{color:#96A6BD;font-size:12px;line-height:1.55}#dqWorkspace .dq-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}' +
+      '#dqWorkspace .dq-stat{background:#10192B;border:1px solid #263852;border-radius:13px;padding:14px;min-width:0}#dqWorkspace .dq-stat b{display:block;font-size:23px;color:#31D3A2;margin-top:5px}' +
+      '#dqWorkspace .dq-panel{background:#0C1526;border:1px solid #263852;border-radius:16px;padding:16px;margin-top:13px}' +
+      '#dqWorkspace .dq-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}' +
+      '#dqWorkspace .dq-panel h3{font-size:15px;margin:0;color:#F1F5FF}#dqWorkspace .dq-actions{display:flex;gap:8px;flex-wrap:wrap}' +
+      '#dqWorkspace .dq-btn{border:1px solid #30445F;background:#14233A;color:#EAF1FC;border-radius:10px;padding:10px 13px;font-weight:700;cursor:pointer}' +
+      '#dqWorkspace .dq-btn.primary{background:#31D3A2;border-color:#31D3A2;color:#07111D}#dqWorkspace .dq-btn:disabled{opacity:.48;cursor:not-allowed}' +
+      '#dqWorkspace .dq-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}#dqWorkspace .dq-tab{background:#10192B;border:1px solid #263852;color:#AFC0D6;border-radius:999px;padding:8px 12px;cursor:pointer;font-size:12px;font-weight:700}' +
+      '#dqWorkspace .dq-tab.active{background:#12372F;border-color:#31D3A2;color:#7EF0C8}' +
+      '#dqWorkspace .dq-list{display:grid;gap:9px}#dqWorkspace .dq-item{background:#10192B;border:1px solid #263852;border-radius:12px;padding:13px}' +
+      '#dqWorkspace .dq-item-title{font-weight:750;color:#F1F5FF;overflow-wrap:anywhere}#dqWorkspace .dq-item-sub{font-size:11px;color:#96A6BD;margin-top:5px;line-height:1.5}' +
+      '#dqWorkspace .dq-tag{display:inline-flex;background:#243149;color:#C7D5E7;border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800}' +
+      '#dqWorkspace .dq-tag.warn{background:#44351E;color:#F4C878}#dqWorkspace .dq-tag.good{background:#12372F;color:#7EF0C8}' +
+      '#dqWorkspace .dq-compare{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}#dqWorkspace .dq-compare>div{background:#070D1C;border:1px solid #263852;border-radius:10px;padding:11px;min-width:0}' +
+      '#dqWorkspace .dq-question{font-size:12px;line-height:1.55;color:#E0E9F5;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}' +
+      '#dqWorkspace .dq-empty{border:1px dashed #344963;border-radius:12px;padding:18px;text-align:center;color:#91A2B9;font-size:12px}' +
+      '@media(max-width:700px){#dqWorkspace .dq-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#dqWorkspace .dq-compare{grid-template-columns:1fr}}' +
+      '</style>' +
+      '<div id="dqWorkspace">' +
+        '<section class="dq-hero"><div class="dq-eyebrow">Academic integrity centre</div><h2>Duplicate & Quality</h2>' +
+        '<div class="dq-muted">Find repeated content, inspect question quality and review AI-assisted improvements. Scans are read-only; original records are protected until an authorized review decision is made.</div>' +
+        '<div class="dq-actions" style="margin-top:14px">' +
+          (canScan ? '<button class="dq-btn primary" id="dqScan">Run content scan</button>' : '') +
+          (canUpgrade ? '<button class="dq-btn" id="dqQueue">Find questions to improve</button><button class="dq-btn" id="dqProcess">Process next batch</button>' : '') +
+          '<button class="dq-btn" id="dqRefresh">Refresh status</button>' +
+        '</div><div class="dq-muted" id="dqScanState" style="margin-top:10px">No scan run in this session.</div></section>' +
+        '<div class="dq-grid">' +
+          '<div class="dq-stat"><span class="dq-muted">Duplicate groups</span><b id="dqDuplicateCount">—</b><span class="dq-muted">Across scanned content</span></div>' +
+          '<div class="dq-stat"><span class="dq-muted">Quality flags</span><b id="dqFlagCount">—</b><span class="dq-muted">Potential content issues</span></div>' +
+          '<div class="dq-stat"><span class="dq-muted">Pending reviews</span><b id="dqPendingCount">—</b><span class="dq-muted">Awaiting an admin decision</span></div>' +
+          '<div class="dq-stat"><span class="dq-muted">Approved upgrades</span><b id="dqApprovedCount">—</b><span class="dq-muted">Review decisions recorded</span></div>' +
+        '</div>' +
+        '<section class="dq-panel"><div class="dq-panel-head"><div><h3>Content scan results</h3><div class="dq-muted">Materials, past questions, extracted topics, Practice topics and CBT question banks.</div></div>' +
+        '<span class="dq-tag" id="dqScanBadge">Not scanned</span></div>' +
+        '<div class="dq-tabs"><button class="dq-tab active" data-dq-tab="duplicates">Potential duplicates</button><button class="dq-tab" data-dq-tab="flags">Quality flags</button></div>' +
+        '<div id="dqResults" class="dq-list"><div class="dq-empty">Run a content scan to inspect possible duplicates and flagged records.</div></div>' +
+        (actorRole !== 'subadmin' || actorPermissions.indexOf('topics') >= 0 ? '<div class="dq-actions" style="margin-top:12px"><button class="dq-btn" id="dqImportTopics">Import topics</button></div>' : '') +
+        '</section>' +
+        '<section class="dq-panel"><div class="dq-panel-head"><div><h3>Question improvement review</h3><div class="dq-muted">Source-grounded draft improvements. Existing questions remain unchanged until approval.</div></div><span class="dq-tag" id="dqReviewBadge">Review queue</span></div>' +
+        '<div class="dq-muted" id="dqStatus" style="margin-bottom:12px">Loading review status…</div>' +
+        (canReview ? '<div id="dqDrafts" class="dq-list"><div class="dq-empty">Loading review drafts…</div></div>' : '<div class="dq-empty">Review permission has not been assigned to this account.</div>') +
+        '</section></div>';
+
+    function renderGroups(label, rows) {
+      if (!rows || !rows.length) return '';
+      return '<div class="dq-muted" style="margin:12px 2px 6px;font-weight:800;color:#31D3A2">' + esc(label) + ' · ' + rows.length + '</div>' +
+        rows.slice(0, 40).map(function(g) {
+          var items = g.items || g.topics || [];
+          var title = g.key || (items[0] && (items[0].title || items[0].topic || items[0].question)) || 'Possible duplicate';
+          var details = items.map(function(x) { return x.title || x.topic || x.question || x.course || ('ID ' + x.id); }).join(' · ');
+          return '<article class="dq-item"><div class="dq-panel-head"><div class="dq-item-title">' + esc(title) + '</div><span class="dq-tag warn">' +
+            Number(g.count || g.duplicate_count || items.length || 1) + ' matches</span></div><div class="dq-item-sub">' +
+            esc(details || 'Candidate records require manual comparison.') + '</div></article>';
+        }).join('');
+    }
+    function renderScanTab(tab) {
+      state.activeTab = tab;
+      root.querySelectorAll('[data-dq-tab]').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-dq-tab') === tab); });
+      var host = $('dqResults');
+      if (!state.scan) { host.innerHTML = '<div class="dq-empty">Run a content scan to populate this view.</div>'; return; }
+      var d = state.scan;
+      if (tab === 'duplicates') {
+        var html = renderGroups('Materials', d.materials) + renderGroups('Flagged materials', d.flagged_materials) +
+          renderGroups('Past questions', d.past_questions) + renderGroups('Extracted topics', d.material_topics) +
+          renderGroups('Practice topics', d.learning_topics) + renderGroups('CBT questions', d.questions);
+        host.innerHTML = html || '<div class="dq-empty">No potential duplicate groups were returned by this scan.</div>';
+      } else {
+        var flags = d.quality_flags || d.flags || d.flagged_questions || [];
+        host.innerHTML = flags.length ? flags.slice(0, 60).map(function(x) {
+          return '<article class="dq-item"><div class="dq-panel-head"><div class="dq-item-title">' + esc(x.question || x.title || ('Question ID ' + (x.id || ''))) +
+            '</div><span class="dq-tag warn">' + esc(x.issue || x.reason || x.flag || 'Needs review') + '</span></div><div class="dq-item-sub">' +
+            esc([x.course_title || x.course_code || x.course || '', x.id ? 'ID ' + x.id : ''].filter(Boolean).join(' · ')) + '</div></article>';
+        }).join('') : '<div class="dq-empty">No separate quality-flag list was returned. Review duplicate groups and use the question bank for individual content edits.</div>';
+      }
+    }
+    async function refreshStatus() {
+      var result = await api('quality_review_status', {}, 60000);
+      var counts = result.counts || {};
+      state.counts = counts;
+      $('dqPendingCount').textContent = Number(counts.pending || 0) + Number(counts.draft_ready || 0);
+      $('dqApprovedCount').textContent = Number(counts.approved || 0);
+      $('dqStatus').textContent = 'Pending ' + (counts.pending || 0) + ' · Drafts ' + (counts.draft_ready || 0) +
+        ' · Approved ' + (counts.approved || 0) + ' · Rejected ' + (counts.rejected || 0) + ' · Failed ' + (counts.failed || 0);
+      if (canReview) {
+        var data = await api('quality_review_list', {}, 60000);
+        state.reviews = data.reviews || [];
+        $('dqDrafts').innerHTML = state.reviews.length ? state.reviews.map(function(x) {
+          var proposed = x.proposed_question || {}, original = x.original_question || {};
+          return '<article class="dq-item"><div class="dq-item-sub">Course ' + esc(x.course_id || '—') + ' · ' +
+            esc(original.difficulty || 'Unspecified') + ' → ' + esc(proposed.difficulty || 'Unspecified') + '</div>' +
+            '<div class="dq-compare"><div><span class="dq-tag">Original</span><div class="dq-question">' + esc(original.question || '') + '</div></div>' +
+            '<div><span class="dq-tag good">Proposed draft</span><div class="dq-question">' + esc(proposed.question || '') + '</div>' +
+            '<div class="dq-item-sub">' + (proposed.options || []).map(function(v, i) { return String.fromCharCode(65 + i) + '. ' + esc(v); }).join('<br>') +
+            '</div></div></div><div class="dq-item-sub" style="margin-top:9px">Proposed explanation: ' + esc(proposed.explanation || 'Not provided') + '</div>' +
+            '<div class="dq-actions" style="margin-top:11px"><button class="dq-btn primary" data-dq="approve" data-id="' + esc(x.id) + '">Approve upgrade</button>' +
+            '<button class="dq-btn" data-dq="reject" data-id="' + esc(x.id) + '">Reject draft</button></div></article>';
+        }).join('') : '<div class="dq-empty">No question-improvement drafts are waiting for review.</div>';
+      }
+    }
+    if (canScan) $('dqScan').onclick = async function() {
+      var button = this; button.disabled = true; button.textContent = 'Scanning content…'; $('dqScanState').textContent = 'Checking all supported content sources. This may take a little while.';
+      try {
+        var data = await api('content_duplicates_scan', {}, 180000);
+        state.scan = data;
+        var totals = data.totals || {};
+        var groups = ['materials','past_questions','material_topics','learning_topics','questions'].reduce(function(n,k) { return n + Number(totals[k] || 0); }, 0);
+        $('dqDuplicateCount').textContent = groups;
+        var flags = data.quality_flags || data.flags || data.flagged_questions || [];
+        $('dqFlagCount').textContent = flags.length || Number(totals.quality_flags || totals.flagged_questions || 0);
+        $('dqScanBadge').textContent = 'Scan complete';
+        $('dqScanState').textContent = 'Scan completed successfully. Results are read-only until reviewed.';
+        renderScanTab(state.activeTab);
+      } catch (err) { $('dqScanState').textContent = err.message || 'Scan failed.'; toast(err.message || 'Scan failed.', true); }
+      finally { button.disabled = false; button.textContent = 'Run content scan'; }
+    };
+    if (canUpgrade) {
+      $('dqQueue').onclick = async function() {
+        var b = this; b.disabled = true;
+        try { var r = await api('content_quality_queue', {}, 180000); toast((r.queued || 0) + ' questions queued; ' + (r.without_source || 0) + ' without sources skipped.'); await refreshStatus(); }
+        catch (e) { toast(e.message, true); } finally { b.disabled = false; }
+      };
+      $('dqProcess').onclick = async function() {
+        var b = this; b.disabled = true;
+        try { var r = await api('quality_review_process', { limit: 3 }, 180000); toast((r.processed || 0) + ' questions processed.'); await refreshStatus(); }
+        catch (e) { toast(e.message, true); } finally { b.disabled = false; }
+      };
+    }
+    $('dqRefresh').onclick = async function() { this.disabled = true; try { await refreshStatus(); } catch(e) { toast(e.message, true); } finally { this.disabled = false; } };
+    root.querySelectorAll('[data-dq-tab]').forEach(function(b) { b.onclick = function() { renderScanTab(b.getAttribute('data-dq-tab')); }; });
+    if (canReview) $('dqDrafts').addEventListener('click', async function(e) {
+      var button = e.target.closest('[data-dq]'); if (!button) return;
+      button.disabled = true;
+      try {
+        var result = await api('quality_review_decide', { review_id: button.getAttribute('data-id'), decision: button.getAttribute('data-dq') }, 60000);
+        toast(result.status === 'approved' ? 'Question upgrade approved.' : 'Draft rejected.');
+        await refreshStatus();
+      } catch (err) { toast(err.message, true); button.disabled = false; }
+    });
+    if ($('dqImportTopics')) $('dqImportTopics').onclick = function() { openBulkTopicImporter(function() { toast('Topic import completed.'); }); };
+    try { await refreshStatus(); } catch (err) { $('dqStatus').textContent = err.message || 'Could not load review status.'; }
   }
   async function renderMaterialsRestricted() {
     freshView(); $('pageTitle').textContent = 'Materials workspace';
