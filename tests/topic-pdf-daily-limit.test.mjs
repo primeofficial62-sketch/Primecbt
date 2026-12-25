@@ -17,7 +17,7 @@ test("Basic Topic Practice is limited to three attempts per Lagos day", () => {
 });
 
 test("PDF reader AI actions share the three-per-day allowance and Premium bypass", () => {
-  assert.match(migration, /plan = 'free' and feature = 'ai'[\s\S]*?daily_limit = 3/);
+  assert.match(migration, /set daily_limit = 3[\s\S]*?where plan = 'free' and feature = 'ai'/);
   assert.match(migration, /\{basic,ai_pdf_explanations\}[\s\S]*?'true'::jsonb/);
   assert.match(pdfHandler, /reserve_ai_explanation/);
   assert.match(pdfHandler, /finish_ai_explanation/);
