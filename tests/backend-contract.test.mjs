@@ -50,7 +50,7 @@ const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
 test('student-facing AI routes enforce the matching Premium feature entitlement', () => {
   assert.match(workerEntry, /AI_PROTECTED_PATHS/);
-  assert.match(workerEntry, /prime_premium_feature_allowed/);
+  assert.match(workerEntry, /prime_consume_premium_activity/);
   assert.match(workerEntry, /PREMIUM_FEATURE_RESTRICTED/);
   assert.match(workerEntry, /premiumFeatureForRequest/);
   assert.match(aiAccessScript, /premium_access_status/);
@@ -631,10 +631,11 @@ test('worker serves versioned PRIME theme assets after brand rollout', () => {
   assert.ok(!workerEntry.includes('/api/theme-rollout'));
 });
 
-test('student lessons have no hidden Premium upsell or client-side entitlement gate', () => {
-  assert.doesNotMatch(materialsHtml, /learnPremiumLock|PRIME PREMIUM|Explore PRIME Premium/);
-  assert.doesNotMatch(learnClient, /premium_access_status|learnPremiumLock|generateLessonPreview/);
-  assert.match(learnClient, /Full AI-generated lessons are available to every signed-in student/);
+test('full PRIME Learn lessons use the current Premium entitlement and quota before loading', () => {
+  assert.match(learnClient, /prime_consume_premium_activity/);
+  assert.match(learnClient, /learn_full_lessons/);
+  assert.match(learnClient, /Full lessons are a Premium feature/);
+  assert.doesNotMatch(learnClient, /Full AI-generated lessons are available to every signed-in student/);
 });
 
 test('PRIME CBT support and privacy contact use WhatsApp instead of email', () => {
