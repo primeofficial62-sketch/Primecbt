@@ -72,9 +72,8 @@ const PREMIUM_FEATURE_KEYS = ["unlimited_practice","full_mock_exams","advanced_p
 const PREMIUM_LAUNCH_MODES = ['off', 'test', 'live'];
 function defaultPremiumPlanFeatures() {
   const result = { basic: {}, pro: {}, elite: {} };
-  const alwaysFree = new Set(['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes']);
   PREMIUM_FEATURE_KEYS.forEach(function (key) {
-    result.basic[key] = alwaysFree.has(key) || key === 'learn_full_lessons';
+    result.basic[key] = false;
     result.pro[key] = true;
     result.elite[key] = true;
   });
@@ -5388,7 +5387,7 @@ const actions = {
         };
       });
     });
-    return { limits: limits, always_free: ['unlimited_practice','full_mock_exams','advanced_practice_modes'] };
+    return { limits: limits, always_free: [] };
   },
 
   async premium_activity_limits_set(req, res, b) {
