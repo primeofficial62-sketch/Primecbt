@@ -430,7 +430,7 @@
     }
     function hideState() { clearTimeout(slowTimer); $('state').hidden = true; }
 
-    let progressSyncTimer = null, progressSyncBusy = false, progressSyncPending = false;
+    let progressSyncTimer = null, progressSyncBusy = false, progressSyncPending = false, remoteProgressUsageAllowed = false;
     async function currentProgressUser(sb) {
       const { data, error } = await sb.auth.getSession();
       if (error) throw error;
@@ -449,6 +449,7 @@
       return data || { allowed: false, code: 'USAGE_CHECK_FAILED' };
     }
     async function fetchRemoteReadingProgress() {
+      remoteProgressUsageAllowed = false;
       if (!material || !material.id) return null;
       if (!(await premiumFeatureEnabled('reading_progress_tracker'))) return null;
       const usage = await consumePremiumUsage('reading_progress_tracker');
@@ -456,6 +457,7 @@
         if (usage.code === 'PREMIUM_USAGE_LIMIT_REACHED') toast('Reading-progress sync allowance reached. Your local reading checkpoint is still saved.');
         return null;
       }
+      remoteProgressUsageAllowed = true;
       const sb = await getSb();
       const user = await currentProgressUser(sb);
       if (!user) return null;
@@ -476,6 +478,7 @@
       const checkpointAt = new Date().toISOString();
       // Keep a durable, timestamped local checkpoint even when the account/network is unavailable.
       storeReadingProgressCheckpoint(materialId, page, checkpointAt);
+      if (!remoteProgressUsageAllowed) return;
       try {
         if (!(await premiumFeatureEnabled('reading_progress_tracker'))) return;
         const sb = await getSb();
