@@ -5354,7 +5354,7 @@ const actions = {
       count('pro_payments','&status=eq.refunded'),
       count('pro_payments','&status=eq.cancelled'),
       count('premium_usage_events',''),
-      sb('/rest/v1/pro_payments?select=user_id,amount_kobo,refunded_kobo,status,paid_at,created_at&created_at=gte.' + enc(yearAgo) + '&order=created_at.asc&limit=1000')
+      sb('/rest/v1/pro_payments?select=user_id,amount_kobo,refunded_kobo,status,paid_at,created_at&paid_at=gte.' + enc(yearAgo) + '&order=paid_at.asc&limit=1000')
     ]);
     const monthly = {};
     for (let i = 11; i >= 0; i--) {
@@ -5365,7 +5365,7 @@ const actions = {
     let offset = 0, rows = payments.data || [], scanned = 0;
     while (true) {
       rows.forEach(function(p) {
-        if (p.status !== 'success' || !p.paid_at) return;
+        if (!['success','refunded'].includes(p.status) || !p.paid_at) return;
         const key = String(p.paid_at).slice(0,7), bucket = monthly[key];
         if (!bucket) return;
         const amount = Math.max(0, Number(p.amount_kobo) || 0);
