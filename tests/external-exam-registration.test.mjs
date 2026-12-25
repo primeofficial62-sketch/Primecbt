@@ -72,7 +72,10 @@ test("division chooser displays university and examination logos inside visible 
   assert.match(chooser, /border-radius:50%/);
   assert.match(chooser, /object-fit:contain/);
   assert.match(chooser, /overflow:hidden/);
-  assert.match(chooser, /margin-left:-9px/);
+  assert.match(chooser, /\.logo-stack\{[^}]*flex-wrap:wrap/);
+  assert.match(chooser, /\.logo-badge img\{[^}]*border-radius:50%/);
+  assert.match(chooser, /\.logo-badge img\{[^}]*object-fit:contain/);
+  assert.match(chooser, /\.logo-badge\{[^}]*margin:0/);
   assert.match(chooser, /logo-badge img\[hidden\]\+\.logo-fallback/);
   assert.match(chooser, /logo-fallback always/);
   assert.match(examsCard, /logo-badge/);
