@@ -39,6 +39,8 @@
     .logo-badge .logo-fallback.always{display:grid}
     .logo-caption{margin:10px 0 0;color:#91A3B9;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
     .choice.exams .logo-badge:first-child{outline-color:rgba(49,211,162,.7)}
+    /* Keep WhatsApp support out of the PRIME EXAMS choice card only. */
+    .choice.exams .wa-fab,.choice.exams .wa-btn,.choice.exams [class*="whatsapp" i],.choice.exams [id*="whatsapp" i],.choice.exams [aria-label*="whatsapp" i],.choice.exams [title*="whatsapp" i],.choice.exams img[src*="whatsapp" i],.choice.exams a[href*="wa.me" i]{display:none!important;visibility:hidden!important}
     .label{margin-top:25px;color:var(--mint);font-size:10px;font-weight:900;letter-spacing:.18em}
     h2{font-size:clamp(25px,3vw,34px);letter-spacing:-.04em;margin:8px 0 10px}
     .description{color:var(--muted);font-size:14px;line-height:1.75;margin:0}
