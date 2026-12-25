@@ -27,6 +27,71 @@ async function supa(url, key, token, path, options = {}) {
 function errorMessage(result, fallback) {
   return result?.data?.message || result?.data?.details || result?.data?.hint || fallback;
 }
+
+export function buildWeaknessAnalysis(events = []) {
+  const groups = new Map();
+  for (const event of Array.isArray(events) ? events : []) {
+    if (event?.event_type !== "practice_result" || !event.details) continue;
+    const total = Math.max(0, Math.min(500, Number(event.details.total) || 0));
+    if (!total) continue;
+    const correct = Math.max(0, Math.min(total, Number(event.details.correct) || 0));
+    const topic = safeText(event.topic, 140) || "General practice";
+    const course = safeText(event.course_code, 80);
+    const key = (course + "::" + topic).toLowerCase();
+    if (!groups.has(key)) groups.set(key, { topic, course_code: course || null, attempts: [] });
+    groups.get(key).attempts.push({
+      total, correct,
+      created_at: event.created_at || null
+    });
+  }
+  const topics = [...groups.values()].map(group => {
+    const attempts = group.attempts.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+    const questions = attempts.reduce((sum, item) => sum + item.total, 0);
+    const correct = attempts.reduce((sum, item) => sum + item.correct, 0);
+    const accuracy = questions ? Math.round(correct / questions * 100) : 0;
+    const recent = attempts.slice(0, 3);
+    const previous = attempts.slice(3, 6);
+    const rate = list => {
+      const total = list.reduce((sum, item) => sum + item.total, 0);
+      return total ? Math.round(list.reduce((sum, item) => sum + item.correct, 0) / total * 100) : null;
+    };
+    const recent_accuracy = rate(recent);
+    const previous_accuracy = rate(previous);
+    const trend = previous_accuracy === null ? "new"
+      : recent_accuracy - previous_accuracy >= 8 ? "improving"
+      : previous_accuracy - recent_accuracy >= 8 ? "declining" : "steady";
+    const evidence = attempts.length >= 3 && questions >= 10;
+    const status = !evidence ? "monitor"
+      : accuracy < 60 ? "needs_attention"
+      : accuracy < 75 ? "developing"
+      : accuracy >= 80 ? "strength" : "steady";
+    const recommendation = status === "needs_attention"
+      ? "Revisit the core lesson, then practise a short set of questions on this topic."
+      : status === "developing"
+        ? "Review the questions you missed and complete another focused practice set."
+        : status === "strength"
+          ? "Maintain this topic with spaced revision and occasional mixed questions."
+          : "Collect a little more practice evidence before assigning a mastery level.";
+    return {
+      topic: group.topic, course_code: group.course_code, attempts: attempts.length,
+      questions, correct, accuracy, recent_accuracy, previous_accuracy, trend,
+      status, confidence: evidence ? "moderate" : "limited", recommendation
+    };
+  }).sort((a, b) => {
+    const rank = { needs_attention: 0, developing: 1, monitor: 2, steady: 3, strength: 4 };
+    return rank[a.status] - rank[b.status] || a.accuracy - b.accuracy;
+  });
+  return {
+    topics,
+    needs_attention: topics.filter(item => item.status === "needs_attention").slice(0, 8),
+    developing: topics.filter(item => item.status === "developing").slice(0, 8),
+    strengths: topics.filter(item => item.status === "strength").slice(0, 5),
+    total_topics: topics.length,
+    total_attempts: topics.reduce((sum, item) => sum + item.attempts, 0),
+    total_questions: topics.reduce((sum, item) => sum + item.questions, 0)
+  };
+}
+
 export async function handleLearningIntelligence(request, env) {
   if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
   const contentLength = Number(request.headers.get("content-length") || 0);
@@ -116,7 +181,8 @@ export async function handleLearningIntelligence(request, env) {
         label:estimate>=80?"Strong current practice performance":estimate>=60?"Developing practice performance":"More revision recommended",
         caveat:calibration.status==="personalised_empirical"?"Adjusted using "+calibration.outcomes+" actual exam outcomes you recorded. This is personal historical calibration, not a guarantee; different exams and difficulty levels can still change results.":"This is a provisional practice-based estimate, not yet personally calibrated. Record at least five actual exam outcomes to let PRIME learn how your practice scores relate to your real results."
       } : null;
-      return json({ profile: profile.data?.[0]?.profile || {}, recent_events: events.data || [], due_cards: cards.data || [], plans: plans.data || [], readiness });
+      const weakness_analysis = buildWeaknessAnalysis(events.data || []);
+      return json({ profile: profile.data?.[0]?.profile || {}, recent_events: events.data || [], due_cards: cards.data || [], plans: plans.data || [], readiness, weakness_analysis });
     }
     if (action === "record_turn") {
       const userMessage = safeText(body.user_message, 5000), assistantMessage = safeText(body.assistant_message, 9000);
