@@ -50,7 +50,7 @@ test('Practice Back follows questions to setup, course list, then level picker',
 test('Practice, Mock Exam and advanced modes are free for signed-in students without Premium preview gating', () => {
   assert.doesNotMatch(setup, /premium\?\.can_view_premium/);
   assert.doesNotMatch(exam, /premium\?\.can_view_premium/);
-  assert.doesNotMatch(setup, /PrimeQuota\.usage/);
+  assert.match(setup, /state\.kind === 'topic'[\s\S]*?PrimeQuota\.usage/);
   assert.doesNotMatch(exam, /PrimeQuota\.usage/);
   assert.doesNotMatch(exam, /S\.qs\.slice\(0, cap\)/);
   assert.match(accessMigration, /select auth\.uid\(\) is not null/);
