@@ -41,6 +41,10 @@ test("Premium admin exposes per-feature usage controls for Basic, Pro and Elite"
   assert.match(admin, /Monthly/);
   assert.match(admin, /premium_activity_limits_set/);
   assert.match(admin, /Usage by feature · last 30 days/);
+  assert.match(admin, /Practice questions today/);
+  assert.match(admin, /Practice questions · 30 days/);
+  assert.match(api, /practice_questions_today/);
+  assert.match(api, /practice_questions_30d/);
 });
 
 test("usage settings are saved and validated server-side for every known feature and plan", () => {
