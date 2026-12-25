@@ -40,6 +40,10 @@
     .notice{display:none;margin:0 0 18px;padding:14px;border:1px solid #38516a;border-radius:12px;background:#0b1a2e;color:#dce7f3;font-size:13px;line-height:1.65}
     .notice.success{border-color:rgba(49,211,162,.45)}.notice.error{border-color:rgba(255,143,143,.5);color:#ffd1d1}
     .footer{text-align:center;color:#708198;font-size:11px;margin-top:22px}
+    .panel[hidden]{display:none!important}.otp-row{display:flex;gap:9px;justify-content:center;margin:22px 0}
+    .otp-row input{width:clamp(38px,11vw,48px);height:54px;border:1px solid #35465f;border-radius:12px;background:#091426;color:#fff;text-align:center;font:800 22px "DM Sans",sans-serif;outline:none}
+    .otp-row input:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(49,211,162,.12)}
+    .otp-row.error input{border-color:var(--danger)}.text-link{display:inline-block;margin-top:17px;color:var(--mint);font-size:12px;font-weight:800;text-decoration:none}
     .footer a{text-decoration:none}
     @media(max-width:520px){.shell{padding:18px 14px 38px}.exam-grid{grid-template-columns:1fr}.card{border-radius:18px}.intro{margin-bottom:23px}}
   </style>
@@ -87,6 +91,17 @@
         <label class="terms"><input id="terms" type="checkbox" required><span>I agree to the <a href="/legal.html#terms" target="_blank" rel="noopener">Terms and Conditions</a> and acknowledge the <a href="/legal.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
         <button id="submitButton" type="submit">Create candidate account</button>
       </form>
+      <section id="verifyPanel" class="panel" hidden aria-live="polite">
+        <span class="eyebrow">EMAIL VERIFICATION</span>
+        <h1>Enter your verification code.</h1>
+        <p class="intro" id="verifySubtext">We sent a six-digit code to your email address.</p>
+        <form id="verifyForm" novalidate>
+          <div class="otp-row" id="otpRow" role="group" aria-label="Six-digit verification code"></div>
+          <p class="hint" id="otpError" role="alert" style="display:none;color:#ffd1d1">That code is incorrect or expired.</p>
+          <button id="verifyButton" type="submit">Verify email address</button>
+        </form>
+        <a class="text-link" href="#" id="resendCode">Didn't receive it? Resend code</a>
+      </section>
     </main>
     <div class="footer">PRIME CBT · Prepare. Practise. Pass.</div>
   </div>
@@ -111,6 +126,7 @@
   };
   const cleanName = (value) => value.trim().replace(/\s+/g, ' ');
   const selectedExams = () => [...form.querySelectorAll('input[name="exams"]:checked')].map(input => input.value);
+  let pendingVerifyEmail = '';
   const isExternalAccount = (user) => {
     const meta = user?.user_metadata || {};
     return meta.prime_experience === 'external_exams' && meta.pathway === 'exam_preparation';
@@ -151,6 +167,34 @@
       showNotice('You are currently signed in with a PRIME CAMPUS account. Candidate account linking will be handled through the separate division sign-in flow. Your Campus account has not been changed.', 'error');
     }
   }
+  const verifyPanel=document.getElementById('verifyPanel'),otpRow=document.getElementById('otpRow'),otpError=document.getElementById('otpError'),verifyForm=document.getElementById('verifyForm');
+  const CODE_LENGTH=6;let otpInputs=[],resendTimer=null;
+  function buildOtpInputs(){
+    otpRow.innerHTML='';otpRow.classList.remove('error');otpError.style.display='none';otpInputs=[];
+    for(let i=0;i<CODE_LENGTH;i++){
+      const field=document.createElement('input');field.type='text';field.inputMode='numeric';field.maxLength=1;field.autocomplete=i===0?'one-time-code':'off';field.setAttribute('aria-label',`Digit ${i+1}`);
+      field.addEventListener('input',()=>{field.value=field.value.replace(/\\D/g,'').slice(0,1);otpRow.classList.remove('error');otpError.style.display='none';if(field.value&&i<CODE_LENGTH-1)otpInputs[i+1].focus();if(getCode().length===CODE_LENGTH)verifyForm.requestSubmit();});
+      field.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!field.value&&i>0)otpInputs[i-1].focus();});
+      field.addEventListener('paste',e=>{e.preventDefault();const digits=(e.clipboardData.getData('text')||'').replace(/\\D/g,'').slice(0,CODE_LENGTH);digits.split('').forEach((d,k)=>{otpInputs[k].value=d;});otpInputs[Math.min(digits.length,CODE_LENGTH-1)].focus();if(digits.length===CODE_LENGTH)verifyForm.requestSubmit();});
+      otpRow.append(field);otpInputs.push(field);
+    }otpInputs[0].focus();
+  }
+  function getCode(){return otpInputs.map(field=>field.value).join('');}
+  function showVerification(email){pendingVerifyEmail=email;form.hidden=true;verifyPanel.hidden=false;document.getElementById('verifySubtext').textContent=`We sent a ${CODE_LENGTH}-digit verification code to ${email}. Enter it below to activate your PRIME EXAMS account.`;buildOtpInputs();}
+  function startResendCooldown(){const link=document.getElementById('resendCode');let seconds=30;link.style.pointerEvents='none';link.style.opacity='.55';link.textContent=`Resend in ${seconds}s`;clearInterval(resendTimer);resendTimer=setInterval(()=>{seconds--;if(seconds<=0){clearInterval(resendTimer);link.textContent='Resend code';link.style.pointerEvents='';link.style.opacity='';}else link.textContent=`Resend in ${seconds}s`;},1000);}
+  verifyForm.addEventListener('submit',async event=>{
+    event.preventDefault();const code=getCode();if(code.length!==CODE_LENGTH){otpRow.classList.add('error');otpError.textContent=`Enter the ${CODE_LENGTH}-digit code.`;otpError.style.display='block';return;}
+    const btn=document.getElementById('verifyButton');btn.disabled=true;btn.textContent='Verifying…';
+    try{const {data,error}=await supabase.auth.verifyOtp({email:pendingVerifyEmail,token:code,type:'signup'});if(error)throw error;await saveCandidateProfile(data.user);showNotice('Your email is verified and your PRIME EXAMS candidate profile is saved. Opening your candidate dashboard…','success');window.location.replace('/exam-dashboard.html');}
+    catch(error){otpRow.classList.add('error');otpError.textContent='That code is incorrect or expired. Please try again.';otpError.style.display='block';otpInputs.forEach(field=>field.value='');otpInputs[0].focus();}
+    finally{btn.disabled=false;btn.textContent='Verify email address';}
+  });
+  document.getElementById('resendCode').addEventListener('click',async event=>{
+    event.preventDefault();const link=event.currentTarget;if(!pendingVerifyEmail||link.style.pointerEvents==='none')return;startResendCooldown();
+    const {error}=await supabase.auth.resend({type:'signup',email:pendingVerifyEmail});
+    if(error){clearInterval(resendTimer);link.textContent='Resend code';link.style.pointerEvents='';link.style.opacity='';showNotice(error.message||'Could not resend the verification code.','error');}
+    else{buildOtpInputs();showNotice('A new verification code has been sent. Check your inbox and spam folder.','success');}
+  });
   if (!supabase) {
     showNotice('Registration is temporarily unavailable. Please refresh the page or try again later.', 'error');
     button.disabled = true;
@@ -185,8 +229,7 @@
         email,
         password,
         options: {
-          data: metadata,
-          emailRedirectTo: window.location.origin + '/auth.html?mode=login'
+          data: metadata
         }
       });
       if (error) throw error;
@@ -200,8 +243,9 @@
         showNotice('Your PRIME EXAMS account is ready. Opening your candidate dashboard…', 'success');
         window.location.replace('/exam-dashboard.html');
       } else {
-        showNotice('Your registration has been received. Check your email and follow the verification link to finish creating your candidate profile.', 'success');
-        form.hidden = true;
+        showVerification(email);
+        startResendCooldown();
+        showNotice('Your registration is almost complete. Enter the six-digit code sent to your email address.', 'success');
       }
     } catch (error) {
       showNotice(error.message || 'We could not complete your registration. Please try again.', 'error');
