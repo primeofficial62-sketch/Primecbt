@@ -5357,7 +5357,7 @@ const actions = {
   async premium_subscribers_list(req) {
     await requireAuth(req);
     const [profileRows, paymentRows, auditRows] = await Promise.all([
-      sb('/rest/v1/profiles?select=id,full_name,name,email,plan,plan_code,plan_expires_at,created_at,student_id,department,institution&order=created_at.desc&limit=5000'),
+      sb('/rest/v1/profiles?select=id,full_name,plan,plan_code,plan_expires_at,student_id,department,institution&order=id.asc&limit=5000'),
       sb('/rest/v1/pro_payments?select=id,user_id,reference,plan_code,package_name,amount_kobo,status,paid_at,created_at,expires_at,receipt_no&order=created_at.desc&limit=1000'),
       sb('/rest/v1/premium_subscription_audit?select=id,actor_email,actor_role,action,target_user_id,previous_state,new_state,created_at&order=created_at.desc&limit=200')
     ]);
