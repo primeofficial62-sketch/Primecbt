@@ -3,8 +3,7 @@
 @media (max-width: 1023.98px) {
   html body #appRoot > .page > main.content > #examPanel,
   html body #appRoot > .page > main.content > #learnCard,
-  html body #appRoot > .page > main.content > #weakCard,
-  html body #appRoot > .page > main.content > .quick-actions-panel {
+  html body #appRoot > .page > main.content > #weakCard {
     box-sizing: border-box !important;
     width: 100% !important;
     min-width: 0 !important;
@@ -84,8 +83,13 @@
     background: #0D1729 !important;
   }
 
-  /* Quick Actions: outer section plus a separate button frame for every action. */
+  /* Quick Actions stay unboxed; each action is its own standalone button. */
   html body #appRoot .quick-actions-panel {
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 12px !important;
