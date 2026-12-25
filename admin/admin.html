@@ -4657,6 +4657,47 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     setTask(loadHist, 30000);
   }
 
+  /* ================= System & Security control centre ================= */
+  async function renderSystemSecurity() {
+    var view=$('view');
+    view.innerHTML='<div class="ss-workspace" style="display:grid;gap:16px">' +
+      '<section class="card" style="background:#070D1C;border:1px solid #263653;padding:22px;border-radius:18px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><div style="font-size:.72rem;letter-spacing:.12em;color:#AAB9D0;font-weight:800">PLATFORM CONTROL CENTRE</div><h2 style="font-size:1.55rem;margin:5px 0;color:#F4F7FF">System &amp; Security</h2><p style="color:#AAB9D0;font-size:.88rem">Manage platform services, credentials, protection and availability from one workspace.</p></div><span id="ssHealth" style="padding:7px 11px;border:1px solid #344968;border-radius:99px;color:#E5EDF9;font-size:.78rem">Checking system…</span></div></section>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px">' +
+      '<button type="button" class="card ss-tile" data-ss-go="apikeys" style="text-align:left;background:#10192B;border:1px solid #263653;padding:18px;border-radius:16px;color:#F4F7FF"><span style="font-size:1.35rem">⌘</span><b style="display:block;margin:12px 0 4px">API Providers</b><span style="color:#AAB9D0;font-size:.82rem">Provider keys, priorities, usage and key health.</span><span id="ssApiCount" style="display:block;margin-top:14px;color:#DCE6F5;font-size:.8rem">Loading provider records…</span><span style="display:block;margin-top:12px;color:#DCE6F5;font-size:.78rem">Open workspace →</span></button>' +
+      '<button type="button" class="card ss-tile" data-ss-go="security" style="text-align:left;background:#10192B;border:1px solid #263653;padding:18px;border-radius:16px;color:#F4F7FF"><span style="font-size:1.35rem">⛨</span><b style="display:block;margin:12px 0 4px">Security</b><span style="color:#AAB9D0;font-size:.82rem">Admin PIN, device sessions and account protection.</span><span style="display:block;margin-top:14px;color:#DCE6F5;font-size:.8rem">PIN protection available</span><span style="display:block;margin-top:12px;color:#DCE6F5;font-size:.78rem">Open workspace →</span></button>' +
+      '<button type="button" class="card ss-tile" data-ss-go="supabaseusage" style="text-align:left;background:#10192B;border:1px solid #263653;padding:18px;border-radius:16px;color:#F4F7FF"><span style="font-size:1.35rem">▤</span><b style="display:block;margin:12px 0 4px">System Usage</b><span style="color:#AAB9D0;font-size:.82rem">Database, storage capacity, quotas and usage history.</span><span id="ssUsage" style="display:block;margin-top:14px;color:#DCE6F5;font-size:.8rem">Loading usage snapshot…</span><span style="display:block;margin-top:12px;color:#DCE6F5;font-size:.78rem">Open workspace →</span></button>' +
+      '<button type="button" class="card ss-tile" data-ss-go="maintenance" style="text-align:left;background:#10192B;border:1px solid #263653;padding:18px;border-radius:16px;color:#F4F7FF"><span style="font-size:1.35rem">⚙</span><b style="display:block;margin:12px 0 4px">Maintenance</b><span style="color:#AAB9D0;font-size:.82rem">Maintenance switch, access exemptions and user notice.</span><span id="ssMaintenance" style="display:block;margin-top:14px;color:#DCE6F5;font-size:.8rem">Loading maintenance state…</span><span style="display:block;margin-top:12px;color:#DCE6F5;font-size:.78rem">Open workspace →</span></button></div>' +
+      '<section class="card" style="background:#10192B;border:1px solid #263653;padding:18px;border-radius:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="color:#F4F7FF">Live system overview</h3><button class="btn small" id="ssRefresh" type="button">Refresh status</button></div><div id="ssOverview" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:14px"><div style="color:#AAB9D0">Loading current service status…</div></div></section></div>';
+    function metric(label,value,note){return '<div style="padding:13px;border:1px solid #263653;border-radius:12px;background:#0B1425"><div style="font-size:.76rem;color:#AAB9D0">'+esc(label)+'</div><b style="display:block;font-size:1.1rem;color:#F4F7FF;margin:5px 0">'+esc(value)+'</b><div style="font-size:.72rem;color:#91A2BC">'+esc(note||'Live platform reading')+'</div></div>';}
+    async function refresh(){
+      var results=await Promise.all([
+        api('list',{table:'api_keys',limit:100}).catch(function(e){return {__error:e.message,rows:[]};}),
+        api('storage_usage',{},30000).catch(function(e){return {__error:e.message};}),
+        api('maintenance_get').catch(function(e){return {__error:e.message};}),
+        api('stats').catch(function(e){return {__error:e.message};})
+      ]);
+      var keys=results[0].rows||[], active=keys.filter(function(k){return k.enabled!==false;}).length;
+      $('ssApiCount').textContent=results[0].__error?'Provider status unavailable':keys.length+' configured · '+active+' enabled';
+      var current=(results[1].current||{}),quota=(results[1].quota||{});
+      $('ssUsage').textContent=results[1].__error?'Usage snapshot unavailable':storageBytes(current.database_bytes||0)+' database · '+storageBytes(current.storage_bytes||0)+' file storage';
+      $('ssMaintenance').textContent=results[2].__error?'Maintenance state unavailable':(results[2].maintenance_mode?'Maintenance is ON':'Maintenance is OFF')+' · '+(results[2].allowed_emails||[]).length+' exempt email(s)';
+      var failed=results.filter(function(x){return !!x.__error;}).length;
+      $('ssHealth').textContent=failed?'Some checks unavailable':'System checks loaded';
+      $('ssOverview').innerHTML=[
+        metric('API provider keys',active+' enabled',keys.length+' configured records'),
+        metric('Database usage',storageBytes(current.database_bytes||0),quota.plan_label||'Current usage snapshot'),
+        metric('File storage',storageBytes(current.storage_bytes||0),num(current.storage_object_count||0)+' stored objects'),
+        metric('Registered students',num(results[3].students||0),results[3].__error?'Statistics unavailable':'Live profile count'),
+        metric('Maintenance mode',results[2].maintenance_mode?'Enabled':'Disabled','Current live access setting')
+      ].join('');
+    }
+    view.addEventListener('click',function(e){
+      var tile=e.target.closest('[data-ss-go]');if(tile){go(tile.getAttribute('data-ss-go'));return;}
+      if(e.target.closest('#ssRefresh'))refresh().catch(function(err){toast(err.message||'Could not refresh system status.',true);});
+    });
+    refresh().catch(function(e){$('ssHealth').textContent='Status check failed';$('ssOverview').textContent=e.message||'Could not load live system status.';});
+  }
+
   /* ================= settings ================= */
   function renderSecurity() {
     if (actorRole === 'subadmin') {
@@ -6443,7 +6484,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       { id:'announcements', label:'Announcements & Opportunities', icon:'bell', ids:['announcement-intelligence','announcement-sources','announcement-moderation','announcement-review','announcement-logs'] },
       { id:'institutions', label:'Institutions & Registration', icon:'book', ids:['schools','colleges','departments','universities','examprep'] },
       { id:'staff', label:'Staff & Access', icon:'shield', ids:['subadmins','staffroles','themerollout'] },
-      { id:'system', label:'System & Security', icon:'lock', ids:['security','supabaseusage','maintenance','apikeys'] }
+      { id:'system', label:'System & Security', icon:'lock', ids:['systemsecurity','security','supabaseusage','maintenance','apikeys'] }
     ];
     for (var i=0;i<groups.length;i++) if (groups[i].ids.indexOf(id)!==-1) return groups[i].id;
     return 'system';
@@ -6580,6 +6621,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.kind === 'notifications') await renderNotifications();
       else if (sec.kind === 'levels') await renderMaterialLevels();
       else if (sec.kind === 'storageusage') await renderStorageUsage();
+      else if (sec.kind === 'systemsecurity') await renderSystemSecurity();
       else if (sec.kind === 'security') renderSecurity();
       else if (sec.kind === 'maintenance') renderMaintenance();
       else if (sec.kind === 'pro') renderPro();
@@ -6731,7 +6773,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   SECTIONS.splice(SECTIONS.map(function(s){return s.id;}).indexOf('materials')+1,0,{id:'duplicatesquality',label:'Duplicates & Quality',group:'Content',kind:'duplicatesquality',icon:'shield-check'});
   // Keep the storage monitor near the top of the admin menu so it is easy to find.
   SECTIONS.splice(1, 0, { id: 'supabaseusage', label: 'Supabase Usage', group: 'System', icon: 'activity', kind: 'storageusage' });
-  SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'maintenance', label: 'Maintenance', group: 'Security', kind: 'maintenance', icon: 'shield' });
+  SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'systemsecurity', label: 'System & Security', group: 'Security', kind: 'systemsecurity', icon: 'lock' }, { id: 'maintenance', label: 'Maintenance', group: 'Security', kind: 'maintenance', icon: 'shield' });
     // Exam preparation switch + Universities manager, placed right after "Levels" in the menu
   SECTIONS.splice(SECTIONS.map(function (s) { return s.id; }).indexOf('levels') + 1, 0,
     { id: 'examprep', label: 'Exam preparation', group: 'Sign-up lists', kind: 'examprep', icon: 'book' },
