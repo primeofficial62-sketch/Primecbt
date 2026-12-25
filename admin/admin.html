@@ -4720,6 +4720,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var mode = premium.launch_mode || 'off';
     var flags = premium.feature_flags || {};
     var planFeatures = premium.plan_features || {};
+    var usageLimits = premium.usage_limits || {};
+    var recentUsage = premium.recent_usage || [];
   // Keep package benefit copy aligned with the same feature switches that enforce access.
   // Existing custom paid packages resolve to Pro; the protected premium_3m package resolves to Elite.
   function planEntitlementBenefits(planKey) {
@@ -4790,7 +4792,29 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       });
       h += '</tr>';
     });
-    h += '</tbody></table></div><button class="btn primary" id="premiumSave">Save Premium controls</button><div class="count" id="premiumSt"></div></div>';
+    h += '</tbody></table></div></div>';
+    h += '<div class="card stack" style="max-width:1000px;margin-top:14px"><div class="h3">Feature usage limits</div>' +
+      '<div class="count">Set a daily or monthly allowance for each plan and feature. Leave a limit blank for unlimited usage. A limit of 0 blocks use. Limits apply only after a feature is enabled for that plan. Ordinary CBT practice, full mock exams and advanced practice modes are excluded and remain free and unlimited.</div>' +
+      '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:760px"><thead><tr><th style="text-align:left;padding:8px">Feature</th><th style="padding:8px">Basic</th><th style="padding:8px">Pro</th><th style="padding:8px">Elite</th></tr></thead><tbody>';
+    PREMIUM_FEATURES.forEach(function (feature) {
+      var key = feature[0];
+      if (['unlimited_practice','full_mock_exams','advanced_practice_modes'].indexOf(key) >= 0) return;
+      h += '<tr><td style="padding:8px;border-top:1px solid var(--line,#273852)">' + esc(feature[1]) + '</td>';
+      ['basic','pro','elite'].forEach(function (plan) {
+        var rule = usageLimits[plan] && usageLimits[plan][key] || {};
+        var limit = rule.limit === undefined || rule.limit === null ? '' : String(rule.limit);
+        var period = rule.period === 'month' ? 'month' : 'day';
+        h += '<td style="padding:6px;border-top:1px solid var(--line,#273852)"><div style="display:flex;gap:4px;align-items:center"><input type="number" min="0" max="10000" step="1" class="premiumUsageLimit" data-plan="' + plan + '" data-feature="' + key + '" value="' + esc(limit) + '" placeholder="∞" aria-label="' + plan + ' ' + key + ' limit" style="width:78px;min-width:60px"><select class="premiumUsagePeriod" data-plan="' + plan + '" data-feature="' + key + '" aria-label="' + plan + ' ' + key + ' period" style="min-width:75px"><option value="day"' + (period === 'day' ? ' selected' : '') + '>Daily</option><option value="month"' + (period === 'month' ? ' selected' : '') + '>Monthly</option></select></div></td>';
+      });
+      h += '</tr>';
+    });
+    h += '</tbody></table></div><div class="count">Blank = unlimited · 0 = blocked · Usage counters reset at UTC midnight or the first day of each month.</div>' +
+      '<div class="h3" style="margin-top:10px">Recent feature activity</div><div class="count">Latest ' + num(recentUsage.length) + ' tracked premium feature requests across all plans.</div>' +
+      '<div class="stack" id="premiumUsageActivity">' + (recentUsage.length ? recentUsage.slice(0,30).map(function (event) {
+        var feature = PREMIUM_FEATURES.filter(function (f) { return f[0] === event.feature_key; })[0];
+        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(feature ? feature[1] : event.feature_key) + ' · ' + esc(String(event.plan_tier || 'basic').toUpperCase()) + '</div><div class="row-sub">User ' + esc(String(event.user_id || '').slice(0,8)) + '… · ' + esc(event.created_at ? new Date(event.created_at).toLocaleString() : '—') + '</div></div></div>';
+      }).join('') : '<div class="count">No premium feature activity has been recorded yet. New requests will appear here.</div>') + '</div></div>';
+    h += '<div class="card stack" style="max-width:900px;margin-top:14px"><button class="btn primary" id="premiumSave">Save Premium controls and usage limits</button><div class="count" id="premiumSt"></div></div>';
 
     h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Unlimited User Access</div>' +
       '<div class="count">Grant permanent, unrestricted access to every PRIME CBT feature for an existing registered student. This is separate from paid subscriptions and does not alter payment records.</div>' +
@@ -4895,9 +4919,16 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         var feature = input.getAttribute('data-feature');
         if (planFeatures[plan]) planFeatures[plan][feature] = input.checked;
       });
+      var usageLimits = { basic: {}, pro: {}, elite: {} };
+      document.querySelectorAll('.premiumUsageLimit').forEach(function (input) {
+        var plan = input.getAttribute('data-plan'), feature = input.getAttribute('data-feature');
+        if (!usageLimits[plan] || input.value.trim() === '') return;
+        var periodInput = document.querySelector('.premiumUsagePeriod[data-plan="' + plan + '"][data-feature="' + feature + '"]');
+        usageLimits[plan][feature] = { limit: Number(input.value), period: periodInput && periodInput.value === 'month' ? 'month' : 'day' };
+      });
       try {
-        await api('premium_set', { launch_mode: sel.value, preview_emails: emails, feature_flags: featureFlags, plan_features: planFeatures, popup_enabled: $('premiumPopupEnabled').checked });
-        toast('Premium settings saved. Popup ' + ($('premiumPopupEnabled').checked ? 'ON for approved test accounts only.' : 'OFF.'));
+        await api('premium_set', { launch_mode: sel.value, preview_emails: emails, feature_flags: featureFlags, plan_features: planFeatures, popup_enabled: $('premiumPopupEnabled').checked, usage_limits: usageLimits });
+        toast('Premium settings and usage limits saved. Popup ' + ($('premiumPopupEnabled').checked ? 'ON for approved test accounts only.' : 'OFF.'));
         renderPro();
       } catch (e) { toast(e.message, true); }
     };
