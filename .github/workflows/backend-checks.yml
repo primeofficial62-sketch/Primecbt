@@ -41,6 +41,8 @@ jobs:
           node --test tests/daily-nudge.test.mjs tests/email.test.mjs tests/explain.test.mjs tests/study-tools.test.mjs tests/challenges.test.mjs tests/admin-adapter.test.mjs
       - name: Run Phase 8 Quick Revision and Formula Library regression tests
         run: node --test tests/quick-revision-formula-phase8.test.mjs
+      - name: Run Phase 9 Smart Weakness Detector regression tests
+        run: node --test tests/smart-weakness-phase9.test.mjs
       - name: Stage frontend assets for Cloudflare dry-run validation
         run: |
           mkdir -p public
