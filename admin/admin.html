@@ -4709,13 +4709,14 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function renderPro() {
     var view = $('view');
     view.innerHTML = '<div class="count">Loading…</div>';
-    var info, pk, premium, unlimited, payments;
+    var info, pk, premium, unlimited, payments, subscribersData;
     try {
       info = await api('pro_get');
       premium = await api('premium_get');
       unlimited = await api('premium_unlimited_list');
       pk = await api('list', { table: 'pro_packages', limit: 10 });
       payments = await api('pro_payments_list', { limit: 200 });
+      subscribersData = await api('premium_subscribers_list');
     } catch (e) { view.innerHTML = emptyHtml(e.message, true); return; }
     var rows = pk.rows || [];
     var mode = premium.launch_mode || 'off';
@@ -4867,6 +4868,12 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="fld"><label for="proExtendUser">Student User ID</label><input id="proExtendUser" type="text" placeholder="Paste the student UUID"></div>' +
       '<div class="fld"><label for="proExtendDays">Extra days</label><input id="proExtendDays" type="number" min="1" max="3650" value="30"></div>' +
       '<button class="btn primary" id="proExtendSave">Extend subscription</button></div>';
+    var subscriberRows = (subscribersData && subscribersData.subscribers) || [];
+    h += '<div class="card stack" style="max-width:900px;margin-top:14px"><div class="h3">Subscriber management</div>' +
+      '<div class="count">Live subscriber records are read from each student profile. Status is calculated from the entitlement expiry date. Payment history is read-only and remains governed by verified Paystack records.</div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0"><div class="panel" style="padding:10px;flex:1;min-width:110px"><div class="row-sub">Total</div><div class="row-title">'+num(subscribersData.total||0)+'</div></div><div class="panel" style="padding:10px;flex:1;min-width:110px"><div class="row-sub">Active</div><div class="row-title">'+num(subscribersData.active||0)+'</div></div><div class="panel" style="padding:10px;flex:1;min-width:110px"><div class="row-sub">Expired</div><div class="row-title">'+num(subscribersData.expired||0)+'</div></div></div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><input id="premiumSubscriberSearch" class="input" type="search" placeholder="Search name, email or user ID" style="flex:1;min-width:190px"><select id="premiumSubscriberStatus" class="input" style="max-width:170px"><option value="">All statuses</option><option value="active">Active</option><option value="expired">Expired</option></select><button class="btn small" id="premiumSubscribersRefresh" type="button">Refresh subscribers</button></div>' +
+      '<div id="premiumSubscribersCount" class="count"></div><div id="premiumSubscribersRows" class="stack"></div></div>';
     view.innerHTML = h;
 
     function renderPremiumUsageActivity() {
@@ -4924,6 +4931,34 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('proPaymentSearch').oninput=renderPaymentLedger;
     $('proPaymentsRefresh').onclick=async function(){var button=$('proPaymentsRefresh');button.disabled=true;try{paymentData=await api('pro_payments_list',{limit:200});paymentRows=paymentData.payments||[];renderPaymentLedger();toast('Payment activity refreshed.');}catch(e){toast(e.message,true);}finally{button.disabled=false;}};
     renderPaymentLedger();
+
+
+    function renderPremiumSubscribers() {
+      var term=String($('premiumSubscriberSearch').value||'').trim().toLowerCase();
+      var status=$('premiumSubscriberStatus').value;
+      var visible=subscriberRows.filter(function(row){
+        return (!status||row.status===status) && (!term||[row.name,row.email,row.user_id,row.plan_code].join(' ').toLowerCase().indexOf(term)>=0);
+      });
+      $('premiumSubscribersCount').textContent='Showing '+visible.length+' of '+subscriberRows.length+' subscribers.';
+      $('premiumSubscribersRows').innerHTML=visible.length?visible.map(function(row){
+        var history=(row.payments||[]).slice(0,3).map(function(p){return esc(p.reference)+' · '+esc(p.status)+' · '+naira(p.amount_kobo)+' · '+esc(fmtDate(p.created_at));}).join('<br>');
+        return '<div class="row" style="display:block;padding:11px;border:1px solid var(--line,#273852);border-radius:10px;margin:7px 0"><div class="row" style="justify-content:space-between;gap:8px"><div class="row-main"><div class="row-title">'+esc(row.name||row.email||'Student account')+'</div><div class="row-sub">'+esc(row.email||'Email unavailable')+' · '+esc(String(row.user_id).slice(0,8))+'…</div></div><span class="tag '+(row.status==='active'?'green':'amber')+'">'+esc(row.status)+'</span></div><div class="row-sub">'+esc(String(row.plan_code||'Paid plan').toUpperCase())+' · Expires '+esc(fmtDate(row.expires_at))+'</div><div class="row-sub">Payment records: '+num((row.payments||[]).length)+'</div>'+(history?'<div class="row-sub" style="margin-top:6px"><b>Recent payment history</b><br>'+history+'</div>':'<div class="row-sub">No payment records were returned for this account.</div>')+'<div class="row-actions" style="margin-top:8px"><button class="btn small" data-subscriber-extend="'+esc(row.user_id)+'">Extend subscription</button></div></div>';
+      }).join(''):'<div class="count">No subscribers match these filters.</div>';
+    }
+    $('premiumSubscriberSearch').oninput=renderPremiumSubscribers;
+    $('premiumSubscriberStatus').onchange=renderPremiumSubscribers;
+    $('premiumSubscribersRefresh').onclick=async function(){
+      var button=$('premiumSubscribersRefresh');button.disabled=true;
+      try{subscribersData=await api('premium_subscribers_list');subscriberRows=subscribersData.subscribers||[];renderPremiumSubscribers();toast('Subscriber directory refreshed.');}
+      catch(e){toast(e.message,true);}finally{button.disabled=false;}
+    };
+    $('premiumSubscribersRows').addEventListener('click',function(event){
+      var button=event.target.closest('[data-subscriber-extend]');if(!button)return;
+      $('proExtendUser').value=button.getAttribute('data-subscriber-extend');
+      $('proExtendDays').focus();
+      $('proExtendUser').scrollIntoView({behavior:'smooth',block:'center'});
+    });
+    renderPremiumSubscribers();
 
     $('proExtendSave').onclick = async function () {
       var userId = $('proExtendUser').value.trim();
