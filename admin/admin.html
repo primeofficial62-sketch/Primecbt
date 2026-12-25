@@ -4738,7 +4738,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         } else {
           activityLimitRows += '<td style="padding:8px;border-top:1px solid var(--line,#273852);min-width:150px">' +
             '<label class="count" style="display:block"><input type="checkbox" class="premiumActivityUnlimited" data-feature="' + key + '" data-plan="' + plan + '"' + (unlimitedMode ? ' checked' : '') + '> Unlimited</label>' +
-            '<input class="input premiumActivityLimit" data-feature="' + key + '" data-plan="' + plan + '" type="number" min="0" max="1000000" step="1" value="' + (entry.limit == null ? '' : esc(entry.limit)) + '" placeholder="Set limit" ' + (unlimitedMode ? 'disabled' : '') + ' style="width:100%;margin-top:5px">' +
+            '<input class="input premiumActivityLimit" data-feature="' + key + '" data-plan="' + plan + '" type="number" min="' + (key === 'unlimited_practice' ? '1' : '0') + '" max="1000000" step="1" value="' + (entry.limit == null ? '' : esc(entry.limit)) + '" placeholder="Set limit" ' + (unlimitedMode ? 'disabled' : '') + ' style="width:100%;margin-top:5px">' +
             '<select class="input premiumActivityPeriod" data-feature="' + key + '" data-plan="' + plan + '" style="width:100%;margin-top:5px">' +
             (key === 'unlimited_practice'
               ? '<option value="session" selected>Per session</option>'
