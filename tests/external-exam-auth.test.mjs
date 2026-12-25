@@ -51,8 +51,8 @@ test("PRIME EXAMS chooser has no WhatsApp artwork and labels only the four displ
   const exams=chooser.slice(start,chooser.indexOf("</article>",start));
   assert.ok(exams.includes("domain=jamb.gov.ng"));
   assert.ok(exams.includes("JAMB, WAEC, NECO and NABTEB"));
-  assert.doesNotMatch(exams,/whatsapp/i);
-  assert.doesNotMatch(exams,/wa\\.me/i);
+  assert.ok(!exams.toLowerCase().includes("whatsapp"));
+  assert.ok(!exams.includes("wa.me"));
   assert.ok(!exams.includes("WAEC GCE"));
 });
 
@@ -62,25 +62,24 @@ test("Google sign-in failures are caught and the control is restored", () => {
   assert.ok(page.includes('finally{busy=false;setBusy($("google"),false,"Continue with Google");}'));
 });
 
- 
 test("email-verified candidate profiles continue into the candidate dashboard", () => {
   const signup=read("exam-signup.html");
   const callback=read("auth.html");
-  assert.match(callback,/window\\.location\\.replace\\('\/exam-signup\\.html\\?verified=1'\\)/);
-  assert.match(signup,/Your email is verified and your PRIME EXAMS candidate profile is saved\\. Opening your candidate dashboard/);
-  assert.match(signup,/window\\.location\\.replace\\('\/exam-dashboard\\.html'\\)/);
-  assert.doesNotMatch(signup,/Candidate sign-in and dashboard access are being completed in the next phase/);
+  assert.ok(callback.includes("window.location.replace('/exam-signup.html?verified=1')"));
+  assert.ok(signup.includes("Your email is verified and your PRIME EXAMS candidate profile is saved. Opening your candidate dashboard"));
+  assert.ok(signup.includes("window.location.replace('/exam-dashboard.html')"));
+  assert.ok(!signup.includes("Candidate sign-in and dashboard access are being completed in the next phase"));
 });
 
 test("immediately authenticated candidate registration enters the dashboard after profile save", () => {
   const signup=read("exam-signup.html");
-  assert.match(signup,/Your PRIME EXAMS account is ready\\. Opening your candidate dashboard/);
-  assert.match(signup,/window\\.location\\.replace\\('\/exam-dashboard\\.html'\\)/);
+  assert.ok(signup.includes("Your PRIME EXAMS account is ready. Opening your candidate dashboard"));
+  assert.ok(signup.includes("window.location.replace('/exam-dashboard.html')"));
 });
 
 test("candidate dashboard handles logout safely and returns to candidate sign-in", () => {
   const dashboard=read("exam-dashboard.html");
-  assert.match(dashboard,/auth\\.signOut\\(\\)/);
-  assert.match(dashboard,/location\\.replace\\("\/exam-login\\.html"\\)/);
-  assert.match(dashboard,/button\\.disabled=true/);
+  assert.ok(dashboard.includes("sb.auth.signOut()"));
+  assert.ok(dashboard.includes('location.replace("/exam-login.html")'));
+  assert.ok(dashboard.includes("button.disabled=true"));
 });
