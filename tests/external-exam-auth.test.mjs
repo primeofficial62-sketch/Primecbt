@@ -33,7 +33,7 @@ test("candidate password recovery returns to the PRIME EXAMS page and updates pa
   const page=read("exam-login.html");
   assert.match(page, /resetPasswordForEmail\(email,\{redirectTo:location\.origin\+"\/exam-login\.html\?mode=recovery"\}\)/);
   assert.match(page, /auth\.updateUser\(\{password:p\}\)/);
-  assert.match(page, /mode\)===\"recovery\"/);
+  assert.match(page, /get\("mode"\)==="recovery"/);
 });
 
 test("candidate dashboard restores and verifies the candidate profile on every visit", () => {
