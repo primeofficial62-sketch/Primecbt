@@ -59,17 +59,22 @@ test("PRIME CAMPUS registration contract remains unchanged", () => {
   assert.match(campus, /auth\.signUp\(/);
 });
 
-test("division chooser exposes candidate registration without enabling candidate login prematurely", () => {
+test("division chooser displays university and examination logos inside visible circular frames", () => {
   const chooser = read("get-started.html");
   const examsCard = chooser.slice(chooser.indexOf('<article class="choice exams">'));
   assert.match(examsCard, /href="\/exam-signup\.html"/);
   assert.match(examsCard, /aria-disabled="true">Sign in/);
   assert.match(chooser, /FUNAAB and other universities/);
   assert.match(chooser, /JAMB, WAEC, NECO, NABTEB and GCE/);
-  for (const logo of ["funaab.edu.ng", "ui.edu.ng", "unilag.edu.ng", "oauife.edu.ng", "unn.edu.ng", "jamb.gov.ng", "neco.gov.ng", "nabteb.gov.ng"]) {
+  for (const logo of ["funaab.edu.ng", "ui.edu.ng", "unilag.edu.ng", "oauife.edu.ng", "unn.edu.ng", "jamb.gov.ng", "waecnigeria.org", "neco.gov.ng", "nabteb.gov.ng"]) {
     assert.ok(chooser.includes(logo), "missing institution or examination logo source: " + logo);
   }
-  assert.match(chooser, /logo-badge/);
-  assert.match(chooser, /logo-fallback/);
+  assert.match(chooser, /border-radius:50%/);
+  assert.match(chooser, /object-fit:contain/);
+  assert.match(chooser, /overflow:hidden/);
+  assert.match(chooser, /margin-left:-9px/);
+  assert.match(chooser, /logo-badge img\[hidden\]\+\.logo-fallback/);
+  assert.match(chooser, /logo-fallback always/);
+  assert.match(examsCard, /logo-badge/);
   assert.doesNotMatch(examsCard, /href="\/login\.html"/);
 });
