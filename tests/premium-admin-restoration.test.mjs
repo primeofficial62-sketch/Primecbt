@@ -5,12 +5,14 @@ import test from "node:test";
 const admin = readFileSync(new URL("../admin/admin.html", import.meta.url), "utf8");
 const api = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 
-test("PRIME Premium is restored as an admin navigation section", () => {
-  assert.match(admin, /\{ id: 'pro', label: 'PRIME Premium', group: 'System', kind: 'pro', icon: 'crown' \}/);
-  assert.match(admin, /else if \(sec\.kind === 'pro'\) renderPro\(\)/);
+test("Premium & Plans is placed under Academic Management", () => {
+  assert.match(admin, /\{ id: 'pro', label: 'Premium & Plans', group: 'Academic Management', kind: 'pro', icon: 'crown' \}/);
+  assert.match(admin, /id="premiumWorkspace"/);
+  assert.match(admin, /data-premium-jump/);
 });
 
 test("restored admin entry reuses existing Premium management controls", () => {
+  assert.match(admin, /else if \(sec\.kind === 'pro'\) renderPro\(\)/);
   assert.match(admin, /async function renderPro\(\)/);
   assert.match(admin, /api\('premium_get'\)/);
   assert.match(admin, /api\('premium_set'/);
