@@ -2699,6 +2699,140 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     await load();
   }
 
+  /* ================= redesigned Courses workspace ================= */
+  async function renderCoursesWorkspace() {
+    freshView();
+    $('pageTitle').textContent = 'Courses';
+    var sec = SECTIONS.filter(function (x) { return x.id === 'courses'; })[0];
+    var state = { rows: [], questions: {}, materials: [], q: '', level: '', coverage: 'all', busy: false, timer: null };
+    var canAdd = actorRole !== 'subadmin' || subadminHas('courses','add');
+    var canEdit = actorRole !== 'subadmin' || subadminHas('courses','edit');
+    var canDelete = actorRole !== 'subadmin' || subadminHas('courses','delete');
+    var canMerge = actorRole !== 'subadmin' || subadminToolAllowed('courses','Merge duplicates');
+    $('view').innerHTML =
+      '<style>' +
+      '.courses-workspace{color:#f4f8ff}.courses-workspace .cw-head{background:#070D1C;border:1px solid #263750;border-radius:18px;padding:20px;margin-bottom:16px}' +
+      '.courses-workspace .cw-eyebrow{color:#31D3A2;font-size:11px;font-weight:800;letter-spacing:.12em}.courses-workspace h2{color:#f4f8ff;font-size:25px;margin:6px 0}' +
+      '.courses-workspace .cw-muted{color:#9eafc7;font-size:12px}.courses-workspace .cw-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}' +
+      '.courses-workspace .cw-stat{background:#10192B;border:1px solid #263750;border-radius:13px;padding:13px;min-width:0}.courses-workspace .cw-stat strong{display:block;color:#fff;font-size:23px;line-height:1.3}' +
+      '.courses-workspace .cw-stat strong.em{color:#31D3A2}.courses-workspace .cw-stat span{display:block;color:#9eafc7;font-size:11px;margin-top:3px}' +
+      '.courses-workspace .cw-panel{background:#070D1C;border:1px solid #263750;border-radius:16px;padding:16px;margin-bottom:14px}' +
+      '.courses-workspace .cw-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.courses-workspace .cw-search{flex:1;min-width:220px}' +
+      '.courses-workspace input,.courses-workspace select{background:#10192B!important;color:#f4f8ff!important;border:1px solid #30435f!important;border-radius:10px!important;min-height:42px}' +
+      '.courses-workspace input::placeholder{color:#8192ab}.courses-workspace .cw-filters{display:flex;gap:8px;flex-wrap:wrap}' +
+      '.courses-workspace .cw-filter{background:#10192B;color:#c5d0df;border:1px solid #30435f;border-radius:999px;padding:8px 13px;font-size:12px;cursor:pointer}' +
+      '.courses-workspace .cw-filter.active{background:#31D3A2;color:#07111f;border-color:#31D3A2;font-weight:800}' +
+      '.courses-workspace .cw-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}' +
+      '.courses-workspace .cw-course{background:#10192B;border:1px solid #263750;border-radius:14px;padding:15px;min-width:0;transition:border-color .15s}' +
+      '.courses-workspace .cw-course:hover{border-color:#31D3A2}.courses-workspace .cw-code{color:#31D3A2;font-size:13px;font-weight:800;letter-spacing:.04em}' +
+      '.courses-workspace .cw-title{color:#f4f8ff;font-size:15px;font-weight:700;margin:8px 0 5px;line-height:1.4}.courses-workspace .cw-meta{color:#9eafc7;font-size:11px}' +
+      '.courses-workspace .cw-counts{display:flex;gap:20px;border-top:1px solid #263750;margin-top:13px;padding-top:12px}.courses-workspace .cw-counts b{display:block;color:#fff;font-size:15px}.courses-workspace .cw-counts span{color:#9eafc7;font-size:10px}' +
+      '.courses-workspace .cw-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}.courses-workspace .cw-actions button{background:#070D1C;color:#dce7f6;border:1px solid #30435f;border-radius:8px;padding:7px 10px;font-size:11px;cursor:pointer}' +
+      '.courses-workspace .cw-actions button:hover{border-color:#31D3A2;color:#31D3A2}.courses-workspace .cw-actions button.primary{background:#31D3A2;color:#07111f;border-color:#31D3A2;font-weight:800}' +
+      '.courses-workspace .cw-empty{background:#10192B;border:1px dashed #30435f;border-radius:14px;padding:30px;text-align:center;color:#9eafc7;grid-column:1/-1}' +
+      '@media(max-width:760px){.courses-workspace .cw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.courses-workspace .cw-list{grid-template-columns:1fr}.courses-workspace .cw-head{padding:16px}}' +
+      '</style>' +
+      '<div class="courses-workspace">' +
+        '<section class="cw-head"><div class="cw-eyebrow">ACADEMIC MANAGEMENT</div><h2>Courses</h2><div class="cw-muted">Manage your academic course catalogue, course materials and question-bank coverage.</div>' +
+          '<div class="cw-stats"><div class="cw-stat"><strong id="cwTotal">—</strong><span>Total courses</span></div><div class="cw-stat"><strong class="em" id="cwWithQuestions">—</strong><span>With question banks</span></div><div class="cw-stat"><strong id="cwQuestionTotal">—</strong><span>Questions connected</span></div><div class="cw-stat"><strong id="cwMaterials">—</strong><span>Course materials</span></div></div>' +
+        '</section>' +
+        '<section class="cw-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div style="color:#f4f8ff;font-weight:800;font-size:17px">Course directory</div><div class="cw-muted" id="cwSub">Loading live course records…</div></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          (canMerge ? '<button class="btn" id="cwMerge" type="button">↻ Merge duplicates</button>' : '') +
+          (canAdd ? '<button class="btn primary" id="cwAdd" type="button">＋ Add course</button>' : '') +
+          '<button class="btn" id="cwRefresh" type="button">Refresh</button></div></div>' +
+          '<div class="cw-toolbar"><input class="cw-search" id="cwSearch" type="search" placeholder="Search course code, title or description…" aria-label="Search courses">' +
+          '<select id="cwLevel" aria-label="Filter by level"><option value="">All levels</option><option value="100">100 Level</option><option value="200">200 Level</option><option value="300">300 Level</option><option value="400">400 Level</option><option value="500">500 Level</option><option value="600">600 Level</option><option value="other">Other / unclassified</option></select></div>' +
+          '<div class="cw-filters"><button class="cw-filter active" data-coverage="all" type="button">All courses</button><button class="cw-filter" data-coverage="with" type="button">With questions</button><button class="cw-filter" data-coverage="without" type="button">No questions yet</button></div>' +
+        '</section><section class="cw-list" id="cwCourseList"><div class="cw-empty">Loading live courses…</div></section><div id="cwStatus" class="cw-muted" style="padding:8px 2px"></div></div>';
+
+    function levelOf(course) {
+      var m = String(course.code || '').match(/(?:^|\\D)([1-6])\\d{2}(?:\\D|$)/);
+      return m ? m[1] + '00' : 'other';
+    }
+    function materialCount(course) {
+      return state.materials.filter(function (m) { return sameCourse(course, m.course); }).length;
+    }
+    function visibleRows() {
+      var q = state.q.toLowerCase();
+      return state.rows.filter(function (c) {
+        var text = [c.code,c.title,c.description].join(' ').toLowerCase();
+        var count = Number(state.questions[c.id] || 0);
+        return (!q || text.indexOf(q) >= 0) &&
+          (!state.level || levelOf(c) === state.level) &&
+          (state.coverage === 'all' || (state.coverage === 'with' ? count > 0 : count === 0));
+      }).sort(function (a,b) { return azCompare((a.code || a.title || '')+' '+(a.title || ''),(b.code || b.title || '')+' '+(b.title || '')); });
+    }
+    function paint() {
+      var rows = visibleRows(), html = '';
+      rows.forEach(function (c) {
+        var qn = Number(state.questions[c.id] || 0), mn = materialCount(c);
+        html += '<article class="cw-course"><div class="cw-code">'+esc(c.code || 'COURSE')+'</div><div class="cw-title">'+esc(c.title || 'Untitled course')+'</div><div class="cw-meta">'+esc(levelOf(c) === 'other' ? 'Level not inferred from course code' : levelOf(c)+' Level')+'</div>' +
+          (c.description ? '<div class="cw-meta" style="margin-top:7px">'+esc(clip(c.description,125))+'</div>' : '') +
+          '<div class="cw-counts"><div><b>'+qn.toLocaleString()+'</b><span>Questions</span></div><div><b>'+mn.toLocaleString()+'</b><span>Materials</span></div></div><div class="cw-actions">' +
+          (canEdit ? '<button class="primary" data-cw-edit="'+esc(c.id)+'" type="button">Edit course</button>' : '') +
+          '<button data-cw-questions="'+esc(c.id)+'" type="button">Question bank</button><button data-cw-materials="'+esc(c.id)+'" type="button">Materials</button>' +
+          (canDelete ? '<button data-cw-delete="'+esc(c.id)+'" type="button">Delete</button>' : '') +
+          '</div></article>';
+      });
+      $('cwCourseList').innerHTML = html || '<div class="cw-empty">No courses match these filters.</div>';
+      $('cwSub').textContent = rows.length + ' of ' + state.rows.length + ' live course records';
+      $('cwTotal').textContent = state.rows.length.toLocaleString();
+      var qtotal = state.rows.reduce(function (n,c) { return n + Number(state.questions[c.id] || 0); },0);
+      $('cwQuestionTotal').textContent = qtotal.toLocaleString();
+      $('cwWithQuestions').textContent = state.rows.filter(function(c){return Number(state.questions[c.id]||0)>0;}).length.toLocaleString();
+      $('cwMaterials').textContent = state.materials.length.toLocaleString();
+    }
+    async function load() {
+      if (state.busy) return;
+      state.busy = true;
+      $('cwStatus').textContent = 'Refreshing live course, question and material records…';
+      try {
+        var results = await Promise.all([fetchAllRows('courses'), questionCounts(), allMaterials()]);
+        state.rows = results[0].rows || [];
+        state.questions = results[1] || {};
+        state.materials = results[2] || [];
+        paint();
+        $('cwStatus').textContent = 'Live records loaded · Automatically refreshed every 30 seconds.';
+      } catch (e) {
+        $('cwStatus').textContent = 'Could not load course records: ' + (e.message || 'Unknown error');
+        $('cwCourseList').innerHTML = emptyHtml(e.message || 'Could not load courses.', true);
+      } finally { state.busy = false; }
+    }
+    $('cwSearch').addEventListener('input', function (e) { state.q = e.target.value || ''; paint(); });
+    $('cwLevel').addEventListener('change', function (e) { state.level = e.target.value || ''; paint(); });
+    $('view').addEventListener('click', async function (e) {
+      var filter = e.target.closest('[data-coverage]');
+      if (filter) {
+        state.coverage = filter.getAttribute('data-coverage');
+        $('view').querySelectorAll('[data-coverage]').forEach(function (b) { b.classList.toggle('active', b === filter); });
+        paint(); return;
+      }
+      if (e.target.closest('#cwRefresh')) { await load(); return; }
+      if (e.target.closest('#cwAdd')) { openForm(sec, null, load); return; }
+      if (e.target.closest('#cwMerge')) { mergeDuplicateCourses(load); return; }
+      var edit = e.target.closest('[data-cw-edit]');
+      if (edit) { var editRow = state.rows.filter(function(c){return String(c.id)===edit.getAttribute('data-cw-edit');})[0]; if(editRow) openForm(sec, editRow, load); return; }
+      var questions = e.target.closest('[data-cw-questions]');
+      if (questions) { var qs = SECTIONS.filter(function(x){return x.id==='questions';})[0]; if(qs) renderGroups(qs); return; }
+      var materials = e.target.closest('[data-cw-materials]');
+      if (materials) { var ms = SECTIONS.filter(function(x){return x.id==='materials';})[0]; if(ms) renderList(ms); return; }
+      var del = e.target.closest('[data-cw-delete]');
+      if (del) {
+        var row = state.rows.filter(function(c){return String(c.id)===del.getAttribute('data-cw-delete');})[0];
+        if (!row) return;
+        var note = '';
+        try { note = await courseDeleteNote(row); } catch (err) {}
+        var ok = await confirmBox({title:'Delete this course?',text:'This cannot be undone.'+(note?'\\n\\n'+note:'')+'\\n\\nThe existing course deletion safeguards will be applied.',yes:'Delete',danger:true});
+        if (!ok) return;
+        try { await api('remove',{table:'courses',id:row.id}); delete lookups.courses; toast('Course deleted'); await load(); }
+        catch (err) { toast(err.message,true); }
+      }
+    });
+    await load();
+    setTask(load,30000);
+  }
+
   /* ================= generic list view ================= */
   var PAGE = 30;
   async function renderList(sec, opts) {
@@ -5574,6 +5708,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.kind === 'primecommand') renderPrimeCommand();
       else if (sec.kind === 'studentlessons') await renderStudentLessons();
       else if (sec.kind === 'dashboard') await renderDashboard();
+      else if (sec.id === 'courses') await renderCoursesWorkspace();
       else if (sec.kind === 'students') await renderStudents();
       else if (sec.kind === 'notifications') await renderNotifications();
       else if (sec.kind === 'levels') await renderMaterialLevels();
