@@ -665,7 +665,7 @@ async function submit(auto) {
   S.submitting = true; S.retry = null; el.dlgOk.disabled = true; el.dlgOk.textContent = 'Submitting…';
   if (auto && !el.dlg.open) { el.dlgBody.textContent = 'Saving your answers…'; el.dlgErr.hidden = true; el.dlg.showModal(); }
   const payload = S.qs.map((q, i) => ({ question_id:q.id, position:i, selected_index:S.answers[q.id] ?? null, flagged:S.flags.has(q.id) }));
-  const { data, error } = await db.rpc('submit_practice_session_once', { p_attempt_id:S.attemptId, p_course_id:S.course.id, p_mode:mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
+  const { data, error } = await db.rpc('submit_practice_session_once', { p_attempt_id:S.attemptId, p_course_id:S.course.id, p_mode:(kind || 'general') + '|' + mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
   S.submitting = false;
   if (error || !data) {
     console.error('[cbt] submit failed:', error); S.retry = { auto:!!auto };
@@ -691,26 +691,23 @@ async function init() {
     // The session already contains the authenticated user. Avoid an extra
     // network-dependent getUser() call that could wrongly kick out an offline student.
     S.user = session.user;
-    // Enforce Premium preview access on direct links as well as the setup page.
-    if (kind === 'weak') {
-      const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
-      if (premiumError) throw premiumError;
-      if (premium?.feature_flags?.advanced_practice_modes !== true) {
-        return showMessage('Advanced Practice Modes are in Premium preview',
-          'Weak Topics practice is currently available only to the approved PRIME-CBT Premium test account. Your regular practice remains available.',
-          'Back to Practice', null, 'practice.html');
-      }
+    // Re-check the effective plan on every direct CBT entry. The server repeats
+    // these checks when the session starts, feedback is requested and results submit.
+    const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+    if (premiumError || !premium) throw premiumError || new Error('Could not verify your practice plan.');
+    const features = premium.feature_flags || {};
+    if (kind === 'weak' && features.advanced_practice_modes !== true) {
+      return showMessage('Weak Topics requires Premium',
+        'Upgrade to an eligible PRIME CBT plan to practise directly from your weak-topic history. Regular practice remains available.',
+        'View Plans', null, 'premium.html');
     }
-    // Block direct-link bypasses for private-preview full mock exams.
-    if (kind === 'mock' || P.get('exam') === '1') {
-      const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
-      if (premiumError) throw premiumError;
-      if (premium?.feature_flags?.full_mock_exams !== true) {
-        return showMessage('Mock Exams are in Premium preview',
-          'This full-length exam is available only to the approved PRIME-CBT Premium test account. Your regular practice sessions remain available.',
-          'Back to Practice', null, 'practice.html');
-      }
+    if ((kind === 'mock' || P.get('exam') === '1') && features.full_mock_exams !== true) {
+      return showMessage('Full Mock Exams require Premium',
+        'Upgrade to an eligible PRIME CBT plan to access full-length mock examinations. Regular practice remains available.',
+        'View Plans', null, 'premium.html');
     }
+    // Enforce the same Basic session ceiling in the browser before loading questions.
+    if (features.unlimited_practice !== true) wantCount = Math.min(wantCount, 10);
     db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
     // RETAKE: take the course from the finished session itself, so the link never needs to carry it
     if (retakeId && !courseParam) {
