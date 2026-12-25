@@ -2833,6 +2833,136 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     setTask(load,30000);
   }
 
+
+  /* ================= redesigned Materials workspace ================= */
+  async function renderMaterialsWorkspace() {
+    freshView();
+    $('pageTitle').textContent = 'Materials';
+    var sec = SECTIONS.filter(function (x) { return x.id === 'materials'; })[0];
+    var state = { rows: [], progress: [], courses: [], q: '', type: '', status: 'all', busy: false };
+    var canAdd = actorRole !== 'subadmin' || subadminHas('materials','add');
+    var canEdit = actorRole !== 'subadmin' || subadminHas('materials','edit');
+    var canDrive = actorRole !== 'subadmin' ? true : actorPermissions.indexOf('materials_drive_import') >= 0;
+    var canRetry = actorRole !== 'subadmin' || actorPermissions.indexOf('materials_retry_failed_index') >= 0;
+    $('view').innerHTML =
+      '<style>' +
+      '.materials-workspace{color:#F1F5FF}.materials-workspace .mw-head{background:#070D1C;border:1px solid #273852;border-radius:18px;padding:20px;margin-bottom:15px}' +
+      '.materials-workspace .mw-eyebrow{color:#31D3A2;font-size:11px;font-weight:800;letter-spacing:.12em}.materials-workspace h2{font-size:25px;margin:6px 0;color:#F1F5FF}' +
+      '.materials-workspace .mw-muted{color:#97A6CF;font-size:12px}.materials-workspace .mw-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:17px}' +
+      '.materials-workspace .mw-stat{background:#10192B;border:1px solid #273852;border-radius:13px;padding:13px;min-width:0}.materials-workspace .mw-stat strong{display:block;color:#fff;font-size:23px}.materials-workspace .mw-stat strong.em{color:#31D3A2}.materials-workspace .mw-stat span{display:block;color:#97A6CF;font-size:11px;margin-top:3px}' +
+      '.materials-workspace .mw-panel{background:#070D1C;border:1px solid #273852;border-radius:16px;padding:16px;margin-bottom:14px}.materials-workspace .mw-toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:13px 0}' +
+      '.materials-workspace input,.materials-workspace select{background:#10192B!important;color:#F1F5FF!important;border:1px solid #30435f!important;border-radius:10px!important;min-height:42px}.materials-workspace input::placeholder{color:#8192ab}' +
+      '.materials-workspace .mw-search{flex:1;min-width:210px}.materials-workspace .mw-tabs{display:flex;gap:7px;flex-wrap:wrap}.materials-workspace .mw-tab{background:#10192B;color:#c5d0df;border:1px solid #30435f;border-radius:999px;padding:8px 12px;font-size:12px;cursor:pointer}.materials-workspace .mw-tab.active{background:#31D3A2;color:#07111f;border-color:#31D3A2;font-weight:800}' +
+      '.materials-workspace .mw-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.materials-workspace .mw-card{background:#10192B;border:1px solid #273852;border-radius:14px;padding:14px;min-width:0}.materials-workspace .mw-card:hover{border-color:#31D3A2}' +
+      '.materials-workspace .mw-title{font-weight:800;color:#F1F5FF;font-size:14px;line-height:1.45;overflow-wrap:anywhere}.materials-workspace .mw-meta{color:#97A6CF;font-size:11px;margin-top:5px}.materials-workspace .mw-chip{display:inline-flex;padding:5px 8px;border-radius:99px;background:rgba(49,211,162,.12);color:#31D3A2;font-size:10px;font-weight:800;margin:8px 5px 0 0}.materials-workspace .mw-chip.warn{background:rgba(217,154,69,.13);color:#D99A45}.materials-workspace .mw-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.materials-workspace .mw-actions button{background:#070D1C;color:#dce7f6;border:1px solid #30435f;border-radius:8px;padding:7px 10px;font-size:11px;cursor:pointer}.materials-workspace .mw-actions button:hover{border-color:#31D3A2;color:#31D3A2}.materials-workspace .mw-actions button.primary{background:#31D3A2;color:#07111f;border-color:#31D3A2;font-weight:800}' +
+      '.materials-workspace .mw-empty{background:#10192B;border:1px dashed #30435f;border-radius:14px;padding:28px;text-align:center;color:#97A6CF;grid-column:1/-1}.materials-workspace .mw-progress{height:6px;background:#273852;border-radius:99px;overflow:hidden;margin-top:8px}.materials-workspace .mw-progress>i{display:block;height:100%;background:#31D3A2;border-radius:99px}' +
+      '@media(max-width:760px){.materials-workspace .mw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.materials-workspace .mw-list{grid-template-columns:1fr}.materials-workspace .mw-head{padding:16px}}' +
+      '</style><div class="materials-workspace">' +
+      '<section class="mw-head"><div class="mw-eyebrow">ACADEMIC MANAGEMENT</div><h2>Materials library</h2><div class="mw-muted">Manage course documents, inspect extraction progress and monitor question-bank preparation.</div>' +
+      '<div class="mw-stats"><div class="mw-stat"><strong id="mwTotal">—</strong><span>R2 materials</span></div><div class="mw-stat"><strong class="em" id="mwProcessed">—</strong><span>Completed</span></div><div class="mw-stat"><strong id="mwActive">—</strong><span>Processing</span></div><div class="mw-stat"><strong id="mwAttention">—</strong><span>Needs attention</span></div></div></section>' +
+      '<section class="mw-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:16px">Document directory</b><div class="mw-muted" id="mwSub">Loading live material records…</div></div><div style="display:flex;gap:7px;flex-wrap:wrap">' +
+      (canDrive ? '<button class="btn" id="mwDrive" type="button">Google Drive import</button>' : '') +
+      (canAdd ? '<button class="btn primary" id="mwAdd" type="button">＋ Add material</button>' : '') +
+      '<button class="btn" id="mwRefresh" type="button">Refresh</button></div></div>' +
+      '<div class="mw-toolbar"><input class="mw-search" id="mwSearch" type="search" placeholder="Search title, course or file type…" aria-label="Search materials"><select id="mwType" aria-label="Filter by document type"><option value="">All document types</option><option value="Course Outline">Course Outline</option><option value="Study Material">Study Material</option><option value="Past questions">Past questions</option></select></div>' +
+      '<div class="mw-tabs"><button class="mw-tab active" data-mw-status="all" type="button">All</button><button class="mw-tab" data-mw-status="processed" type="button">Completed</button><button class="mw-tab" data-mw-status="active" type="button">Processing</button><button class="mw-tab" data-mw-status="attention" type="button">Needs attention</button></div></section>' +
+      '<section class="mw-list" id="mwList"><div class="mw-empty">Loading R2 material records…</div></section>' +
+      '<section class="mw-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>Background processing monitor</b><div class="mw-muted" id="mwJobSummary">Loading extraction and question-generation jobs…</div></div><span class="mw-chip" id="mwLive">Connecting</span></div><div id="mwJobRows" style="margin-top:12px"></div>' +
+      (canRetry ? '<div style="margin-top:12px"><button class="btn" id="mwRetry">Retry failed processing, PDF banks and indexes</button></div>' : '') +
+      '</section><div class="mw-muted" id="mwStatus">R2 file records only · legacy Supabase storage URLs are excluded.</div></div>';
+
+    function statusFor(m) {
+      var p = state.progress.filter(function (x) { return String(x.material_id || x.id || '') === String(m.id); })[0];
+      if (!p) return { key: 'unknown', label: 'Status unavailable', progress: 0, detail: 'No recent processing status was returned.' };
+      var past = /past questions?/i.test(String(p.category || m.category || ''));
+      var q = Math.max(Number(p.questions) || 0, Number(p.qgen_count) || 0);
+      var target = past ? 0 : Math.max(1, Number(p.target) || 100);
+      var failed = p.qgen_status === 'failed' || (p.qgen_status === 'done' && q < target) || p.pdf_bank_status === 'failed';
+      var active = ['pending','processing','running'].indexOf(p.qgen_status) >= 0 || ['pending','running'].indexOf(p.index_status) >= 0 || ['pending','processing'].indexOf(p.pdf_bank_status) >= 0;
+      var done = past || q >= target;
+      return { key: failed ? 'attention' : active ? 'active' : done ? 'processed' : 'unknown', label: failed ? 'Needs attention' : active ? 'Processing' : done ? (past ? 'Stored only' : 'Completed') : 'Awaiting status', progress: past ? 100 : Math.min(100, Math.round(q / target * 100)), detail: past ? 'Past questions are archived; automatic generation is skipped.' : (Number(p.topics) || 0) + ' topics · ' + q + ' / ' + target + ' questions · PDF bank ' + (p.pdf_bank_status || 'waiting') };
+    }
+    function visibleRows() {
+      return state.rows.filter(function (m) {
+        var q = state.q.toLowerCase(), text = [m.title,m.course,m.category,m.material_type].join(' ').toLowerCase(), st = statusFor(m);
+        return (!q || text.indexOf(q) >= 0) && (!state.type || String(m.category || '') === state.type) && (state.status === 'all' || st.key === state.status);
+      }).sort(function (a,b) { return String(a.title || '').localeCompare(String(b.title || '')); });
+    }
+    function paint() {
+      var rows = visibleRows(), done = 0, active = 0, attention = 0, html = '';
+      state.rows.forEach(function (m) { var st = statusFor(m); if (st.key === 'processed') done++; else if (st.key === 'active') active++; else if (st.key === 'attention') attention++; });
+      $('mwTotal').textContent = state.rows.length.toLocaleString();
+      $('mwProcessed').textContent = done.toLocaleString();
+      $('mwActive').textContent = active.toLocaleString();
+      $('mwAttention').textContent = attention.toLocaleString();
+      rows.forEach(function (m) {
+        var st = statusFor(m), size = Number(m.size_bytes) > 0 ? (Number(m.size_bytes) / 1048576).toFixed(1) + ' MB' : '';
+        var meta = [m.course || 'Course not assigned', m.material_type || 'PDF', m.page_count ? m.page_count + ' pages' : '', size].filter(Boolean).join(' · ');
+        html += '<article class="mw-card"><div class="mw-title">' + esc(m.title || 'Course material') + '</div><div class="mw-meta">' + esc(meta) + '</div>' +
+          '<span class="mw-chip">' + esc(m.category || 'Auto-detected') + '</span><span class="mw-chip ' + (st.key === 'attention' ? 'warn' : '') + '">' + esc(st.label) + '</span>' +
+          '<div class="mw-progress"><i style="width:' + st.progress + '%"></i></div><div class="mw-meta">' + esc(st.detail) + '</div>' +
+          (m.duplicate_flag ? '<div class="mw-meta" style="color:#D99A45">Possible duplicate · review before adding another copy.</div>' : '') +
+          '<div class="mw-actions">' +
+          (m.file_url ? '<button class="primary" data-mw-open="' + esc(m.id) + '" type="button">Preview PDF</button>' : '') +
+          (canEdit ? '<button data-mw-edit="' + esc(m.id) + '" type="button">Edit details</button>' : '') +
+          (st.key === 'attention' && canRetry ? '<button data-mw-retry="' + esc(m.id) + '" type="button">Retry processing</button>' : '') +
+          '</div></article>';
+      });
+      $('mwList').innerHTML = html || '<div class="mw-empty">No materials match these filters.</div>';
+      $('mwSub').textContent = rows.length + ' of ' + state.rows.length + ' R2-backed material records';
+    }
+    async function load() {
+      if (state.busy) return;
+      state.busy = true;
+      $('mwStatus').textContent = 'Refreshing material library and processing records…';
+      try {
+        var results = await Promise.all([allMaterials(), api('job_status', {}, 30000)]);
+        state.rows = (results[0] || []).filter(function (m) { return !/supabase\\.(co|in)\\/storage\\//i.test(String(m.file_url || '')); });
+        state.progress = results[1].material_progress || [];
+        paint();
+        var jobs = results[1], summary = jobs.summary || {}, processing = jobs.material_processing || {}, indexing = jobs.indexing || {}, banks = jobs.pdf_bank_summary || {};
+        $('mwLive').textContent = 'Live · ' + state.progress.length + ' recent';
+        $('mwJobSummary').textContent = (summary.running || 0) + ' question jobs running · ' + (processing.pending || 0) + ' extraction pending · ' + (processing.running || 0) + ' extraction running · ' + (indexing.running || 0) + ' indexes running · PDF banks ' + (banks.ready || 0) + ' ready / ' + (banks.failed || 0) + ' failed';
+        $('mwJobRows').innerHTML = state.progress.length ? state.progress.slice(0,8).map(function (p) {
+          var past = /past questions?/i.test(String(p.category || '')), q = Math.max(Number(p.questions) || 0, Number(p.qgen_count) || 0), target = past ? 0 : Math.max(1, Number(p.target) || 100), failed = p.qgen_status === 'failed' || p.pdf_bank_status === 'failed', pct = past ? 100 : Math.min(100, Math.round(q / target * 100));
+          return '<div style="padding:10px 0;border-bottom:1px solid #273852"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:12px">' + esc(p.title || 'Material') + '</b><span class="mw-muted">' + (past ? 'Stored only' : failed ? 'Needs retry' : q >= target ? 'Complete' : 'Processing') + '</span></div><div class="mw-meta">' + esc(p.course || '') + ' · ' + Number(p.topics || 0) + ' topics · ' + q + (past ? ' questions (generation skipped)' : ' / ' + target + ' questions') + '</div><div class="mw-progress"><i style="width:' + pct + '%"></i></div></div>';
+        }).join('') : '<div class="mw-muted">No recent uploaded material jobs have been reported.</div>';
+        $('mwStatus').textContent = 'Live records refreshed · R2-backed files only · Auto-refresh every 30 seconds.';
+      } catch (e) {
+        $('mwStatus').textContent = 'Could not refresh Materials: ' + (e.message || 'Unknown error');
+        if (!state.rows.length) $('mwList').innerHTML = emptyHtml(e.message || 'Could not load materials.', true);
+      } finally { state.busy = false; }
+    }
+    $('mwSearch').addEventListener('input', function (e) { state.q = e.target.value || ''; paint(); });
+    $('mwType').addEventListener('change', function (e) { state.type = e.target.value || ''; paint(); });
+    $('view').addEventListener('click', async function (e) {
+      var tab = e.target.closest('[data-mw-status]');
+      if (tab) { state.status = tab.getAttribute('data-mw-status'); $('view').querySelectorAll('[data-mw-status]').forEach(function (b) { b.classList.toggle('active', b === tab); }); paint(); return; }
+      if (e.target.closest('#mwRefresh')) { await load(); return; }
+      if (e.target.closest('#mwAdd')) { openForm(sec, null, load); return; }
+      if (e.target.closest('#mwDrive')) { openDriveImporter(load); return; }
+      if (e.target.closest('#mwRetry')) {
+        var rb = e.target.closest('#mwRetry'); rb.disabled = true;
+        try { var result = await api('retry_material_index_jobs', {}, 60000); toast((result.indexes_retried || 0) + ' indexes · ' + (result.question_jobs_retried || 0) + ' question jobs · ' + (result.pdf_bank_jobs_retried || 0) + ' PDF banks · ' + (result.processing_jobs_retried || 0) + ' extraction jobs retried.'); await load(); }
+        catch (err) { toast(err.message || 'Could not retry material processing.', true); }
+        finally { rb.disabled = false; } return;
+      }
+      var open = e.target.closest('[data-mw-open]');
+      if (open) { var material = state.rows.filter(function (m) { return String(m.id) === open.getAttribute('data-mw-open'); })[0]; if (material && material.file_url) window.open(material.file_url, '_blank', 'noopener'); return; }
+      var edit = e.target.closest('[data-mw-edit]');
+      if (edit) { var row = state.rows.filter(function (m) { return String(m.id) === edit.getAttribute('data-mw-edit'); })[0]; if (row) openForm(sec, row, load); return; }
+      var retry = e.target.closest('[data-mw-retry]');
+      if (retry) {
+        retry.disabled = true;
+        try { var result = await api('retry_material_index_jobs', {}, 60000); toast((result.indexes_retried || 0) + ' indexes and ' + (result.processing_jobs_retried || 0) + ' extraction jobs retried.'); await load(); }
+        catch (err) { toast(err.message || 'Could not retry processing.', true); }
+        finally { retry.disabled = false; }
+      }
+    });
+    await load();
+    setTask(load, 30000);
+  }
+
   /* ================= generic list view ================= */
   var PAGE = 30;
   async function renderList(sec, opts) {
@@ -5709,6 +5839,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.kind === 'studentlessons') await renderStudentLessons();
       else if (sec.kind === 'dashboard') await renderDashboard();
       else if (sec.id === 'courses') await renderCoursesWorkspace();
+      else if (sec.id === 'materials') await renderMaterialsWorkspace();
       else if (sec.kind === 'students') await renderStudents();
       else if (sec.kind === 'notifications') await renderNotifications();
       else if (sec.kind === 'levels') await renderMaterialLevels();
