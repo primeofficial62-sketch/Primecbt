@@ -442,9 +442,20 @@
       if (error) throw error;
       return data === true;
     }
+    async function consumePremiumUsage(featureKey) {
+      const sb = await getSb();
+      const { data, error } = await sb.rpc('prime_consume_premium_usage', { p_feature_key: featureKey });
+      if (error) throw error;
+      return data || { allowed: false, code: 'USAGE_CHECK_FAILED' };
+    }
     async function fetchRemoteReadingProgress() {
       if (!material || !material.id) return null;
       if (!(await premiumFeatureEnabled('reading_progress_tracker'))) return null;
+      const usage = await consumePremiumUsage('reading_progress_tracker');
+      if (!usage.allowed) {
+        if (usage.code === 'PREMIUM_USAGE_LIMIT_REACHED') toast('Reading-progress sync allowance reached. Your local reading checkpoint is still saved.');
+        return null;
+      }
       const sb = await getSb();
       const user = await currentProgressUser(sb);
       if (!user) return null;
@@ -2893,6 +2904,11 @@
       try {
         if (!(await premiumFeatureEnabled('offline_study_downloads'))) {
           toast('Offline downloads are not included in your current plan or are switched off.');
+          return;
+        }
+        const usage = await consumePremiumUsage('offline_study_downloads');
+        if (!usage.allowed) {
+          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED' ? 'You have reached your offline-download allowance for this period.' : 'Offline-download access could not be verified.');
           return;
         }
       } catch (_) {
