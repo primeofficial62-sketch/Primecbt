@@ -25,7 +25,7 @@ test('Home retires its legacy sidebar and uses the same shared desktop hamburger
 
 test('Practice, Materials and Profile load the updated shared desktop drawer script', () => {
   for (const page of [practice, materials, profile]) {
-    assert.ok(page.includes('nav.js?v=20261224-phase1-shared-drawer-1'));
+    assert.ok(page.includes('nav.js?v=20261225-uniform-nav-v1'));
     assert.ok(page.includes('data-nav="bottom-only"'));
   }
 });
