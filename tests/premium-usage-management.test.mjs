@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261225011000_prime_premium_usage_limits_and_activity.sql", import.meta.url), "utf8");
+const allowlistMigration = readFileSync(new URL("../supabase/migrations/20261225012500_prime_premium_metered_feature_allowlist.sql", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../admin/admin.html", import.meta.url), "utf8");
 const api = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
@@ -51,7 +52,7 @@ test("Non-AI metered features consume usage before offline downloads, reading sy
   assert.match(gpaPlanner, /prime_consume_premium_usage/);
   assert.match(admin, /PREMIUM_METERED_FEATURES\.forEach/);
   assert.match(api, /PREMIUM_METERED_FEATURE_KEYS\.forEach/);
-  assert.match(migration, /offline_study_downloads/);
-  assert.match(migration, /reading_progress_tracker/);
-  assert.match(migration, /gpa_cgpa_planner/);
+  assert.match(allowlistMigration, /offline_study_downloads/);
+  assert.match(allowlistMigration, /reading_progress_tracker/);
+  assert.match(allowlistMigration, /gpa_cgpa_planner/);
 });
