@@ -16,8 +16,8 @@ test('PRIME Learn audio controls remain hidden until the audio entitlement is co
 
 test('Starting lesson or answer audio rechecks the current Premium entitlement and fails closed', () => {
   assert.match(learn, /async function speak\(t\)/);
-  assert.match(learn, /const access=await db\.rpc\('prime_premium_feature_allowed'/);
-  assert.match(learn, /if\(access\.error\|\|access\.data!==true\)/);
+  assert.match(learn, /const access=await db\.rpc\('prime_consume_premium_activity'/);
+  assert.match(learn, /if\(access\.error\|\|!access\.data\|\|access\.data\.allowed!==true\)/);
   assert.match(learn, /speechSynthesis/);
 });
 
