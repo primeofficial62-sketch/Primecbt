@@ -38,7 +38,8 @@ test('Setup verifies plan before displaying question choices and visibly explain
   assert.match(setup, /db\.rpc\('premium_access_status'/);
   assert.match(setup, /state\.maxQ = premium\?\.feature_flags\?\.unlimited_practice === true \? null : 10/);
   assert.match(setup, /countInput\.max = String\(Math\.max\(1, Math\.min\(avail, capQ\(\)\)\)\)/);
-  assert.match(setup, /Basic limit: 10\/session/);
+  assert.match(setup, /Basic limit: ' \+ state\.maxQ \+ '\/session/);
+  assert.match(setup, /prime_practice_question_limit/);
   assert.match(setup, /Unlimited per session/);
 });
 
@@ -52,7 +53,7 @@ test('Basic cannot open Mock Exams or Weak Topics from the setup screen', () => 
 
 test('CBT direct links re-check entitlements and cap Basic question loading', () => {
   assert.match(exam, /db\.rpc\('premium_access_status'\)/);
-  assert.match(exam, /wantCount = Math\.min\(wantCount, 10\)/);
+  assert.match(exam, /wantCount = Math\.min\(wantCount, Math\.max\(1, Number\(questionLimit\)\)\)/);
   assert.match(exam, /kind === 'weak' && features\.advanced_practice_modes !== true/);
   assert.match(exam, /kind === 'mock' \|\| P\.get\('exam'\) === '1'/);
   assert.match(exam, /await ensureSession\(\)/);
