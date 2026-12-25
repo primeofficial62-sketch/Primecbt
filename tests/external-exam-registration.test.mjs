@@ -77,7 +77,7 @@ test("division chooser displays university and examination logos inside visible 
   assert.match(chooser, /\.logo-badge img\{[^}]*object-fit:contain/);
   assert.match(chooser, /\.logo-badge\{[^}]*margin:0/);
   assert.match(chooser, /logo-badge img\[hidden\]\+\.logo-fallback/);
-  assert.match(chooser, /logo-fallback always/);
+  assert.match(chooser, /\.logo-badge \.logo-fallback\.always\{display:grid\}/);
   assert.match(examsCard, /logo-badge/);
   assert.doesNotMatch(examsCard, /href="\/login\.html"/);
 });
