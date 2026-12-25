@@ -3432,15 +3432,30 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var hero='<section class="cc-welcome"><div class="cc-welcome-copy"><span class="cc-eyebrow">PRIME CBT · ADMINISTRATION</span><h2>'+greeting+', Administrator.</h2><p>Your platform at a glance. Monitor learning activity, student growth and the operations that need your attention.</p><div class="cc-welcome-actions"><button class="btn primary" data-go="students">'+icon('users')+'Manage students</button><button class="btn" data-go="primecommand">'+icon('sparkles')+'Open PRIME COMMAND</button></div></div><div class="cc-welcome-orb" aria-hidden="true"><span>PRIME</span><b>✦</b></div></section>';
     var livePanel='<section class="card cc-live-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">LIVE PLATFORM PULSE</span><h2>Student activity</h2></div><span class="cc-live-pill"><i></i>Updated live</span></div><div class="cc-online-number">'+num(onlineN)+'</div><p class="cc-online-caption">students active in the last 5 minutes</p><div class="cc-people">'+(onlineNames||'<span class="cc-empty">No students currently online.</span>')+'</div><div class="cc-live-foot"><span>'+ (activeWeek==null?'Weekly activity unavailable':num(activeWeek)+' active this week')+'</span><span>'+(lastSeen?'Last activity '+esc(ago(lastSeen.last_seen)):'No recent activity')+'</span></div></section>';
     var chartCard='<section class="card cc-panel cc-chart-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">ENGAGEMENT OVER TIME</span><h2>Platform activity</h2><p class="muted small">Daily registrations and completed exam attempts</p></div><div class="cc-chart-controls"><div class="seg" role="group" aria-label="Activity metric"><button type="button" data-metric="tests" id="mTests">Exam attempts</button><button type="button" data-metric="signups" id="mSignups">Registrations</button></div><div class="seg" role="group" aria-label="Activity range"><button type="button" data-days="7" id="d7">7D</button><button type="button" data-days="14" id="d14">14D</button><button type="button" data-days="30" id="d30">30D</button></div></div></div><div class="chart" id="chart"></div><p class="muted small" id="chartNote"></p></section>';
+    var quizAttempts=analytics?Number(analytics.quiz_attempts||0):Number(s.tests||0);
+    var studentReach=analytics?analytics.active_users:null;
+    var quizzesToday=analytics?analytics.quizzes_today:null;
+    var highestScore=analytics&&analytics.highest?Number(analytics.highest.percentage).toFixed(1)+'%':'—';
+    var highestCourse=analytics&&analytics.highest?analytics.highest.course:'No scored attempts yet';
+    var lowestScore=analytics&&analytics.lowest?Number(analytics.lowest.percentage).toFixed(1)+'%':'—';
+    var lowestCourse=analytics&&analytics.lowest?analytics.lowest.course:'No scored attempts yet';
+    var avgScore=analytics&&analytics.average_percentage!=null?Number(analytics.average_percentage).toFixed(1)+'%':'—';
     var quickMetrics='<section class="cc-metric-grid">'+
       metric(num(totalUsers),'Registered students','All student profiles','users','students')+
       metric(newWeek==null?'—':num(newWeek),'New this week','Recent registrations','user-plus','students','good')+
       metric(activeWeek==null?'—':num(activeWeek),'Active this week','Seen in the last 7 days','activity','students')+
-      metric(num(s.tests||0),'Exam attempts','All recorded attempts','chart','results')+
-      metric(num(s.questions||0),'Question library','Available questions','help','questions')+
+      metric(num(quizAttempts),'Quiz Attempts','All completed quizzes since launch','chart','results')+
+      metric(highestScore,'Top Score',highestCourse,'trophy','results')+
+      metric(lowestScore,'Lowest Score',lowestCourse,'trending-down','results')+
+      metric(avgScore,'Average Score',analytics?num(analytics.scored_attempts)+' scored attempts · average percentage':'Analytics unavailable','chart','results')+
+      metric(num(s.questions||0),'Question Library','Questions available across PRIME CBT','help','questions')+
+      metric(studentReach==null?'—':num(studentReach),'Total Active Users','Unique users active since PRIME CBT launched','users','students')+
+      metric(quizzesToday==null?'—':num(quizzesToday),'Quizzes Today','Since midnight · Nigeria time','calendar-check','results')+
       metric(num(s.courses||0),'Academic courses','Courses on the platform','book','courses')+
       metric(num(s.materials||0),'Learning materials','Uploaded study resources','file','materials')+
       metric(num(paidUsers),'Premium & Pro users','Based on loaded profile plan labels','star','pro','premium')+
+      metric(num(s.posts||0),'Discussion posts','Community discussion activity','chat','posts')+
+      metric(num(s.course_students||0),'Students who added courses',num(s.course_selections||0)+' course selections','book','students')+
       '</section>';
     var attentionPanel='<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">OPERATIONS</span><h2>Needs attention</h2></div><span class="cc-count">'+attention.length+' items</span></div><div class="cc-alert-list">'+attentionHtml+'</div><div class="cc-ops-links"><button data-go="announcement-intelligence">'+icon('radio')+'Announcements</button><button data-go="security">'+icon('shield')+'Security</button><button data-go="supabaseusage">'+icon('database')+'Platform usage</button></div></section>';
     var examPanel='<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">LEARNING OUTCOMES</span><h2>Examination snapshot</h2></div><button class="link" data-go="results">View results</button></div><div class="cc-outcome-grid"><div><strong>'+(averageScore==null?'—':averageScore.toFixed(1)+'%')+'</strong><small>Average score'+(analytics&&analytics.scored_attempts!=null?' · '+num(analytics.scored_attempts)+' scored attempts':'')+'</small></div><div><strong>'+num(todayAttempts)+'</strong><small>Attempts today in latest loaded results</small></div><div><strong>'+num(s.course_students||0)+'</strong><small>Students who added courses</small></div></div><p class="cc-footnote">'+(D.results&&D.results.rows.length<D.results.total?'Recent result feed is limited to the latest '+num(D.results.rows.length)+' of '+num(D.results.total)+' records.':'Attempt counts use the available results feed.')+'</p></section>';
