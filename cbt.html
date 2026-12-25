@@ -673,6 +673,11 @@ async function init() {
     // The session already contains the authenticated user. Avoid an extra
     // network-dependent getUser() call that could wrongly kick out an offline student.
     S.user = session.user;
+    const { data: questionLimit, error: questionLimitError } = await db.rpc('prime_practice_question_limit');
+    if (questionLimitError) throw questionLimitError;
+    if (questionLimit != null && Number.isFinite(Number(questionLimit))) {
+      wantCount = Math.min(wantCount, Math.max(1, Number(questionLimit)));
+    }
     // Enforce Premium preview access on direct links as well as the setup page.
     if (kind === 'weak') {
       const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
