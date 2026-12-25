@@ -76,7 +76,7 @@ Initial candidate information should be limited to what is needed to create and 
 
 1. Authentication foundation and regression baseline (this phase).
 2. Two-division selection screen on the authentication entry.
-3. PRIME EXAMS candidate registration and profile persistence.
+3. PRIME EXAMS candidate registration and profile persistence (dedicated external_exam_profiles table).
 4. Division-aware login, OAuth callback and account-mismatch handling.
 5. Session restoration, password recovery, logout and security regression tests.
 6. Full end-to-end verification before merge and deployment.
@@ -88,3 +88,15 @@ Initial candidate information should be limited to what is needed to create and 
 - Do not alter the university registration form or role system.
 - Do not route external candidates into the university dashboard.
 - Do not deploy an incomplete external registration flow.
+
+
+## Phase 3 implementation notes
+
+- The dedicated `exam-signup.html` page collects candidate name, email, password, terms acceptance and one or more examination interests.
+- Supported registration interests are JAMB/UTME, WAEC, NECO, NABTEB, GCE and Post-UTME.
+- Candidate profiles are persisted to the existing `public.external_exam_profiles` table, not `public.profiles`.
+- The existing candidate profile table has row-level security enabled with owner-only SELECT, INSERT and UPDATE policies. The authenticated role has the required table privileges.
+- Email verification continues through the already configured `/auth.html?mode=login` redirect. The shared callback hands External Exams accounts back to `/exam-signup.html?verified=1`, where the candidate profile is saved after a verified session is available.
+- The page does not create a second Auth identity for an email already registered in PRIME CBT, and it does not overwrite a Campus account's metadata.
+- User metadata is used only to carry candidate profile information and callback navigation; it must not be used as an authorization source. Authorization remains a server-side/app-metadata and RLS concern.
+- Candidate sign-in and dashboard access remain out of scope for this phase and are not advertised as active.
