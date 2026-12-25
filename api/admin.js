@@ -5397,7 +5397,6 @@ const actions = {
     await requireAuth(req);
     const input = b.limits && typeof b.limits === 'object' ? b.limits : {};
     const normalized = {};
-    const alwaysFree = [];
     PREMIUM_FEATURE_KEYS.forEach(function (key) {
       if (!Object.prototype.hasOwnProperty.call(input, key) || !input[key] || typeof input[key] !== 'object') {
         throw new HttpError(400, 'Missing activity settings for ' + key + '. Reload the Premium controls and try again.');
@@ -5437,7 +5436,7 @@ const actions = {
       headers: { Prefer: 'resolution=merge-duplicates' },
       body: { key: 'premium_activity_limits', value: normalized, updated_at: now }
     });
-    return { ok: true, limits: normalized, practice_unlimited: true };
+    return { ok: true, limits: normalized, basic_practice_question_cap: normalized.unlimited_practice.plans.basic.limit };
   },
 
   // PRIME Premium: private preview and public launch are independent of paid entitlements.
