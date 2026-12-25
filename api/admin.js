@@ -1137,13 +1137,17 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
 }
 
 
-/* OpenAI-compatible independent providers: OpenRouter, Cerebras, SambaNova and Cohere. */
+/* OpenAI-compatible independent providers: OpenAI, OpenRouter, Cerebras, SambaNova, Cohere and Cloudflare Workers AI. */
 async function askAdditionalProvider(provider, prompt, customBody, requestSignal) {
+  const cloudflareAccountId = String(setting('CLOUDFLARE_ACCOUNT_ID', '')).trim();
+  if (provider === 'cloudflare' && !cloudflareAccountId) return null;
   const configs = {
+    openai: { base: 'https://api.openai.com/v1', model: setting('OPENAI_QGEN_MODEL', 'gpt-6-luna'), env: 'OPENAI_API_KEY' },
     openrouter: { base: 'https://openrouter.ai/api/v1', model: setting('OPENROUTER_MODEL', 'openai/gpt-oss-20b:free'), env: 'OPENROUTER_API_KEY' },
     cerebras: { base: 'https://api.cerebras.ai/v1', model: setting('CEREBRAS_MODEL', 'llama-3.3-70b'), env: 'CEREBRAS_API_KEY' },
     sambanova: { base: 'https://api.sambanova.ai/v1', model: setting('SAMBANOVA_MODEL', 'Meta-Llama-3.3-70B-Instruct'), env: 'SAMBANOVA_API_KEY' },
-    cohere: { base: 'https://api.cohere.com/compatibility/v1', model: setting('COHERE_MODEL', 'command-r-08-2024'), env: 'COHERE_API_KEY' }
+    cohere: { base: 'https://api.cohere.com/compatibility/v1', model: setting('COHERE_MODEL', 'command-r-08-2024'), env: 'COHERE_API_KEY' },
+    cloudflare: { base: 'https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(cloudflareAccountId) + '/ai/v1', model: setting('CLOUDFLARE_QGEN_MODEL', '@cf/meta/llama-3.1-8b-instruct'), env: 'CLOUDFLARE_API_TOKEN' }
   };
   const config = configs[provider];
   if (!config) return null;
@@ -1182,6 +1186,11 @@ async function askAdditionalProvider(provider, prompt, customBody, requestSignal
   const maxTokens = Math.min(Math.max(Number(generation.maxOutputTokens) || 5000, 256), 9000);
   const requestBody = { model: config.model, messages: messages, max_tokens: maxTokens,
     temperature: Number(generation.temperature) > 0 ? Math.min(Number(generation.temperature), 1) : 0.2 };
+  if (provider === 'openai') {
+    requestBody.max_completion_tokens = maxTokens;
+    delete requestBody.max_tokens;
+    delete requestBody.temperature;
+  }
   if (generation.responseSchema || generation.responseMimeType === 'application/json') {
     requestBody.response_format = { type: 'json_object' };
     messages.unshift({ role: 'system', content: 'Return the complete answer as valid JSON. Do not include markdown fences.' });
@@ -1237,10 +1246,12 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     ['groq', askGroq],
     ['xkiro', askXkiro],
     ['nvidia', askNvidia],
+    ['openai', function (p,b) { return askAdditionalProvider('openai',p,b); }],
     ['openrouter', function (p,b) { return askAdditionalProvider('openrouter',p,b); }],
     ['cerebras', function (p,b) { return askAdditionalProvider('cerebras',p,b); }],
     ['sambanova', function (p,b) { return askAdditionalProvider('sambanova',p,b); }],
-    ['cohere', function (p,b) { return askAdditionalProvider('cohere',p,b); }]
+    ['cohere', function (p,b) { return askAdditionalProvider('cohere',p,b); }],
+    ['cloudflare', function (p,b) { return askAdditionalProvider('cloudflare',p,b); }]
   ];
   const fastQuestionBatch = !!(options && options.fastQuestionBatch);
   const diagnosticContext = options && options.job_id ? {
@@ -1256,10 +1267,12 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     const primaryProviders = [
       ['gemini', function (signal) { return askGemini(prompt, customBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
       ['groq', function (signal) { return askGroq(prompt, customBody, signal, diagnosticContext); }, 12000],
+      ['openai', function (signal) { return askAdditionalProvider('openai', prompt, customBody, signal); }, 16000],
       ['openrouter', function (signal) { return askAdditionalProvider('openrouter', prompt, customBody, signal); }, 16000],
       ['cerebras', function (signal) { return askAdditionalProvider('cerebras', prompt, customBody, signal); }, 16000],
       ['sambanova', function (signal) { return askAdditionalProvider('sambanova', prompt, customBody, signal); }, 16000],
-      ['cohere', function (signal) { return askAdditionalProvider('cohere', prompt, customBody, signal); }, 16000]
+      ['cohere', function (signal) { return askAdditionalProvider('cohere', prompt, customBody, signal); }, 16000],
+      ['cloudflare', function (signal) { return askAdditionalProvider('cloudflare', prompt, customBody, signal); }, 16000]
     ];
     for (const entry of primaryProviders) {
       const controller = new AbortController();
