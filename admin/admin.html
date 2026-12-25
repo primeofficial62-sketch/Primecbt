@@ -6544,6 +6544,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.id === 'results') await renderResultsWorkspace();
       else if (sec.id === 'levels') await renderLevelsWorkspace();
       else if (sec.id === 'topics') await renderTopicsWorkspace();
+      else if (sec.kind === 'communitycommunication') await renderCommunityCommunicationWorkspace();
       else if (sec.kind === 'students') await renderStudents();
       else if (sec.kind === 'notifications') await renderNotifications();
       else if (sec.kind === 'levels') await renderMaterialLevels();
@@ -6641,6 +6642,32 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     setTimeout(function () { try { $('pinIn').focus(); } catch (e) {} }, 60);
   }
 
+
+  async function renderCommunityCommunicationWorkspace() {
+    var view=$('view');
+    view.innerHTML='<div class="workspace"><div class="workspace-head"><div><div class="eyebrow">COMMUNITY OPERATIONS</div><h2>Community &amp; Communication</h2><p class="muted">A live control room for groups, discussions and student safety.</p></div><button class="btn" id="ccRefresh">Refresh data</button></div><div class="stat-grid" id="ccStats"><div class="card">Loading community data…</div></div><div class="grid-2" style="margin-top:16px"><section class="card"><div class="card-head"><div><h3>Connect groups</h3><p class="muted">Groups available to students</p></div></div><div id="ccGroups" class="stack">Loading…</div></section><section class="card"><div class="card-head"><div><h3>Moderation queue</h3><p class="muted">Student reports requiring attention</p></div></div><div id="ccReports" class="stack">Loading…</div></section></div><section class="card" style="margin-top:16px"><div class="card-head"><div><h3>Recent discussions</h3><p class="muted">Latest student posts</p></div></div><div id="ccPosts" class="stack">Loading…</div></section><p class="muted small" style="margin-top:12px">Overview only. Existing group, post, reply and moderation controls remain in their dedicated sections.</p></div>';
+    var statsEl=$('ccStats'),groupsEl=$('ccGroups'),reportsEl=$('ccReports'),postsEl=$('ccPosts');
+    $('ccRefresh').addEventListener('click',function(){renderCommunityCommunicationWorkspace();});
+    function stat(label,value,sub){return '<div class="card"><div class="muted small">'+label+'</div><div class="stat-value">'+value+'</div><div class="muted small">'+sub+'</div></div>';}
+    function item(title,sub,tag,cls){return '<div class="row"><div class="row-main"><div class="row-title">'+esc(title)+'</div><div class="row-sub">'+esc(sub||'')+'</div></div><span class="pill '+(cls||'')+'">'+esc(tag||'')+'</span></div>';}
+    try{
+      var results=await Promise.allSettled([fetchAllRows('connect_groups'),fetchAllRows('connect_message_reports'),fetchAllRows('discussion_posts')]);
+      var groups=results[0].status==='fulfilled'?results[0].value.rows:[];
+      var reports=results[1].status==='fulfilled'?results[1].value.rows:[];
+      var posts=results[2].status==='fulfilled'?results[2].value.rows:[];
+      var openReports=reports.filter(function(x){return !['resolved','dismissed'].includes(String(x.status||'open').toLowerCase());});
+      var activeGroups=groups.filter(function(x){return x.is_active!==false;});
+      statsEl.innerHTML=stat('Total groups',groups.length,activeGroups.length+' visible')+stat('Discussions',posts.length,'Student-created posts')+stat('Reports needing review',openReports.length,'Open or in progress')+stat('Resolved reports',reports.length-openReports.length,'Closed cases');
+      groupsEl.innerHTML=groups.length?groups.slice().sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));}).slice(0,8).map(function(x){return item(x.name||'Unnamed group',(x.course?x.course+' · ':'')+String(x.description||'').slice(0,90),x.is_active===false?'Hidden':'Active',x.is_active===false?'amber':'green');}).join(''):'<div class="muted">No groups have been created yet.</div>';
+      reportsEl.innerHTML=openReports.length?openReports.slice().sort(function(a,b){return new Date(b.created_at||0)-new Date(a.created_at||0);}).slice(0,8).map(function(x){return item(x.reason||'Student report',String(x.reported_content||'').slice(0,110),x.status||'open',x.status==='resolved'?'green':'amber');}).join(''):'<div class="muted">No reports are waiting for review.</div>';
+      postsEl.innerHTML=posts.length?posts.slice().sort(function(a,b){return new Date(b.created_at||0)-new Date(a.created_at||0);}).slice(0,10).map(function(x){return item(x.title||'Untitled discussion',String(x.body||'').replace(/\\s+/g,' ').slice(0,150),x.is_pinned?'Pinned':'Discussion',x.is_pinned?'green':'');}).join(''):'<div class="muted">No discussion posts yet.</div>';
+      if(results.some(function(x){return x.status==='rejected';}))toast('Some community data could not be loaded.',true);
+    }catch(e){statsEl.innerHTML='<div class="card">'+esc(e.message||'Unable to load community data.')+'</div>';}
+  }
+
+  SECTIONS.splice(SECTIONS.length - 1, 0, {
+    id:'community-communication', label:'Community & Communication', group:'Communication & Engagement', icon:'messages-square', kind:'communitycommunication'
+  });
 
   // Connect groups are managed centrally; students can only join and chat.
   SECTIONS.splice(SECTIONS.length - 1, 0, {
