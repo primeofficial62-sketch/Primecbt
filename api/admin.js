@@ -5359,8 +5359,8 @@ const actions = {
       today: today, since: since,
       practice_sessions_today: practiceToday, practice_sessions_30d: practice30,
       premium_activities_today: premiumToday, premium_activities_30d: premium30,
-      practice_questions_today: ((todaySummaryResult.data || []).find(function (row) { return row.feature_key === 'unlimited_practice'; }) || {}).units || 0,
-      practice_questions_30d: ((summaryResult.data || []).find(function (row) { return row.feature_key === 'unlimited_practice'; }) || {}).units || 0,
+      practice_questions_today: (todaySummaryResult.data || []).filter(function (row) { return row.feature_key === 'unlimited_practice'; }).reduce(function (sum, row) { return sum + Number(row.units || 0); }, 0),
+      practice_questions_30d: (summaryResult.data || []).filter(function (row) { return row.feature_key === 'unlimited_practice'; }).reduce(function (sum, row) { return sum + Number(row.units || 0); }, 0),
       events: events, feature_usage_30d: Array.isArray(summaryResult.data) ? summaryResult.data : [], sampled_at: now.toISOString()
     };
   },
