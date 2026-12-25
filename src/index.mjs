@@ -90,22 +90,31 @@ async function primeAiAccessResponse(request, env) {
   const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   try {
-    const response = await fetch(url + "/rest/v1/rpc/prime_premium_feature_allowed", {
+    const response = await fetch(url + "/rest/v1/rpc/prime_consume_premium_usage", {
       method: "POST",
       headers: { apikey: key, authorization: "Bearer " + token, "content-type": "application/json" },
       body: JSON.stringify({ p_feature_key: featureKey }),
       signal: AbortSignal.timeout(7000)
     });
     if (!response.ok) {
-      console.error("PRIME Premium feature check failed:", featureKey, response.status);
+      console.error("PRIME Premium usage check failed:", featureKey, response.status);
       return json({ error: "Premium access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503);
     }
-    const allowed = await response.json();
-    if (allowed !== true) return json({
-      error: "This feature is not included in your current plan or is switched off in PRIME CBT Premium Management.",
-      code: "PREMIUM_FEATURE_RESTRICTED",
-      feature: featureKey
-    }, 403);
+    const usage = await response.json();
+    if (!usage || usage.allowed !== true) {
+      const limited = usage && usage.code === "PREMIUM_USAGE_LIMIT_REACHED";
+      return json({
+        error: limited
+          ? "You have reached this feature's " + (usage.period === "month" ? "monthly" : "daily") + " allowance. Your usage will reset at the start of the next period."
+          : "This feature is not included in your current plan or is switched off in PRIME CBT Premium Management.",
+        code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED",
+        feature: featureKey,
+        used: usage && usage.used,
+        limit: usage && usage.limit,
+        remaining: usage && usage.remaining,
+        period: usage && usage.period
+      }, limited ? 429 : 403);
+    }
     return null;
   } catch (error) {
     console.error("PRIME Premium feature check unavailable:", error?.message || String(error));
