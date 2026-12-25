@@ -199,7 +199,7 @@ test('Connect advanced messaging uses long-press actions and persistent server-s
   assert.ok(html.includes('id="connectTypingIndicator"'));
   assert.ok(html.includes('id="connectMentionSuggestions"'));
   assert.ok(html.includes('id="connectCreatePoll"'));
-  assert.match(html, /nav.js\\?v=20261225-uniform-nav-v1/);
+  assert.ok(html.includes('nav.js?v=20261225-uniform-nav-v1'));
 });
 
 test('Community and Connect preserve the approved identity and navy and emerald design', () => {
