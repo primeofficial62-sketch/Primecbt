@@ -428,14 +428,16 @@
       general: 'General practice', quick: 'Quick practice', topic: 'Topic practice',
       timed: 'Timed practice', past: 'Past questions'
     };
+    var basicPracticeQuota = planConfig.activity_limits?.unlimited_practice?.plans?.basic || { unlimited: false, limit: 10 };
+    var basicPracticeBenefit = basicPracticeQuota.unlimited === true
+      ? 'Basic practice · Unlimited questions per session'
+      : 'Basic practice · ' + Number(basicPracticeQuota.limit == null ? 10 : basicPracticeQuota.limit) + ' questions per session';
     var basicBenefits = (Array.isArray(st.basic_benefits) ? st.basic_benefits : [])
       .map(function (item) {
         var label = basicModeNames[item.feature];
         if (!label) return '';
         return label + (item.max_questions ? ' · up to ' + Number(item.max_questions) + ' questions' : '');
-      }).filter(Boolean).concat(entitlementBenefits('basic', []), [
-        'Basic practice · ' + Number(planConfig.activity_limits?.unlimited_practice?.plans?.basic?.limit || 10) + ' questions per session'
-      ]);
+      }).filter(Boolean).concat(entitlementBenefits('basic', []), [basicPracticeBenefit]);
     var basicPlan = {
       code: 'basic', name: 'Basic', price: 0, duration: 'Free',
       description: 'Your foundation for effective exam preparation.', benefits: basicBenefits
