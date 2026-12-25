@@ -37,3 +37,17 @@ test("subscriber controls do not alter free unlimited practice or Unlimited over
   assert.match(api, /premium_unlimited_users/);
   assert.match(api, /next = \{ plan: 'basic', plan_code: null, plan_expires_at: null/);
 });
+
+test("Phase 6 analytics uses verified payments, subscription records, usage events and audit history", () => {
+  assert.match(api, /async premium_analytics/);
+  assert.match(api, /status=eq\.success/);
+  assert.match(api, /premium_usage_events/);
+  assert.match(api, /premium_subscription_audit/);
+  assert.match(api, /gross_revenue_kobo/);
+  assert.match(api, /revenue_complete/);
+  assert.match(admin, /Premium performance & analytics/);
+  assert.match(admin, /Revenue trend · last 12 months/);
+  assert.match(admin, /Most-used Premium features/);
+  assert.match(admin, /Latest subscription audit activity/);
+  assert.match(api, /premium_analytics:'pro_view'/);
+});
