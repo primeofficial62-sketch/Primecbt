@@ -1010,52 +1010,51 @@ html body #studentHero .premium-hero-christmas .premium-kicker::before,
 html body #studentHero .premium-hero-christmas-community .premium-kicker::before{content:"❄  "!important;color:#FFFFFF!important}
 
 
-/* PRIME CBT Christmas greeting notice card. */
+/* Christmas greeting appears as a dismissible announcement-style modal, never inline page content. */
+html body .prime-christmas-notice-overlay{
+  position:fixed!important;inset:0!important;z-index:100000!important;display:grid!important;
+  place-items:center!important;padding:22px!important;box-sizing:border-box!important;
+  background:rgba(3,8,18,.78)!important;backdrop-filter:blur(9px)!important;
+  -webkit-backdrop-filter:blur(9px)!important;
+}
+html body .prime-christmas-notice-overlay[hidden]{display:none!important}
+html body.prime-christmas-notice-open{overflow:hidden!important}
 html body .prime-christmas-notice{
   position:relative!important;display:flex!important;align-items:center!important;gap:18px!important;
-  box-sizing:border-box!important;overflow:hidden!important;margin:4px 0 18px!important;
-  padding:20px 54px 20px 22px!important;min-height:154px!important;
-  border:1px solid rgba(49,211,162,.34)!important;border-radius:18px!important;
-  background:linear-gradient(115deg,#142B3A 0%,#10192B 58%,#142B3A 100%)!important;
-  color:#F5F8FF!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;
+  box-sizing:border-box!important;width:min(100%,520px)!important;max-height:min(82vh,620px)!important;
+  overflow:auto!important;margin:0!important;padding:34px 48px 30px 28px!important;
+  border:1px solid rgba(49,211,162,.38)!important;border-radius:22px!important;
+  background:linear-gradient(135deg,#142B3A 0%,#10192B 58%,#142B3A 100%)!important;
+  color:#F5F8FF!important;box-shadow:0 26px 90px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.07)!important;
+  animation:primeChristmasNoticeIn .24s ease-out both;
 }
-html body .prime-christmas-notice[hidden]{display:none!important}
+@keyframes primeChristmasNoticeIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 html body .prime-christmas-notice::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(circle at 92% 10%,rgba(49,211,162,.16),transparent 34%),
-             radial-gradient(circle at 8% 100%,rgba(49,211,162,.08),transparent 36%);
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(circle at 92% 10%,rgba(49,211,162,.18),transparent 34%),
+             radial-gradient(circle at 8% 100%,rgba(49,211,162,.09),transparent 36%);
 }
 html body .prime-christmas-notice-art{
-  position:relative;z-index:1;display:grid;place-items:center;flex:0 0 64px;width:64px;height:64px;
-  border:1px solid rgba(49,211,162,.28);border-radius:18px;background:rgba(49,211,162,.10);
-  font-size:36px;
+  position:relative;z-index:1;display:grid;place-items:center;flex:0 0 66px;width:66px;height:66px;
+  border:1px solid rgba(49,211,162,.3);border-radius:19px;background:rgba(49,211,162,.11);font-size:38px;
 }
 html body .prime-christmas-notice-copy{position:relative;z-index:1;min-width:0}
-html body .prime-christmas-notice-eyebrow{
-  display:block;margin:0 0 6px;color:#31D3A2!important;font-size:10px;font-weight:800;
-  letter-spacing:.12em;text-transform:uppercase;
-}
-html body .prime-christmas-notice-copy h2{
-  margin:0 0 7px;color:#FFFFFF!important;font-size:clamp(17px,2.2vw,21px);
-  line-height:1.25;font-weight:800;
-}
-html body .prime-christmas-notice-copy p{
-  max-width:760px;margin:0;color:#D4DFEA!important;font-size:13px;line-height:1.65;
-}
-html body .prime-christmas-signoff{
-  display:inline-block;margin-top:9px;color:#31D3A2!important;font-size:11px;font-weight:750;
-}
+html body .prime-christmas-notice-eyebrow{display:block;margin:0 0 8px;color:#31D3A2!important;font-size:10px;font-weight:850;letter-spacing:.13em;text-transform:uppercase}
+html body .prime-christmas-notice-copy h2{margin:0 0 9px;color:#FFFFFF!important;font-size:clamp(19px,3vw,24px);line-height:1.25;font-weight:850}
+html body .prime-christmas-notice-copy p{margin:0;color:#D4DFEA!important;font-size:14px;line-height:1.7}
+html body .prime-christmas-signoff{display:inline-block;margin-top:13px;color:#31D3A2!important;font-size:12px;font-weight:750}
 html body .prime-christmas-notice-close{
-  position:absolute;z-index:2;top:10px;right:10px;display:grid;place-items:center;
-  width:30px;height:30px;padding:0;border:1px solid rgba(255,255,255,.14);
-  border-radius:9px;background:rgba(7,13,28,.55);color:#EAF2F8;font-size:21px;line-height:1;
-  cursor:pointer;
+  position:absolute;z-index:3;top:12px;right:12px;display:grid;place-items:center;width:34px;height:34px;
+  padding:0;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(7,13,28,.58);
+  color:#F5F8FF;font-size:23px;line-height:1;cursor:pointer;
 }
-html body .prime-christmas-notice-close:focus-visible{outline:2px solid #31D3A2;outline-offset:2px}
+html body .prime-christmas-notice-close:hover{border-color:#31D3A2;color:#31D3A2}
+html body .prime-christmas-notice-close:focus-visible{outline:2px solid #31D3A2;outline-offset:3px}
 @media(max-width:600px){
-  html body .prime-christmas-notice{align-items:flex-start;gap:12px;padding:17px 42px 17px 15px!important;min-height:0}
-  html body .prime-christmas-notice-art{flex-basis:44px;width:44px;height:44px;border-radius:13px;font-size:26px}
-  html body .prime-christmas-notice-copy h2{font-size:16px}
-  html body .prime-christmas-notice-copy p{font-size:12px;line-height:1.55}
-  html body .prime-christmas-notice-eyebrow{font-size:9px;letter-spacing:.08em}
+  html body .prime-christmas-notice-overlay{padding:18px!important}
+  html body .prime-christmas-notice{flex-direction:column;align-items:flex-start;gap:14px!important;padding:30px 22px 24px!important;border-radius:19px!important}
+  html body .prime-christmas-notice-art{flex-basis:48px;width:48px;height:48px;border-radius:14px;font-size:28px}
+  html body .prime-christmas-notice-copy h2{font-size:19px}
+  html body .prime-christmas-notice-copy p{font-size:13px;line-height:1.65}
 }
+@media(prefers-reduced-motion:reduce){html body .prime-christmas-notice{animation:none!important}}
