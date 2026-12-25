@@ -2834,6 +2834,146 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   }
 
 
+  /* ================= redesigned Question Bank workspace ================= */
+  async function renderQuestionBankWorkspace() {
+    freshView();
+    $('pageTitle').textContent = 'Question Bank';
+    var canView = actorRole !== 'subadmin' || subadminHas('questions','view');
+    var canAdd = actorRole !== 'subadmin' || subadminHas('questions','add');
+    var canEdit = actorRole !== 'subadmin' || subadminHas('questions','edit');
+    var canDelete = actorRole !== 'subadmin' || subadminHas('questions','delete');
+    if (!canView) { await renderQuestionsRestricted(); return; }
+    var state = { rows: [], courses: [], q: '', course: '', status: 'all', selected: null, busy: false };
+    var view = $('view');
+    view.innerHTML =
+      '<style>' +
+      '#qbWorkspace{color:#F1F5FF}#qbWorkspace .qb-head{background:#070D1C;border:1px solid #273852;border-radius:17px;padding:19px}' +
+      '#qbWorkspace .qb-eyebrow{font-size:10px;letter-spacing:.13em;font-weight:800;color:#31D3A2}#qbWorkspace h2{font-size:24px;margin:6px 0}' +
+      '#qbWorkspace .qb-muted{color:#97A6CF;font-size:12px}#qbWorkspace .qb-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:13px 0}' +
+      '#qbWorkspace .qb-stat,#qbWorkspace .qb-panel{background:#10192B;border:1px solid #273852;border-radius:13px;padding:14px;min-width:0}' +
+      '#qbWorkspace .qb-stat b{display:block;font-size:23px;color:#31D3A2;font-variant-numeric:tabular-nums}#qbWorkspace .qb-stat span{font-size:11px;color:#97A6CF}' +
+      '#qbWorkspace .qb-toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}#qbWorkspace input,#qbWorkspace select{background:#070D1C;color:#F1F5FF;border:1px solid #30435f;border-radius:9px;padding:10px;min-height:42px}' +
+      '#qbWorkspace .qb-search{flex:1 1 230px;min-width:180px}#qbWorkspace .qb-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}' +
+      '#qbWorkspace .qb-tab{background:#10192B;color:#c8d3e5;border:1px solid #33435f;border-radius:20px;padding:8px 12px;cursor:pointer;font-size:12px}' +
+      '#qbWorkspace .qb-tab.active{background:#123b37;border-color:#31D3A2;color:#a8ffe4}' +
+      '#qbWorkspace .qb-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(270px,.75fr);gap:12px;align-items:start}' +
+      '#qbWorkspace .qb-list{display:grid;gap:8px}#qbWorkspace .qb-row{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;background:#10192B;border:1px solid #273852;border-radius:11px;padding:12px}' +
+      '#qbWorkspace .qb-row.selected{border-color:#31D3A2;background:#12283a}#qbWorkspace .qb-question{font-size:13px;line-height:1.5;overflow-wrap:anywhere}' +
+      '#qbWorkspace .qb-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}#qbWorkspace .qb-tag{font-size:10px;border-radius:20px;padding:4px 7px;background:#173b37;color:#a8ffe4}' +
+      '#qbWorkspace .qb-tag.muted{background:#1a2940;color:#b4c3d8}#qbWorkspace .qb-open{flex:none;border:1px solid #31D3A2;color:#a8ffe4;border-radius:8px;padding:7px 9px;font-size:11px;cursor:pointer}' +
+      '#qbWorkspace .qb-detail h3{font-size:15px;margin-bottom:9px}#qbWorkspace .qb-detail p{font-size:12px;line-height:1.6;color:#dbe4f1;white-space:pre-wrap;overflow-wrap:anywhere}' +
+      '#qbWorkspace .qb-detail ol{padding-left:22px;margin:10px 0}#qbWorkspace .qb-detail li{font-size:12px;margin:6px 0;color:#dbe4f1}#qbWorkspace .qb-correct{color:#31D3A2;font-weight:800}' +
+      '#qbWorkspace .qb-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}#qbWorkspace .qb-btn{border:1px solid #33435f;background:#070D1C;color:#F1F5FF;border-radius:8px;padding:8px 11px;font-size:12px;cursor:pointer}' +
+      '#qbWorkspace .qb-btn.primary{background:#31D3A2;color:#070D1C;border-color:#31D3A2;font-weight:800}#qbWorkspace .qb-empty{padding:22px;text-align:center;color:#97A6CF;font-size:13px}' +
+      '@media(max-width:760px){#qbWorkspace .qb-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#qbWorkspace .qb-layout{grid-template-columns:1fr}#qbWorkspace .qb-row{gap:7px}}' +
+      '</style><section id="qbWorkspace"><header class="qb-head"><div class="qb-eyebrow">ACADEMIC MANAGEMENT / CONTENT</div><h2>Question Bank</h2>' +
+      '<div class="qb-muted">Search, inspect and maintain the questions used across PRIME CBT practice and assessments. Existing question-generation workflows remain connected.</div>' +
+      '<div class="qb-stats" id="qbStats"></div></header><div class="qb-toolbar">' +
+      '<input class="qb-search" id="qbSearch" type="search" placeholder="Search question text, course or source…">' +
+      '<select id="qbCourse"><option value="">All courses</option></select>' +
+      '<button class="qb-btn" id="qbRefresh">Refresh</button>' +
+      (canAdd ? '<button class="qb-btn primary" id="qbAdd">＋ Add question</button>' : '') +
+      '<button class="qb-btn" id="qbGenerate">Generate questions</button></div>' +
+      '<div class="qb-tabs" id="qbTabs"><button class="qb-tab active" data-qb-status="all">All questions</button><button class="qb-tab" data-qb-status="ai">AI-generated</button><button class="qb-tab" data-qb-status="manual">Manual</button><button class="qb-tab" data-qb-status="review">Needs review</button></div>' +
+      '<div class="qb-layout"><div class="qb-panel"><div class="qb-muted" id="qbCount">Loading question bank…</div><div class="qb-list" id="qbList" style="margin-top:10px"></div></div>' +
+      '<aside class="qb-panel qb-detail" id="qbDetail"><div class="qb-empty">Select a question to inspect its options, correct answer, explanation and source evidence.</div></aside></div></section>';
+
+    function courseLabel(id) {
+      var c = state.courses.filter(function(x){return String(x.id)===String(id);})[0];
+      return c ? ((c.code ? c.code+' · ' : '') + (c.title || c.name || 'Course')) : (id ? 'Course '+id : 'Unassigned course');
+    }
+    function isReview(r) {
+      var v = String(r.review_status || r.quality_status || r.status || '').toLowerCase();
+      return r.needs_review === true || r.reviewed === false || ['pending','needs_review','needs review','draft','unreviewed'].indexOf(v)>=0;
+    }
+    function optionsOf(r) {
+      var o = r.options;
+      if (Array.isArray(o)) return o.map(function(x){return typeof x==='string'?x:(x&& (x.text||x.label||x.value)) || '';});
+      if (o && typeof o==='object') return Object.keys(o).sort().map(function(k){return o[k];});
+      return [];
+    }
+    function correctIndex(r) {
+      if (r.correct_index != null && Number.isFinite(Number(r.correct_index))) return Number(r.correct_index);
+      if (r.answer_index != null && Number.isFinite(Number(r.answer_index))) return Number(r.answer_index);
+      return -1;
+    }
+    function filtered() {
+      var q = state.q.toLowerCase();
+      return state.rows.filter(function(r){
+        if (state.course && String(r.course_id)!==String(state.course)) return false;
+        if (state.status==='ai' && !r.ai_generated) return false;
+        if (state.status==='manual' && r.ai_generated) return false;
+        if (state.status==='review' && !isReview(r)) return false;
+        if (!q) return true;
+        return [r.question,r.explanation,r.hint,r.source_quote,courseLabel(r.course_id)].join(' ').toLowerCase().indexOf(q)>=0;
+      });
+    }
+    function paint() {
+      if (!document.getElementById('qbWorkspace')) return;
+      var rows=filtered(), ai=state.rows.filter(function(r){return !!r.ai_generated;}).length;
+      var reviewed=state.rows.filter(function(r){return !isReview(r);}).length;
+      var review=state.rows.length-reviewed;
+      $('qbStats').innerHTML='<div class="qb-stat"><b>'+num(state.rows.length)+'</b><span>Total questions loaded</span></div>'+
+        '<div class="qb-stat"><b>'+num(reviewed)+'</b><span>Not flagged for review</span></div>'+
+        '<div class="qb-stat"><b>'+num(ai)+'</b><span>AI-generated</span></div>'+
+        '<div class="qb-stat"><b>'+num(review)+'</b><span>Flagged for review</span></div>';
+      $('qbCount').textContent=num(rows.length)+' matching question'+(rows.length===1?'':'s')+' · '+num(state.rows.length)+' loaded';
+      $('qbList').innerHTML=rows.length?rows.slice(0,300).map(function(r){
+        var selected=state.selected && String(state.selected.id)===String(r.id);
+        return '<article class="qb-row'+(selected?' selected':'')+'"><div style="min-width:0;flex:1"><div class="qb-question">'+esc(clipMath(r.question||'Untitled question',220))+'</div><div class="qb-meta"><span class="qb-tag">'+esc(courseLabel(r.course_id))+'</span>'+
+          '<span class="qb-tag '+(r.ai_generated?'':'muted')+'">'+(r.ai_generated?'AI-generated':'Manual')+'</span>'+
+          (isReview(r)?'<span class="qb-tag" style="background:#49351e;color:#ffd89b">Needs review</span>':'')+
+          '</div></div><button class="qb-open" data-qb-open="'+esc(r.id)+'">Inspect</button></article>';
+      }).join(''):'<div class="qb-empty">No questions match these filters.</div>';
+      if(rows.length>300) $('qbCount').textContent+=' · Showing first 300; refine your search to narrow results.';
+      if(state.selected && !state.rows.some(function(r){return String(r.id)===String(state.selected.id);})) state.selected=null;
+      paintDetail();
+    }
+    function paintDetail() {
+      var r=state.selected, box=$('qbDetail'); if(!box)return;
+      if(!r){box.innerHTML='<div class="qb-empty">Select a question to inspect its options, correct answer, explanation and source evidence.</div>';return;}
+      var opts=optionsOf(r), ci=correctIndex(r);
+      var answer=r.correct_answer || r.answer || (ci>=0?opts[ci]:'Not specified');
+      box.innerHTML='<div class="qb-eyebrow">QUESTION PREVIEW</div><h3>'+esc(courseLabel(r.course_id))+'</h3><p>'+esc(r.question||'Untitled question')+'</p>'+
+        (opts.length?'<ol>'+opts.map(function(o,i){return '<li class="'+(i===ci?'qb-correct':'')+'">'+esc(typeof o==='string'?o:JSON.stringify(o))+(i===ci?' ✓ Correct':'')+'</li>';}).join('')+'</ol>':'<p class="qb-muted">No structured options are stored on this record.</p>')+
+        '<p><b>Correct answer:</b> '+esc(answer)+'</p><p style="margin-top:9px"><b>Explanation</b><br>'+esc(r.explanation||'No explanation recorded.')+'</p>'+
+        '<p style="margin-top:9px"><b>Hint</b><br>'+esc(r.hint||'No hint recorded.')+'</p>'+
+        '<p style="margin-top:9px"><b>Source evidence</b><br>'+esc(r.source_quote||r.source_text||'No source quotation recorded.')+'</p>'+
+        '<div class="qb-meta"><span class="qb-tag">'+(r.ai_generated?'AI-generated':'Manual')+'</span><span class="qb-tag muted">'+(isReview(r)?'Review flagged':'Not flagged for review')+'</span></div>'+
+        '<div class="qb-actions">'+(canEdit?'<button class="qb-btn primary" id="qbEdit">Edit question</button>':'')+
+        (canDelete?'<button class="qb-btn" id="qbDelete">Delete</button>':'')+'</div>';
+      if(canEdit) $('qbEdit').onclick=function(){var sec=SECTIONS.filter(function(x){return x.id==='questions';})[0];openForm(sec,r,load);};
+      if(canDelete) $('qbDelete').onclick=async function(){
+        var ok=await confirmBox({title:'Delete this question?',text:'This removes the selected question record. Student history and dependent records may be protected by server safeguards.',yes:'Delete question',danger:true});
+        if(!ok)return;
+        try{await api('remove',{table:'questions',id:r.id});toast('Question deleted');state.selected=null;await load();}
+        catch(e){toast(e.message||'Could not delete question.',true);}
+      };
+    }
+    async function load() {
+      if(state.busy)return;state.busy=true;
+      $('qbList').innerHTML='<div class="qb-empty">Loading questions…</div>';
+      try {
+        var both=await Promise.all([fetchAllRows('questions'),fetchAllRows('courses')]);
+        state.rows=both[0].rows||[];state.courses=both[1].rows||[];
+        var select=$('qbCourse'),old=state.course;
+        select.innerHTML='<option value="">All courses</option>'+state.courses.map(function(c){return '<option value="'+esc(c.id)+'">'+esc((c.code?c.code+' · ':'')+(c.title||c.name||'Course'))+'</option>';}).join('');
+        select.value=old;
+        if(state.selected) state.selected=state.rows.filter(function(r){return String(r.id)===String(state.selected.id);})[0]||null;
+        paint();
+      } catch(e) {$('qbList').innerHTML='<div class="qb-empty">'+esc(e.message||'Could not load the question bank.')+'</div>';toast(e.message||'Could not load questions.',true);}
+      finally{state.busy=false;}
+    }
+    $('qbSearch').oninput=function(){state.q=this.value;paint();};
+    $('qbCourse').onchange=function(){state.course=this.value;paint();};
+    $('qbRefresh').onclick=load;
+    $('qbGenerate').onclick=function(){openGenerateQuestions(load);};
+    if(canAdd) $('qbAdd').onclick=function(){var sec=SECTIONS.filter(function(x){return x.id==='questions';})[0];openForm(sec,null,load);};
+    $('qbTabs').querySelectorAll('[data-qb-status]').forEach(function(b){b.onclick=function(){state.status=b.getAttribute('data-qb-status');$('qbTabs').querySelectorAll('.qb-tab').forEach(function(x){x.classList.toggle('active',x===b);});paint();};});
+    $('qbList').addEventListener('click',function(e){var b=e.target.closest('[data-qb-open]');if(!b)return;state.selected=state.rows.filter(function(r){return String(r.id)===String(b.getAttribute('data-qb-open'));})[0]||null;paint();});
+    await load();
+  }
+
   /* ================= redesigned Topics workspace ================= */
   async function renderTopicsWorkspace() {
     freshView();
@@ -5908,6 +6048,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.kind === 'dashboard') await renderDashboard();
       else if (sec.id === 'courses') await renderCoursesWorkspace();
       else if (sec.id === 'materials') await renderMaterialsWorkspace();
+      else if (sec.id === 'questions') await renderQuestionBankWorkspace();
       else if (sec.id === 'topics') await renderTopicsWorkspace();
       else if (sec.kind === 'students') await renderStudents();
       else if (sec.kind === 'notifications') await renderNotifications();
