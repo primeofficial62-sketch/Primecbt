@@ -48,7 +48,8 @@ async function premiumFeatureForRequest(request) {
   const action = String(body.action || "").toLowerCase();
   if (path === "/api/assistant") return body.learning_mode === true ? "learn_ai_tutor" : "ai_tutor";
   if (path === "/api/lesson-image") return "ai_image_understanding";
-  if (path === "/api/explain") return "ai_pdf_explanations";
+  // PDF-reader AI uses the shared reserve/settle daily allowance in its handler.
+  if (path === "/api/explain") return null;
   if (path === "/api/study-tools") {
     const map = {
       summary: "ai_summaries", flashcards: "ai_flashcards", quiz: "ai_quiz_me",
