@@ -6188,6 +6188,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
 
   /* ================= Universities > faculties/colleges > departments ================= */
   async function renderUniversities(schoolId, unitId) {
+    var institutionStyles = '<style>' +
+      '.in-shell{display:grid;gap:16px}.in-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:23px;border:1px solid rgba(49,211,162,.24);border-radius:18px;background:linear-gradient(115deg,rgba(49,211,162,.12),var(--surface) 62%)}.in-kicker{font-size:.7rem;letter-spacing:.13em;font-weight:800;color:var(--accent)}.in-hero h2{font-size:1.55rem;margin:5px 0}.in-hero p{font-size:.82rem;color:var(--muted);line-height:1.55;max-width:620px}.in-mark{width:54px;height:54px;display:grid;place-items:center;flex:none;border-radius:16px;background:var(--accent-soft);color:var(--accent)}.in-mark svg{width:26px;height:26px}.in-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.in-stat{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.in-stat small{display:block;color:var(--muted);font-size:.72rem}.in-stat strong{display:block;font-size:1.5rem;color:var(--text);margin-top:6px;font-variant-numeric:tabular-nums}.in-panel{padding:16px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}.in-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:13px}.in-toolbar .fld{flex:1;min-width:190px;margin:0}.in-list{display:grid;gap:8px}.in-row{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);transition:border-color .15s,transform .15s}.in-row.tap{cursor:pointer}.in-row.tap:hover{border-color:var(--accent);transform:translateY(-1px)}.in-row-main{flex:1;min-width:0}.in-row-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:750;font-size:.88rem;color:var(--text)}.in-row-sub{font-size:.73rem;color:var(--muted);margin-top:4px;line-height:1.45}.in-row-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:11px;background:var(--accent-soft);color:var(--accent)}.in-row-icon svg{width:19px;height:19px}.in-row-actions{display:flex;gap:6px;flex-wrap:wrap}.in-crumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--muted);font-size:.74rem;margin-bottom:10px}.in-crumb button{color:var(--accent);font-weight:700}.in-empty{padding:24px 15px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:.82rem}.in-empty svg{color:var(--accent);width:25px;height:25px;margin-bottom:8px}.in-type{font-size:.66rem;font-weight:800;padding:4px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}.in-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.in-heading h3{font-size:1rem}.in-heading p{font-size:.74rem;color:var(--muted);margin-top:3px}@media(max-width:650px){.in-hero{padding:17px}.in-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.in-row{align-items:flex-start;flex-wrap:wrap}.in-row-actions{width:100%;padding-left:50px}.in-hero h2{font-size:1.25rem}}' +
+      '</style>';
+    var view = $('view');
     var view = $('view');
     view.innerHTML = '<div class="loading">Loading…</div>';
     var schools = [], school = null, units = [], depts = [], unit = null;
@@ -6230,24 +6234,23 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     ], beforeSave: function (d) { d.school_id = school.id; } };
 
     function rowH(o) {
-      return '<div class="row' + (o.open ? ' tap' : '') + ' has-acts"' + (o.open ? ' data-open="' + esc(o.open) + '"' : '') + '><div class="row-main"><div class="row-title">' + esc(o.title) +
-        (o.tag ? '<span class="tag ' + (o.tagClass || '') + '">' + esc(o.tag) + '</span>' : '') + '</div>' + (o.sub ? '<div class="row-sub">' + esc(o.sub) + '</div>' : '') + '</div>' +
-        '<div class="row-actions">' + (o.id ? '<button class="btn small" data-edit="' + esc(o.id) + '">Edit</button><button class="btn small danger" data-del="' + esc(o.id) + '">Delete</button>' : '') + '</div></div>';
+      return '<div class="in-row' + (o.open ? ' tap' : '') + '"' + (o.open ? ' data-open="' + esc(o.open) + '"' : '') + '><span class="in-row-icon">' + icon(level === 1 ? 'landmark' : level === 2 ? 'building-2' : 'graduation-cap') + '</span><div class="in-row-main"><div class="in-row-title">' + esc(o.title) +
+        (o.tag ? '<span class="in-type">' + esc(o.tag) + '</span>' : '') + '</div>' + (o.sub ? '<div class="in-row-sub">' + esc(o.sub) + '</div>' : '') + '</div>' +
+        '<div class="in-row-actions">' + (o.id ? '<button class="btn small" data-edit="' + esc(o.id) + '">Edit</button><button class="btn small danger" data-del="' + esc(o.id) + '">Delete</button>' : '') + '</div></div>';
     }
     function head(title, sub, back, addLabel, canEditHead) {
-      return '<div class="card stack"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-        (back ? '<button class="btn small" data-back>\u2190 ' + esc(back) + '</button>' : '') +
-        '<div style="flex:1;min-width:140px"><div class="h3">' + esc(title) + '</div><div class="count">' + esc(sub) + '</div></div>' +
+      return '<section class="in-panel"><div class="in-crumb">' + (back ? '<button type="button" data-back>← ' + esc(back) + '</button><span>/</span>' : '') + '<span>Institutions & Registration</span></div><div class="in-heading"><div><h3>' + esc(title) + '</h3><p>' + esc(sub) + '</p></div><div style="display:flex;gap:7px;flex-wrap:wrap">' +
         (canEditHead ? '<button class="btn small" data-hedit>Edit</button><button class="btn small danger" data-hdel>Delete</button>' : '') +
-        (addLabel ? '<button class="btn primary" data-add>' + icon('plus') + esc(addLabel) + '</button>' : '') + '</div>';
+        (addLabel ? '<button class="btn primary" data-add>' + icon('plus') + esc(addLabel) + '</button>' : '') + '</div></div>';
     }
     var plur = function (n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); };
 
     if (level === 1) {
       $('pageTitle').textContent = 'Universities';
       var list = schools.slice().sort(sortFn);
-      view.innerHTML = head('Universities', plur(list.length, 'university').replace('universitys', 'universities') + ' in the sign-up list', '', 'Add university', false) +
-        '<div class="fld"><input id="uniQ" type="search" placeholder="Search universities"></div><div id="uniRows"></div></div>';
+      view.innerHTML = institutionStyles + '<div class="in-shell"><section class="in-hero"><div><div class="in-kicker">INSTITUTION DIRECTORY</div><h2>Institutions & Registration</h2><p>Manage the institutions and academic structures students select during registration. Keep university, faculty, college and department records organised in one place.</p></div><div class="in-mark">' + icon('graduation-cap') + '</div></section><section class="in-stats"><div class="in-stat"><small>Registered institutions</small><strong>' + list.length + '</strong></div><div class="in-stat"><small>Faculties & colleges</small><strong>' + (await fetchAllRows('faculties')).rows.length + '</strong></div><div class="in-stat"><small>Departments</small><strong>' + (await fetchAllRows('departments')).rows.length + '</strong></div></section>' +
+        head('Institution directory', plur(list.length, 'institution') + ' available in student registration', '', 'Add institution', false) +
+        '<div class="in-toolbar"><div class="fld"><input id="uniQ" type="search" placeholder="Search by institution name…" aria-label="Search institutions"></div><button class="btn" data-import>' + icon('upload') + ' Import list</button></div><div class="in-list" id="uniRows"></div></section></div>';
       var paint = function () {
         var q = ($('uniQ').value || '').trim().toLowerCase();
         var rows = list.filter(function (s) { return !q || String(s.name).toLowerCase().indexOf(q) > -1; });
@@ -6256,8 +6259,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         }).join('') : emptyHtml(q ? 'No university matches your search.' : 'No universities yet. Add the first one.');
       };
       $('uniQ').oninput = paint; paint();
-      var addB = view.querySelector('[data-add]');
-      if (addB) addB.insertAdjacentHTML('beforebegin', '<button class="btn" data-import>' + icon('upload') + 'Import list</button>');
+      
     } else if (level === 2) {
       $('pageTitle').textContent = school.name;
       var loose = depts.filter(function (d) { return !d.faculty_id; }).length;
@@ -6266,14 +6268,14 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         return rowH({ id: u.id, open: u.id, title: u.name, sub: plur(n, 'department') });
       }).join('');
       if (loose) rows2 += rowH({ open: 'none', title: 'Not yet in a ' + word, tag: 'Needs attention', tagClass: 'amber', sub: plur(loose, 'department') + '. Open to move each one into a ' + word + '.' });
-      view.innerHTML = head(school.name, 'Uses ' + plural + '. ' + plur(units.length, word).replace('facultys', 'faculties') + ', ' + plur(depts.length, 'department') + '.', 'All universities', 'Add ' + word, true) +
-        (rows2 || emptyHtml('No ' + plural + ' yet. Add the first one.')) + '</div>';
+      view.innerHTML = institutionStyles + '<div class="in-shell">' + head(school.name, 'Uses ' + plural + ' · ' + plur(units.length, word).replace('facultys', 'faculties') + ' · ' + plur(depts.length, 'department'), 'All institutions', 'Add ' + word, true) +
+        '<div class="in-list">' + (rows2 || '<div class="in-empty">' + icon('building-2') + '<div>No ' + plural + ' yet.</div><small>Add the first one to build this institution structure.</small></div>') + '</div></section></div>';
     } else {
       var isNone = unitId === 'none';
       $('pageTitle').textContent = isNone ? 'Not yet in a ' + word : unit.name;
       var mine = depts.filter(function (d) { return isNone ? !d.faculty_id : String(d.faculty_id) === String(unit.id); }).sort(sortFn);
-      view.innerHTML = head(isNone ? 'Not yet in a ' + word : unit.name, school.name + '. ' + plur(mine.length, 'department'), school.name, isNone ? '' : 'Add department', !isNone) +
-        (mine.length ? mine.map(function (d) { return rowH({ id: d.id, title: d.name }); }).join('') : emptyHtml('No departments here yet.')) + '</div>';
+      view.innerHTML = institutionStyles + '<div class="in-shell">' + head(isNone ? 'Not yet in a ' + word : unit.name, school.name + ' · ' + plur(mine.length, 'department'), school.name, isNone ? '' : 'Add department', !isNone) +
+        '<div class="in-list">' + (mine.length ? mine.map(function (d) { return rowH({ id: d.id, title: d.name }); }).join('') : '<div class="in-empty">' + icon('graduation-cap') + '<div>No departments here yet.</div><small>Add a department to complete this academic structure.</small></div>') + '</div></section></div>';
     }
 
     async function wipe(table, filters) {
