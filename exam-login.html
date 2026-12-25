@@ -66,9 +66,9 @@ button{width:100%;min-height:49px;border:0;border-radius:11px;background:var(--m
    const row=$(rowId),error=$(errorId);let inputs=[];
    function build(){row.innerHTML="";row.classList.remove("error");error.hidden=true;inputs=[];for(let i=0;i<CODE_LENGTH;i++){
      const input=document.createElement("input");input.type="text";input.inputMode="numeric";input.maxLength=1;input.autocomplete=i===0?"one-time-code":"off";input.setAttribute("aria-label",`Digit ${i+1}`);
-     input.addEventListener("input",()=>{input.value=input.value.replace(/\\D/g,"").slice(0,1);row.classList.remove("error");error.hidden=true;if(input.value&&i<CODE_LENGTH-1)inputs[i+1].focus();if(get().length===CODE_LENGTH)row.closest("form").requestSubmit();});
+     input.addEventListener("input",()=>{input.value=input.value.replace(/\D/g,"").slice(0,1);row.classList.remove("error");error.hidden=true;if(input.value&&i<CODE_LENGTH-1)inputs[i+1].focus();if(get().length===CODE_LENGTH)row.closest("form").requestSubmit();});
      input.addEventListener("keydown",e=>{if(e.key==="Backspace"&&!input.value&&i>0)inputs[i-1].focus();});
-     input.addEventListener("paste",e=>{e.preventDefault();const digits=(e.clipboardData.getData("text")||"").replace(/\\D/g,"").slice(0,CODE_LENGTH);digits.split("").forEach((d,k)=>{inputs[k].value=d;});inputs[Math.min(digits.length,CODE_LENGTH-1)].focus();if(digits.length===CODE_LENGTH)row.closest("form").requestSubmit();});
+     input.addEventListener("paste",e=>{e.preventDefault();const digits=(e.clipboardData.getData("text")||"").replace(/\D/g,"").slice(0,CODE_LENGTH);digits.split("").forEach((d,k)=>{inputs[k].value=d;});inputs[Math.min(digits.length,CODE_LENGTH-1)].focus();if(digits.length===CODE_LENGTH)row.closest("form").requestSubmit();});
      row.append(input);inputs.push(input);
    }inputs[0].focus();}
    function get(){return inputs.map(input=>input.value).join("");}
