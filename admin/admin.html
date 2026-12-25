@@ -199,6 +199,15 @@
     .pdf-picker-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .pdf-picker-row input[type=file] { flex:1 1 220px; min-width:0; max-width:100%; }
     .pdf-picker-row .btn { flex:0 0 auto; min-height:42px; }
+    /* Quiz Challenges — focused navy/emerald management workspace */
+    .qc-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px;background:linear-gradient(120deg,rgba(49,211,162,.10),rgba(16,25,43,.96));border-color:rgba(49,211,162,.24)}
+    .qc-hero-mark{width:58px;height:58px;display:grid;place-items:center;flex:none;border-radius:17px;background:rgba(49,211,162,.13);color:var(--accent);font-size:1.8rem}
+    .qc-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+    .qc-stat{padding:14px;min-width:0}.qc-stat span{display:block;color:var(--muted);font-size:.75rem;line-height:1.35}.qc-stat b{display:block;color:var(--accent);font-size:1.45rem;margin-top:7px;font-variant-numeric:tabular-nums}
+    .qc-directory-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,220px);gap:9px;margin-bottom:8px}
+    .qc-challenge-row[hidden]{display:none!important}
+    @media(max-width:760px){.qc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.qc-directory-tools{grid-template-columns:1fr}.qc-hero{padding:16px}}
+    @media(min-width:761px) and (max-width:1050px){.qc-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
     /* ---------- controls ---------- */
     .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .bar .grow { flex: 1 1 auto; }
@@ -6658,7 +6667,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   
   // Dedicated official challenge workspace; isolated from the existing admin sections.
   SECTIONS.splice(SECTIONS.length - 1, 0,
-    { id:'quizchallenges', label:'Quiz Challenges', group:'Academic tools', kind:'quizchallenges', icon:'trophy' },
+    { id:'quizchallenges', label:'Quiz Challenges', group:'Academic Management', kind:'quizchallenges', icon:'trophy' },
     { id:'staffroles', label:'Staff Roles & Rollout', group:'Staff & Platform Rollout', kind:'staffroles', icon:'shield' },
     { id:'themerollout', label:'Theme Rollout', group:'Staff & Platform Rollout', kind:'themerollout', icon:'palette' });
 
@@ -6907,14 +6916,22 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         var actions = '<button class="btn small" data-qc-monitor="' + esc(c.id) + '">Monitor</button> ' + (c.status === 'draft' || c.status === 'scheduled'
           ? '<button class="btn small primary" data-qc-publish="' + esc(c.id) + '">Publish</button>'
           : '');
-        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(c.title) + ' <span class="tag ' + statusClass + '">' + esc(c.status) + '</span></div>' +
+        var searchText = [c.title,c.course_code,c.course_title,c.status].filter(Boolean).join(' ').toLowerCase();
+        return '<div class="row qc-challenge-row" data-qc-status="' + esc(c.status) + '" data-qc-search="' + esc(searchText) + '"><div class="row-main"><div class="row-title">' + esc(c.title) + ' <span class="tag ' + statusClass + '">' + esc(c.status) + '</span></div>' +
           '<div class="row-sub">' + esc((c.course_code ? c.course_code + ' · ' : '') + c.course_title) + ' · ' + Number(c.assigned_questions||0) + '/' + Number(c.question_count) + ' questions</div>' +
           '<div class="row-sub">' + Number(c.duration_minutes) + ' minutes · Starts ' + esc(new Date(c.starts_at).toLocaleString()) + '</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">' + actions + '</div></div>';
       }).join('') : '<div class="empty">No official challenges yet. Create your first challenge above.</div>';
       var testAccountRows = testEmails.length ? testEmails.map(function(email){
         return '<div class="row"><div class="row-main"><div class="row-title">' + esc(email) + '</div><div class="row-sub">Authorized test account</div></div><button class="btn small danger" type="button" data-qc-test-remove="' + esc(email) + '">Remove</button></div>';
       }).join('') : '<div class="empty">No test accounts added. Add at least one email to use Test mode.</div>';
+      var activeCount = challenges.filter(function(x){return x.status === 'published';}).length;
+      var upcomingCount = challenges.filter(function(x){return x.status === 'scheduled' || x.status === 'draft';}).length;
+      var completedCount = challenges.filter(function(x){return x.status === 'completed';}).length;
+      var participantCount = challenges.reduce(function(total,x){return total + Number(x.participant_count || x.registered_count || 0);},0);
       view.innerHTML = '<div class="stack">' +
+        '<div class="qc-hero card"><div><span class="tag green">ACADEMIC MANAGEMENT</span><h2 style="margin:10px 0 5px;font-size:1.55rem">Quiz Challenges</h2><p class="hint">Create official timed challenges, manage visibility and monitor student participation.</p></div><div class="qc-hero-mark">🏆</div></div>' +
+        '<div class="qc-stats"><div class="card qc-stat"><span>Total challenges</span><b>' + challenges.length + '</b></div><div class="card qc-stat"><span>Active challenges</span><b>' + activeCount + '</b></div><div class="card qc-stat"><span>Upcoming / drafts</span><b>' + upcomingCount + '</b></div><div class="card qc-stat"><span>Completed</span><b>' + completedCount + '</b></div><div class="card qc-stat"><span>Participants reported</span><b>' + participantCount + '</b></div></div>' +
+        '<div class="card stack"><div class="card-head"><h2>Challenge directory</h2><span class="count">' + challenges.length + ' records</span></div><div class="qc-directory-tools"><input id="qcChallengeSearch" type="search" placeholder="Search title, course or status"><select id="qcChallengeFilter" aria-label="Filter challenges"><option value="all">All challenges</option><option value="published">Active</option><option value="upcoming">Upcoming / drafts</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div><div id="qcChallengeDirectory">' + rows + '</div><div class="count" id="qcDirectoryEmpty" hidden>No challenges match this search or filter.</div></div>' +
         '<div class="card stack"><div class="h3">Quiz Challenge visibility</div><p class="hint">Test mode shows official challenges only to the email addresses in your tester list. Live makes them visible to every student.</p>' +
         '<div class="fld"><label for="qcVisibilityMode">Visibility mode</label><select id="qcVisibilityMode"><option value="test" ' + (visibility.mode === 'test' ? 'selected' : '') + '>Test — approved test accounts only</option><option value="live" ' + (visibility.mode === 'live' ? 'selected' : '') + '>Live — all students</option></select></div>' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcVisibilitySave">Save visibility</button><span class="hint" id="qcVisibilityFeedback"></span></div></div>' +
@@ -6932,6 +6949,21 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         '<div class="count">Question source: <strong>Existing Question Bank only</strong></div>' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn primary" id="qcCreate">Create & publish</button><span class="hint" id="qcFeedback" role="status"></span></div></div>' +
         '<div id="qcControlRoom"></div><div class="card stack"><div class="h3">Challenge management</div><div class="count">' + challenges.length + ' official challenge(s)</div>' + rows + '</div></div>';
+      function filterChallengeDirectory(){
+        var query=String(($('qcChallengeSearch')||{}).value||'').trim().toLowerCase();
+        var filter=String(($('qcChallengeFilter')||{}).value||'all');
+        var visible=0;
+        view.querySelectorAll('.qc-challenge-row').forEach(function(row){
+          var status=row.getAttribute('data-qc-status')||'';
+          var statusMatch=filter==='all'||status===filter||(filter==='upcoming'&&(status==='draft'||status==='scheduled'));
+          var searchMatch=!query||(row.getAttribute('data-qc-search')||'').indexOf(query)>=0;
+          row.hidden=!(statusMatch&&searchMatch);
+          if(!row.hidden) visible++;
+        });
+        var empty=$('qcDirectoryEmpty'); if(empty) empty.hidden=visible>0;
+      }
+      $('qcChallengeSearch').addEventListener('input',filterChallengeDirectory);
+      $('qcChallengeFilter').addEventListener('change',filterChallengeDirectory);
       $('qcTestAdd').onclick = async function(){
         var btn=this, email=String($('qcTestEmail').value||'').trim().toLowerCase(), feedback=$('qcTestFeedback');
         if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ feedback.textContent='Enter a valid student email address.'; return; }
