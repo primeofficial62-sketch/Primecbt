@@ -5384,8 +5384,8 @@ const actions = {
         const entry = plans[plan] && typeof plans[plan] === 'object' ? plans[plan] : {};
         const isConfigured = plans[plan] && typeof plans[plan] === 'object';
         limits[key].plans[plan] = {
-          unlimited: isConfigured ? entry.unlimited !== false : !defaultPracticeCap,
-          limit: isConfigured ? (entry.limit == null ? null : Number(entry.limit)) : (defaultPracticeCap ? 10 : null),
+          unlimited: defaultPracticeCap ? false : (isConfigured ? entry.unlimited !== false : true),
+          limit: defaultPracticeCap ? (entry.limit == null ? 10 : Number(entry.limit)) : (isConfigured ? (entry.limit == null ? null : Number(entry.limit)) : null),
           period: key === 'unlimited_practice' ? 'session' : (['day','week','month'].includes(entry.period) ? entry.period : 'day')
         };
       });
