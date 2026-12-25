@@ -2872,7 +2872,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '</section><div class="mw-muted" id="mwStatus">R2 file records only · legacy Supabase storage URLs are excluded.</div></div>';
 
     function statusFor(m) {
-      var p = state.progress.filter(function (x) { return String(x.material_id || x.id || '') === String(m.id); })[0];
+      var p = state.progress.filter(function (x) { return String(x.material_id || x.id || '') === String(m.id); })[0] || state.progress.filter(function (x) { return String(x.title || '').trim().toLowerCase() === String(m.title || '').trim().toLowerCase() && String(x.course || '').trim().toLowerCase() === String(m.course || '').trim().toLowerCase(); })[0];
       if (!p) return { key: 'unknown', label: 'Status unavailable', progress: 0, detail: 'No recent processing status was returned.' };
       var past = /past questions?/i.test(String(p.category || m.category || ''));
       var q = Math.max(Number(p.questions) || 0, Number(p.qgen_count) || 0);
@@ -2905,7 +2905,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           '<div class="mw-actions">' +
           (m.file_url ? '<button class="primary" data-mw-open="' + esc(m.id) + '" type="button">Preview PDF</button>' : '') +
           (canEdit ? '<button data-mw-edit="' + esc(m.id) + '" type="button">Edit details</button>' : '') +
-          (st.key === 'attention' && canRetry ? '<button data-mw-retry="' + esc(m.id) + '" type="button">Retry processing</button>' : '') +
+          (st.key === 'attention' && canRetry ? '<button data-mw-retry="' + esc(m.id) + '" type="button">Retry failed jobs</button>' : '') +
           '</div></article>';
       });
       $('mwList').innerHTML = html || '<div class="mw-empty">No materials match these filters.</div>';
@@ -2916,11 +2916,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       state.busy = true;
       $('mwStatus').textContent = 'Refreshing material library and processing records…';
       try {
-        var results = await Promise.all([allMaterials(), api('job_status', {}, 30000)]);
-        state.rows = (results[0] || []).filter(function (m) { return !/supabase\\.(co|in)\\/storage\\//i.test(String(m.file_url || '')); });
-        state.progress = results[1].material_progress || [];
+        var materials = await allMaterials();
+        state.rows = (materials || []).filter(function (m) { return !/supabase\.(co|in)\/storage\//i.test(String(m.file_url || '')); });
+        var jobs = {};
+        try { jobs = await api('job_status', {}, 30000); } catch (jobError) { $('mwJobSummary').textContent = 'Processing monitor temporarily unavailable: ' + (jobError.message || 'Connection issue'); }
+        state.progress = jobs.material_progress || [];
         paint();
-        var jobs = results[1], summary = jobs.summary || {}, processing = jobs.material_processing || {}, indexing = jobs.indexing || {}, banks = jobs.pdf_bank_summary || {};
+        var summary = jobs.summary || {}, processing = jobs.material_processing || {}, indexing = jobs.indexing || {}, banks = jobs.pdf_bank_summary || {};
         $('mwLive').textContent = 'Live · ' + state.progress.length + ' recent';
         $('mwJobSummary').textContent = (summary.running || 0) + ' question jobs running · ' + (processing.pending || 0) + ' extraction pending · ' + (processing.running || 0) + ' extraction running · ' + (indexing.running || 0) + ' indexes running · PDF banks ' + (banks.ready || 0) + ' ready / ' + (banks.failed || 0) + ' failed';
         $('mwJobRows').innerHTML = state.progress.length ? state.progress.slice(0,8).map(function (p) {
