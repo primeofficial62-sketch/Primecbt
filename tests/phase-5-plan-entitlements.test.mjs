@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [migration, setup, exam, quota, worker, premiumAccess, proUi, home, profile, premiumPage] = await Promise.all([
+const [migration, setup, exam, quota, worker, premiumAccess, proUi, home, profile, premiumPage, practiceLimits] = await Promise.all([
   readFile(new URL('../supabase/migrations/20261224231955_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8'),
   readFile(new URL('../practice-setup.html', import.meta.url), 'utf8'),
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
@@ -12,7 +12,8 @@ const [migration, setup, exam, quota, worker, premiumAccess, proUi, home, profil
   readFile(new URL('../pro-ui.js', import.meta.url), 'utf8'),
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
   readFile(new URL('../profile.html', import.meta.url), 'utf8'),
-  readFile(new URL('../premium.html', import.meta.url), 'utf8')
+  readFile(new URL('../premium.html', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261225000113_prime_practice_question_limits_from_admin.sql', import.meta.url), 'utf8')
 ]);
 
 test('Basic no longer receives unlimited practice, full mock exams or advanced practice modes', () => {
@@ -44,11 +45,11 @@ test('Paid access requires a verified successful non-test payment for the active
 test('Basic is capped at 10 questions in setup, CBT loading, answer feedback and submission', () => {
   assert.match(migration, /max_questions = 10/);
   assert.match(migration, /coalesce\(maxq, 10\)/);
-  assert.match(migration, /Basic practice sessions are limited to 10 questions/);
+  assert.match(practiceLimits, /Practice sessions are limited to % questions/);
   assert.match(setup, /db\.rpc\('premium_access_status'/);
-  assert.match(setup, /state\.maxQ = premium\?\.feature_flags\?\.unlimited_practice === true \? null : 10/);
+  assert.match(setup, /db\.rpc\('prime_practice_question_limit'/);
   assert.match(setup, /const capQ = \(\) => state\.maxQ === null \? Infinity/);
-  assert.match(exam, /wantCount = Math\.min\(wantCount, 10\)/);
+  assert.match(exam, /wantCount = Math\.min\(wantCount, Math\.max\(1, Number\(questionLimit\)\)\)/);
   assert.match(exam, /p_mode:\(kind \|\| 'general'\) \+ '\\|' \+ mode/);
 });
 
@@ -59,8 +60,8 @@ test('Mock Exams and Weak Topics are protected by server-side Premium entitlemen
   assert.match(migration, /v_kind = 'weak'[\s\S]*?prime_premium_feature_allowed\('advanced_practice_modes'\)/);
   assert.match(migration, /get_weak_practice_question_ids\(uuid, integer\)/);
   assert.match(migration, /Weak Topics requires an active eligible plan/);
-  assert.match(exam, /features\.advanced_practice_modes !== true/);
-  assert.match(exam, /features\.full_mock_exams !== true/);
+  assert.match(exam, /premium\?\.feature_flags\?\.advanced_practice_modes !== true/);
+  assert.match(exam, /premium\?\.feature_flags\?\.full_mock_exams !== true/);
   assert.match(quota, /weak: 'weak'/);
   assert.match(setup, /state\.kind === 'weak' && premium\?\.feature_flags\?\.advanced_practice_modes !== true/);
   assert.match(setup, /state\.kind === 'mock' && premium\?\.feature_flags\?\.full_mock_exams !== true/);
@@ -71,12 +72,12 @@ test('Direct result submission cannot bypass the Basic cap or the idempotent rec
   assert.match(migration, /revoke all on function public\.submit_practice_session\(uuid, text, jsonb, integer, text, text\) from public, anon, authenticated/);
   assert.match(migration, /create or replace function public\.submit_practice_session_once/);
   assert.match(migration, /select r\.result_id[\s\S]*?from public\.cbt_submission_receipts/);
-  assert.match(migration, /jsonb_array_length\(p_answers\) > 10/);
+  assert.match(practiceLimits, /v_question_limit is not null and jsonb_array_length\(p_answers\) > v_question_limit/);
 });
 
 test('AI and other Premium APIs continue to use the central server-side feature gate', () => {
   assert.match(worker, /primeAiAccessResponse/);
-  assert.match(worker, /prime_premium_feature_allowed/);
+  assert.match(worker, /prime_consume_premium_activity/);
   assert.match(worker, /\/api\/explain/);
   assert.match(worker, /\/api\/study-tools/);
   assert.match(premiumAccess, /premium_access_status/);
@@ -85,14 +86,14 @@ test('AI and other Premium APIs continue to use the central server-side feature 
   assert.match(migration, /l\.feature in \(''general'',''quick'',''topic'',''timed'',''past''\)/);
   assert.doesNotMatch(proUi, /mock: 'Mock exams'/);
   assert.doesNotMatch(proUi, /alwaysFreeFeatures = \['unlimited_practice'/);
-  assert.match(home, /pro-ui\.js\?v=20261225-plan-entitlements-1/);
-  assert.match(profile, /pro-ui\.js\?v=20261225-plan-entitlements-1/);
-  assert.match(premiumPage, /pro-ui\.js\?v=20261225-plan-entitlements-1/);
+  assert.match(home, /pro-ui\.js\?v=20261225-premium-activity-4/);
+  assert.match(profile, /pro-ui\.js\?v=20261225-premium-activity-4/);
+  assert.match(premiumPage, /pro-ui\.js\?v=20261225-premium-activity-4/);
 });
 
 test('Quota status reports actual plan entitlement and Basic session limits', () => {
   assert.match(migration, /'unlimited', coalesce\(\(premium->'feature_flags'->>'unlimited_practice'\)::boolean, false\)/);
-  assert.match(migration, /'max_questions', max_questions/);
+  assert.match(practiceLimits, /'question_limit', public\.prime_practice_question_limit\(\)/);
   assert.match(migration, /and feature in \('general','quick','topic','timed','past'\)/);
   assert.match(migration, /'free_access', true/);
 });
