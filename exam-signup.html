@@ -173,9 +173,9 @@
     otpRow.innerHTML='';otpRow.classList.remove('error');otpError.style.display='none';otpInputs=[];
     for(let i=0;i<CODE_LENGTH;i++){
       const field=document.createElement('input');field.type='text';field.inputMode='numeric';field.maxLength=1;field.autocomplete=i===0?'one-time-code':'off';field.setAttribute('aria-label',`Digit ${i+1}`);
-      field.addEventListener('input',()=>{field.value=field.value.replace(/\\D/g,'').slice(0,1);otpRow.classList.remove('error');otpError.style.display='none';if(field.value&&i<CODE_LENGTH-1)otpInputs[i+1].focus();if(getCode().length===CODE_LENGTH)verifyForm.requestSubmit();});
+      field.addEventListener('input',()=>{field.value=field.value.replace(/\D/g,'').slice(0,1);otpRow.classList.remove('error');otpError.style.display='none';if(field.value&&i<CODE_LENGTH-1)otpInputs[i+1].focus();if(getCode().length===CODE_LENGTH)verifyForm.requestSubmit();});
       field.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!field.value&&i>0)otpInputs[i-1].focus();});
-      field.addEventListener('paste',e=>{e.preventDefault();const digits=(e.clipboardData.getData('text')||'').replace(/\\D/g,'').slice(0,CODE_LENGTH);digits.split('').forEach((d,k)=>{otpInputs[k].value=d;});otpInputs[Math.min(digits.length,CODE_LENGTH-1)].focus();if(digits.length===CODE_LENGTH)verifyForm.requestSubmit();});
+      field.addEventListener('paste',e=>{e.preventDefault();const digits=(e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,CODE_LENGTH);digits.split('').forEach((d,k)=>{otpInputs[k].value=d;});otpInputs[Math.min(digits.length,CODE_LENGTH-1)].focus();if(digits.length===CODE_LENGTH)verifyForm.requestSubmit();});
       otpRow.append(field);otpInputs.push(field);
     }otpInputs[0].focus();
   }
