@@ -4,7 +4,7 @@ import test from "node:test";
 
 const api = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../admin/admin.html", import.meta.url), "utf8");
-const migration = readFileSync(new URL("../supabase/migrations/20261225020000_prime_premium_subscriber_management.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261225003513_prime_premium_subscriber_management.sql", import.meta.url), "utf8");
 
 test("subscriber directory merges profile identity with auth email and subscription/payment state", () => {
   assert.match(api, /async premium_subscribers_list/);
