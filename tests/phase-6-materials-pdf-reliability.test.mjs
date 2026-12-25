@@ -59,7 +59,7 @@ test("Materials catalogue paginates R2 records and displays a retry state on loo
   assert.match(learn, /materialsCatalogCache=\{userId:ownerId,expiresAt:Date\.now\(\)\+45000,data:rows\}/);
   assert.match(learn, /Could not load this course’s PDFs/);
   assert.match(learn, /retry\.addEventListener\('click',\(\)=>loadCoursePdfMaterials\(\)\)/);
-  assert.match(materials, /learn\.js\?v=20261224-phase6-materials-1/);
+  assert.match(materials, /learn\.js\?v=20261225-parallel-init-1/);
 });
 
 test("PDF reader cancels stale AI work and keeps PDF study tool requests abortable", async () => {
