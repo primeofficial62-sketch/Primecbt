@@ -5423,7 +5423,7 @@ const actions = {
         const unlimited = alwaysFree.includes(key) || entry.unlimited === true;
         const limit = entry.limit == null || entry.limit === '' ? null : Number(entry.limit);
         const period = entry.period || (key === 'unlimited_practice' ? 'session' : 'day');
-        if (!unlimited && (!Number.isInteger(limit) || limit < 0 || limit > 1000000)) {
+        if (!unlimited && (!Number.isInteger(limit) || limit < (key === 'unlimited_practice' ? 1 : 0) || limit > 1000000)) {
           throw new HttpError(400, 'Set a valid whole-number usage limit (0–1,000,000) for ' + key + ' / ' + plan + ', or choose Unlimited.');
         }
         const allowedPeriods = key === 'unlimited_practice' ? ['session'] : ['day','week','month'];
