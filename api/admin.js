@@ -5350,10 +5350,9 @@ const actions = {
     const since30d = new Date(now.getTime() - 30 * 86400000).toISOString();
     const [recentUsage, practiceTodayRows, practice30dRows] = await Promise.all([
       sb('/rest/v1/premium_usage_events?select=id,user_id,feature_key,plan_tier,usage_units,metadata,session_id,created_at&order=created_at.desc&limit=150'),
-      sb('/rest/v1/premium_usage_events?select=usage_units&feature_key=eq.unlimited_practice&created_at=gte.' + enc(today) + '&limit=10000'),
-      sb('/rest/v1/premium_usage_events?select=usage_units&feature_key=eq.unlimited_practice&created_at=gte.' + enc(since30d) + '&limit=10000')
+      sb('/rest/v1/rpc/prime_admin_premium_usage_summary', { method: 'POST', body: { p_since: today } }),
+      sb('/rest/v1/rpc/prime_admin_premium_usage_summary', { method: 'POST', body: { p_since: since30d } })
     ]);
-    const sumUsageUnits = function (rows) { return (rows || []).reduce(function (sum, row) { return sum + Math.max(0, Number(row.usage_units || 1)); }, 0); };
     return {
       launch_mode: launchMode,
       preview_emails: Array.from(new Set(previewEmails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean))),
@@ -5361,8 +5360,8 @@ const actions = {
       plan_features: values.premium_plan_features && typeof values.premium_plan_features === 'object' ? values.premium_plan_features : defaultPremiumPlanFeatures(),
       popup_enabled: values.premium_popup_enabled === true,
       usage_limits: Object.assign({}, usageLimits, { practice_question_limit: practiceQuestionLimit }),
-      practice_questions_today: sumUsageUnits(practiceTodayRows.data),
-      practice_questions_30d: sumUsageUnits(practice30dRows.data),
+      practice_questions_today: Number(practiceTodayRows.data && practiceTodayRows.data.practice_questions || 0),
+      practice_questions_30d: Number(practice30dRows.data && practice30dRows.data.practice_questions || 0),
       recent_usage: recentUsage.data || []
     };
   },
