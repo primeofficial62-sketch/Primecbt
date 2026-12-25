@@ -983,3 +983,15 @@ html body #studentHero .premium-hero-christmas .premium-hero-content,
 html body #studentHero .premium-hero-christmas-community .premium-hero-content{max-width:82%;z-index:2}
 html body #studentHero .premium-hero-christmas .premium-kicker,
 html body #studentHero .premium-hero-christmas-community .premium-kicker{color:#7DE8C5!important}
+
+
+/* Christmas 2026: Santa caps on all home-header profile avatars. */
+.profile-trigger-avatar,.site-menu-header .avatar,.profile-dropdown-head .avatar{
+  position:relative!important;overflow:visible!important;isolation:isolate;
+}
+.profile-trigger-avatar::before,.site-menu-header .avatar::before,.profile-dropdown-head .avatar::before{
+  content:"";position:absolute;z-index:5;top:-5px;right:2px;width:19px;height:16px;background:#D9233F;clip-path:polygon(8% 100%,100% 100%,70% 0);transform:rotate(12deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));pointer-events:none;
+}
+.profile-trigger-avatar::after,.site-menu-header .avatar::after,.profile-dropdown-head .avatar::after{
+  content:"";position:absolute;z-index:6;top:7px;right:0;width:17px;height:5px;border-radius:999px;background:#FFF8EC;box-shadow:8px -9px 0 -1px #FFF8EC;transform:rotate(12deg);pointer-events:none;
+}
