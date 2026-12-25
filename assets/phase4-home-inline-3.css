@@ -1010,12 +1010,14 @@ html body #studentHero .premium-hero-christmas .premium-kicker::before,
 html body #studentHero .premium-hero-christmas-community .premium-kicker::before{content:"❄  "!important;color:#FFFFFF!important}
 
 
-/* Christmas greeting appears as a dismissible announcement-style modal, never inline page content. */
+/* Christmas greeting appears as a focused announcement: blur the Home page behind it,
+   while keeping the card itself crisp and readable. */
 html body .prime-christmas-notice-overlay{
   position:fixed!important;inset:0!important;z-index:100000!important;display:grid!important;
   place-items:center!important;padding:22px!important;box-sizing:border-box!important;
-  background:transparent!important;backdrop-filter:none!important;
-  -webkit-backdrop-filter:none!important;
+  background:rgba(7,13,28,.18)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(118%)!important;
+  backdrop-filter:blur(10px) saturate(118%)!important;
 }
 html body .prime-christmas-notice-overlay[hidden]{display:none!important}
 html body.prime-christmas-notice-open{overflow:hidden!important}
