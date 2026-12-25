@@ -4645,14 +4645,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var plan = planFeatures[planKey] || {};
     return PREMIUM_FEATURES.filter(function (feature) {
       var key = feature[0], activityFeature = activityConfig[key] || {};
-      return true &&
-        flags[key] === true && plan[key] === true && activityFeature.enabled !== false &&
+      return flags[key] === true && plan[key] === true && activityFeature.enabled !== false &&
         PREMIUM_UNWIRED_FEATURES.indexOf(key) < 0;
     }).map(function (feature) {
       var key = feature[0], activityFeature = activityConfig[key] || {};
       var quota = activityFeature.plans && activityFeature.plans[planKey] || {};
       if (quota.unlimited === false && quota.limit != null) {
-        var periodLabel = quota.period === 'week' ? 'per week' : quota.period === 'month' ? 'per month' : 'per day';
+        var periodLabel = quota.period === 'session' ? 'per session' : quota.period === 'week' ? 'per week' : quota.period === 'month' ? 'per month' : 'per day';
         return feature[1] + ' (' + quota.limit + ' ' + periodLabel + ')';
       }
       return feature[1];
@@ -4726,7 +4725,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       featureUsageRows += '<tr><td style="padding:7px;border-top:1px solid var(--line,#273852)">' + esc(feature ? feature[1] : String(usage.feature_key || '').replace(/_/g, ' ')) + '</td><td style="padding:7px;border-top:1px solid var(--line,#273852)">' + esc(String(usage.plan_tier || '').toUpperCase()) + '</td><td style="padding:7px;border-top:1px solid var(--line,#273852);text-align:right">' + num(usage.events) + '</td><td style="padding:7px;border-top:1px solid var(--line,#273852);text-align:right">' + num(usage.units) + '</td></tr>';
     });
     var activityLimitRows = '';
-    var alwaysFreeActivity = ['unlimited_practice','full_mock_exams','advanced_practice_modes'];
+    var alwaysFreeActivity = [];
     PREMIUM_FEATURES.forEach(function (feature) {
       var key = feature[0], cfg = activityConfig[key] || {}, plans = cfg.plans || {};
       var freeFeature = alwaysFreeActivity.indexOf(key) >= 0;
@@ -4741,14 +4740,17 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
             '<label class="count" style="display:block"><input type="checkbox" class="premiumActivityUnlimited" data-feature="' + key + '" data-plan="' + plan + '"' + (unlimitedMode ? ' checked' : '') + '> Unlimited</label>' +
             '<input class="input premiumActivityLimit" data-feature="' + key + '" data-plan="' + plan + '" type="number" min="0" max="1000000" step="1" value="' + (entry.limit == null ? '' : esc(entry.limit)) + '" placeholder="Set limit" ' + (unlimitedMode ? 'disabled' : '') + ' style="width:100%;margin-top:5px">' +
             '<select class="input premiumActivityPeriod" data-feature="' + key + '" data-plan="' + plan + '" style="width:100%;margin-top:5px">' +
-            '<option value="day"' + (entry.period === 'day' || !entry.period ? ' selected' : '') + '>Daily</option><option value="week"' + (entry.period === 'week' ? ' selected' : '') + '>Weekly</option><option value="month"' + (entry.period === 'month' ? ' selected' : '') + '>Monthly</option></select></td>';
+            (key === 'unlimited_practice'
+              ? '<option value="session" selected>Per session</option>'
+              : '<option value="day"' + (entry.period === 'day' || !entry.period ? ' selected' : '') + '>Daily</option><option value="week"' + (entry.period === 'week' ? ' selected' : '') + '>Weekly</option><option value="month"' + (entry.period === 'month' ? ' selected' : '') + '>Monthly</option>') +
+            '</select></td>';
         }
       });
       activityLimitRows += '</tr>';
     });
 
     h += '<div class="card stack" style="max-width:1000px;margin-top:14px"><div class="h3">Activity & usage management</div>' +
-      '<div class="count">Track feature activity and set usage allowances separately for Basic, Pro and Elite. Limits apply only when a feature is enabled for the student’s plan. Practice sessions are monitored, never capped: ordinary Practice, full mock exams and advanced practice modes remain free and unlimited.</div>' +
+      '<div class="count">Track feature activity and set usage allowances separately for Basic, Pro and Elite. Limits apply only when a feature is enabled for the student’s plan. Basic practice remains available with the question cap shown under Unlimited Practice. Unlimited Practice, Full Mock Exams and Advanced Practice Modes follow the plan entitlements and allowances below.</div>' +
       (activityError ? '<div class="count" style="color:var(--danger,#ef4444)">' + esc(activityError) + '</div>' : '') +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px">' +
       '<div class="fld"><div class="count">Practice sessions today</div><div class="h2">' + num(activity && activity.practice_sessions_today) + '</div></div>' +
@@ -4756,7 +4758,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="fld"><div class="count">Premium activities today</div><div class="h2">' + num(activity && activity.premium_activities_today) + '</div></div>' +
       '<div class="fld"><div class="count">Premium activities · 30 days</div><div class="h2">' + num(activity && activity.premium_activities_30d) + '</div></div></div>' +
       '<div class="h3" style="margin-top:8px">Per-feature usage allowances</div>' +
-      '<div class="count">Select Unlimited or set a daily, weekly or monthly allowance for each plan. Defaults remain Unlimited until you change and save them. After expiry, each feature can block immediately or allow a 24-hour grace period.</div>' +
+      '<div class="count">Select Unlimited or set an allowance for each plan. Unlimited Practice uses a per-session question cap; other Premium activities use daily, weekly or monthly allowances. Defaults preserve the current Basic 10-question cap and Unlimited Pro/Elite access. After expiry, each feature can block immediately or allow a 24-hour grace period.</div>' +
       '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:660px"><thead><tr><th style="text-align:left;padding:8px">Feature / availability</th><th style="padding:8px">Basic</th><th style="padding:8px">Pro</th><th style="padding:8px">Elite</th></tr></thead><tbody>' + activityLimitRows + '</tbody></table></div>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" id="premiumActivityLimitsSave" type="button" ' + (!activityLimits || !activityLimits.limits ? 'disabled' : '') + '>Save activity limits</button><button class="btn" id="premiumActivityRefresh" type="button">Refresh activity</button><span class="count" id="premiumActivityStatus" aria-live="polite">' + (activity && activity.sampled_at ? 'Updated ' + esc(new Date(activity.sampled_at).toLocaleString()) : '') + '</span></div>' +
       '<div class="h3" style="margin-top:12px">Usage by feature · last 30 days</div>' +
