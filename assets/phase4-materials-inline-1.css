@@ -1045,3 +1045,32 @@ html body #learnLevels { border-color: transparent !important; }
     transform: scale(.99);
   }
 
+
+
+/* Compact, standard-sized Materials controls and selection cards. */
+@media(max-width:767.98px){
+  html body .level-card,
+  html body #learnCourseGrid .course-card,
+  html body #learnTopicGrid .course-card{
+    min-height:72px!important;
+    padding:11px 12px!important;
+    gap:10px!important;
+    border-radius:14px!important;
+  }
+  html body .level-card b,
+  html body .course-thumb{width:40px!important;height:40px!important;flex-basis:40px!important;border-radius:11px!important}
+  html body .level-card b{background-size:20px!important}
+  html body .course-thumb svg{width:22px!important;height:22px!important}
+  html body .course-library-tab,
+  html body .clear-btn,
+  html body .learn-nav-button,
+  html body .state button,
+  html body .more-btn{
+    min-height:36px!important;
+    padding:7px 11px!important;
+    border-radius:10px!important;
+    font-size:12px!important;
+    line-height:1.25!important;
+  }
+  html body .material-card{padding:11px 12px!important;gap:10px!important;border-radius:14px!important}
+}
