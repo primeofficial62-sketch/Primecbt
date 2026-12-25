@@ -46,7 +46,9 @@ test("candidate registration does not ask for Campus-only academic fields", () =
 test("candidate email verification returns to its own registration flow", () => {
   const page = read("exam-signup.html");
   const callback = read("auth.html");
-  assert.match(page, /emailRedirectTo:\s*window\.location\.origin \+ '\/auth\.html\?mode=login'/);
+  assert.match(page, /verifyOtp\(\{email:pendingVerifyEmail,token:code,type:'signup'\}\)/);
+  assert.doesNotMatch(page, /emailRedirectTo/);
+  assert.match(page, /const CODE_LENGTH=6/);
   assert.match(callback, /legacyMeta\.prime_experience === 'external_exams' && legacyMeta\.pathway === 'exam_preparation'/);
   assert.match(callback, /window\.location\.replace\('\/exam-signup\.html\?verified=1'\)/);
 });
