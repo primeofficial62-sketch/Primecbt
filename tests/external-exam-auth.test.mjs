@@ -105,7 +105,7 @@ test("candidate dashboard shows every supported exam type regardless of registra
 });
 test("candidate dashboard uses desktop menu and mobile bottom navigation", () => {
   const page=read("exam-dashboard.html");
-  assert.match(page, /class="desktop-nav"/);
+  assert.match(page, /class="menu-panel"/);
   assert.match(page, /id="menuToggle"/);
   assert.match(page, /class="mobile-nav"/);
   assert.match(page, /@media\(max-width:760px\)/);
@@ -121,8 +121,37 @@ test("PRIME EXAMS home uses a left-side desktop drawer and keeps mobile bottom n
 });
 test("PRIME EXAMS home has a richer hero and live candidate overview counts", () => {
   const page=read("exam-dashboard.html");
-  assert.match(page, /Explore all examinations/);
+  assert.match(page, /Explore all exams/);
   assert.match(page, /id="statExamCount"/);
   assert.match(page, /id="statPreferenceCount"/);
-  assert.match(page, /ALL EXAMS OPEN/);
+  assert.match(page, /ALL EXAMS · ONE ACCOUNT/);
+});
+
+
+test("PRIME EXAMS dashboard uses a compact mobile-first layout with fixed bottom navigation", () => {
+  const page=read("exam-dashboard.html");
+  assert.match(page, /\.mobile-nav\{position:fixed/);
+  assert.match(page, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(page, /@media\(max-width:430px\)/);
+  assert.match(page, /\.exam-list\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(page, /id="studyTools"/);
+  assert.match(page, /id="candidateProfile"/);
+});
+
+test("candidate can select any exam type without restricting the other pathways", () => {
+  const page=read("exam-dashboard.html");
+  assert.match(page, /function selectExam\(key\)/);
+  assert.match(page, /allExams\.forEach/);
+  assert.match(page, /examMeta\[key\]/);
+  assert.match(page, /Your exam preference does not restrict access/);
+  for (const exam of ["JAMB","WAEC","NECO","NABTEB","GCE","POST_UTME"]) assert.ok(page.includes(exam));
+});
+
+test("mobile home quick access and profile use real page anchors, not fabricated feature routes", () => {
+  const page=read("exam-dashboard.html");
+  assert.match(page, /href="#examHeading"/);
+  assert.match(page, /href="#studyTools"/);
+  assert.match(page, /href="#candidateProfile"/);
+  assert.match(page, /id="candidateEmail"/);
+  assert.match(page, /auth\.getUser\(\)/);
 });
