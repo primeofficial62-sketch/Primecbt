@@ -455,7 +455,7 @@ async function authorizeSubadmin(actor, b) {
     return;
   }
   if (action === 'upload_url' && ['campus-feed_add','campus-feed_edit','campus-events_add','campus-events_edit','materials_add'].some(has)) return;
-  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_analytics:'pro_view',premium_subscribers_list:'pro_view',premium_subscription_update:'pro_manage',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
+  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_analytics_get:'pro_view',premium_admin_audit_list:'pro_view',premium_subscribers_list:'pro_view',premium_subscription_update:'pro_manage',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
   permission=actionMap[action]||null;
   if(action==='job_status' && (has('materials_processing_queue')||has('materials_add')||has('questions_generate'))) return;
   if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to use this feature.');
@@ -5333,6 +5333,87 @@ const actions = {
   },
 
   // PRIME Premium: private preview and public launch are independent of paid entitlements.
+  async premium_analytics_get(req) {
+    await requireAuth(req);
+    const now = new Date();
+    const isoNow = now.toISOString();
+    const yearAgo = new Date(now.getTime() - 365 * 86400000).toISOString();
+    const [totalProfiles, proProfiles, activeProfiles, expiredProfiles, proTier, eliteTier, basicProfiles,
+      successfulPayments, pendingPayments, failedPayments, refundedPayments, cancelledPayments,
+      usageEvents, payments] = await Promise.all([
+      count('profiles',''),
+      count('profiles','&plan=eq.pro'),
+      count('profiles','&plan=eq.pro&plan_expires_at=gt.' + enc(isoNow)),
+      count('profiles','&plan=eq.pro&plan_expires_at=lt.' + enc(isoNow)),
+      count('profiles','&plan_code=eq.pro_1m&plan=eq.pro&plan_expires_at=gt.' + enc(isoNow)),
+      count('profiles','&plan_code=eq.premium_3m&plan=eq.pro&plan_expires_at=gt.' + enc(isoNow)),
+      count('profiles','&or=(plan.is.null,plan.eq.basic)'),
+      count('pro_payments','&status=eq.success'),
+      count('pro_payments','&status=in.(pending,initiated)'),
+      count('pro_payments','&status=in.(failed,abandoned,expired)'),
+      count('pro_payments','&status=eq.refunded'),
+      count('pro_payments','&status=eq.cancelled'),
+      count('premium_usage_events',''),
+      sb('/rest/v1/pro_payments?select=user_id,amount_kobo,refunded_kobo,status,paid_at,created_at&paid_at=gte.' + enc(yearAgo) + '&order=paid_at.asc&limit=1000')
+    ]);
+    const monthly = {};
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      const key = d.toISOString().slice(0,7);
+      monthly[key] = { month:key, paid_count:0, new_subscribers:0, revenue_kobo:0 };
+    }
+    let offset = 0, rows = payments.data || [], scanned = 0;
+    while (true) {
+      rows.forEach(function(p) {
+        if (!['success','refunded'].includes(p.status) || !p.paid_at) return;
+        const key = String(p.paid_at).slice(0,7), bucket = monthly[key];
+        if (!bucket) return;
+        const amount = Math.max(0, Number(p.amount_kobo) || 0);
+        const refund = Math.max(0, Number(p.refunded_kobo) || 0);
+        bucket.paid_count += 1;
+        bucket.revenue_kobo += Math.max(0, amount - refund);
+      });
+      scanned += rows.length;
+      if (rows.length < 1000 || scanned >= 50000) break;
+      offset += 1000;
+      const page = await sb('/rest/v1/pro_payments?select=user_id,amount_kobo,refunded_kobo,status,paid_at,created_at&paid_at=gte.' + enc(yearAgo) + '&order=paid_at.asc&limit=1000&offset=' + offset);
+      rows = page.data || [];
+    }
+    const paidUsers = new Set();
+    Object.keys(monthly).forEach(function(key) { monthly[key].revenue_kobo = Math.round(monthly[key].revenue_kobo); });
+    // Count each first successful payer once in the monthly subscriber-growth series.
+    let allOffset = 0, allRows = [];
+    do {
+      const page = await sb('/rest/v1/pro_payments?select=user_id,status,paid_at,created_at&status=eq.success&paid_at=not.is.null&order=paid_at.asc&limit=1000&offset=' + allOffset);
+      const batch = page.data || [];
+      allRows = allRows.concat(batch);
+      if (batch.length < 1000) break;
+      allOffset += 1000;
+    } while (allOffset < 50000);
+    allRows.forEach(function(p) {
+      if (!p.user_id || !p.paid_at) return;
+      const key = String(p.paid_at).slice(0,7);
+      if (monthly[key] && !paidUsers.has(p.user_id)) {
+        monthly[key].new_subscribers += 1;
+        paidUsers.add(p.user_id);
+      }
+    });
+    return {
+      generated_at: isoNow,
+      subscribers: { total_paid_accounts: proProfiles, active: activeProfiles, expired: expiredProfiles, pro:proTier, elite:eliteTier, basic:basicProfiles, total_profiles:totalProfiles },
+      payments: { successful:successfulPayments, pending:pendingPayments, failed:failedPayments, refunded:refundedPayments, cancelled:cancelledPayments },
+      revenue: { last_12_months_kobo:Object.keys(monthly).reduce(function(sum,key){return sum+monthly[key].revenue_kobo;},0), currency:'NGN' },
+      usage_events: usageEvents,
+      monthly: Object.keys(monthly).map(function(key){return monthly[key];})
+    };
+  },
+
+  async premium_admin_audit_list(req) {
+    await requireAuth(req);
+    const rows = (await sb('/rest/v1/premium_admin_audit?select=id,actor_email,actor_role,action,category,target_type,target_id,previous_state,new_state,created_at&order=created_at.desc&limit=250')).data || [];
+    return { audit: rows };
+  },
+
   async premium_get(req) {
     await requireAuth(req);
     const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
@@ -5351,89 +5432,6 @@ const actions = {
       popup_enabled: values.premium_popup_enabled === true,
       usage_limits: values.premium_usage_limits && typeof values.premium_usage_limits === 'object' ? values.premium_usage_limits : {},
       recent_usage: (await sb('/rest/v1/premium_usage_events?select=id,user_id,feature_key,plan_tier,created_at&order=created_at.desc&limit=150')).data || []
-    };
-  },
-
-  // Phase 6: administrator-only Premium performance analytics. Revenue includes verified successful payments only.
-  async premium_analytics(req) {
-    await requireAuth(req);
-    const now = Date.now();
-    const since30 = new Date(now - 30 * 86400000).toISOString();
-    const monthStart = new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() - 11, 1)).toISOString();
-    const [pendingPayments, initiatedPayments, failedPayments, refundedPayments, usageCount] = await Promise.all([
-      safeCount('pro_payments', '&status=eq.pending'),
-      safeCount('pro_payments', '&status=eq.initiated'),
-      safeCount('pro_payments', '&status=eq.failed'),
-      safeCount('pro_payments', '&status=eq.refunded'),
-      safeCount('premium_usage_events', '&created_at=gte.' + enc(since30))
-    ]);
-
-    const profiles = [];
-    for (let offset = 0; offset < 5000; offset += 1000) {
-      const page = (await sb('/rest/v1/profiles?select=id,plan_code,plan_expires_at&plan=eq.pro&order=id.asc&limit=1000&offset=' + offset)).data || [];
-      profiles.push.apply(profiles, page);
-      if (page.length < 1000) break;
-    }
-    let activeSubscribers = 0, expiredSubscribers = 0;
-    profiles.forEach(function (profile) {
-      const expiry = profile.plan_expires_at ? Date.parse(profile.plan_expires_at) : 0;
-      if (!expiry || expiry > now) activeSubscribers++;
-      else expiredSubscribers++;
-    });
-
-    const monthly = {};
-    const packages = {};
-    let grossRevenueKobo = 0, successfulPayments = 0, paymentOffset = 0, revenueComplete = true;
-    while (paymentOffset < 20000) {
-      const page = (await sb('/rest/v1/pro_payments?select=amount_kobo,plan_code,package_name,paid_at,verified_at,created_at&status=eq.success&order=created_at.asc&limit=1000&offset=' + paymentOffset)).data || [];
-      page.forEach(function (payment) {
-        const amount = Math.max(0, Number(payment.amount_kobo) || 0);
-        grossRevenueKobo += amount;
-        successfulPayments++;
-        const paidDate = payment.paid_at || payment.verified_at || payment.created_at;
-        if (paidDate) {
-          const d = new Date(paidDate);
-          if (!Number.isNaN(d.getTime()) && d.toISOString() >= monthStart) {
-            const key = d.toISOString().slice(0, 7);
-            monthly[key] = (monthly[key] || 0) + amount;
-          }
-        }
-        const packageName = String(payment.package_name || payment.plan_code || 'Unspecified package').slice(0, 80);
-        packages[packageName] = (packages[packageName] || 0) + amount;
-      });
-      paymentOffset += page.length;
-      if (page.length < 1000) break;
-    }
-    if (paymentOffset >= 20000) revenueComplete = false;
-
-    const usage = [];
-    for (let offset = 0; offset < 5000; offset += 1000) {
-      const page = (await sb('/rest/v1/premium_usage_events?select=user_id,feature_key,plan_tier,created_at&created_at=gte.' + enc(since30) + '&order=created_at.desc&limit=1000&offset=' + offset)).data || [];
-      usage.push.apply(usage, page);
-      if (page.length < 1000) break;
-    }
-    const featureUsage = {}, planUsage = {}, usageUsers = new Set();
-    usage.forEach(function (event) {
-      const feature = String(event.feature_key || 'unknown');
-      const plan = String(event.plan_tier || 'basic');
-      featureUsage[feature] = (featureUsage[feature] || 0) + 1;
-      planUsage[plan] = (planUsage[plan] || 0) + 1;
-      if (event.user_id) usageUsers.add(event.user_id);
-    });
-    const audit = (await sb('/rest/v1/premium_subscription_audit?select=id,actor_email,actor_role,action,target_user_id,previous_state,new_state,created_at&order=created_at.desc&limit=100')).data || [];
-    const statusCounts = {
-      pending: pendingPayments,
-      initiated: initiatedPayments,
-      failed: failedPayments,
-      refunded: refundedPayments
-    };
-    return {
-      subscribers: { active: activeSubscribers, expired: expiredSubscribers, scanned: profiles.length, complete: profiles.length < 5000 },
-      payments: { pending: pendingPayments + initiatedPayments, failed: failedPayments, refunded: refundedPayments, successful: successfulPayments, gross_revenue_kobo: grossRevenueKobo, revenue_complete: revenueComplete, by_status: statusCounts },
-      monthly_revenue: Object.keys(monthly).sort().map(function (key) { return { month: key, amount_kobo: monthly[key] }; }),
-      revenue_by_package: Object.keys(packages).map(function (key) { return { package: key, amount_kobo: packages[key] }; }).sort(function (a,b) { return b.amount_kobo - a.amount_kobo; }),
-      usage: { events_30d: usageCount, sampled_events: usage.length, complete: usage.length < 5000, unique_users: usageUsers.size, by_feature: Object.keys(featureUsage).map(function (key) { return { feature: key, count: featureUsage[key] }; }).sort(function (a,b) { return b.count - a.count; }), by_plan: planUsage },
-      audit: audit
     };
   },
 
@@ -7833,7 +7831,69 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
         const actor = await requireAuth(req);
         await authorizeSubadmin(actor,b);
       }
+      let premiumAuditBefore = null;
+      let premiumAuditMeta = null;
+      const premiumWrite = b.action === 'premium_set' || b.action === 'premium_subscription_update' ||
+        b.action === 'premium_unlimited_grant' || b.action === 'premium_unlimited_revoke' ||
+        ((b.action === 'save' || b.action === 'remove') && b.table === 'pro_packages');
+      if (premiumWrite) {
+        try {
+          if (b.action === 'premium_set') {
+            const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
+            const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
+            premiumAuditBefore = {}; rows.forEach(function(row){premiumAuditBefore[row.key]=row.value;});
+            premiumAuditMeta = {category:'entitlements',target_type:'premium_settings',target_id:'global',action:'premium_controls_updated'};
+          } else if (b.table === 'pro_packages') {
+            const old = b.id ? (((await sb('/rest/v1/pro_packages?select=id,code,name,price_kobo,original_price_kobo,months,active,sort_order,benefits&id=eq.' + enc(b.id) + '&limit=1')).data || [])[0] || null) : null;
+            premiumAuditBefore = old;
+            premiumAuditMeta = {category:'package',target_type:'pro_package',target_id:String(b.id || b.data && b.data.code || ''),action:b.action === 'remove' ? 'package_deleted' : (b.id ? 'package_updated' : 'package_created')};
+          } else if (b.action === 'premium_subscription_update') {
+            let id = String(b.user_id || '');
+            if (!id && b.operation === 'assign_by_email') { const u = await findAuthUserByEmail(String(b.email || '').trim().toLowerCase()); id = u && u.id || ''; }
+            premiumAuditBefore = id ? (((await sb('/rest/v1/profiles?select=id,plan,plan_code,plan_expires_at&id=eq.' + enc(id) + '&limit=1')).data || [])[0] || null) : null;
+            premiumAuditMeta = {category:'subscription',target_type:'student_profile',target_id:id,action:'subscription_' + String(b.operation || 'updated')};
+          } else {
+            let id = String(b.user_id || '');
+            if (!id && b.action === 'premium_unlimited_grant') { const u = await findAuthUserByEmail(String(b.email || '').trim().toLowerCase()); id = u && u.id || ''; }
+            premiumAuditBefore = id ? (((await sb('/rest/v1/premium_unlimited_users?select=user_id,email,granted_at&user_id=eq.' + enc(id) + '&limit=1')).data || [])[0] || null) : null;
+            premiumAuditMeta = {category:'unlimited_access',target_type:'premium_unlimited_user',target_id:id,action:b.action};
+          }
+        } catch (auditReadError) { console.warn('Premium audit pre-state unavailable:', auditReadError.message || auditReadError); }
+      }
       const out = await actions[b.action](req, res, b);
+      if (premiumWrite && premiumAuditMeta) {
+        try {
+          let after = null;
+          if (premiumAuditMeta.category === 'entitlements') {
+            const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
+            const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
+            after = {}; rows.forEach(function(row){after[row.key]=row.value;});
+          } else if (premiumAuditMeta.category === 'package') {
+            const id = String(out && out.id || b.id || '');
+            if (id && b.action !== 'remove') after = (((await sb('/rest/v1/pro_packages?select=id,code,name,price_kobo,original_price_kobo,months,active,sort_order,benefits&id=eq.' + enc(id) + '&limit=1')).data || [])[0] || null);
+            premiumAuditMeta.target_id = id || premiumAuditMeta.target_id;
+          } else if (premiumAuditMeta.category === 'subscription') {
+            const id = String(out && out.user_id || premiumAuditMeta.target_id || '');
+            if (id) after = (((await sb('/rest/v1/profiles?select=id,plan,plan_code,plan_expires_at&id=eq.' + enc(id) + '&limit=1')).data || [])[0] || null);
+            premiumAuditMeta.target_id = id;
+          } else {
+            const id = String(out && out.user_id || premiumAuditMeta.target_id || '');
+            if (id && b.action !== 'premium_unlimited_revoke') after = (((await sb('/rest/v1/premium_unlimited_users?select=user_id,email,granted_at&user_id=eq.' + enc(id) + '&limit=1')).data || [])[0] || null);
+            premiumAuditMeta.target_id = id;
+          }
+          const actor = req.adminActor || {};
+          await sb('/rest/v1/premium_admin_audit', {method:'POST', body:{
+            actor_email:String(actor.email || actor.name || '').slice(0,254),
+            actor_role:String(actor.role || 'admin').slice(0,40),
+            action:premiumAuditMeta.action,
+            category:premiumAuditMeta.category,
+            target_type:premiumAuditMeta.target_type,
+            target_id:String(premiumAuditMeta.target_id || '').slice(0,160),
+            previous_state:premiumAuditBefore || {},
+            new_state:after || {}
+          }});
+        } catch (auditWriteError) { console.warn('Premium administration audit could not be saved:', auditWriteError.message || auditWriteError); }
+      }
       const actor=req.adminActor;
       const writeActions=new Set(['content_quality_queue','quality_review_decide','community_source_probe','community_source_verify','community_sources_probe_batch','community_rejected_restore','save','remove','queue_pdf_generation','pdf_question_bank_start_course','process_pdf_question_banks_now','convert_pdf','convert_legacy_doc','bulk_topic_import','bulk_topic_import_selected','drive_import','retry_material_index_jobs','retry_material_job','generate_questions','generate_course_questions','queue_generation','cancel_jobs','notify','del_notifs','publish_lesson','review_lesson_question','import_course_outlines','remove_learning_topic_duplicates','maintenance_set','premium_set','premium_subscription_update','quiz_challenge_create','quiz_challenge_publish','quiz_challenge_cancel','quiz_challenge_announce','quiz_challenge_visibility_set','quiz_challenge_test_accounts_set','storage_quota_update','staff_application_review','build_rollout_set','theme_rollout_set','sync_course_topics','import_scanned_material_topics','quality_review_process','fix_math','refile_questions','move_material_questions','normalize_material_courses','import_questions','pc_create_approval','pc_decide_approval','prime_command','pro_set_semester','pro_extend_subscription','pro_set_mode','pro_notify_waitlist','premium_unlimited_grant','premium_unlimited_revoke','lesson_ai']);
       if(actor&&actor.role==='subadmin'&&writeActions.has(b.action)){
