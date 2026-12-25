@@ -995,3 +995,16 @@ html body #studentHero .premium-hero-christmas-community .premium-kicker{color:#
 .profile-trigger-avatar::after,.site-menu-header .avatar::after,.profile-dropdown-head .avatar::after{
   content:"";position:absolute;z-index:6;top:7px;right:0;width:17px;height:5px;border-radius:999px;background:#FFF8EC;box-shadow:8px -9px 0 -1px #FFF8EC;transform:rotate(12deg);pointer-events:none;
 }
+
+
+/* Keep the seasonal artwork clear of the shared hero contrast overlay. */
+html body #studentHero .premium-hero-christmas::before,
+html body #studentHero .premium-hero-christmas-community::before{content:none!important;display:none!important}
+html body #studentHero .premium-hero-christmas .premium-hero-content::after,
+html body #studentHero .premium-hero-christmas-community .premium-hero-content::after{
+  content:"🎄"!important;display:block!important;position:absolute!important;right:-20%!important;bottom:-34px!important;z-index:0!important;
+  font-size:clamp(5rem,17vw,8.5rem)!important;line-height:1!important;opacity:.42!important;pointer-events:none!important;
+}
+html body #studentHero .premium-hero-christmas-community .premium-hero-content::after{content:"🎁"!important;opacity:.48!important}
+html body #studentHero .premium-hero-christmas .premium-kicker::before,
+html body #studentHero .premium-hero-christmas-community .premium-kicker::before{content:"❄  "!important;color:#FFFFFF!important}
