@@ -43,3 +43,20 @@ test("candidate dashboard restores and verifies the candidate profile on every v
   assert.match(page, /auth\.signOut\(\)/);
   assert.match(page, /location\.replace\("\/exam-login\.html"\)/);
 });
+
+
+test("PRIME EXAMS chooser has no WhatsApp artwork and labels only the four displayed boards", () => {
+  const chooser=read("get-started.html");
+  const start=chooser.indexOf('<article class="choice exams">');
+  const exams=chooser.slice(start,chooser.indexOf("</article>",start));
+  assert.match(exams,/domain=jamb\\.gov\\.ng/);
+  assert.match(exams,/JAMB, WAEC, NECO and NABTEB/);
+  assert.doesNotMatch(exams,/whatsapp|wa\\.me/i);
+  assert.doesNotMatch(exams,/WAEC GCE/);
+});
+
+test("Google sign-in failures are caught and the control is restored", () => {
+  const page=read("exam-login.html");
+  assert.match(page,/catch\\(err\\)\\{notice\\(err\\.message\\|\\|"Google sign-in could not start\\."/);
+  assert.match(page,/finally\\{busy=false;setBusy\\(\\$\\("google"\\),false/);
+});
