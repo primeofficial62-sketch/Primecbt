@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070D1C"><meta name="robots" content="noindex,nofollow">
+<title>PRIME EXAMS — Sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#070D1C;--panel:#10192B;--line:#263650;--mint:#31D3A2;--muted:#A8B6C9;--danger:#ff9b9b}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 0,rgba(49,211,162,.12),transparent 42%),var(--bg);color:#f7fbff;font-family:"DM Sans",system-ui,sans-serif}
+.shell{width:min(520px,100%);margin:0 auto;padding:24px 18px 48px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:34px}.brand img{width:132px;max-height:52px;object-fit:contain;object-position:left}.top a:last-child{color:#c9d5e4;text-decoration:none;font-size:12px;font-weight:700}
+.card{border:1px solid var(--line);border-radius:22px;background:linear-gradient(150deg,rgba(16,25,43,.98),rgba(11,20,36,.98));padding:clamp(22px,5vw,38px);box-shadow:0 24px 70px rgba(0,0,0,.22)}
+.eyebrow{font-size:10px;letter-spacing:.19em;font-weight:900;color:var(--mint);text-transform:uppercase}h1{font-size:clamp(29px,6vw,39px);letter-spacing:-.045em;line-height:1.12;margin:12px 0}.intro{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 25px}
+.notice{display:none;margin:0 0 18px;padding:13px;border:1px solid #38516a;border-radius:12px;background:#0b1a2e;color:#dce7f3;font-size:12px;line-height:1.65}.notice.error{border-color:rgba(255,155,155,.5);color:#ffd1d1}.notice.success{border-color:rgba(49,211,162,.45)}
+.field{margin:0 0 17px}.field label,.group-title{display:block;color:#eaf1f8;font-size:12px;font-weight:800;margin-bottom:8px}
+input[type=email],input[type=password],input[type=text]{width:100%;height:48px;border:1px solid #35465f;border-radius:11px;background:#091426;color:#fff;padding:0 13px;font:500 14px "DM Sans",sans-serif;outline:none}
+input:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(49,211,162,.12)}input::placeholder{color:#74849b}
+button{width:100%;min-height:49px;border:0;border-radius:11px;background:var(--mint);color:#061a19;font-size:13px;font-weight:900;cursor:pointer}button:disabled{opacity:.58;cursor:wait}
+.google{display:flex;align-items:center;justify-content:center;gap:11px;background:#142139;color:#edf4fb;border:1px solid #40516a;margin-top:11px}.google svg{width:18px;height:18px}
+.links{display:flex;justify-content:space-between;gap:14px;margin-top:17px;font-size:12px}.links a,.foot a{color:var(--mint);text-decoration:none;font-weight:700}
+.divider{display:flex;align-items:center;gap:12px;color:#7e90a7;font-size:11px;margin:18px 0}.divider:before,.divider:after{content:"";height:1px;background:#2b3b53;flex:1}
+.exam-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.exam-option{display:flex;align-items:center;gap:8px;padding:11px;border:1px solid #35465f;border-radius:10px;background:#0b172a;color:#eaf1f8;font-size:12px;font-weight:700}.exam-option:has(input:checked){border-color:var(--mint);background:rgba(49,211,162,.08)}.exam-option input{accent-color:var(--mint)}
+.secondary{background:#142139;color:#eaf2f8;border:1px solid #40516a;margin-top:10px}.foot{text-align:center;color:#718198;font-size:11px;margin-top:22px}.panel[hidden]{display:none!important}
+@media(max-width:420px){.shell{padding:18px 13px 36px}.exam-grid{grid-template-columns:1fr}.links{flex-wrap:wrap}}
+</style></head>
+<body><main class="shell">
+<header class="top"><a class="brand" href="/get-started.html"><img src="/auth-prime-cbt-logo.svg" alt="PRIME CBT"></a><a href="/get-started.html">← Divisions</a></header>
+<section class="card">
+<span class="eyebrow">PRIME EXAMS · Candidate access</span>
+<h1 id="heading">Welcome back.</h1><p class="intro" id="intro">Sign in to continue preparing for your examinations.</p>
+<div class="notice" id="notice" role="status" aria-live="polite"></div>
+<form id="loginForm" class="panel">
+<div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
+<div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Your password" required></div>
+<button id="signIn" type="submit">Sign in to PRIME EXAMS</button>
+<div class="divider">or</div><button class="google" id="google" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.28 1.48-1.13 2.73-2.4 3.57v3h3.88c2.27-2.09 3.54-5.17 3.54-8.81z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.11 0-5.75-2.1-6.69-4.92H1.3v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.31 14.33A7.2 7.2 0 015 12c0-.82.14-1.6.31-2.33V6.58H1.3A11.98 11.98 0 000 12c0 1.94.46 3.77 1.3 5.42l4.01-3.09z"/><path fill="#EA4335" d="M12 4.76c1.77 0 3.36.61 4.61 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0 7.31 0 3.26 2.7 1.3 6.58l4.01 3.09C6.25 6.85 8.89 4.76 12 4.76z"/></svg>Continue with Google</button>
+<div class="links"><a href="#" id="forgotLink">Forgot password?</a><a href="/exam-signup.html">Create candidate account</a></div>
+</form>
+<form id="forgotForm" class="panel" hidden><div class="field"><label for="forgotEmail">Email address</label><input id="forgotEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div><button id="sendReset" type="submit">Send password reset link</button><div class="links"><a href="#" data-back-login>Back to sign in</a></div></form>
+<form id="recoveryForm" class="panel" hidden><div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></div><div class="field"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Enter it again"></div><button id="savePassword" type="submit">Save new password</button></form>
+<form id="completeForm" class="panel" hidden><p class="intro">Your Google account is signed in, but it does not yet have a PRIME EXAMS candidate profile. Choose your examination interests to finish setting up this division.</p><div class="field"><label for="candidateName">Full name</label><input id="candidateName" type="text" autocomplete="name" maxlength="120" required></div><div class="field"><span class="group-title">Examinations you are preparing for</span><div class="exam-grid"><label class="exam-option"><input type="checkbox" name="exam" value="JAMB"> JAMB / UTME</label><label class="exam-option"><input type="checkbox" name="exam" value="WAEC"> WAEC</label><label class="exam-option"><input type="checkbox" name="exam" value="NECO"> NECO</label><label class="exam-option"><input type="checkbox" name="exam" value="NABTEB"> NABTEB</label><label class="exam-option"><input type="checkbox" name="exam" value="GCE"> GCE</label><label class="exam-option"><input type="checkbox" name="exam" value="POST_UTME"> Post-UTME</label></div></div><label class="exam-option" style="margin:0 0 14px"><input id="candidateTerms" type="checkbox" required> I agree to the <a href="/legal.html#terms" target="_blank" rel="noopener" style="color:var(--mint)">Terms</a> and <a href="/legal.html#privacy" target="_blank" rel="noopener" style="color:var(--mint)">Privacy Policy</a>.</label><button id="completeProfile" type="submit">Complete candidate profile</button><button class="secondary" id="cancelComplete" type="button">Cancel and return to sign in</button></form>
+<div class="panel" id="mismatchPanel" hidden><p class="intro" id="mismatchText"></p><a class="action" href="/login.html" style="display:block;text-align:center;text-decoration:none;padding:14px;background:#142139;border:1px solid #40516a;border-radius:11px;color:#fff;font-size:12px;font-weight:800">Go to PRIME CAMPUS sign in</a></div>
+</section><footer class="foot">PRIME CBT · Prepare. Practise. Pass.</footer>
+</main>
+<script>
+(() => {
+ const URL="https://ibuqvaqlkpcqqreybiec.supabase.co", KEY="sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+ const sb=window.supabase?.createClient?window.supabase.createClient(URL,KEY):null;
+ const $=id=>document.getElementById(id), panels=["loginForm","forgotForm","recoveryForm","completeForm","mismatchPanel"];
+ let activeUser=null, busy=false;
+ function notice(message,type="success"){ $("notice").textContent=message;$("notice").className="notice "+type;$("notice").style.display="block"; }
+ function showPanel(id,title,description){panels.forEach(p=>$(p).hidden=p!==id);$("heading").textContent=title;$("intro").textContent=description;}
+ function setBusy(button,on,label){button.disabled=on;if(label)button.textContent=on?"Please wait…":label;}
+ function cleanName(s){return String(s||"").trim().replace(/\s+/g," ");}
+ async function checkDivision(user){
+   const ext=await sb.from("external_exam_profiles").select("user_id,full_name,email,exam_interests").eq("user_id",user.id).maybeSingle();
+   if(ext.error)throw ext.error;
+   if(ext.data)return {kind:"external",profile:ext.data};
+   const campus=await sb.from("profiles").select("id").eq("id",user.id).maybeSingle();
+   if(campus.error)throw campus.error;
+   if(campus.data)return {kind:"campus"};
+   return {kind:"unassigned"};
+ }
+ async function routeUser(user){
+   activeUser=user;
+   const division=await checkDivision(user);
+   if(division.kind==="external"){location.replace("/exam-dashboard.html");return;}
+   if(division.kind==="campus"){
+     showPanel("mismatchPanel","This is a PRIME CAMPUS account.","This account belongs to PRIME CAMPUS, not PRIME EXAMS. Your current session has been kept active. Sign in through the Campus page to continue.");
+     return;
+   }
+   const meta=user.user_metadata||{};
+   $("candidateName").value=cleanName(meta.full_name||meta.name||meta.full_name);
+   showPanel("completeForm","Finish your candidate profile.","Your account is authenticated, but a candidate profile is still required before PRIME EXAMS access can be granted.");
+ }
+ async function saveCandidate(user,name,interests){
+   if(!user?.id)throw new Error("Your sign-in session expired. Please sign in again.");
+   if(!name||name.length<2)throw new Error("Enter your full name.");
+   if(!interests.length)throw new Error("Select at least one examination.");
+   if(!$("candidateTerms").checked)throw new Error("Please accept the Terms and Conditions to continue.");
+   const {error}=await sb.from("external_exam_profiles").insert({user_id:user.id,full_name:name,email:user.email||null,exam_interests:interests,updated_at:new Date().toISOString()});
+   if(error)throw error;
+   const {error:metaError}=await sb.auth.updateUser({data:{full_name:name,prime_experience:"external_exams",pathway:"exam_preparation",requested_account_role:"candidate",exam_interests:interests}});
+   if(metaError)console.warn("Candidate profile saved; metadata refresh failed",metaError.message);
+   location.replace("/exam-dashboard.html");
+ }
+ async function boot(){
+   if(!sb){showPanel("loginForm","Sign in unavailable.","Please refresh this page or try again later.");$("signIn").disabled=true;notice("Authentication service could not be loaded.","error");return;}
+   const {data,error}=await sb.auth.getSession();if(error)throw error;
+   if(data.session?.user){
+     const {data:verified,error:verifyError}=await sb.auth.getUser();if(verifyError)throw verifyError;
+     if(new URLSearchParams(location.search).get("mode")==="recovery"){
+       showPanel("recoveryForm","Create a new password.","Choose a new password for your account.");
+     }else await routeUser(verified.user);
+   }else if(new URLSearchParams(location.search).get("mode")==="recovery"){
+     notice("This password reset link is invalid or has expired. Request a new one.","error");
+   }
+ }
+ $("loginForm").addEventListener("submit",async e=>{
+   e.preventDefault();if(busy)return;busy=true;setBusy($("signIn"),true,"Sign in to PRIME EXAMS");$("notice").style.display="none";
+   try{const email=$("email").value.trim().toLowerCase(),password=$("password").value;if(!email||!password)throw new Error("Enter your email address and password.");const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;const {data:verified,error:verifyError}=await sb.auth.getUser();if(verifyError)throw verifyError;await routeUser(verified.user);}
+   catch(err){notice(/invalid login/i.test(err.message)?"Incorrect email or password. Check your details and try again.":/not confirmed/i.test(err.message)?"Your email is not verified yet. Open the verification email from registration, then return here.":err.message||"Sign in failed. Please try again.","error");}
+   finally{busy=false;setBusy($("signIn"),false,"Sign in to PRIME EXAMS");}
+ });
+ $("google").addEventListener("click",async()=>{
+   setBusy($("google"),true,"Continue with Google");
+   const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/exam-login.html"}});
+   if(error){notice(error.message||"Google sign-in could not start.","error");setBusy($("google"),false,"Continue with Google");}
+ });
+ $("forgotLink").addEventListener("click",e=>{e.preventDefault();$("forgotEmail").value=$("email").value;showPanel("forgotForm","Reset your password.","Enter your account email and we will send a secure password-reset link.");});
+ $("forgotForm").addEventListener("submit",async e=>{
+   e.preventDefault();const btn=$("sendReset"),email=$("forgotEmail").value.trim().toLowerCase();setBusy(btn,true,"Send password reset link");
+   try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/exam-login.html?mode=recovery"});if(error)throw error;notice("If an account exists for that email, a password-reset link has been sent. Check your inbox and spam folder.");}
+   catch(err){notice(err.message||"We could not send the reset link.","error");}
+   finally{setBusy(btn,false,"Send password reset link");}
+ });
+ document.querySelectorAll("[data-back-login]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();showPanel("loginForm","Welcome back.","Sign in to continue preparing for your examinations.");}));
+ $("recoveryForm").addEventListener("submit",async e=>{
+   e.preventDefault();const p=$("newPassword").value;if(p.length<8)return notice("Your password must contain at least 8 characters.","error");if(p!==$("confirmPassword").value)return notice("Your passwords do not match.","error");
+   const btn=$("savePassword");setBusy(btn,true,"Save new password");
+   try{const {error}=await sb.auth.updateUser({password:p});if(error)throw error;notice("Your password has been updated. Checking your PRIME EXAMS access…");const {data,error:getError}=await sb.auth.getUser();if(getError)throw getError;await routeUser(data.user);}
+   catch(err){notice(err.message||"Password update failed. Request a new reset link and try again.","error");}
+   finally{setBusy(btn,false,"Save new password");}
+ });
+ $("completeForm").addEventListener("submit",async e=>{
+   e.preventDefault();const name=cleanName($("candidateName").value),interests=[...document.querySelectorAll('input[name="exam"]:checked')].map(x=>x.value);const btn=$("completeProfile");setBusy(btn,true,"Complete candidate profile");
+   try{await saveCandidate(activeUser,name,interests);}catch(err){notice(err.message||"Could not save your candidate profile.","error");}
+   finally{setBusy(btn,false,"Complete candidate profile");}
+ });
+ $("cancelComplete").addEventListener("click",async()=>{await sb.auth.signOut();activeUser=null;showPanel("loginForm","Welcome back.","Sign in to continue preparing for your examinations.");notice("You have signed out.");});
+ sb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"){activeUser=null;showPanel("loginForm","Welcome back.","Sign in to continue preparing for your examinations.");} });
+ boot().catch(err=>notice(err.message||"We could not restore your session. Refresh and try again.","error"));
+})();
+</script></body></html>
