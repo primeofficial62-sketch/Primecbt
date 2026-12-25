@@ -69,6 +69,7 @@ const WEEK = 7 * 24 * 3600;
 const UPLOAD_EXT = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'heic'];
 const PRO_MODE_LIST = ['off', 'coming_soon', 'test', 'live'];
 const PREMIUM_FEATURE_KEYS = ["unlimited_practice","full_mock_exams","advanced_practice_modes","detailed_answer_explanations","advanced_performance_insights","ai_tutor","ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","ai_pdf_explanations","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner","smart_revision_planner","learn_full_lessons","learn_study_resources","learn_ai_tutor","learn_ai_summaries","learn_mastery_tests","learn_ai_flashcards","learn_audio_learning","learn_exam_insights","learn_personalised_learning"];
+const PREMIUM_METERED_FEATURE_KEYS = ["full_mock_exams","advanced_practice_modes","detailed_answer_explanations","advanced_performance_insights","ai_tutor","ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","ai_pdf_explanations","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner","smart_revision_planner","learn_ai_tutor","learn_ai_summaries","learn_ai_flashcards","learn_mastery_tests","learn_exam_insights","learn_personalised_learning"];
 const PREMIUM_LAUNCH_MODES = ['off', 'test', 'live'];
 function defaultPremiumPlanFeatures() {
   const result = { basic: {}, pro: {}, elite: {} };
@@ -5428,8 +5429,7 @@ const actions = {
     ['basic','pro','elite'].forEach(function (plan) {
       const planInput = inputUsageLimits[plan] && typeof inputUsageLimits[plan] === 'object' ? inputUsageLimits[plan] : {};
       usageLimits[plan] = {};
-      PREMIUM_FEATURE_KEYS.forEach(function (feature) {
-        if (feature === 'unlimited_practice') return;
+      PREMIUM_METERED_FEATURE_KEYS.forEach(function (feature) {
         const rule = planInput[feature];
         if (!rule || typeof rule !== 'object' || rule.limit === '' || rule.limit === null || rule.limit === undefined) return;
         const limit = Number(rule.limit);
