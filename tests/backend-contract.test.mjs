@@ -579,13 +579,15 @@ test('admin dashboard refresh never starts automatic PDF question generation', (
   assert.ok(!block.includes('autoGenerate('));
 });
 
-test('assistant uses Groq exclusively without provider fallbacks', () => {
-  assert.ok(assistant.includes('PRIME CBT AI Tutor uses Groq exclusively'));
-  assert.ok(assistant.includes('groqChatDetailed(env, SUPABASE_URL, providerMessages'));
-  assert.ok(assistant.includes('No other AI provider was used'));
-  assert.ok(!assistant.includes('openAiStream(env, providerMessages'));
-  assert.ok(!assistant.includes('cloudflareAssistantResponse(env, providerMessages'));
-  assert.ok(!assistant.includes('geminiVisionStream(env, providerMessages'));
+test('assistant routes academic and quick tasks across Gemini, Groq and OpenRouter with automatic failover', () => {
+  assert.match(assistant, /Role-based routing/);
+  assert.match(assistant, /providerOrder = image[\\s\\S]*?\['gemini', 'groq', 'openrouter'\]/);
+  assert.match(assistant, /\['groq', 'gemini', 'openrouter'\]/);
+  assert.match(assistant, /providerChatStream\('gemini'/);
+  assert.match(assistant, /providerChatStream\('openrouter'/);
+  assert.match(assistant, /loadProviderKeys\(provider\)/);
+  assert.match(assistant, /AI_PROVIDERS_UNAVAILABLE/);
+  assert.match(assistant, /groqChatDetailed\(env, SUPABASE_URL, providerMessages/);
 });
 
 
