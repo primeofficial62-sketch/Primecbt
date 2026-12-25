@@ -409,7 +409,12 @@
       if (!features || typeof features !== 'object') return Array.isArray(fallback) ? fallback.slice() : [];
       return Object.keys(features).filter(function (key) {
         return features[key] === true && globalFeatureFlags[key] === true && alwaysFreeFeatures.indexOf(key) < 0;
-      }).map(function (key) { return featureLabels[key] || key.replace(/_/g, ' '); });
+      }).map(function (key) {
+        var label = featureLabels[key] || key.replace(/_/g, ' ');
+        var rule = planConfig.usage_limits && planConfig.usage_limits[planKey] && planConfig.usage_limits[planKey][key];
+        if (rule && rule.limit !== null && rule.limit !== undefined) label += ' · ' + Number(rule.limit) + ' per ' + (rule.period === 'month' ? 'month' : 'day');
+        return label;
+      });
     }
 
     // Basic feature labels are derived from the live free-plan limits in plan_limits.
