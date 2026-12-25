@@ -460,3 +460,35 @@ drop function if exists public.prime_admin_premium_activity_summary(date);
 drop table if exists public.premium_activity_usage cascade;
 
 delete from public.admin_settings where key = 'premium_activity_limits';
+
+create or replace function public.prime_admin_premium_usage_summary(p_since timestamptz)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select jsonb_build_object(
+    'practice_questions', coalesce(sum(e.usage_units) filter (where e.feature_key = 'unlimited_practice'), 0),
+    'total_events', count(*),
+    'by_feature', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'feature_key', g.feature_key,
+        'plan_tier', g.plan_tier,
+        'events', g.event_count,
+        'units', g.units
+      ) order by g.feature_key, g.plan_tier)
+      from (
+        select feature_key, plan_tier, count(*) as event_count, sum(usage_units) as units
+        from public.premium_usage_events
+        where created_at >= p_since
+        group by feature_key, plan_tier
+      ) g
+    ), '[]'::jsonb)
+  )
+  from public.premium_usage_events e
+  where e.created_at >= p_since;
+$function$;
+
+revoke all on function public.prime_admin_premium_usage_summary(timestamptz) from public, anon, authenticated;
+grant execute on function public.prime_admin_premium_usage_summary(timestamptz) to service_role;
