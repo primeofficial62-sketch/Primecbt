@@ -4810,11 +4810,16 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       h += '</tr>';
     });
     h += '</tbody></table></div><div class="count">Blank = unlimited · 0 = blocked · Usage counters reset at UTC midnight or the first day of each month.</div>' +
-      '<div class="h3" style="margin-top:10px">Recent feature activity</div><div class="count">Latest ' + num(recentUsage.length) + ' tracked premium feature requests across all plans.</div>' +
-      '<div class="stack" id="premiumUsageActivity">' + (recentUsage.length ? recentUsage.slice(0,30).map(function (event) {
-        var feature = PREMIUM_FEATURES.filter(function (f) { return f[0] === event.feature_key; })[0];
-        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(feature ? feature[1] : event.feature_key) + ' · ' + esc(String(event.plan_tier || 'basic').toUpperCase()) + '</div><div class="row-sub">User ' + esc(String(event.user_id || '').slice(0,8)) + '… · ' + esc(event.created_at ? new Date(event.created_at).toLocaleString() : '—') + '</div></div></div>';
-      }).join('') : '<div class="count">No premium feature activity has been recorded yet. New requests will appear here.</div>') + '</div></div>';
+      '<div class="h3" style="margin-top:10px">Recent feature activity</div>' +
+      '<div class="count">Usage activity records successful metered feature requests (up to the latest 150). It does not represent every page view or unmetered feature visit.</div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">' +
+      '<select id="premiumActivityFeature" aria-label="Filter by feature" style="flex:1;min-width:180px"><option value="">All tracked features</option>' +
+      PREMIUM_METERED_FEATURES.map(function(key){var item=PREMIUM_FEATURES.filter(function(f){return f[0]===key;})[0];return item?'<option value="'+esc(key)+'">'+esc(item[1])+'</option>':'';}).join('') +
+      '</select><select id="premiumActivityPlan" aria-label="Filter by plan" style="min-width:120px"><option value="">All plans</option><option value="basic">Basic</option><option value="pro">Pro</option><option value="elite">Elite</option></select>' +
+      '<select id="premiumActivityRange" aria-label="Filter by date" style="min-width:130px"><option value="all">All dates</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>' +
+      '<input id="premiumActivitySearch" type="search" placeholder="Search user ID" aria-label="Search user ID" style="flex:1;min-width:150px">' +
+      '<button class="btn small" id="premiumActivityRefresh" type="button">Refresh activity</button></div>' +
+      '<div class="count" id="premiumActivityCount"></div><div class="stack" id="premiumUsageActivity"></div></div></div>';
     h += '<div class="card stack" style="max-width:900px;margin-top:14px"><button class="btn primary" id="premiumSave">Save Premium controls and usage limits</button><div class="count" id="premiumSt"></div></div>';
 
     h += '<div class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Unlimited User Access</div>' +
@@ -4863,6 +4868,39 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="fld"><label for="proExtendDays">Extra days</label><input id="proExtendDays" type="number" min="1" max="3650" value="30"></div>' +
       '<button class="btn primary" id="proExtendSave">Extend subscription</button></div>';
     view.innerHTML = h;
+
+    function renderPremiumUsageActivity() {
+      var featureFilter = $('premiumActivityFeature').value;
+      var planFilter = $('premiumActivityPlan').value;
+      var range = $('premiumActivityRange').value;
+      var term = String($('premiumActivitySearch').value || '').trim().toLowerCase();
+      var cutoff = range === 'all' ? 0 : Date.now() - Number(range) * 86400000;
+      var visible = recentUsage.filter(function(event) {
+        var created = event.created_at ? new Date(event.created_at).getTime() : 0;
+        return (!featureFilter || event.feature_key === featureFilter) &&
+          (!planFilter || event.plan_tier === planFilter) &&
+          (!cutoff || created >= cutoff) &&
+          (!term || String(event.user_id || '').toLowerCase().indexOf(term) >= 0);
+      });
+      $('premiumActivityCount').textContent = 'Showing ' + visible.length + ' of ' + recentUsage.length + ' loaded events.';
+      $('premiumUsageActivity').innerHTML = visible.length ? visible.slice(0,100).map(function(event) {
+        var feature = PREMIUM_FEATURES.filter(function(f){return f[0]===event.feature_key;})[0];
+        return '<div class="row"><div class="row-main"><div class="row-title">' + esc(feature ? feature[1] : event.feature_key) + ' · ' + esc(String(event.plan_tier || 'basic').toUpperCase()) + '</div><div class="row-sub">User ' + esc(String(event.user_id || '').slice(0,8)) + '… · ' + esc(event.created_at ? new Date(event.created_at).toLocaleString() : '—') + '</div></div></div>';
+      }).join('') : '<div class="count">No activity matches these filters.</div>';
+    }
+    ['premiumActivityFeature','premiumActivityPlan','premiumActivityRange'].forEach(function(id){$(id).onchange=renderPremiumUsageActivity;});
+    $('premiumActivitySearch').oninput=renderPremiumUsageActivity;
+    $('premiumActivityRefresh').onclick=async function(){
+      var button=$('premiumActivityRefresh');button.disabled=true;
+      try {
+        var latest=await api('premium_get');
+        recentUsage=latest.recent_usage||[];
+        renderPremiumUsageActivity();
+        toast('Premium feature activity refreshed.');
+      } catch(e){toast(e.message,true);}
+      finally{button.disabled=false;}
+    };
+    renderPremiumUsageActivity();
 
     var paymentData = payments || { payments: [], refunds: [], webhook_events: [], stats: { total: 0, by_status: {} } };
     var paymentRows = paymentData.payments || [];
