@@ -2834,6 +2834,72 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   }
 
 
+  /* ================= redesigned Topics workspace ================= */
+  async function renderTopicsWorkspace() {
+    freshView();
+    $('pageTitle').textContent = 'Topics';
+    var state = { rows: [], courses: [], q: '', course: '', status: 'all', selected: null };
+    var canView = actorRole !== 'subadmin' || subadminHas('topics','view');
+    if (!canView) { $('view').innerHTML = emptyHtml('You do not have permission to view topics.'); return; }
+    $('view').innerHTML =
+      '<style>' +
+      '#topicWorkspace{color:#f4f7ff}#topicWorkspace .tw-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}' +
+      '#topicWorkspace .tw-stat,#topicWorkspace .tw-panel{background:#10192B;border:1px solid #26344d;border-radius:14px;padding:15px}' +
+      '#topicWorkspace .tw-stat b{display:block;font-size:25px;color:#31D3A2;margin-top:5px}#topicWorkspace .tw-muted{color:#9eacc4;font-size:12px}' +
+      '#topicWorkspace .tw-tools{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}#topicWorkspace input,#topicWorkspace select{background:#070D1C;color:#f4f7ff;border:1px solid #33435f;border-radius:9px;padding:11px;min-width:180px}' +
+      '#topicWorkspace .tw-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}#topicWorkspace .tw-tab{background:#10192B;color:#c8d3e5;border:1px solid #33435f;border-radius:20px;padding:8px 13px;cursor:pointer}' +
+      '#topicWorkspace .tw-tab.active{background:#123b37;border-color:#31D3A2;color:#a8ffe4}#topicWorkspace .tw-list{display:grid;gap:9px}' +
+      '#topicWorkspace .tw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#10192B;border:1px solid #26344d;border-radius:12px;padding:13px}' +
+      '#topicWorkspace .tw-row h3{font-size:14px;margin:0 0 6px}#topicWorkspace .tw-tag{font-size:11px;border-radius:20px;padding:5px 8px;background:#173b37;color:#8cf0d0;white-space:nowrap}' +
+      '#topicWorkspace .tw-open{background:#123b37;border:1px solid #31D3A2;color:#b6ffe7;border-radius:8px;padding:8px 11px;cursor:pointer}' +
+      '#topicWorkspace .tw-detail{margin-top:14px}#topicWorkspace .tw-detail dl{display:grid;grid-template-columns:140px 1fr;gap:9px;font-size:13px}#topicWorkspace .tw-detail dt{color:#9eacc4}' +
+      '@media(max-width:700px){#topicWorkspace .tw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#topicWorkspace .tw-row{align-items:flex-start;flex-direction:column}#topicWorkspace .tw-detail dl{grid-template-columns:1fr;gap:4px}}' +
+      '</style><section id="topicWorkspace"><div class="tw-muted">ACADEMIC MANAGEMENT / CONTENT INTELLIGENCE</div>' +
+      '<div class="tw-tools"><input id="twSearch" type="search" placeholder="Search topic or course"><select id="twCourse"><option value="">All courses</option></select><button class="btn" id="twRefresh">Refresh</button></div>' +
+      '<div class="tw-stats"><div class="tw-stat"><span class="tw-muted">Extracted topics</span><b id="twTotal">—</b></div><div class="tw-stat"><span class="tw-muted">Courses represented</span><b id="twCourses">—</b></div><div class="tw-stat"><span class="tw-muted">With source material</span><b id="twSources">—</b></div><div class="tw-stat"><span class="tw-muted">Unlinked / review</span><b id="twReview">—</b></div></div>' +
+      '<div class="tw-tabs"><button class="tw-tab active" data-tw-status="all">All topics</button><button class="tw-tab" data-tw-status="linked">Source linked</button><button class="tw-tab" data-tw-status="review">Needs review</button></div>' +
+      '<div class="tw-panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px"><b>Topic directory</b><span class="tw-muted" id="twCount"></span></div><div class="tw-list" id="twList"><div class="tw-muted">Loading topics…</div></div></div><div id="twDetail"></div></section>';
+    function courseLabel(r) { return r.course || r.course_key || (r.course_id ? (state.courses.find(function(c){return String(c.id)===String(r.course_id);})||{}).title : '') || 'Course not linked'; }
+    function isLinked(r) { return !!(r.material_id || r.course_id || r.course || r.course_key); }
+    function render() {
+      var q=state.q.toLowerCase(), rows=state.rows.filter(function(r){
+        var name=String(r.topic||r.title||'').toLowerCase(), course=courseLabel(r).toLowerCase();
+        return (!q || name.indexOf(q)>=0 || course.indexOf(q)>=0) && (!state.course || String(r.course_id||r.course_key||r.course)===state.course) &&
+          (state.status==='all' || (state.status==='linked' ? isLinked(r) : !isLinked(r)));
+      });
+      $('twCount').textContent=rows.length+' shown';
+      $('twList').innerHTML=rows.length?rows.map(function(r,i){
+        var title=r.topic||r.title||'Untitled topic', linked=isLinked(r);
+        return '<div class="tw-row"><div style="min-width:0"><h3>'+esc(title)+'</h3><div class="tw-muted">'+esc(courseLabel(r))+' · '+(r.material_id?'Source material attached':'No source material reference')+'</div></div><div style="display:flex;gap:8px;align-items:center"><span class="tw-tag">'+(linked?'Linked':'Review')+'</span><button class="tw-open" data-tw-open="'+i+'">Inspect</button></div></div>';
+      }).join(''):emptyHtml('No topics match these filters.');
+      $('twList').querySelectorAll('[data-tw-open]').forEach(function(b){b.onclick=function(){var r=rows[Number(b.getAttribute('data-tw-open'))];state.selected=r;showDetail(r);};});
+    }
+    function showDetail(r) {
+      $('twDetail').innerHTML='<div class="tw-panel tw-detail"><div style="display:flex;justify-content:space-between;gap:10px"><b>Topic record</b><button class="btn" id="twClose">Close</button></div><h3 style="margin:14px 0 6px">'+esc(r.topic||r.title||'Untitled topic')+'</h3><dl><dt>Course</dt><dd>'+esc(courseLabel(r))+'</dd><dt>Course key</dt><dd>'+esc(r.course_key||'—')+'</dd><dt>Source material ID</dt><dd>'+esc(r.material_id||'Not attached')+'</dd><dt>Record ID</dt><dd>'+esc(r.id||'—')+'</dd><dt>Review status</dt><dd>'+(isLinked(r)?'Linked to course or source':'Needs manual review')+'</dd></dl><p class="tw-muted">This view reflects saved extracted-topic records. Editing, merging, or approving is not enabled here because the current topic record configuration exposes no verified write workflow.</p></div>';
+      $('twClose').onclick=function(){$('twDetail').innerHTML='';state.selected=null;};
+    }
+    async function load() {
+      $('twRefresh').disabled=true;
+      try {
+        var results=await Promise.all([fetchAllRows('material_topics'),fetchAllRows('courses')]);
+        state.rows=results[0].rows||[];state.courses=results[1].rows||[];
+        var options=state.courses.map(function(c){return {value:String(c.id),label:c.title||c.code||c.id};}).sort(function(a,b){return azCompare(a.label,b.label);});
+        $('twCourse').innerHTML='<option value="">All courses</option>'+options.map(function(o){return '<option value="'+esc(o.value)+'">'+esc(o.label)+'</option>';}).join('');
+        $('twTotal').textContent=state.rows.length.toLocaleString();
+        $('twCourses').textContent=new Set(state.rows.map(courseLabel).filter(function(x){return x!=='Course not linked';})).size.toLocaleString();
+        $('twSources').textContent=state.rows.filter(function(r){return !!r.material_id;}).length.toLocaleString();
+        $('twReview').textContent=state.rows.filter(function(r){return !isLinked(r);}).length.toLocaleString();
+        render();
+      } catch(e) { $('twList').innerHTML=emptyHtml('Unable to load topics: '+e.message); toast(e.message,true); }
+      finally {$('twRefresh').disabled=false;}
+    }
+    $('twSearch').oninput=function(){state.q=this.value;render();};
+    $('twCourse').onchange=function(){state.course=this.value;render();};
+    $('twRefresh').onclick=load;
+    $('topicWorkspace').querySelectorAll('[data-tw-status]').forEach(function(b){b.onclick=function(){state.status=b.getAttribute('data-tw-status');$('topicWorkspace').querySelectorAll('[data-tw-status]').forEach(function(x){x.classList.toggle('active',x===b);});render();};});
+    await load();
+  }
+
   /* ================= redesigned Materials workspace ================= */
   async function renderMaterialsWorkspace() {
     freshView();
@@ -5842,6 +5908,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.kind === 'dashboard') await renderDashboard();
       else if (sec.id === 'courses') await renderCoursesWorkspace();
       else if (sec.id === 'materials') await renderMaterialsWorkspace();
+      else if (sec.id === 'topics') await renderTopicsWorkspace();
       else if (sec.kind === 'students') await renderStudents();
       else if (sec.kind === 'notifications') await renderNotifications();
       else if (sec.kind === 'levels') await renderMaterialLevels();
