@@ -1104,7 +1104,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   async function refreshPremiumHero(){
     const hero=$('studentHero');if(!hero)return;
-    hero.querySelectorAll('[data-hero-slide="premium"],[data-hero-slide="practice"],[data-hero-slide="revision"],[data-hero-slide="insights"]').forEach(el=>el.remove());
+    hero.querySelectorAll('[data-hero-slide="premium"],[data-hero-slide="practice"],[data-hero-slide="revision"],[data-hero-slide="insights"],[data-hero-slide="christmas-greetings"],[data-hero-slide="christmas-community"]').forEach(el=>el.remove());
     if(heroSlideTimer){clearInterval(heroSlideTimer);heroSlideTimer=null;}
     try{
       const track=$('heroTrack');
@@ -1121,6 +1121,8 @@ document.addEventListener('DOMContentLoaded', () => {
       add('practice','Make every practice session count.','Build confidence with focused CBT practice and steady preparation.',['CBT practice','Build consistency'],'https://images.unsplash.com/photo-1778735940467-1335c201966d?auto=format&fit=crop&w=1000&q=72','premium-hero-practice');
       add('revision','Learn a little. Improve every day.','Revisit your course topics, strengthen what you know and keep your learning moving forward.',['Study materials','Keep learning'],'https://images.unsplash.com/photo-1759984782211-3a02ca78e6ac?auto=format&fit=crop&w=1000&q=72','premium-hero-revision');
       add('insights','Your progress starts with one step.','Track your practice, understand your progress and plan your next study session.',['Track progress','Stay consistent'],'https://images.unsplash.com/photo-1741699428220-65f37f3fbbcb?auto=format&fit=crop&w=1000&q=72','premium-hero-insights');
+      add('christmas-greetings','Merry Christmas from PRIME CBT!','Wishing you a joyful Christmas filled with peace, hope and beautiful moments. Thank you for learning and growing with us.',['Merry Christmas','Season of joy'],'','premium-hero-christmas');
+      add('christmas-community','Season’s greetings, PRIME family.','May this season bring fresh inspiration, stronger friendships and renewed energy for every goal ahead. We are grateful to have you in our learning community.',['One learning community','Celebrate together'],'','premium-hero-christmas-community');
       startHeroCarousel();
     }catch(e){startHeroCarousel();}
   }
