@@ -3558,6 +3558,80 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     setTask(refresh, 30000);
   }
 
+
+  /* ================= redesigned Levels workspace ================= */
+  async function renderLevelsWorkspace() {
+    freshView();
+    $('pageTitle').textContent = 'Levels';
+    var canView = actorRole !== 'subadmin' || subadminHas('levels','view');
+    var canAdd = actorRole !== 'subadmin' || subadminHas('levels','add');
+    var canEdit = actorRole !== 'subadmin' || subadminHas('levels','edit');
+    var canDelete = actorRole !== 'subadmin' || subadminHas('levels','delete');
+    if (!canView) { $('view').innerHTML = emptyHtml('You do not have permission to view levels.'); return; }
+    var sec = SECTIONS.filter(function(x){return x.id==='levels';})[0];
+    var state = { rows: [], q: '', busy: false };
+    var root = $('view');
+    root.innerHTML =
+      '<style>' +
+      '#levelsWorkspace{color:#F1F5FF}#levelsWorkspace .lv-hero{background:#070D1C;border:1px solid #273852;border-radius:17px;padding:20px}' +
+      '#levelsWorkspace .lv-kicker{font-size:10px;letter-spacing:.14em;font-weight:800;color:#31D3A2}#levelsWorkspace h2{font-size:24px;margin:7px 0}' +
+      '#levelsWorkspace .lv-muted{color:#97A6CF;font-size:12px}#levelsWorkspace .lv-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:13px 0}' +
+      '#levelsWorkspace .lv-stat,#levelsWorkspace .lv-panel{background:#10192B;border:1px solid #273852;border-radius:13px;padding:15px;min-width:0}' +
+      '#levelsWorkspace .lv-stat b{display:block;font-size:24px;color:#31D3A2;font-variant-numeric:tabular-nums;margin:4px 0}#levelsWorkspace .lv-stat span{font-size:11px;color:#97A6CF}' +
+      '#levelsWorkspace .lv-toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:14px 0}#levelsWorkspace input{background:#070D1C;color:#F1F5FF;border:1px solid #30435f;border-radius:9px;padding:11px;min-height:42px}' +
+      '#levelsWorkspace .lv-search{flex:1 1 230px}#levelsWorkspace .lv-btn{background:#10192B;color:#E4ECFA;border:1px solid #30435f;border-radius:9px;padding:10px 13px;cursor:pointer;font-weight:650}#levelsWorkspace .lv-btn.primary{background:#31D3A2;color:#07131B;border-color:#31D3A2}' +
+      '#levelsWorkspace .lv-list{display:grid;gap:9px}#levelsWorkspace .lv-row{display:flex;align-items:center;gap:12px;background:#10192B;border:1px solid #273852;border-radius:12px;padding:13px}' +
+      '#levelsWorkspace .lv-number{width:40px;height:40px;display:grid;place-items:center;flex:0 0 40px;background:#182943;border:1px solid #30435f;border-radius:11px;color:#31D3A2;font-weight:800}' +
+      '#levelsWorkspace .lv-main{flex:1;min-width:0}#levelsWorkspace .lv-name{font-weight:750}#levelsWorkspace .lv-sub{font-size:11px;color:#97A6CF;margin-top:4px}#levelsWorkspace .lv-actions{display:flex;gap:6px;flex-wrap:wrap}#levelsWorkspace .lv-empty{padding:28px;text-align:center;color:#97A6CF;background:#10192B;border:1px dashed #30435f;border-radius:12px}' +
+      '@media(max-width:620px){#levelsWorkspace .lv-stats{grid-template-columns:1fr 1fr}#levelsWorkspace .lv-row{align-items:flex-start;flex-wrap:wrap}#levelsWorkspace .lv-actions{width:100%;padding-left:52px}}' +
+      '</style>' +
+      '<div id="levelsWorkspace"><section class="lv-hero"><div class="lv-kicker">ACADEMIC MANAGEMENT</div><h2>Academic Levels</h2><div class="lv-muted">Manage the level names and display sequence used across PRIME CBT registration and academic records.</div></section>' +
+      '<div class="lv-stats"><div class="lv-stat"><span>Total levels</span><b id="lvTotal">—</b><span>Configured records</span></div><div class="lv-stat"><span>First level</span><b id="lvFirst">—</b><span>Earliest display order</span></div><div class="lv-stat"><span>Last level</span><b id="lvLast">—</b><span>Latest display order</span></div></div>' +
+      '<div class="lv-toolbar"><input class="lv-search" id="lvSearch" type="search" placeholder="Search level names…" aria-label="Search levels"><span class="lv-muted" id="lvCount"></span>' +
+      (canAdd ? '<button class="lv-btn primary" id="lvAdd">＋ Add level</button>' : '') + '<button class="lv-btn" id="lvRefresh">Refresh</button></div>' +
+      '<section class="lv-panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px"><b>Level directory</b><span class="lv-muted">Ordered by display sequence</span></div><div class="lv-list" id="lvList"><div class="lv-empty">Loading levels…</div></div></section></div>';
+
+    function sorted() { return state.rows.slice().sort(function(a,b){var x=Number(a.sort_order)||0,y=Number(b.sort_order)||0;return x-y||String(a.name||'').localeCompare(String(b.name||''));}); }
+    function paint() {
+      var rows=sorted(),q=state.q.toLowerCase();
+      var visible=rows.filter(function(r){return !q||String(r.name||'').toLowerCase().indexOf(q)>-1;});
+      $('lvTotal').textContent=rows.length;
+      $('lvFirst').textContent=rows.length?(rows[0].name||'—'):'—';
+      $('lvLast').textContent=rows.length?(rows[rows.length-1].name||'—'):'—';
+      $('lvCount').textContent=visible.length+' shown';
+      $('lvList').innerHTML=visible.length?visible.map(function(r){
+        var pos=rows.indexOf(r),acts='';
+        if(canEdit)acts+='<button class="lv-btn" data-lv-edit="'+esc(r.id)+'">Edit</button>';
+        if(canDelete)acts+='<button class="lv-btn" data-lv-delete="'+esc(r.id)+'">Delete</button>';
+        return '<div class="lv-row"><div class="lv-number">'+(pos+1)+'</div><div class="lv-main"><div class="lv-name">'+esc(r.name||'Unnamed level')+'</div><div class="lv-sub">Display order · '+esc(r.sort_order==null?0:r.sort_order)+'</div></div><div class="lv-actions">'+acts+'</div></div>';
+      }).join(''):'<div class="lv-empty">'+(q?'No levels match your search.':'No levels have been added yet.')+'</div>';
+    }
+    async function load() {
+      if(state.busy)return;state.busy=true;
+      try { var d=await fetchAllRows('levels');state.rows=(d.rows||[]);paint(); }
+      catch(e){$('lvList').innerHTML=emptyHtml(e.message||'Could not load levels.',true);}
+      finally{state.busy=false;}
+    }
+    function done(){load();}
+    if($('lvAdd'))$('lvAdd').onclick=function(){openForm(sec,null,done);};
+    $('lvSearch').addEventListener('input',function(e){state.q=e.target.value.trim();paint();});
+    $('lvRefresh').onclick=load;
+    $('lvList').addEventListener('click',async function(e){
+      var edit=e.target.closest('[data-lv-edit]');
+      if(edit){var row=state.rows.filter(function(x){return String(x.id)===edit.getAttribute('data-lv-edit');})[0];if(row)openForm(sec,row,done);return;}
+      var del=e.target.closest('[data-lv-delete]');
+      if(del){
+        var row=state.rows.filter(function(x){return String(x.id)===del.getAttribute('data-lv-delete');})[0];if(!row)return;
+        var ok=await confirmBox({title:'Delete '+(row.name||'this level')+'?',text:'This cannot be undone. Check that no student or academic record depends on this level before deleting it.',yes:'Delete',danger:true});
+        if(!ok)return;
+        try{await api('remove',{table:'levels',id:row.id});delete lookups.levels;toast('Level deleted');await load();}
+        catch(err){toast(err.message||'Could not delete level.',true);}
+      }
+    });
+    await load();
+    setTask(load,30000);
+  }
+
   /* ================= section definitions ================= */
   var DIFFS = ['easy', 'medium', 'hard'];
   var materialTopicSources = {};
@@ -6295,6 +6369,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.id === 'questions') await renderQuestionBankWorkspace();
       else if (sec.id === 'achievements') await renderAchievementsWorkspace();
       else if (sec.id === 'results') await renderResultsWorkspace();
+      else if (sec.id === 'levels') await renderLevelsWorkspace();
       else if (sec.id === 'topics') await renderTopicsWorkspace();
       else if (sec.kind === 'students') await renderStudents();
       else if (sec.kind === 'notifications') await renderNotifications();
