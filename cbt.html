@@ -513,8 +513,14 @@ async function ensureSession() {
     if (error || !data) { toast('Couldn’t start the session. Check your connection and try again.'); return false; }
     if (data.ok === false) {
       if (data.reason === 'limit') {
-        PrimeQuota.showLimit(qMode, data.limit);
-        showMessage('Daily limit reached', 'You’ve used today’s allowance for this practice mode. It resets at midnight (Lagos time). Your materials are still open.', 'Back to practice', null, 'practice.html');
+        if (qMode === 'topic') {
+          showMessage('Topic practice limit reached',
+            'You’ve used all 3 free topic-practice attempts for today. Your allowance resets at midnight (Lagos time). Upgrade to PRIME CBT Premium for continued access.',
+            'Upgrade to Premium', null, 'premium.html');
+        } else {
+          PrimeQuota.showLimit(qMode, data.limit);
+          showMessage('Daily limit reached', 'You’ve used today’s allowance for this practice mode. It resets at midnight (Lagos time). Your materials are still open.', 'Back to practice', null, 'practice.html');
+        }
       } else toast('Couldn’t start the session. Please try again.');
       return false;
     }
@@ -727,6 +733,9 @@ async function init() {
     S.qs = await fetchQuestions(saved);
     if (!saved) S.startedAt = Date.now(); // Start elapsed time only after the question set is ready.
     if (!S.qs.length) { el.title.textContent = S.course.title || 'Practice session'; el.sub.textContent = 'No questions available'; return showMessage('No questions available', 'There aren’t any questions for these settings. Go back and adjust them.', 'Back to setup', null, el.back.href); }
+    // Topic attempts are reserved when the exam opens, not after the first answer,
+    // so a student who has exhausted today's allowance never enters a dead-end exam.
+    if (qMode === 'topic' && !S.qid && !(await ensureSession())) return;
     if (saved) {
       const ids = new Set(S.qs.map(q => q.id));
       Object.keys(saved.answers || {}).forEach(k => { if (ids.has(k)) S.answers[k] = saved.answers[k]; });
