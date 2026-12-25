@@ -55,8 +55,8 @@ test("Offline downloads require the central Premium entitlement before saving a 
   const details = await read("material-details.html");
   const reader = await read("pdf-reader.html");
   assert.match(details, /prime_consume_premium_activity/);
-  assert.match(details, /usage\.allowed !== true/);
-  assert.match(reader, /usage\.allowed !== true/);
+  assert.match(details, /if \(!usage\.allowed\)/);
+  assert.match(reader, /if \(!usage\.allowed\)/);
 });
 
 test("Cross-device reading progress is gated by Premium while local checkpoints remain available", async () => {
