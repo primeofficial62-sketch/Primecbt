@@ -148,6 +148,30 @@
       </section>
       <div class="online-pill span-all" id="onlinePill"><span class="online-dot"></span><span id="onlineText"></span></div>
 
+      <!-- Christmas greeting notice -->
+      <section class="prime-christmas-notice span-all" id="primeChristmasNotice" aria-labelledby="primeChristmasNoticeTitle">
+        <div class="prime-christmas-notice-art" aria-hidden="true">🎄</div>
+        <div class="prime-christmas-notice-copy">
+          <span class="prime-christmas-notice-eyebrow">A festive note from PRIME CBT</span>
+          <h2 id="primeChristmasNoticeTitle">Merry Christmas, PRIME family!</h2>
+          <p>May your holidays be filled with joy, peace and beautiful moments. Thank you for learning and growing with us. Keep believing in your dreams — your hard work will pay off!</p>
+          <span class="prime-christmas-signoff">With love, the PRIME CBT team <span aria-hidden="true">💚</span></span>
+        </div>
+        <button type="button" class="prime-christmas-notice-close" id="primeChristmasNoticeClose" aria-label="Dismiss Christmas greeting">×</button>
+      </section>
+      <script>
+        (function () {
+          var notice = document.getElementById('primeChristmasNotice');
+          var close = document.getElementById('primeChristmasNoticeClose');
+          if (!notice || !close) return;
+          try { if (sessionStorage.getItem('primeChristmasNoticeDismissed') === '1') notice.hidden = true; } catch (_) {}
+          close.addEventListener('click', function () {
+            notice.hidden = true;
+            try { sessionStorage.setItem('primeChristmasNoticeDismissed', '1'); } catch (_) {}
+          });
+        })();
+      </script>
+
       <!-- Install app (Chrome only, shown when installable) -->
       <div class="card install span-all" id="installCard" hidden>
         <span class="cd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
