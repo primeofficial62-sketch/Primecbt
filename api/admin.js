@@ -5276,6 +5276,12 @@ const actions = {
       if (historyByUser[payment.user_id].length < 20) historyByUser[payment.user_id].push(payment);
     });
     const now = Date.now();
+    const knownIds = new Set(profiles.map(function(profile){return profile.id;}));
+    const pendingByUser = {};
+    payments.forEach(function(payment) {
+      if (!payment.user_id || knownIds.has(payment.user_id) || !['pending','initiated'].includes(payment.status)) return;
+      if (!pendingByUser[payment.user_id]) pendingByUser[payment.user_id] = payment;
+    });
     const subscribers = profiles.map(function(profile) {
       const user = usersById[profile.id] || {};
       const metadata = user.user_metadata || {};
@@ -5293,7 +5299,15 @@ const actions = {
         payments: historyByUser[profile.id] || []
       };
     });
-    return { subscribers: subscribers, total: subscribers.length, active: subscribers.filter(function(x){return x.status==='active';}).length, expired: subscribers.filter(function(x){return x.status==='expired';}).length };
+    Object.keys(pendingByUser).forEach(function(userId) {
+      const payment = pendingByUser[userId], user = usersById[userId] || {}, metadata = user.user_metadata || {};
+      subscribers.push({
+        user_id: userId, email: user.email || '', name: metadata.full_name || metadata.name || metadata.display_name || '',
+        plan_code: payment.plan_code || '', status: 'pending', started_at: null,
+        expires_at: payment.expires_at || null, semester_id: null, payments: historyByUser[userId] || []
+      });
+    });
+    return { subscribers: subscribers, total: subscribers.length, active: subscribers.filter(function(x){return x.status==='active';}).length, expired: subscribers.filter(function(x){return x.status==='expired';}).length, pending: subscribers.filter(function(x){return x.status==='pending';}).length };
   },
 
   async pro_get(req) {
