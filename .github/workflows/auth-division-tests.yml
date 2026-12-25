@@ -7,9 +7,12 @@ on:
       - "index.html"
       - "get-started.html"
       - "exam-signup.html"
+      - "exam-login.html"
+      - "exam-dashboard.html"
       - "auth.html"
       - "tests/auth-session-routing.test.mjs"
       - "tests/external-exam-registration.test.mjs"
+      - "tests/external-exam-auth.test.mjs"
       - ".github/workflows/auth-division-tests.yml"
   push:
     branches: [main]
@@ -17,6 +20,7 @@ on:
       - "index.html"
       - "get-started.html"
       - "tests/auth-session-routing.test.mjs"
+      - "tests/external-exam-auth.test.mjs"
       - ".github/workflows/auth-division-tests.yml"
 
 permissions:
@@ -33,4 +37,4 @@ jobs:
         with:
           node-version: "20"
       - name: Run authentication routing regression tests
-        run: node --test tests/auth-session-routing.test.mjs tests/external-exam-registration.test.mjs
+        run: node --test tests/auth-session-routing.test.mjs tests/external-exam-registration.test.mjs tests/external-exam-auth.test.mjs
