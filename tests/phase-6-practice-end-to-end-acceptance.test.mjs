@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [practice, setup, exam, results, entitlements] = await Promise.all([
+const [practice, setup, exam, results, entitlements, practiceLimits] = await Promise.all([
   readFile(new URL('../practice.html', import.meta.url), 'utf8'),
   readFile(new URL('../practice-setup.html', import.meta.url), 'utf8'),
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
   readFile(new URL('../results.html', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261224231955_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8')
+  readFile(new URL('../supabase/migrations/20261224231955_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261225230000_prime_premium_practice_quota_integration.sql', import.meta.url), 'utf8')
 ]);
 
 test('Practice starts with exactly six academic levels and renders their course counts', () => {
@@ -36,9 +37,9 @@ test('Course cards preserve course identity, grouped course IDs and selected lev
 
 test('Setup verifies plan before displaying question choices and visibly explains Basic limit', () => {
   assert.match(setup, /db\.rpc\('premium_access_status'/);
-  assert.match(setup, /state\.maxQ = premium\?\.feature_flags\?\.unlimited_practice === true \? null : 10/);
+  assert.match(setup, /db\.rpc\('prime_practice_question_limit'/);
   assert.match(setup, /countInput\.max = String\(Math\.max\(1, Math\.min\(avail, capQ\(\)\)\)\)/);
-  assert.match(setup, /Basic limit: 10\/session/);
+  assert.match(setup, /Basic limit: ' \+ state\.maxQ \+ '\/session/);
   assert.match(setup, /Unlimited per session/);
 });
 
@@ -52,7 +53,7 @@ test('Basic cannot open Mock Exams or Weak Topics from the setup screen', () => 
 
 test('CBT direct links re-check entitlements and cap Basic question loading', () => {
   assert.match(exam, /db\.rpc\('premium_access_status'\)/);
-  assert.match(exam, /wantCount = Math\.min\(wantCount, 10\)/);
+  assert.match(exam, /db\.rpc\('prime_practice_question_limit'/);
   assert.match(exam, /kind === 'weak' && features\.advanced_practice_modes !== true/);
   assert.match(exam, /kind === 'mock' \|\| P\.get\('exam'\) === '1'/);
   assert.match(exam, /await ensureSession\(\)/);
@@ -65,7 +66,10 @@ test('Session creation, feedback and final submission are server-enforced and re
   assert.match(exam, /db\.rpc\('submit_practice_session_once'/);
   assert.match(exam, /p_mode:\(kind \|\| 'general'\) \+ '\\|' \+ mode/);
   assert.match(entitlements, /jsonb_array_length\(p_answers\) > 10/);
+  assert.match(practiceLimits, /v_question_limit is not null and jsonb_array_length\(p_answers\) > v_question_limit/);
   assert.match(entitlements, /pg_advisory_xact_lock\(hashtextextended\(v_uid::text \|\| ':' \|\| p_attempt_id::text, 0\)\)/);
+  assert.match(practiceLimits, /prime_consume_premium_usage\(v_feature\)/);
+  assert.match(practiceLimits, /premium_usage_events\(user_id, feature_key, plan_tier, usage_units, metadata, session_id\)/);
 });
 
 test('Timed mode starts after question loading and auto-submits at the deadline', () => {
