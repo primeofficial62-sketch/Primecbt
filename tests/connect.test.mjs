@@ -206,8 +206,8 @@ test('Community and Connect preserve the approved identity and navy and emerald 
   const html = read('community.html');
   const communityCss = read('community.css');
   const connectCss = read('connect.css');
-  assert.match(html, /community.css\\?v=20261224-community-post-modal-hidden-7/);
-  assert.match(html, /nav\\.js\\?v=20261225-uniform-nav-v1/);
+  assert.match(html, /community\.css\?v=20261224-community-post-modal-hidden-7/);
+  assert.match(html, /nav\.js\?v=20261225-uniform-nav-v1/);
   assert.match(communityCss, /--community-bg:#070D1C/);
   assert.match(communityCss, /--community-accent:#31D3A2/);
   assert.match(connectCss, /#00B98E/);
