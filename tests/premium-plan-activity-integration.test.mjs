@@ -30,6 +30,8 @@ test('Admin controls include all Premium feature entitlements and only meter act
 
 test('Basic practice question cap is configurable in admin and reflected in student plan benefits', () => {
   assert.match(api, /practice_question_limit/);
+  assert.match(api, /prime_admin_premium_usage_summary/);
+  assert.match(migration, /create or replace function public\.prime_admin_premium_usage_summary/);
   assert.match(api, /between 1 and 500 questions per session/);
   assert.match(admin, /Basic questions per practice session/);
   assert.match(admin, /Practice questions today/);
