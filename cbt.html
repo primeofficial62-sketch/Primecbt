@@ -706,8 +706,10 @@ async function init() {
         'Upgrade to an eligible PRIME CBT plan to access full-length mock examinations. Regular practice remains available.',
         'View Plans', null, 'premium.html');
     }
-    // Enforce the same Basic session ceiling in the browser before loading questions.
-    if (features.unlimited_practice !== true) wantCount = Math.min(wantCount, 10);
+    // Enforce the server-configured question ceiling on direct links as well as setup.
+    const { data: questionLimit, error: questionLimitError } = await db.rpc('prime_practice_question_limit');
+    if (questionLimitError) throw questionLimitError;
+    if (questionLimit != null) wantCount = Math.min(wantCount, Math.max(1, Number(questionLimit)));
     db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
     // RETAKE: take the course from the finished session itself, so the link never needs to carry it
     if (retakeId && !courseParam) {
