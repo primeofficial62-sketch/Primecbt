@@ -61,3 +61,26 @@ test("Google sign-in failures are caught and the control is restored", () => {
   assert.ok(page.includes('catch(err){notice(err.message||"Google sign-in could not start.","error");}'));
   assert.ok(page.includes('finally{busy=false;setBusy($("google"),false,"Continue with Google");}'));
 });
+
+ 
+test("email-verified candidate profiles continue into the candidate dashboard", () => {
+  const signup=read("exam-signup.html");
+  const callback=read("auth.html");
+  assert.match(callback,/window\\.location\\.replace\\('\/exam-signup\\.html\\?verified=1'\\)/);
+  assert.match(signup,/Your email is verified and your PRIME EXAMS candidate profile is saved\\. Opening your candidate dashboard/);
+  assert.match(signup,/window\\.location\\.replace\\('\/exam-dashboard\\.html'\\)/);
+  assert.doesNotMatch(signup,/Candidate sign-in and dashboard access are being completed in the next phase/);
+});
+
+test("immediately authenticated candidate registration enters the dashboard after profile save", () => {
+  const signup=read("exam-signup.html");
+  assert.match(signup,/Your PRIME EXAMS account is ready\\. Opening your candidate dashboard/);
+  assert.match(signup,/window\\.location\\.replace\\('\/exam-dashboard\\.html'\\)/);
+});
+
+test("candidate dashboard handles logout safely and returns to candidate sign-in", () => {
+  const dashboard=read("exam-dashboard.html");
+  assert.match(dashboard,/auth\\.signOut\\(\\)/);
+  assert.match(dashboard,/location\\.replace\\("\/exam-login\\.html"\\)/);
+  assert.match(dashboard,/button\\.disabled=true/);
+});
