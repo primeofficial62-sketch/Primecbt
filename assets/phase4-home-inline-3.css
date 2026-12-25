@@ -1014,8 +1014,8 @@ html body #studentHero .premium-hero-christmas-community .premium-kicker::before
 html body .prime-christmas-notice-overlay{
   position:fixed!important;inset:0!important;z-index:100000!important;display:grid!important;
   place-items:center!important;padding:22px!important;box-sizing:border-box!important;
-  background:rgba(3,8,18,.78)!important;backdrop-filter:blur(9px)!important;
-  -webkit-backdrop-filter:blur(9px)!important;
+  background:transparent!important;backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
 }
 html body .prime-christmas-notice-overlay[hidden]{display:none!important}
 html body.prime-christmas-notice-open{overflow:hidden!important}
@@ -1058,3 +1058,10 @@ html body .prime-christmas-notice-close:focus-visible{outline:2px solid #31D3A2;
   html body .prime-christmas-notice-copy p{font-size:13px;line-height:1.65}
 }
 @media(prefers-reduced-motion:reduce){html body .prime-christmas-notice{animation:none!important}}
+
+/* Keep the notice viewport-fixed above the mobile scrolling content. */
+@media(max-width:1023.98px){
+  html body .app#appRoot > .page > main.content > .prime-christmas-notice-overlay{
+    position:fixed!important;inset:0!important;z-index:100000!important;
+  }
+}
