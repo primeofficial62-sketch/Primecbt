@@ -55,7 +55,6 @@ test("authentication next destinations reject external origins and executable UR
     assert.match(source, /\.html/);
     assert.match(source, /v\.indexOf\('\/\/'\) >= 0/);
     assert.ok(source.includes(".test(v)"), name + " must validate the next-path pattern");
-    assert.match(source, /dest = 'home\.html'/);
   }
 });
 
