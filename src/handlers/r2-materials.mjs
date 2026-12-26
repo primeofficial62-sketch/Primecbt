@@ -136,3 +136,38 @@ export async function handleR2Pdf(request, env) {
   if (object.httpEtag) headers.set("etag", object.httpEtag);
   return new Response(object.body, { headers });
 }
+
+export async function handleR2Conversion(request, env) {
+  const url = new URL(request.url);
+  const key = safeKey(url.pathname.slice("/api/r2-conversion/".length));
+  const serviceKey = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
+  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!key || !key.startsWith("course-materials/converted-") || !serviceKey || supplied !== serviceKey) {
+    return json({ error: "Not authorised." }, 401);
+  }
+  const bucket = env.PDF_BUCKET;
+  if (!bucket || typeof bucket.put !== "function" || typeof bucket.head !== "function") {
+    return json({ error: "PDF_BUCKET R2 binding is missing." }, 503);
+  }
+  const secret = String(env.ADMIN_SESSION_SECRET || "");
+  if (!secret) return json({ error: "Private PDF signing is not configured." }, 503);
+  const pdfUrl = "https://prime-cbt.name.ng/api/material-pdf/" + encodeURIComponent(key) + "?s=" + sig(secret, "read|" + key);
+  if (request.method === "GET") {
+    const object = await bucket.head(key);
+    if (!object) return json({ error: "PDF not found." }, 404);
+    return json({ pdf_url: pdfUrl, size: object.size, cached: true });
+  }
+  if (request.method !== "PUT") return json({ error: "Method not allowed." }, 405);
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > 100 * 1024 * 1024) return json({ error: "Converted PDF exceeds 100 MB." }, 413);
+  const bytes = await request.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > 100 * 1024 * 1024) return json({ error: "Converted PDF size is invalid." }, 413);
+  const type = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (type !== "application/pdf") return json({ error: "Only PDF output is accepted." }, 415);
+  if (new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") return json({ error: "The converted file is not a valid PDF." }, 422);
+  await bucket.put(key, bytes, {
+    httpMetadata: { contentType: "application/pdf", contentDisposition: "inline" },
+    customMetadata: { convertedAt: new Date().toISOString() }
+  });
+  return json({ pdf_url: pdfUrl, size: bytes.byteLength, cached: false }, 201);
+}

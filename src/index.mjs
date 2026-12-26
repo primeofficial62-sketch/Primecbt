@@ -10,7 +10,7 @@ import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
 import { handleR2UserFiles } from "./handlers/r2-user-files.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
-import { handleR2Upload, handleR2Pdf } from "./handlers/r2-materials.mjs";
+import { handleR2Upload, handleR2Pdf, handleR2Conversion } from "./handlers/r2-materials.mjs";
 import { runCommunityNewsSync, handleCommunityImage, startCommunityNewsSyncRun, finishCommunityNewsSyncRun } from "./handlers/community-news.mjs";
 
 function cleanInternalHtmlHref(value, baseUrl) {
@@ -299,6 +299,7 @@ export default {
     if (incomingUrl.pathname === "/api/community-image") return handleCommunityImage(request);
     if (incomingUrl.pathname === "/api/admin") return handleAdmin(request, env, ctx);
     if (incomingUrl.pathname.startsWith("/api/r2-upload/")) return handleR2Upload(request, env);
+    if (incomingUrl.pathname.startsWith("/api/r2-conversion/")) return handleR2Conversion(request, env);
     if (incomingUrl.pathname.startsWith("/api/material-pdf/")) return handleR2Pdf(request, env);
 
     // Every application API endpoint is handled above. Unknown API paths fail locally;

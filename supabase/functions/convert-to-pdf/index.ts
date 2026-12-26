@@ -13,17 +13,24 @@ const MAX_FILE_BYTES = 100 * 1024 * 1024;
 function parseSourceUrl(raw: string, supabaseUrl: string, allowedBucket: string) {
   if (typeof raw !== "string" || raw.length > 4096) throw new Error("Invalid file URL.");
   const target = new URL(raw);
-  const base = new URL(supabaseUrl);
-  if (
-    base.protocol !== "https:" ||
-    target.protocol !== "https:" ||
-    target.origin !== base.origin ||
-    target.username ||
-    target.password ||
-    target.search ||
-    target.hash
-  ) throw new Error("Only public files from this PRIME-CBT project can be converted.");
+  const site = new URL(Deno.env.get("SITE_URL") || "https://prime-cbt.name.ng");
+  if (target.protocol !== "https:" || target.username || target.password || target.hash) {
+    throw new Error("Only secure PRIME CBT file URLs can be converted.");
+  }
+  const r2Prefix = "/api/material-pdf/";
+  if (target.origin === site.origin && target.pathname.startsWith(r2Prefix)) {
+    const key = decodeURIComponent(target.pathname.slice(r2Prefix.length));
+    if ([...target.searchParams.keys()].some((name) => name !== "s") || !target.searchParams.get("s") ||
+        !/^course-materials\/[A-Za-z0-9_-]+\.(pptx?|docx?|xlsx?)$/i.test(key)) {
+      throw new Error("The Cloudflare R2 source link is invalid.");
+    }
+    return { bucket: "r2", path: key };
+  }
 
+  const base = new URL(supabaseUrl);
+  if (target.origin !== base.origin || target.search || target.hash) {
+    throw new Error("Only files from PRIME CBT Storage or signed R2 links can be converted.");
+  }
   const prefix = "/storage/v1/object/public/";
   if (!target.pathname.startsWith(prefix)) throw new Error("The file must be in public Storage.");
   const parts = target.pathname.slice(prefix.length).split("/").map((part) => decodeURIComponent(part));
@@ -81,36 +88,40 @@ Deno.serve(async (req: Request) => {
   const folder = sourcePath.split("/").slice(0, -1).join("/");
   const sourceName = sourcePath.split("/").pop() || "";
   const pdfName = pdfPath.split("/").pop() || "";
+  const sourceDigest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourcePath)))).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 20);
+  const safeBase = sourceName.replace(OFFICE_FILE, "").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70) || "converted";
+  const r2Key = "course-materials/converted-" + sourceDigest + "-" + safeBase + ".pdf";
+  const r2BaseUrl = (Deno.env.get("SITE_URL") || "https://prime-cbt.name.ng").replace(/\/$/, "");
   const supabase = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const storage = supabase.storage.from(bucket);
-  const publicPdfUrl = storage.getPublicUrl(pdfPath).data.publicUrl;
+  const storage = bucket === "r2" ? null : supabase.storage.from(bucket);
+
 
   try {
-    const { data: sourceFiles, error: sourceError } = await storage.list(folder, {
-      search: sourceName,
-      limit: 10,
-    });
-    if (sourceError) throw new Error("Could not verify the source file.");
-    const sourceFile = (sourceFiles || []).find((file) => file.name === sourceName);
-    if (!sourceFile) return json({ error: "The source file was not found in Storage." }, 404);
-    const sourceSize = Number(sourceFile.metadata?.size || 0);
+    let sourceSize = 0;
+    if (bucket === "r2") {
+      const sourceCheck = await fetch(String(body.file_url), { method: "HEAD", signal: AbortSignal.timeout(10000) });
+      if (!sourceCheck.ok) return json({ error: "The source file could not be read from Cloudflare R2." }, 404);
+      sourceSize = Number(sourceCheck.headers.get("content-length") || 0);
+    } else {
+      const { data: sourceFiles, error: sourceError } = await storage!.list(folder, { search: sourceName, limit: 10 });
+      if (sourceError) throw new Error("Could not verify the source file.");
+      const sourceFile = (sourceFiles || []).find((file) => file.name === sourceName);
+      if (!sourceFile) return json({ error: "The source file was not found in Storage." }, 404);
+      sourceSize = Number(sourceFile.metadata?.size || 0);
+    }
     if (sourceSize > MAX_FILE_BYTES) return json({ error: "Files larger than 100 MB cannot be converted." }, 413);
 
-    const { data: existingFiles, error: existingError } = await storage.list(folder, {
-      search: pdfName,
-      limit: 10,
+    const cachedResponse = await fetch(r2BaseUrl + "/api/r2-conversion/" + encodeURIComponent(r2Key), {
+      headers: { Authorization: `Bearer ${serviceKey}` },
+      signal: AbortSignal.timeout(10000),
     });
-    if (existingError) throw new Error("Could not check for an existing PDF.");
-    const cached = (existingFiles || []).find((file) => file.name === pdfName);
-    if (cached) {
-      return json({
-        pdf_url: publicPdfUrl,
-        size: Number(cached.metadata?.size || 0),
-        cached: true,
-      });
+    if (cachedResponse.ok) {
+      const cached = await cachedResponse.json();
+      return json({ pdf_url: cached.pdf_url, size: cached.size, cached: true });
     }
+    if (cachedResponse.status !== 404) throw new Error("Could not check Cloudflare R2 for an existing PDF.");
 
     const { data: claim, error: claimError } = await supabase.rpc("claim_pdf_conversion_job", {
       p_bucket: bucket,
@@ -131,7 +142,7 @@ Deno.serve(async (req: Request) => {
     };
 
     try {
-      const sourceUrl = storage.getPublicUrl(sourcePath).data.publicUrl;
+      const sourceUrl = bucket === "r2" ? String(body.file_url) : storage!.getPublicUrl(sourcePath).data.publicUrl;
       const headers = {
         Authorization: `Bearer ${cloudConvertKey}`,
         "Content-Type": "application/json",
@@ -183,11 +194,19 @@ Deno.serve(async (req: Request) => {
       const bytes = new Uint8Array(await pdfResponse.arrayBuffer());
       if (bytes.byteLength > MAX_FILE_BYTES) throw new Error("The converted PDF is larger than 100 MB.");
 
-      const { error: uploadError } = await storage.upload(pdfPath, bytes, {
-        contentType: "application/pdf",
-        upsert: true,
+      const uploadResponse = await fetch(r2BaseUrl + "/api/r2-conversion/" + encodeURIComponent(r2Key), {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${serviceKey}`,
+          "Content-Type": "application/pdf",
+        },
+        body: bytes,
+        signal: AbortSignal.timeout(30000),
       });
-      if (uploadError) throw new Error("Could not save the converted PDF.");
+      const uploaded = await uploadResponse.json().catch(() => ({}));
+      if (!uploadResponse.ok || !uploaded.pdf_url) {
+        throw new Error(uploaded.error || "Could not save the converted PDF to Cloudflare R2.");
+      }
 
       await updateJob({
         status: "completed",
@@ -195,7 +214,7 @@ Deno.serve(async (req: Request) => {
         cloudconvert_job_id: jobId,
         last_error: null,
       });
-      return json({ pdf_url: publicPdfUrl, size: bytes.byteLength, cached: false });
+      return json({ pdf_url: uploaded.pdf_url, size: bytes.byteLength, cached: false });
     } catch (error) {
       try {
         await updateJob({
