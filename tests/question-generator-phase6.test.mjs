@@ -127,9 +127,9 @@ test('AI provider response-body reads are time-bounded so PDF workers can fall t
 
 
 test('question scheduler global lease outlives every individual job lease', () => {
-  assert.match(adminApi, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 40000;/);
-  assert.match(adminApi, /const JOB_LOCK_MS = RUN_BUDGET_MS \+ 10000;/);
-  assert.match(adminApi, /const COURSE_JOB_LOCK_MS = RUN_BUDGET_MS \+ 30000;/);
+  assert.match(adminApi, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 20000;/);
+  assert.match(adminApi, /const JOB_LOCK_MS = RUN_BUDGET_MS \+ 5000;/);
+  assert.match(adminApi, /const COURSE_JOB_LOCK_MS = RUN_BUDGET_MS \+ 10000;/);
 });
 
 
@@ -153,4 +153,15 @@ test('PDF inserts omit the removed difficulty column before database writes', ()
   assert.match(insert, /delete c\.svg; delete c\.image_url; delete c\.difficulty/);
   assert.doesNotMatch(insert, /delete c\.source_quote/);
   assert.doesNotMatch(insert, /delete c\.ai_generated/);
+});
+
+
+test('Gemini daily quota cooldown applies across fallback models', () => {
+  const start = adminApi.indexOf('async function geminiCall');
+  const end = adminApi.indexOf('// Gemini Flash-Lite is primary', start);
+  assert.ok(start >= 0 && end > start);
+  const gemini = adminApi.slice(start, end);
+  assert.match(gemini, /const dailyQuota = isDailyQuota\(k\.last_error\)/);
+  assert.match(gemini, /const appliesToModel = dailyQuota \|\| !tagged \|\| tagged\[1\] === model/);
+  assert.match(gemini, /return isDailyQuota\(k\.last_error\) && k\.exhausted_until/);
 });

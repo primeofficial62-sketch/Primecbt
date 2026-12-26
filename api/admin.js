@@ -38,10 +38,10 @@ const runCtx = new AsyncLocalStorage();
 const INTERNAL_JOB_GENERATION = Symbol('prime-cbt-internal-job-generation');
 const executionCtx = new AsyncLocalStorage();
 const RUN_BUDGET_MS = 150000;
-// The course worker can run for up to 100 seconds before checkpointing its unfinished jobs.
-// Keep the singleton lease longer than that complete bounded pass, but shorter than
-// the two-minute scheduler interval. Per-job leases remain the second duplicate-claim fence.
-const WORKER_LOCK_MS = RUN_BUDGET_MS + 40000;
+// A worker pass is bounded to 150 seconds. Keep the singleton lease 20 seconds
+// beyond that budget and longer than every per-job lease, so abandoned rows can be
+// safely recovered by the next scheduler tick without overlapping a live invocation.
+const WORKER_LOCK_MS = RUN_BUDGET_MS + 20000;
 const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
 let lastSweep = 0;      // the automatic sweep starts at most once every 2 minutes
@@ -638,8 +638,10 @@ async function geminiCall(model, body, timeoutMs, options) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > now) return false;
     const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/);
-    const appliesToModel = !tagged || tagged[1] === model;
-    // A cooldown tagged for one model must not block this key on fallback models.
+    const dailyQuota = isDailyQuota(k.last_error);
+    // Daily quota belongs to the key's Google project across models. Only ordinary
+    // model-specific rate limits may be retried on a different Gemini model.
+    const appliesToModel = dailyQuota || !tagged || tagged[1] === model;
     return !(appliesToModel && k.exhausted_until && new Date(k.exhausted_until).getTime() > now);
   }).sort(function (a, b) {
     // Keys with no previous quota/error history are tested first; the least-used
@@ -648,7 +650,7 @@ async function geminiCall(model, body, timeoutMs, options) {
     return ae - be || (Number(a.uses) || 0) - (Number(b.uses) || 0);
   });
   if (!usable.length) {
-    const dailyBlocked = keys.some(function (k) { const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/); const applies = !tagged || tagged[1] === model; return applies && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now; });
+    const dailyBlocked = keys.some(function (k) { return isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now; });
     return { res: { ok: false, status: 429 }, data: { error: { message: dailyBlocked ? 'All available Gemini keys are in their daily quota cooldown for ' + model + '.' : 'All available Gemini keys are temporarily rate-limited for ' + model + '.' } } };
   }
   // Rotate the starting key for each concurrent request. Without this, parallel
@@ -2755,11 +2757,11 @@ async function signUpload(path) {
 // "queue_generation" saves one job per course in the table question_jobs. A Supabase schedule (pg_cron) calls
 // "run_jobs" every minute while jobs are waiting. Each run writes questions in parallel batches of up to 100 until its time is used up,
 // saves its progress, and the next minute carries on from there.
-const JOB_LOCK_MS = RUN_BUDGET_MS + 10000;
+const JOB_LOCK_MS = RUN_BUDGET_MS + 5000;
 // The scheduler runs every 120 seconds. Expire course leases before the next tick so it can resume immediately;
 // the global 110-second worker lease still prevents overlap while a bounded run is active.
 // Keep a course lease beyond the full Worker run budget; a slow provider response must not be reclaimed mid-flight.
-const COURSE_JOB_LOCK_MS = RUN_BUDGET_MS + 30000;
+const COURSE_JOB_LOCK_MS = RUN_BUDGET_MS + 10000;
 const MAX_JOB_FAILURES = 8;
 const jobPatch = async function (id, body) {
   // Fence every checkpoint/release to a currently running job. A late Worker
@@ -7079,11 +7081,15 @@ const actions = {
     catch (error) { console.warn('Stalled R2 material sweep failed:', error && error.message || String(error)); }
     try { material_indexes_enqueued = await enqueueMissingR2MaterialIndexes(); }
     catch (error) { console.warn('Missing R2 material index sweep failed:', error && error.message || String(error)); }
-    try { material_processing = await processMaterialUploadJobs(1); }
-    catch (error) { console.error('Durable material processing pass failed:', error && error.message || String(error)); }
     const result = await processJobs({ cronOk: true });
-    // Similarity indexing is lower priority: run it when the question queue is idle.
-    if (!result.skipped && Number(result.worked || 0) === 0 && Number(result.queued || 0) === 0 && Number(result.running || 0) === 0) background(processMaterialIndexJobs());
+    // Question jobs take priority. Material extraction can use the same AI provider
+    // pool, so only process an upload when the question queue has no due or running work.
+    if (!result.skipped && Number(result.worked || 0) === 0 && Number(result.queued || 0) === 0 && Number(result.running || 0) === 0) {
+      try { material_processing = await processMaterialUploadJobs(1); }
+      catch (error) { console.error('Durable material processing pass failed:', error && error.message || String(error)); }
+      // Similarity indexing is lower priority than both question generation and extraction.
+      background(processMaterialIndexJobs());
+    }
     return Object.assign({}, result, { material_processing:material_processing, material_processing_requeued:material_processing_requeued, material_indexes_enqueued:material_indexes_enqueued });
   },
 

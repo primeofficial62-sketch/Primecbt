@@ -19,6 +19,15 @@ test("question scheduler lease outlives every individual job lease", () => {
   assert.match(admin, /owner_token=eq\.' \+ enc\(workerToken\)/);
 });
 
+test("scheduled question jobs run before material upload extraction", () => {
+  const start = admin.indexOf("async run_jobs(req)");
+  const end = admin.indexOf("async quality_review_status", start);
+  assert.ok(start >= 0 && end > start);
+  const worker = admin.slice(start, end);
+  assert.ok(worker.indexOf("const result = await processJobs") < worker.indexOf("processMaterialUploadJobs(1)"));
+  assert.match(worker, /if \(!result\.skipped && Number\(result\.worked \|\| 0\) === 0 && Number\(result\.queued \|\| 0\) === 0 && Number\(result\.running \|\| 0\) === 0\)/);
+});
+
 test("question scheduler recovers leftover running jobs under the global lease", () => {
   const start = admin.indexOf("const abandonedJobs =");
   const end = admin.indexOf("const maxParallel =", start);
@@ -27,7 +36,7 @@ test("question scheduler recovers leftover running jobs under the global lease",
   assert.match(recovery, /status=eq\.running/);
   assert.doesNotMatch(recovery, /locked_until\.is\.null/);
   assert.match(recovery, /status: 'pending'/);
-  assert.match(admin, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 40000/);
+  assert.match(admin, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 20000/);
 });
 
 test("Cloudflare schedules keep course jobs, PDF banks, community sync and daily tasks isolated", () => {
