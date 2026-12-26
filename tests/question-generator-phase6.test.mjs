@@ -110,3 +110,12 @@ test('PDF topic extraction uses the bounded provider chain and source-heading fa
   const providerOrder = adminApi.slice(providerStart, providerEnd);
   assert.ok(providerOrder.indexOf("['openrouter'") < providerOrder.indexOf("['gemini'"));
 });
+
+
+test('AI provider response-body reads are time-bounded so PDF workers can fall through', () => {
+  const start = adminApi.indexOf('async function askAdditionalProvider');
+  const end = adminApi.indexOf('// Gemini is the primary question writer', start);
+  assert.ok(start >= 0 && end > start);
+  const provider = adminApi.slice(start, end);
+  assert.match(provider, /withStageTimeout\(response\.json\(\)\.catch\(function \(\) \{ return \{\}; \}\), 7000, provider \+ ' response body'\)/);
+});
