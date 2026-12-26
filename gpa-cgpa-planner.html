@@ -106,7 +106,7 @@
       if(usageError)throw usageError;
       if(!usage||usage.allowed!==true){
         $('lockedText').textContent=usage&&usage.code==='PREMIUM_USAGE_LIMIT_REACHED'
-          ? 'You have reached your GPA and CGPA Planner allowance for this period. Try again after it resets.'
+          ? 'You’ve used your 3 free GPA and CGPA Planner trials for today. Upgrade to PRIME CBT Pro or Elite for continued access.'
           : 'Your GPA and CGPA Planner access could not be verified. Please reload and try again.';
         $('locked').hidden=false;return;
       }
