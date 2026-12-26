@@ -1206,7 +1206,7 @@ async function askAdditionalProvider(provider, prompt, customBody, requestSignal
         body: JSON.stringify(requestBody),
         signal: combineAbortSignals(requestSignal, Math.min(18000, Math.max(timeLeft() - 5000, 5000)))
       }), 19000, provider + ' HTTP response');
-      data = await response.json().catch(function () { return {}; });
+      data = await withStageTimeout(response.json().catch(function () { return {}; }), 7000, provider + ' response body');
     } catch (error) { lastError = String(error && error.message || error); continue; }
     if (response.ok) {
       const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
