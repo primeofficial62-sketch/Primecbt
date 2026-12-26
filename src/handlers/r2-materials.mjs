@@ -141,7 +141,7 @@ export async function handleR2Conversion(request, env) {
   const url = new URL(request.url);
   const key = safeKey(url.pathname.slice("/api/r2-conversion/".length));
   const serviceKey = String(env.SUPABASE_SERVICE_ROLE_KEY || "");
-  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!key || !key.startsWith("course-materials/converted-") || !serviceKey || supplied !== serviceKey) {
     return json({ error: "Not authorised." }, 401);
   }
