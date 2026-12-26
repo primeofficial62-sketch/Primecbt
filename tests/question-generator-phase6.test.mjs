@@ -84,7 +84,7 @@ test('scanned PDF OCR continues after empty Gemini candidates and splits failed 
   const ocrEnd = adminApi.indexOf('// Downloads the file', ocrStart);
   const ocrBlock = adminApi.slice(ocrStart, ocrEnd);
   assert.match(ocrBlock, /if \(to - from > 1 && timeLeft\(\) > 90000\)/);
-  assert.match(ocrBlock, /return \(await piece\(from, mid\)\) \+ '\\\\n' \+ \(await piece\(mid, to\)\)/);
+  assert.ok(ocrBlock.includes("return (await piece(from, mid)) + '\\n' + (await piece(mid, to))"));
 });
 
 test('PDF OCR rotates a bounded key pool without changing other vision routes', () => {
