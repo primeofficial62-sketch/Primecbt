@@ -1271,9 +1271,11 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     const fastProviderOptions = { fastQuestionBatch: true };
     const primaryProviders = [
       ['gemini', function (signal) { return askGemini(prompt, fastBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
-      ['openrouter', function (signal) { return askAdditionalProvider('openrouter', prompt, fastBody, signal, fastProviderOptions); }, 15000],
+      // The live key pool has working OpenAI keys; try them before the configured
+      // OpenRouter free-model route, which may reject the selected model as unavailable.
       ['openai', function (signal) { return askAdditionalProvider('openai', prompt, fastBody, signal, fastProviderOptions); }, 15000],
       ['groq', function (signal) { return askGroq(prompt, fastBody, signal, diagnosticContext); }, 12000],
+      ['openrouter', function (signal) { return askAdditionalProvider('openrouter', prompt, fastBody, signal, fastProviderOptions); }, 15000],
       ['sambanova', function (signal) { return askAdditionalProvider('sambanova', prompt, fastBody, signal, fastProviderOptions); }, 14000],
       ['cohere', function (signal) { return askAdditionalProvider('cohere', prompt, fastBody, signal, fastProviderOptions); }, 14000],
       ['cloudflare', function (signal) { return askAdditionalProvider('cloudflare', prompt, fastBody, signal, fastProviderOptions); }, 14000]
