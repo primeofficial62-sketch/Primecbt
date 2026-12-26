@@ -62,3 +62,10 @@ test('PDF source extraction failures stop after two attempts instead of exhausti
   assert.match(adminApi, /const extractionFailure = \/source extraction\|R2 file download\|material file download\|PDF\\\/text extraction\|material file request\/i/);
   assert.match(adminApi, /attempts >= \(extractionFailure \? Math\.min\(2, PDF_BANK_MAX_FAILURES\) : PDF_BANK_MAX_FAILURES\)/);
 });
+
+
+test('near-complete PDF banks request only the missing questions with a proportional token budget', () => {
+  assert.match(adminApi, /const askFor = remaining <= 4 \? requested : Math\.min\(25,requested\+5\)/);
+  assert.match(adminApi, /maxOutputTokens: Math\.min\(4200, Math\.max\(700, Math\.max\(1, Number\(options && options\.requested\) \|\| 18\) \* 700\)\)/);
+  assert.match(adminApi, /const minimumCount = requestedCount \? Math\.max\(1, Math\.ceil\(requestedCount \* 0\.25\)\) : 1/);
+});
