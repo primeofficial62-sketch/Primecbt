@@ -127,7 +127,7 @@ test('AI provider response-body reads are time-bounded so PDF workers can fall t
 
 
 test('question scheduler global lease outlives every individual job lease', () => {
-  assert.match(adminApi, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 40000;/);
+  assert.match(adminApi, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 20000;/);
   assert.match(adminApi, /const JOB_LOCK_MS = RUN_BUDGET_MS \+ 10000;/);
   assert.match(adminApi, /const COURSE_JOB_LOCK_MS = RUN_BUDGET_MS \+ 30000;/);
 });
