@@ -180,9 +180,20 @@ async function openGroup(g){
  clearTimeout(typingTimer);if(active)setTypingPresence(false).catch(()=>{});history.pushState({primeConnectChat:true,kind:'group',id:g.id},'',location.pathname+'?tab=connect&chat='+encodeURIComponent(g.id));active={kind:'group',id:g.id,group:g};const role=await db.rpc('connect_is_group_admin',{p_group_id:g.id});canManageActiveGroup=isSuperAdmin||role.data===true;setChatHeader(g.name,'Tap here for group information',g.cover_image_url,g.description);
  await loadMessages();subscribeChat();loadTyping().catch(()=>{});
 }
+async function connectFileToken(){
+ const {data,error}=await db.auth.getSession();if(error)throw error;
+ const token=data?.session?.access_token;if(!token)throw new Error('Your session has expired. Please sign in again.');
+ return token;
+}
 async function signedAttachment(path){
- if(!path)return null;const {data,error}=await db.storage.from('connect-attachments').createSignedUrl(path,3600);
- if(error){console.warn('[Connect attachment]',error);return null}return data?.signedUrl||null;
+ if(!path)return null;
+ try{
+  const token=await connectFileToken();
+  const response=await fetch('/api/connect-attachments?path='+encodeURIComponent(path),{headers:{Authorization:'Bearer '+token}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.url)throw new Error(data.error||'Attachment unavailable.');
+  return data.url;
+ }catch(error){console.warn('[Connect attachment]',error);return null}
 }
 function makeAction(label,handler,cls=''){
  const b=document.createElement('button');b.type='button';b.className='connect-message-action '+cls;b.textContent=label;b.addEventListener('click',handler);return b;
@@ -308,7 +319,7 @@ async function forwardMessage(m){
  if(pick===null)return;const target=choices[Number(pick)-1];if(!target){toast('Choose a valid conversation number.');return}
  let attachment=null;const previous=active;
  try{
-  if(m.attachment_url){const {data,error}=await db.storage.from('connect-attachments').download(m.attachment_url);if(error)throw error;const file=new File([data],m.attachment_name||'forwarded-file',{type:m.attachment_type||data.type||'application/octet-stream'});active=target.kind==='group'?{kind:'group',id:target.id,group:target.group}:{kind:'dm',id:target.id,person:target.person};attachment=await uploadAttachment(file)}
+  if(m.attachment_url){const url=await signedAttachment(m.attachment_url);if(!url)throw new Error('Attachment unavailable.');const response=await fetch(url);if(!response.ok)throw new Error('Attachment download failed.');const blob=await response.blob();const file=new File([blob],m.attachment_name||'forwarded-file',{type:m.attachment_type||blob.type||'application/octet-stream'});active=target.kind==='group'?{kind:'group',id:target.id,group:target.group}:{kind:'dm',id:target.id,person:target.person};attachment=await uploadAttachment(file)}
  }catch(e){toast('Attachment could not be forwarded; forwarding the message text only.')}finally{active=previous}
  let error;
  if(target.kind==='group'){
@@ -329,8 +340,11 @@ async function uploadAttachment(file){
  if(uploadFile.size>20*1024*1024)throw new Error('Files must be 20 MB or smaller.');
  const safe=uploadFile.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'attachment';
  const path=active.kind==='group'?'group/'+active.id+'/'+me.id+'/'+crypto.randomUUID()+'-'+safe:'dm/'+me.id+'/'+active.id+'/'+crypto.randomUUID()+'-'+safe;
- const {error}=await db.storage.from('connect-attachments').upload(path,uploadFile,{contentType:uploadFile.type||'application/octet-stream',upsert:false});
- if(error)throw error;return {path,name:uploadFile.name,type:uploadFile.type||'application/octet-stream',size:uploadFile.size};
+ const token=await connectFileToken();
+ const response=await fetch('/api/connect-attachments',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':uploadFile.type||'application/octet-stream','X-Attachment-Path':path},body:uploadFile});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||'Attachment upload failed.');
+ return {path,name:uploadFile.name,type:uploadFile.type||'application/octet-stream',size:uploadFile.size};
 }
 async function sendMessage(e){
  e.preventDefault();if(!active)return;
