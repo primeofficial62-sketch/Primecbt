@@ -194,7 +194,7 @@ export async function handleExplain(request, env, ctx) {
     let body;
     try { body = await request.json(); } catch { body = {}; }
     const page = parseInt(body.page, 10);
-    const mode = ["explain", "simpler", "example", "question", "solve"].includes(body.mode) ? body.mode : "explain";
+    const mode = ["explain", "more", "simpler", "example", "question", "solve"].includes(body.mode) ? body.mode : "explain";
     const pageText = String(body.text ?? "").slice(0, 12000);
     const image = String(body.image ?? "");
     const materialKey = String(body.material_key ?? "").slice(0, 500);
@@ -257,7 +257,9 @@ export async function handleExplain(request, env, ctx) {
 
     const title = String(body.title ?? "Untitled material").slice(0, 300);
     const course = String(body.category ?? body.course ?? "").slice(0, 120);
-    const instruction = mode === "simpler"
+    const instruction = mode === "more"
+      ? "Give a deeper, more comprehensive explanation of this page. Expand the important concepts, clarify relationships and assumptions, and add useful examples without repeating the same wording."
+      : mode === "simpler"
       ? (focusText
         ? "Explain the selected concept from this page in simpler words, step by step. Stay focused on the selected concept, preserve its academic meaning, and use a small example if helpful."
         : "Identify the most difficult or central concept on this page and explain it in simpler words, step by step, for a student who is struggling.")
