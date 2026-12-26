@@ -267,7 +267,7 @@ export async function handleExplain(request, env, ctx) {
       : mode === "example"
       ? "Give one or two clear, worked examples that make this page easier to understand."
       : mode === "question"
-      ? "Answer the student's current question about this material. Use previous turns only to understand follow-ups, and keep the answer grounded in the supplied page."
+      ? "Answer the student's actual question directly and naturally. Use the PDF as context when relevant, but draw on general knowledge for broader questions, explain beyond the page when helpful, and clearly distinguish document facts from general background."
       : mode === "solve"
       ? "Solve the student's exact question step by step using only the supplied page. Show the relevant formula, method, substitutions, working and final answer where applicable. Explain why each step is valid. If the page does not contain enough information, state what is missing instead of guessing."
       : "Explain this page clearly and thoroughly.";
