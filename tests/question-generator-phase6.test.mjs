@@ -74,3 +74,15 @@ test('near-complete PDF banks request only the missing questions with a proporti
   assert.match(adminApi, /maxOutputTokens: Math\.min\(4200, Math\.max\(700, Math\.max\(1, Number\(options && options\.requested\) \|\| 18\) \* 700\)\)/);
   assert.match(adminApi, /const minimumCount = requestedCount \? Math\.max\(1, Math\.ceil\(requestedCount \* 0\.25\)\) : 1/);
 });
+
+test('scanned PDF OCR continues after empty Gemini candidates and splits failed multi-page groups', () => {
+  const askGeminiStart = adminApi.indexOf('async function askGemini');
+  const askGeminiEnd = adminApi.indexOf('// Gemini is the primary question writer', askGeminiStart);
+  const askGeminiBlock = adminApi.slice(askGeminiStart, askGeminiEnd);
+  assert.match(askGeminiBlock, /if \(!answerText\)[\s\S]*?trying the next vision model[\s\S]*?continue;/);
+  const ocrStart = adminApi.indexOf('async function ocrPdfWithGemini');
+  const ocrEnd = adminApi.indexOf('// Downloads the file', ocrStart);
+  const ocrBlock = adminApi.slice(ocrStart, ocrEnd);
+  assert.match(ocrBlock, /if \(to - from > 1 && timeLeft\(\) > 90000\)/);
+  assert.match(ocrBlock, /return \(await piece\(from, mid\)\) \+ '\\\\n' \+ \(await piece\(mid, to\)\)/);
+});
