@@ -13,7 +13,7 @@ const safeEqual = (a, b) => {
 const safeName = value => String(value || "").replace(/[^A-Za-z0-9._-]/g, "_").slice(-110) || "attachment";
 const connectPath = value => {
   const path = String(value || "");
-  return /^(?:group\/[0-9a-f-]{36}\/[0-9a-f-]{36}|dm\/[0-9a-f-]{36}\/[0-9a-f-]{36})\/[A-Za-z0-9._-]{1,120}$/i.test(path) ? path : "";
+  return /^(?:group\/[0-9a-f-]{36}\/[0-9a-f-]{36}|dm\/[0-9a-f-]{36}\/[0-9a-f-]{36})\/[A-Za-z0-9._-]{1,180}$/i.test(path) ? path : "";
 };
 async function authenticate(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
