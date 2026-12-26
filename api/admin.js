@@ -1917,6 +1917,15 @@ function isPastQuestionCategory(value) {
   return /past questions?|previous questions?|question papers?/.test(normText(value || ''));
 }
 
+// Apply the same title-aware classification to legacy question_jobs as the
+// newer PDF-bank worker. Older records often stored the generic category "PDF"
+// even when the uploaded document was explicitly titled as a past-question paper.
+function isPastQuestionMaterial(mat) {
+  if (!mat) return false;
+  if (isPastQuestionCategory(mat.category) || isPastQuestionCategory(mat.material_type)) return true;
+  return detectMaterialCategory(mat) === 'Past questions';
+}
+
 function detectMaterialCategory(mat, documentText) {
   const declared = normText(mat && (mat.category || mat.material_type) || '');
   if (isPastQuestionCategory(declared)) return 'Past questions';
@@ -2386,7 +2395,7 @@ async function generateForMaterialInner(mat, courseId, opts) {
   const have = await safeCount('questions', '&source_material_id=eq.' + enc(matKey));
   // Guard legacy or manually queued jobs too: Past Questions are revision papers,
   // never sources for a newly generated question bank.
-  if (isPastQuestionCategory(mat.category)) {
+  if (isPastQuestionMaterial(mat)) {
     await setStatus(mat.id, { qgen_status: 'skipped', qgen_count: have, qgen_error: null });
     return { saved: 0, rejected: 0, duplicates: 0, total: have, skipped: true, course_title: course.title };
   }
@@ -6866,7 +6875,7 @@ const actions = {
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=id,title,course,category,file_url')).data || [])[0];
     const selectedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
     if (!mat || !selectedCourse || !isPdfUrl(String(mat.file_url || ''))) throw new HttpError(404, 'Supported material or course not found.');
-    if (isPastQuestionCategory(mat.category)) {
+    if (isPastQuestionMaterial(mat)) {
       const preservedQuestions = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
       await setStatus(materialId,{qgen_status:'skipped',qgen_count:preservedQuestions,qgen_target:0,qgen_error:preservedQuestions?'Generation skipped; existing legacy questions were preserved.':null});
       throw new HttpError(409,'This material is classified as Past Questions. It is saved for revision and cannot be used to generate a new question bank.');
