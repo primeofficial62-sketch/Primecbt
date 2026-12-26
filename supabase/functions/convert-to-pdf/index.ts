@@ -58,11 +58,19 @@ Deno.serve(async (req: Request) => {
     return json({ error: "The PDF conversion service is not configured." }, 503);
   }
 
-  // This function is server-to-server only. The service-role key is never sent to a browser.
-  if (
-    req.headers.get("authorization") !== `Bearer ${serviceKey}` ||
-    req.headers.get("apikey") !== serviceKey
-  ) return json({ error: "Not authorised." }, 401);
+  // The PDF reader calls this function with the signed-in student's public client.
+  // Verify that user JWT here; keep the service-role key strictly server-side.
+  const publicKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+  const authorization = req.headers.get("authorization") || "";
+  if (!publicKey || !/^Bearer\\s+\\S+$/i.test(authorization) || req.headers.get("apikey") !== publicKey) {
+    return json({ error: "Please sign in before converting this document." }, 401);
+  }
+  const userClient = createClient(supabaseUrl, publicKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: authData, error: authError } = await userClient.auth.getUser();
+  if (authError || !authData?.user) return json({ error: "Your session is invalid or has expired. Please sign in again." }, 401);
 
   const declaredLength = Number(req.headers.get("content-length") || 0);
   if (declaredLength > 8192) return json({ error: "Request is too large." }, 413);
