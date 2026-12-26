@@ -3412,15 +3412,16 @@ async function processJobs(req) {
   // Cron invocations are not request-context timers. Keep each job bounded by
   // its generation/download deadlines and use a lease longer than the maximum job budget.
   try {
-    // Recover abandoned jobs before calculating capacity. The global worker lease
-    // guarantees the previous scheduler invocation is no longer active; an expired
-    // per-job lease therefore means the job can safely return to the pending queue.
+    // The global worker lease is longer than the maximum job run budget. Once this
+    // invocation owns that lease, no previous scheduler invocation can still be active.
+    // Therefore every leftover running row is abandoned, even if its per-job lock has
+    // not expired yet. Recover it now so a stale lease cannot waste another cron tick.
     // Progress (saved questions, batch number and retry time) is deliberately preserved.
-    const staleJobs = (await sb('/rest/v1/question_jobs?select=id,saved,batch_no,updated_at&status=eq.running&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=updated_at.asc&limit=100')).data || [];
+    const abandonedJobs = (await sb('/rest/v1/question_jobs?select=id,saved,batch_no,updated_at&status=eq.running&order=updated_at.asc&limit=100')).data || [];
     let staleRecovered = 0;
-    if (staleJobs.length) {
-      const staleIds = staleJobs.map(function (j) { return j.id; });
-      const recovered = (await sb('/rest/v1/question_jobs?id=in.(' + staleIds.map(enc).join(',') + ')&status=eq.running&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
+    if (abandonedJobs.length) {
+      const abandonedIds = abandonedJobs.map(function (j) { return j.id; });
+      const recovered = (await sb('/rest/v1/question_jobs?id=in.(' + abandonedIds.map(enc).join(',') + ')&status=eq.running', {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
         body: {
