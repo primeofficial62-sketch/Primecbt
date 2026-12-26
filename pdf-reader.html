@@ -2379,9 +2379,8 @@
       setExMode(mode);
       if (mode === 'question') lastExplainQuestion = String(question || '').trim().slice(0, 2000);
 
-      // A question is unique to the student's prompt, so never reuse a cached
-      // answer from a different question on the same page.
-      if (!['solve', 'question'].includes(mode) && explainCache.has(ck)) { exReq++; setExBusy(false); showAnswer(explainCache.get(ck)); return; }
+      // Always send a deliberate AI action to the server. The server may reuse a
+      // saved answer, but the request still counts as one Basic trial.
       const currentMaterialKey = String(material.id || material.file_url);
       if (explainQuestionMaterialKey !== currentMaterialKey) {
         explainQuestionHistory = [];
