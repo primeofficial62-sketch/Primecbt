@@ -3259,7 +3259,10 @@ async function processPdfQuestionBankJobs(limit) {
       await sb('/rest/v1/pdf_question_banks?id=eq.' + enc(bank.id), {method:'PATCH',body:{
         status:'processing',generated_count:existingCount,last_error:null,ready_at:null,updated_at:new Date().toISOString()
       }});
-      const materialText = await withStageTimeout(loadMaterialText(material),45000,'PDF question-bank source extraction');
+      const materialTitle = normText(material.title || '');
+      const titleOnlyPastQuestions = isPastQuestionCategory(material.title) && !/\b(summary|lecture notes?|study material|revision guide)\b/.test(materialTitle);
+      if (titleOnlyPastQuestions) throw new Error('Past-question papers are stored only and must not generate a new practice bank.');
+      const materialText = await withStageTimeout(loadMaterialText(material),120000,'PDF question-bank source extraction');
       if (String(materialText || '').replace(/\s+/g,'').length < 250) throw new Error('Not enough readable text was extracted from this PDF to create a reliable 100-question bank.');
       const chunks = splitText(String(materialText),Math.max(1,Math.ceil(String(materialText).length/14000)));
       const batchNo = Math.max(0,Number(bank.batch_number)||0);
