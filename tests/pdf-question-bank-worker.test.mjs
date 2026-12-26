@@ -11,7 +11,7 @@ test("PDF practice banks have a dedicated scheduled worker and durable queue cla
   assert.match(admin, /async function processPdfQuestionBankJobs\(limit\)/);
   assert.match(admin, /pdf_question_bank_jobs\?select=id,bank_id,status,attempts/);
   assert.match(admin, /status=in\.\(pending,running\)/);
-  assert.match(admin, /locked_until:new Date\(Date\.now\(\)\+90000\)/);
+  assert.match(admin, /locked_until:new Date\(Date\.now\(\)\+210000\)/);
   assert.match(admin, /async run_pdf_question_banks\(req\)/);
   assert.match(worker, /controller\.cron === "\* \* \* \* \*"/);
   assert.match(worker, /action: "run_pdf_question_banks"/);
