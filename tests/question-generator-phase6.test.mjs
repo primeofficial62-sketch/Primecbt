@@ -55,6 +55,11 @@ test('fast PDF question generation uses bounded completions and cheap provider f
   assert.match(fastBlock, /maxOutputTokens: Math\.min\(4200/);
   assert.ok(fastBlock.indexOf("['groq'") < fastBlock.indexOf("['openai'"), 'Groq clean-key pool should be tried before OpenAI with no credits');
   assert.ok(fastBlock.indexOf("['groq'") < fastBlock.indexOf("['openrouter'"), 'OpenRouter timeout fallback should follow Groq');
+  const groqStart = adminApi.indexOf('async function askGroqUnqueued');
+  const groqEnd = adminApi.indexOf('async function askQuestionBankWriter', groqStart);
+  const groqWriter = adminApi.slice(groqStart, groqEnd);
+  assert.match(groqWriter, /const cleanGroqCandidates = groqCandidates\.filter/);
+  assert.match(groqWriter, /const groqPool = cleanGroqCandidates\.length \? cleanGroqCandidates : groqCandidates/);
   assert.match(adminApi, /candidates\.slice\(0, requestOptions && requestOptions\.fastQuestionBatch \? 2 : 3\)/);
 });
 
