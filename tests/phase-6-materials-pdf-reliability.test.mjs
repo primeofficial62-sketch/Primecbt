@@ -33,7 +33,7 @@ test("PDF Reader keeps document questions separate from worked solutions in PRIM
   assert.match(tutorChat, /submit\(contextPrompt, \{ documentContext: true/);
   assert.match(explain, /"question"/);
   assert.match(explain, /CURRENT STUDENT QUESTION/);
-  assert.match(explain, /separate PRIME AI Tutor/);
+  assert.match(explain, /PRIME AI Tutor shortcut is optional/);
   assert.match(html, /id="exPdfSummary"/);
   assert.match(html, /id="exPdfFlashcards"/);
   assert.match(html, /fetch\('\/api\/study-tools'/);
