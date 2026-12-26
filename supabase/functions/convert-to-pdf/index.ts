@@ -13,17 +13,24 @@ const MAX_FILE_BYTES = 100 * 1024 * 1024;
 function parseSourceUrl(raw: string, supabaseUrl: string, allowedBucket: string) {
   if (typeof raw !== "string" || raw.length > 4096) throw new Error("Invalid file URL.");
   const target = new URL(raw);
-  const base = new URL(supabaseUrl);
-  if (
-    base.protocol !== "https:" ||
-    target.protocol !== "https:" ||
-    target.origin !== base.origin ||
-    target.username ||
-    target.password ||
-    target.search ||
-    target.hash
-  ) throw new Error("Only public files from this PRIME-CBT project can be converted.");
+  const site = new URL(Deno.env.get("SITE_URL") || "https://prime-cbt.name.ng");
+  if (target.protocol !== "https:" || target.username || target.password || target.hash) {
+    throw new Error("Only secure PRIME CBT file URLs can be converted.");
+  }
+  const r2Prefix = "/api/material-pdf/";
+  if (target.origin === site.origin && target.pathname.startsWith(r2Prefix)) {
+    const key = decodeURIComponent(target.pathname.slice(r2Prefix.length));
+    if ([...target.searchParams.keys()].some((name) => name !== "s") || !target.searchParams.get("s") ||
+        !/^course-materials\\/[A-Za-z0-9_-]+\\.(pptx?|docx?|xlsx?)$/i.test(key)) {
+      throw new Error("The Cloudflare R2 source link is invalid.");
+    }
+    return { bucket: "r2", path: key };
+  }
 
+  const base = new URL(supabaseUrl);
+  if (target.origin !== base.origin || target.search || target.hash) {
+    throw new Error("Only files from PRIME CBT Storage or signed R2 links can be converted.");
+  }
   const prefix = "/storage/v1/object/public/";
   if (!target.pathname.startsWith(prefix)) throw new Error("The file must be in public Storage.");
   const parts = target.pathname.slice(prefix.length).split("/").map((part) => decodeURIComponent(part));
@@ -88,18 +95,22 @@ Deno.serve(async (req: Request) => {
   const supabase = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const storage = supabase.storage.from(bucket);
+  const storage = bucket === "r2" ? null : supabase.storage.from(bucket);
 
 
   try {
-    const { data: sourceFiles, error: sourceError } = await storage.list(folder, {
-      search: sourceName,
-      limit: 10,
-    });
-    if (sourceError) throw new Error("Could not verify the source file.");
-    const sourceFile = (sourceFiles || []).find((file) => file.name === sourceName);
-    if (!sourceFile) return json({ error: "The source file was not found in Storage." }, 404);
-    const sourceSize = Number(sourceFile.metadata?.size || 0);
+    let sourceSize = 0;
+    if (bucket === "r2") {
+      const sourceCheck = await fetch(String(body.file_url), { method: "HEAD", signal: AbortSignal.timeout(10000) });
+      if (!sourceCheck.ok) return json({ error: "The source file could not be read from Cloudflare R2." }, 404);
+      sourceSize = Number(sourceCheck.headers.get("content-length") || 0);
+    } else {
+      const { data: sourceFiles, error: sourceError } = await storage!.list(folder, { search: sourceName, limit: 10 });
+      if (sourceError) throw new Error("Could not verify the source file.");
+      const sourceFile = (sourceFiles || []).find((file) => file.name === sourceName);
+      if (!sourceFile) return json({ error: "The source file was not found in Storage." }, 404);
+      sourceSize = Number(sourceFile.metadata?.size || 0);
+    }
     if (sourceSize > MAX_FILE_BYTES) return json({ error: "Files larger than 100 MB cannot be converted." }, 413);
 
     const cachedResponse = await fetch(r2BaseUrl + "/api/r2-conversion/" + encodeURIComponent(r2Key), {
@@ -131,7 +142,7 @@ Deno.serve(async (req: Request) => {
     };
 
     try {
-      const sourceUrl = storage.getPublicUrl(sourcePath).data.publicUrl;
+      const sourceUrl = bucket === "r2" ? String(body.file_url) : storage!.getPublicUrl(sourcePath).data.publicUrl;
       const headers = {
         Authorization: `Bearer ${cloudConvertKey}`,
         "Content-Type": "application/json",
