@@ -1086,3 +1086,20 @@ test('API key provider list includes OpenAI and Cloudflare Workers AI, and quest
   assert.match(admin, /askAdditionalProvider\('cloudflare'/);
   assert.doesNotMatch(admin, /cerebras/);
 });
+
+
+test('PDF question generation tries the OpenRouter free router before quota-limited Groq', () => {
+  const providerStart = admin.indexOf('const primaryProviders = [');
+  const providerEnd = admin.indexOf('for (const entry of primaryProviders', providerStart);
+  assert.ok(providerStart >= 0 && providerEnd > providerStart);
+  const providerOrder = admin.slice(providerStart, providerEnd);
+  assert.ok(providerOrder.indexOf("['openrouter'") < providerOrder.indexOf("['groq'"));
+  assert.match(admin, /OPENROUTER_MODEL', 'openrouter\/free'/);
+  assert.match(admin, /configured === 'openai\/gpt-oss-20b:free' \? 'openrouter\/free'/);
+
+  const geminiStart = admin.indexOf('async function askGemini');
+  const regionalFallback = admin.indexOf('// Regional fallback is deliberately independent', geminiStart);
+  const fastBranchStart = admin.lastIndexOf('if (fastQuestionBatch) {', regionalFallback);
+  assert.ok(geminiStart >= 0 && fastBranchStart > geminiStart && regionalFallback > fastBranchStart);
+  assert.doesNotMatch(admin.slice(fastBranchStart, regionalFallback), /askGroq\(/);
+});
