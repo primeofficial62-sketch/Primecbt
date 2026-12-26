@@ -454,7 +454,7 @@
       if (!(await premiumFeatureEnabled('reading_progress_tracker'))) return null;
       const usage = await consumePremiumUsage('reading_progress_tracker');
       if (!usage.allowed) {
-        if (usage.code === 'PREMIUM_USAGE_LIMIT_REACHED') toast('Reading-progress sync allowance reached. Your local reading checkpoint is still saved.');
+        if (usage.code === 'PREMIUM_USAGE_LIMIT_REACHED') toast('You’ve used your 3 free reading-progress sync trials for today. Your local checkpoint is still saved. Upgrade to PRIME CBT Pro or Elite for continued syncing.');
         return null;
       }
       remoteProgressUsageAllowed = true;
@@ -2911,7 +2911,7 @@
         }
         const usage = await consumePremiumUsage('offline_study_downloads');
         if (!usage.allowed) {
-          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED' ? 'You have reached your offline-download allowance for this period.' : 'Offline-download access could not be verified.');
+          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED' ? 'You’ve used your 3 free offline-download trials for today. Upgrade to PRIME CBT Pro or Elite for continued downloads.' : 'Offline-download access could not be verified.');
           return;
         }
       } catch (_) {
