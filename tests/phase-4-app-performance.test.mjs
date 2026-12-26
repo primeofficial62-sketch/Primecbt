@@ -52,7 +52,7 @@ test('HTML navigation and API responses always bypass persistent page caching', 
 });
 
 test('the service worker runtime version rotates with the cache policy', () => {
-  assert.match(sw, /v130-app-performance-20261224/);
+  assert.match(sw, /v131-department-course-sharing-20261226/);
   assert.match(sw, /prime-static-\$\{VERSION\}/);
 });
 
