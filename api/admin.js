@@ -3250,7 +3250,7 @@ async function processPdfQuestionBankJobs(limit) {
     const claimed = (await sb('/rest/v1/pdf_question_bank_jobs?id=eq.' + enc(candidate.id) +
       '&status=in.(pending,running)&and=(or(locked_until.is.null,locked_until.lt.' + enc(claimTime) + '),or(retry_at.is.null,retry_at.lte.' + enc(claimTime) + '))', {
         method:'PATCH', headers:{Prefer:'return=representation'},
-        body:{status:'running',locked_until:new Date(Date.now()+90000).toISOString(),updated_at:claimTime,error:null}
+        body:{status:'running',locked_until:new Date(Date.now()+210000).toISOString(),updated_at:claimTime,error:null}
       })).data || [];
     if (!claimed.length) continue;
     const job = claimed[0];
