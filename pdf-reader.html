@@ -371,7 +371,7 @@
     const pdfStudyCache = new Map();
     let explainBusy = false, sheetPage = 0, exReq = 0, exMode = 'explain', activeExplainController = null, activeStudyToolController = null;
     let explainQuestionHistory = [], explainQuestionMaterialKey = '', lastExplainQuestion = '', explainWasMinimized = false;
-    let explainSnapshotHTML = '', explainSnapshotScroll = 0, explainChatOpen = false;
+    let explainSnapshotHTML = '', explainSnapshotScroll = 0, explainSnapshotTitle = '', explainChatOpen = false;
 
     /* ---- In-page download state ---- */
     const DL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
@@ -2738,6 +2738,7 @@
       $('app').classList.remove('explain-chat-open');
       explainChatOpen = false;
       explainSnapshotHTML = '';
+      explainSnapshotTitle = '';
       $('exQuestion').value = '';
       sheetPage = 0;
       explainWasMinimized = false;
@@ -2756,6 +2757,7 @@
       if (!explainChatOpen) {
         explainSnapshotHTML = $('explainBody').innerHTML;
         explainSnapshotScroll = $('explainBody').scrollTop;
+        explainSnapshotTitle = $('explainTitle').textContent;
       }
       explainChatOpen = true;
       $('explainSheet').classList.add('explain-chat-mode');
@@ -2775,7 +2777,7 @@
       $('explainChatBack').hidden = true;
       $('explainMinimize').hidden = false;
       $('exQuestionTools').hidden = true;
-      $('explainTitle').textContent = 'Page ' + sheetPage + ' — ' + (EX_TITLES[exMode] || 'explanation');
+      $('explainTitle').textContent = explainSnapshotTitle || ('Page ' + sheetPage + ' — explanation');
       $('explainBody').innerHTML = explainSnapshotHTML;
       $('explainBody').scrollTop = explainSnapshotScroll;
       renderMath($('explainBody'));
