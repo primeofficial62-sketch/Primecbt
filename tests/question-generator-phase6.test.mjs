@@ -58,6 +58,11 @@ test('fast PDF question generation uses bounded completions and cheap provider f
   assert.match(adminApi, /candidates\.slice\(0, requestOptions && requestOptions\.fastQuestionBatch \? 2 : 3\)/);
 });
 
+test('PDF bank extraction has a longer bounded window and title-only past-question PDFs are excluded', () => {
+  assert.match(adminApi, /loadMaterialText\(material\),120000,'PDF question-bank source extraction'/);
+  assert.match(adminApi, /titleOnlyPastQuestions = isPastQuestionCategory\(material\.title\)/);
+});
+
 test('PDF source extraction failures stop after two attempts instead of exhausting the full retry budget', () => {
   assert.match(adminApi, /const extractionFailure = \/source extraction\|R2 file download\|material file download\|PDF\\\/text extraction\|material file request\/i/);
   assert.match(adminApi, /attempts >= \(extractionFailure \? Math\.min\(2, PDF_BANK_MAX_FAILURES\) : PDF_BANK_MAX_FAILURES\)/);
