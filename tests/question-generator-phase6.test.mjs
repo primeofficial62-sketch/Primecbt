@@ -110,3 +110,42 @@ test('PDF topic extraction uses the bounded provider chain and source-heading fa
   const providerOrder = adminApi.slice(providerStart, providerEnd);
   assert.ok(providerOrder.indexOf("['openrouter'") < providerOrder.indexOf("['gemini'"));
 });
+
+
+test('AI provider response-body reads are time-bounded so PDF workers can fall through', () => {
+  const start = adminApi.indexOf('async function askAdditionalProvider');
+  const end = adminApi.indexOf('// Gemini is the primary question writer', start);
+  assert.ok(start >= 0 && end > start);
+  const provider = adminApi.slice(start, end);
+  assert.match(provider, /withStageTimeout\(response\.json\(\)\.catch\(function \(\) \{ return \{\}; \}\), 7000, provider \+ ' response body'\)/);
+});
+
+
+test('question scheduler global lease outlives every individual job lease', () => {
+  assert.match(adminApi, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 40000;/);
+  assert.match(adminApi, /const JOB_LOCK_MS = RUN_BUDGET_MS \+ 10000;/);
+  assert.match(adminApi, /const COURSE_JOB_LOCK_MS = RUN_BUDGET_MS \+ 30000;/);
+});
+
+
+test('AI-generated PDF question saves cannot drop source evidence or AI-origin metadata', () => {
+  const start = adminApi.indexOf('async function insertQuestions');
+  const end = adminApi.indexOf('const providerTraceStates', start);
+  assert.ok(start >= 0 && end > start);
+  const insert = adminApi.slice(start, end);
+  assert.match(insert, /r\.ai_generated === true && r\.source_material_id != null/);
+  assert.match(insert, /normText\(r\.source_quote\)\.length < 15/);
+  assert.doesNotMatch(insert, /delete c\.source_quote/);
+  assert.doesNotMatch(insert, /delete c\.ai_generated/);
+});
+
+
+test('PDF inserts omit the removed difficulty column before database writes', () => {
+  const start = adminApi.indexOf('async function insertQuestions');
+  const end = adminApi.indexOf('const providerTraceStates', start);
+  const insert = adminApi.slice(start, end);
+  assert.match(insert, /delete clean\.difficulty/);
+  assert.match(insert, /delete c\.svg; delete c\.image_url; delete c\.difficulty/);
+  assert.doesNotMatch(insert, /delete c\.source_quote/);
+  assert.doesNotMatch(insert, /delete c\.ai_generated/);
+});

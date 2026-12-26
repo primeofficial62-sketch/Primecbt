@@ -41,7 +41,7 @@ const RUN_BUDGET_MS = 150000;
 // The course worker can run for up to 100 seconds before checkpointing its unfinished jobs.
 // Keep the singleton lease longer than that complete bounded pass, but shorter than
 // the two-minute scheduler interval. Per-job leases remain the second duplicate-claim fence.
-const WORKER_LOCK_MS = 115000;
+const WORKER_LOCK_MS = RUN_BUDGET_MS + 40000;
 const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
 let lastSweep = 0;      // the automatic sweep starts at most once every 2 minutes
@@ -1206,7 +1206,7 @@ async function askAdditionalProvider(provider, prompt, customBody, requestSignal
         body: JSON.stringify(requestBody),
         signal: combineAbortSignals(requestSignal, Math.min(18000, Math.max(timeLeft() - 5000, 5000)))
       }), 19000, provider + ' HTTP response');
-      data = await response.json().catch(function () { return {}; });
+      data = await withStageTimeout(response.json().catch(function () { return {}; }), 7000, provider + ' response body');
     } catch (error) { lastError = String(error && error.message || error); continue; }
     if (response.ok) {
       const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
@@ -2226,13 +2226,17 @@ async function insertQuestions(rows) {
   // their source-material link; course-syllabus questions legitimately have no PDF.
   if (!Array.isArray(rows) || !rows.length || rows.some(function (r) {
     return !r || !isId(String(r.course_id || '')) ||
-      (r.source_material_id != null && !isId(String(r.source_material_id || '')));
+      (r.source_material_id != null && !isId(String(r.source_material_id || ''))) ||
+      (r.ai_generated === true && r.source_material_id != null &&
+        (typeof r.source_quote !== 'string' || normText(r.source_quote).length < 15));
   })) {
-    throw new HttpError(400, 'Question save blocked: every question needs a valid course link and any supplied source-material link must be valid.');
+    throw new HttpError(400, 'Question save blocked: every AI-generated PDF question needs a valid course link, source-material link and source quote.');
   }
   const payloadRows = rows.map(function (row) {
     const clean = Object.assign({}, row);
     delete clean._topic_key;
+    // Difficulty is used to balance generation but the live questions schema has no difficulty column.
+    delete clean.difficulty;
     return clean;
   });
   try {
@@ -2246,7 +2250,9 @@ async function insertQuestions(rows) {
     if (/column|schema cache/i.test(e.message)) {
       const optionalRows = payloadRows.map(function (r) {
         const c = Object.assign({}, r);
-        delete c.source_quote; delete c.ai_generated; delete c.svg; delete c.image_url; delete c.difficulty;
+        // Source evidence and the AI-origin flag are required data, not optional presentation fields.
+        // Never drop them to work around an older PostgREST schema cache.
+        delete c.svg; delete c.image_url; delete c.difficulty;
         return c;
       });
       const inserted = await sb('/rest/v1/questions', {
@@ -3408,15 +3414,16 @@ async function processJobs(req) {
   // Cron invocations are not request-context timers. Keep each job bounded by
   // its generation/download deadlines and use a lease longer than the maximum job budget.
   try {
-    // Recover abandoned jobs before calculating capacity. The global worker lease
-    // guarantees the previous scheduler invocation is no longer active; an expired
-    // per-job lease therefore means the job can safely return to the pending queue.
+    // The global worker lease is longer than the maximum job run budget. Once this
+    // invocation owns that lease, no previous scheduler invocation can still be active.
+    // Therefore every leftover running row is abandoned, even if its per-job lock has
+    // not expired yet. Recover it now so a stale lease cannot waste another cron tick.
     // Progress (saved questions, batch number and retry time) is deliberately preserved.
-    const staleJobs = (await sb('/rest/v1/question_jobs?select=id,saved,batch_no,updated_at&status=eq.running&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')&order=updated_at.asc&limit=100')).data || [];
+    const abandonedJobs = (await sb('/rest/v1/question_jobs?select=id,saved,batch_no,updated_at&status=eq.running&order=updated_at.asc&limit=100')).data || [];
     let staleRecovered = 0;
-    if (staleJobs.length) {
-      const staleIds = staleJobs.map(function (j) { return j.id; });
-      const recovered = (await sb('/rest/v1/question_jobs?id=in.(' + staleIds.map(enc).join(',') + ')&status=eq.running&or=(locked_until.is.null,locked_until.lt.' + enc(now) + ')', {
+    if (abandonedJobs.length) {
+      const abandonedIds = abandonedJobs.map(function (j) { return j.id; });
+      const recovered = (await sb('/rest/v1/question_jobs?id=in.(' + abandonedIds.map(enc).join(',') + ')&status=eq.running', {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
         body: {

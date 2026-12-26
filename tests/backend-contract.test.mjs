@@ -1036,7 +1036,10 @@ test('PDF question inserts never drop course or source-material relationships', 
   assert.match(insert, /isId\(String\(r\.course_id/);
   assert.match(insert, /r\.source_material_id != null/);
   assert.doesNotMatch(insert, /delete c\.source_material_id/);
-  assert.match(insert, /delete c\.source_quote/);
+  assert.doesNotMatch(insert, /delete c\.source_quote/);
+  assert.doesNotMatch(insert, /delete c\.ai_generated/);
+  assert.match(insert, /r\.ai_generated === true && r\.source_material_id != null/);
+  assert.match(insert, /normText\(r\.source_quote\)\.length < 15/);
   assert.match(insert, /course-syllabus questions legitimately have no PDF/);
 });
 
