@@ -28,10 +28,12 @@ test("Materials navigation restores the correct level, course, topic and reader 
 
 test("Offline downloads persist PDF blobs and the reader opens the saved bytes without network", async () => {
   const reader = await read("pdf-reader.html");
+  const offlineHelper = await read("assets/pdf-offline-downloads.js");
   const downloads = await read("downloads.html");
-  assert.match(reader, /DB_NAME\s*=\s*'prime-cbt-offline'/);
-  assert.match(reader, /STORE\s*=\s*'pdfs'/);
-  assert.match(reader, /window\.PrimeDownloads\s*=\s*\{[^}]*get:/);
+  assert.match(reader, /pdf-offline-downloads\.js/);
+  assert.match(offlineHelper, /DB_NAME\s*=\s*'prime-cbt-offline'/);
+  assert.match(offlineHelper, /STORE\s*=\s*'pdfs'/);
+  assert.match(offlineHelper, /window\.PrimeDownloads\s*=\s*\{[^}]*get:/);
   assert.match(reader, /if \(offlineRequested && matId\)/);
   assert.match(reader, /PrimeDownloads\.get\(String\(matId\)\)/);
   assert.match(reader, /file_url:\s*'offline\.pdf'/);
