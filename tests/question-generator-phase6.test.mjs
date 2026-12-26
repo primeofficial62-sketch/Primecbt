@@ -96,3 +96,17 @@ test('PDF OCR rotates a bounded key pool without changing other vision routes', 
 test('PDF question-bank job lease covers the bounded extraction and generation window', () => {
   assert.match(adminApi, /locked_until:new Date\(Date\.now\(\)\+210000\)\.toISOString\(\)/);
 });
+
+
+test('PDF topic extraction uses the bounded provider chain and source-heading fallback', () => {
+  const start = adminApi.indexOf('async function extractMaterialTopicCandidates');
+  const end = adminApi.indexOf('async function extractAndSaveMaterialTopics', start);
+  assert.ok(start >= 0 && end > start);
+  const topicExtractor = adminApi.slice(start, end);
+  assert.match(topicExtractor, /askQuestionBankWriter\(prompt, topicBody, \{ fastQuestionBatch: true, requested: 10 \}\)/);
+  assert.doesNotMatch(topicExtractor, /askGemini\(/);
+  const providerStart = adminApi.indexOf('const primaryProviders = [');
+  const providerEnd = adminApi.indexOf('for (const entry of primaryProviders', providerStart);
+  const providerOrder = adminApi.slice(providerStart, providerEnd);
+  assert.ok(providerOrder.indexOf("['openrouter'") < providerOrder.indexOf("['gemini'"));
+});
