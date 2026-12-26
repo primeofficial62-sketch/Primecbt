@@ -11,7 +11,7 @@ const moreDetails = readFileSync(new URL("../index.ts", import.meta.url), "utf8"
 test("Basic users receive three daily uses per metered Premium feature, independently", () => {
   assert.match(migration, /v_basic_limits := coalesce\(v_limits -> 'basic'/);
   assert.match(migration, /jsonb_build_object\('limit', 3, 'period', 'day'\)/);
-  assert.match(migration, /array\[[v_feature]\]/);
+  assert.match(migration, /array\[v_feature\]/);
   assert.match(migration, /premium_usage_events/);
   assert.match(migration, /hashtextextended\(v_uid::text \|\| ':' \|\| p_feature_key,0\)/);
 });
