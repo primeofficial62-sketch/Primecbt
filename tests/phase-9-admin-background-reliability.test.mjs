@@ -19,6 +19,17 @@ test("question scheduler lease outlives every individual job lease", () => {
   assert.match(admin, /owner_token=eq\\.' \\+ enc\\(workerToken\\)/);
 });
 
+test("question scheduler recovers leftover running jobs under the global lease", () => {
+  const start = admin.indexOf("const abandonedJobs =");
+  const end = admin.indexOf("const maxParallel =", start);
+  assert.ok(start >= 0 && end > start);
+  const recovery = admin.slice(start, end);
+  assert.match(recovery, /status=eq\\.running/);
+  assert.doesNotMatch(recovery, /locked_until\\.is\\.null/);
+  assert.match(recovery, /status: 'pending'/);
+  assert.match(admin, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 40000/);
+});
+
 test("Cloudflare schedules keep course jobs, PDF banks, community sync and daily tasks isolated", () => {
   assert.match(wrangler, /"\* \* \* \* \*"/);
   assert.match(wrangler, /"\*\/2 \* \* \* \*"/);
