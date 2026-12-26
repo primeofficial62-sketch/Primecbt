@@ -1266,7 +1266,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     const fastBody = customBody || {
       systemInstruction: { parts: [{ text: 'Write university multiple-choice questions strictly from the supplied course material. Return valid JSON only.' }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 4200, responseMimeType: 'application/json', responseSchema: QUESTIONS_SCHEMA }
+      generationConfig: { temperature: 0.2, maxOutputTokens: Math.min(4200, Math.max(700, Math.max(1, Number(options && options.requested) || 18) * 700)), responseMimeType: 'application/json', responseSchema: QUESTIONS_SCHEMA }
     };
     const fastProviderOptions = { fastQuestionBatch: true };
     const primaryProviders = [
@@ -1293,7 +1293,7 @@ async function askQuestionBankWriter(prompt, customBody, options) {
         const parsed = parseJsonArray(raw);
         if (!Array.isArray(parsed) || !parsed.length) throw new Error(entry[0] + ' returned no usable JSON question array.');
         const requestedCount = Math.max(0, Number(options && options.requested) || 0);
-        const minimumCount = requestedCount ? Math.max(2, Math.ceil(requestedCount * 0.25)) : 1;
+        const minimumCount = requestedCount ? Math.max(1, Math.ceil(requestedCount * 0.25)) : 1;
         if (parsed.length < minimumCount) throw new Error(entry[0] + ' returned too few questions (' + parsed.length + '/' + requestedCount + ' requested); trying the next provider.');
         const sourceText = String(options && options.source_text || '');
         if (sourceText) {
@@ -3266,7 +3266,7 @@ async function processPdfQuestionBankJobs(limit) {
       const sourceChunk = String(chunks[batchNo % chunks.length] || materialText).slice(0,16000);
       const remaining = PDF_BANK_TARGET - existingCount;
       const requested = Math.min(18,remaining);
-      const askFor = Math.min(25,Math.max(requested+5,requested));
+      const askFor = remaining <= 4 ? requested : Math.min(25,requested+5);
       const existingRows = (await sb('/rest/v1/pdf_questions?bank_id=eq.' + enc(bank.id) + '&select=question,question_hash&limit=100')).data || [];
       const seenHashes = new Set(existingRows.map(function(row){return String(row.question_hash||'');}).filter(Boolean));
       const seenQuestions = new Set(existingRows.map(function(row){return normQ(row.question||'');}).filter(Boolean));
