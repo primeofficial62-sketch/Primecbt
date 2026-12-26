@@ -154,3 +154,14 @@ test('PDF inserts omit the removed difficulty column before database writes', ()
   assert.doesNotMatch(insert, /delete c\.source_quote/);
   assert.doesNotMatch(insert, /delete c\.ai_generated/);
 });
+
+
+test('Gemini daily quota cooldown applies across fallback models', () => {
+  const start = adminApi.indexOf('async function geminiCall');
+  const end = adminApi.indexOf('// Gemini Flash-Lite is primary', start);
+  assert.ok(start >= 0 && end > start);
+  const gemini = adminApi.slice(start, end);
+  assert.match(gemini, /const dailyQuota = isDailyQuota\(k\.last_error\)/);
+  assert.match(gemini, /const appliesToModel = dailyQuota \|\| !tagged \|\| tagged\[1\] === model/);
+  assert.match(gemini, /return isDailyQuota\(k\.last_error\) && k\.exhausted_until/);
+});
