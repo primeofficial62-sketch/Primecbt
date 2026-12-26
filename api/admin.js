@@ -2226,9 +2226,11 @@ async function insertQuestions(rows) {
   // their source-material link; course-syllabus questions legitimately have no PDF.
   if (!Array.isArray(rows) || !rows.length || rows.some(function (r) {
     return !r || !isId(String(r.course_id || '')) ||
-      (r.source_material_id != null && !isId(String(r.source_material_id || '')));
+      (r.source_material_id != null && !isId(String(r.source_material_id || ''))) ||
+      (r.ai_generated === true && r.source_material_id != null &&
+        (typeof r.source_quote !== 'string' || normText(r.source_quote).length < 15));
   })) {
-    throw new HttpError(400, 'Question save blocked: every question needs a valid course link and any supplied source-material link must be valid.');
+    throw new HttpError(400, 'Question save blocked: every AI-generated PDF question needs a valid course link, source-material link and source quote.');
   }
   const payloadRows = rows.map(function (row) {
     const clean = Object.assign({}, row);
@@ -2246,7 +2248,9 @@ async function insertQuestions(rows) {
     if (/column|schema cache/i.test(e.message)) {
       const optionalRows = payloadRows.map(function (r) {
         const c = Object.assign({}, r);
-        delete c.source_quote; delete c.ai_generated; delete c.svg; delete c.image_url; delete c.difficulty;
+        // Source evidence and the AI-origin flag are required data, not optional presentation fields.
+        // Never drop them to work around an older PostgREST schema cache.
+        delete c.svg; delete c.image_url; delete c.difficulty;
         return c;
       });
       const inserted = await sb('/rest/v1/questions', {
