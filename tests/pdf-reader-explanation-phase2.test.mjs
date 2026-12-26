@@ -28,7 +28,7 @@ test('PDF question mode is document-grounded and retains bounded follow-up conte
   assert.match(explain, /question_history/);
   assert.match(explain, /historyBudget = 12000/);
   assert.match(explain, /QUESTION_SYSTEM/);
-  assert.match(explain, /separate PRIME AI Tutor/);
+  assert.match(explain, /PRIME AI Tutor shortcut is optional/);
 });
 
 test('worked-question handoff opens the existing PRIME AI Tutor with PDF context', () => {
