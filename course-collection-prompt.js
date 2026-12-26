@@ -149,10 +149,13 @@
       document.documentElement.style.overflow = oldOverflow;
     }
     const keys = catalogueKeys(academic);
+    // The catalogue belongs to the institution + department, not to the
+    // student who first added a course or to one academic level. Students in
+    // every level of the same department must be able to discover the full
+    // departmental offering; their personal selections remain user-scoped.
     const catalogueQuery = () => db.from('department_courses')
       .in('institution_key', keys.institutions)
-      .in('department_key', keys.departments)
-      .in('level_key', keys.levels);
+      .in('department_key', keys.departments);
     function deferForVisit() {
       // Closing is temporary only. Incomplete semesters must prompt again after refresh.
       close();
