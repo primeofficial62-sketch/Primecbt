@@ -706,3 +706,26 @@ html body > #explainSheet .ex-all-complete{
 .explain-sheet.explain-chat-mode .ex-question-content{font-size:15px;line-height:1.8;color:#E7EDF7}
 .explain-sheet.explain-chat-mode .ex-question-speaker{font-size:11px;letter-spacing:.02em}
 @media(max-width:520px){.explain-sheet.explain-chat-mode .explain-head{min-height:56px}.explain-sheet.explain-chat-mode .explain-body{padding:18px 14px}.explain-sheet.explain-chat-mode .ex-question-tools{padding-left:12px;padding-right:12px}.ex-chat-composer-foot{align-items:flex-start;flex-direction:column}.explain-sheet.explain-chat-mode .ex-question-turn.user{max-width:92%}}
+
+/* Unified assistant toolbar and true half-screen conversation workspace. */
+#explainSheet .explain-primary-actions{display:none!important}
+#explainSheet .explain-actions{gap:8px!important;flex-wrap:wrap!important;max-height:120px!important;overflow-y:auto!important}
+#explainSheet .explain-actions button{flex:1 1 calc(50% - 8px)!important;min-width:0!important;min-height:40px!important;padding:8px 9px!important;font-size:12px!important}
+#explainSheet.explain-chat-mode .explain-actions,
+#explainSheet.explain-chat-mode .explain-primary-actions{display:none!important}
+#explainSheet.explain-chat-mode{
+  top:0!important;bottom:0!important;left:auto!important;right:0!important;
+  width:50vw!important;height:100dvh!important;max-height:100dvh!important;
+  min-height:0!important;border:0!important;border-left:1px solid #26364e!important;
+  border-radius:0!important;padding:0 0 env(safe-area-inset-bottom)!important;
+  overflow:hidden!important;
+}
+#explainSheet.explain-chat-mode .explain-head{flex:0 0 auto!important}
+#explainSheet.explain-chat-mode .explain-body{width:100%!important;max-width:none!important;min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important}
+#explainSheet.explain-chat-mode .ex-question-tools{flex:0 0 auto!important;width:100%!important;max-width:none!important;padding:12px 18px calc(12px + env(safe-area-inset-bottom))!important}
+#explainSheet.explain-chat-mode .ex-chat-composer{max-width:none!important}
+#explainSheet.explain-chat-mode .ex-chat-composer-foot{max-width:none!important}
+@media(max-width:899px){
+  #explainSheet.explain-chat-mode{left:0!important;right:0!important;width:100vw!important}
+  #explainSheet .explain-actions{max-height:132px!important}
+}
