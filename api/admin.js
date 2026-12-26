@@ -41,7 +41,7 @@ const RUN_BUDGET_MS = 150000;
 // The course worker can run for up to 100 seconds before checkpointing its unfinished jobs.
 // Keep the singleton lease longer than that complete bounded pass, but shorter than
 // the two-minute scheduler interval. Per-job leases remain the second duplicate-claim fence.
-const WORKER_LOCK_MS = 115000;
+const WORKER_LOCK_MS = RUN_BUDGET_MS + 40000;
 const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
 let lastSweep = 0;      // the automatic sweep starts at most once every 2 minutes
