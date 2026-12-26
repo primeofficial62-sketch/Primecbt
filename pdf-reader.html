@@ -121,6 +121,7 @@
         <input type="number" id="exSlide" min="1" value="1" hidden inputmode="numeric" aria-label="Slide number" title="Slide number"
                style="width:64px;height:36px;margin-left:auto;text-align:center;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:10px;font:inherit;font-size:16px">
         <div class="explain-head-actions">
+          <button class="icon-btn" id="explainChatBack" aria-label="Back to explanation" title="Back to explanation" hidden>‹</button>
           <button class="icon-btn" id="explainMinimize" aria-label="Minimise explanation panel" title="Minimise">−</button>
           <button class="icon-btn" id="explainClose" aria-label="Close explanation panel" title="Close">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -134,13 +135,11 @@
         <button type="button" id="exAsk">Ask a Question</button>
       </div>
       <div class="ex-question-tools" id="exQuestionTools" hidden>
-        <label for="exQuestion">Ask about this PDF or the current page</label>
-        <textarea id="exQuestion" rows="2" maxlength="2000" placeholder="Ask a question about this material…"></textarea>
-        <div class="ex-question-actions">
-          <button type="button" class="primary" id="exAskSend">Send question</button>
-          <button type="button" id="exTutorSolve">Solve with PRIME AI Tutor</button>
+        <div class="ex-chat-composer">
+          <textarea id="exQuestion" rows="1" maxlength="2000" aria-label="Ask PRIME AI a follow-up question" placeholder="Ask a question about this material…"></textarea>
+          <button type="button" class="primary ex-chat-send" id="exAskSend" aria-label="Send question" title="Send question"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
         </div>
-        <p class="ex-question-hint">For full step-by-step solutions to academic questions, use the separate PRIME AI Tutor.</p>
+        <div class="ex-chat-composer-foot"><span>PRIME AI uses this PDF and page as context.</span><button type="button" id="exTutorSolve">Solve with PRIME AI Tutor</button></div>
       </div>
       <div id="exQuota" hidden style="padding:0 18px 10px;font-size:12px;color:var(--muted)"></div>
       <div class="explain-body" id="explainBody"></div>
@@ -372,6 +371,7 @@
     const pdfStudyCache = new Map();
     let explainBusy = false, sheetPage = 0, exReq = 0, exMode = 'explain', activeExplainController = null, activeStudyToolController = null;
     let explainQuestionHistory = [], explainQuestionMaterialKey = '', lastExplainQuestion = '', explainWasMinimized = false;
+    let explainSnapshotHTML = '', explainSnapshotScroll = 0, explainChatOpen = false;
 
     /* ---- In-page download state ---- */
     const DL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
@@ -2230,6 +2230,12 @@
     function showQuestionConversation() {
       const body = $('explainBody');
       body.innerHTML = '';
+      if (!explainQuestionHistory.length) {
+        const welcome = document.createElement('div');
+        welcome.className = 'ex-chat-welcome';
+        welcome.innerHTML = '<div class="ex-chat-mark">✦</div><h2>What would you like to understand?</h2><p>Ask anything about this material. PRIME AI will explain it clearly, step by step.</p><div class="ex-chat-suggestions"><button type="button" data-question="Explain the main idea on this page in simple terms.">Explain this page simply</button><button type="button" data-question="Give me a practical example of this concept.">Give me an example</button><button type="button" data-question="What are the most important things I should remember?">What should I remember?</button></div>';
+        body.appendChild(welcome);
+      }
       explainQuestionHistory.forEach(message => {
         const turn = document.createElement('section');
         turn.className = 'ex-question-turn ' + (message.role === 'user' ? 'user' : 'assistant');
@@ -2726,6 +2732,12 @@
       $('explainSheet').hidden = true;
       $('app').classList.remove('explain-open');
       $('exQuestionTools').hidden = true;
+      $('explainChatBack').hidden = true;
+      $('explainMinimize').hidden = false;
+      $('explainSheet').classList.remove('explain-chat-mode');
+      $('app').classList.remove('explain-chat-open');
+      explainChatOpen = false;
+      explainSnapshotHTML = '';
       $('exQuestion').value = '';
       sheetPage = 0;
       explainWasMinimized = false;
@@ -2740,16 +2752,46 @@
     $('explainFab').addEventListener('click', openExplain);
     $('explainClose').addEventListener('click', closeExplain);
     $('explainMinimize').addEventListener('click', minimizeExplain);
-    $('exAsk').addEventListener('click', () => {
+    function openExplainChat() {
+      if (!explainChatOpen) {
+        explainSnapshotHTML = $('explainBody').innerHTML;
+        explainSnapshotScroll = $('explainBody').scrollTop;
+      }
+      explainChatOpen = true;
+      $('explainSheet').classList.add('explain-chat-mode');
+      $('app').classList.add('explain-chat-open');
+      $('explainChatBack').hidden = false;
+      $('explainMinimize').hidden = true;
+      $('explainTitle').textContent = 'Ask PRIME AI';
       $('exQuestionTools').hidden = false;
+      showQuestionConversation();
+      $('exQuestion').placeholder = explainQuestionHistory.length ? 'Ask a follow-up question…' : 'Ask a question about this material…';
       $('exQuestion').focus();
-    });
+    }
+    function closeExplainChat() {
+      explainChatOpen = false;
+      $('explainSheet').classList.remove('explain-chat-mode');
+      $('app').classList.remove('explain-chat-open');
+      $('explainChatBack').hidden = true;
+      $('explainMinimize').hidden = false;
+      $('exQuestionTools').hidden = true;
+      $('explainTitle').textContent = 'Page ' + sheetPage + ' — ' + (EX_TITLES[exMode] || 'explanation');
+      $('explainBody').innerHTML = explainSnapshotHTML;
+      $('explainBody').scrollTop = explainSnapshotScroll;
+      renderMath($('explainBody'));
+    }
+    $('explainChatBack').addEventListener('click', closeExplainChat);
+    $('exAsk').addEventListener('click', openExplainChat);
     $('exAskSend').addEventListener('click', async () => {
       const question = $('exQuestion').value.trim();
       if (!question) { toast('Type a question about this material first.'); $('exQuestion').focus(); return; }
       if (question.length > 2000) { toast('Keep your question under 2,000 characters.'); return; }
+      $('exQuestion').value = '';
       const answer = await runExplain('question', question);
-      if (answer) $('exQuestion').value = '';
+      if (answer) {
+        $('exQuestion').placeholder = 'Ask a follow-up question…';
+        $('exQuestion').focus();
+      }
     });
     $('exTutorSolve').addEventListener('click', openTutorForQuestion);
     $('exQuestion').addEventListener('keydown', event => {
@@ -2791,7 +2833,19 @@
       if (exMode === 'solve') return runExplain('solve', $('exQuestion').value);
       return runExplain(exMode || 'explain');
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('explainSheet').hidden) closeExplain(); });
+    $('explainBody').addEventListener('click', event => {
+      const suggestion = event.target.closest('[data-question]');
+      if (suggestion && explainChatOpen) {
+        $('exQuestion').value = suggestion.getAttribute('data-question') || '';
+        $('exAskSend').click();
+      }
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !$('explainSheet').hidden) {
+        if (explainChatOpen) closeExplainChat();
+        else closeExplain();
+      }
+    });
 
     /* PDF-only practice reads the pre-generated 100-question bank for this exact material. */
     const pdfPractice={bankId:null,pool:[],questions:[],answers:{},index:0,seconds:0,timer:null,finished:false,count:10,minutes:15,loading:false};
