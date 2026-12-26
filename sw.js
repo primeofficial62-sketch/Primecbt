@@ -1,6 +1,6 @@
 // PRIME CBT performance worker: public static assets may be revalidated in the background;
 // HTML navigations and every API/authenticated response always go to the network.
-const VERSION = "v130-app-performance-20261224";
+const VERSION = "v131-department-course-sharing-20261226";
 const STATIC_CACHE = `prime-static-${VERSION}`;
 const IMAGE_CACHE = `prime-images-${VERSION}`;
 const OFFLINE_CACHE = `prime-offline-${VERSION}`;
