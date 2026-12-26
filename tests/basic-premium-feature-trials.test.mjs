@@ -32,7 +32,7 @@ test("Trial reset uses Lagos midnight and PDF explanations retain detailed outpu
 test("AI trial exhaustion clearly offers Premium upgrade and the AI Tutor shows an upgrade action", () => {
   assert.match(worker, /free trial attempts for this feature today/);
   assert.match(worker, /Upgrade to PRIME CBT Pro or Elite/);
-  assert.match(chat, /err && err\.status === 429/);
+  assert.match(chat, /err && err\.code === 'PREMIUM_USAGE_LIMIT_REACHED'/);
   assert.match(chat, /Upgrade to PRIME CBT/);
   assert.match(chat, /premium\.html/);
 });
