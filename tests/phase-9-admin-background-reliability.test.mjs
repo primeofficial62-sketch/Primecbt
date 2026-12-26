@@ -7,16 +7,16 @@ const worker = await readFile(new URL("../src/index.mjs", import.meta.url), "utf
 const wrangler = await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8");
 
 test("question scheduler lease outlives every individual job lease", () => {
-  const budget = Number((admin.match(/const RUN_BUDGET_MS\\s*=\\s*(\\d+)/) || [])[1]);
-  const workerExtra = Number((admin.match(/const WORKER_LOCK_MS\\s*=\\s*RUN_BUDGET_MS \\+ (\\d+)/) || [])[1]);
-  const pdfExtra = Number((admin.match(/const JOB_LOCK_MS\\s*=\\s*RUN_BUDGET_MS \\+ (\\d+)/) || [])[1]);
-  const courseExtra = Number((admin.match(/const COURSE_JOB_LOCK_MS\\s*=\\s*RUN_BUDGET_MS \\+ (\\d+)/) || [])[1]);
+  const budget = Number((admin.match(/const RUN_BUDGET_MS\s*=\s*(\d+)/) || [])[1]);
+  const workerExtra = Number((admin.match(/const WORKER_LOCK_MS\s*=\s*RUN_BUDGET_MS \+ (\d+)/) || [])[1]);
+  const pdfExtra = Number((admin.match(/const JOB_LOCK_MS\s*=\s*RUN_BUDGET_MS \+ (\d+)/) || [])[1]);
+  const courseExtra = Number((admin.match(/const COURSE_JOB_LOCK_MS\s*=\s*RUN_BUDGET_MS \+ (\d+)/) || [])[1]);
   assert.ok(Number.isFinite(budget) && Number.isFinite(workerExtra), "global worker lease must be explicit");
   assert.ok(workerExtra > pdfExtra && workerExtra > courseExtra, "global lease must outlive both PDF and course job leases");
   assert.ok(budget + workerExtra > 100000, "global lease must cover the bounded worker processing window");
-  assert.match(admin, /Date\\.now\\(\\) - started < 100000/);
+  assert.match(admin, /Date\.now\(\) - started < 100000/);
   assert.match(admin, /Only this invocation may release its own global lease/);
-  assert.match(admin, /owner_token=eq\\.' \\+ enc\\(workerToken\\)/);
+  assert.match(admin, /owner_token=eq\.' \+ enc\(workerToken\)/);
 });
 
 test("question scheduler recovers leftover running jobs under the global lease", () => {
@@ -24,8 +24,8 @@ test("question scheduler recovers leftover running jobs under the global lease",
   const end = admin.indexOf("const maxParallel =", start);
   assert.ok(start >= 0 && end > start);
   const recovery = admin.slice(start, end);
-  assert.match(recovery, /status=eq\\.running/);
-  assert.doesNotMatch(recovery, /locked_until\\.is\\.null/);
+  assert.match(recovery, /status=eq\.running/);
+  assert.doesNotMatch(recovery, /locked_until\.is\.null/);
   assert.match(recovery, /status: 'pending'/);
   assert.match(admin, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 40000/);
 });
