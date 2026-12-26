@@ -38,9 +38,9 @@ const runCtx = new AsyncLocalStorage();
 const INTERNAL_JOB_GENERATION = Symbol('prime-cbt-internal-job-generation');
 const executionCtx = new AsyncLocalStorage();
 const RUN_BUDGET_MS = 150000;
-// The course worker can run for up to 100 seconds before checkpointing its unfinished jobs.
-// Keep the singleton lease longer than that complete bounded pass, but shorter than
-// the two-minute scheduler interval. Per-job leases remain the second duplicate-claim fence.
+// A worker pass is bounded to 150 seconds. Keep the singleton lease 20 seconds
+// beyond that budget and longer than every per-job lease, so abandoned rows can be
+// safely recovered by the next scheduler tick without overlapping a live invocation.
 const WORKER_LOCK_MS = RUN_BUDGET_MS + 20000;
 const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
