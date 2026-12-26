@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const migration = readFileSync(new URL("../supabase/migrations/20261226160000_basic_premium_feature_trials.sql", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
+const chat = readFileSync(new URL("../ai-assistant-chat.js", import.meta.url), "utf8");
+const pdf = readFileSync(new URL("../src/handlers/explain.mjs", import.meta.url), "utf8");
+const moreDetails = readFileSync(new URL("../index.ts", import.meta.url), "utf8");
+
+test("Basic users receive three daily uses per metered Premium feature, independently", () => {
+  assert.match(migration, /v_basic_limits := coalesce\(v_limits -> 'basic'/);
+  assert.match(migration, /jsonb_build_object\('limit', 3, 'period', 'day'\)/);
+  assert.match(migration, /array\[[v_feature]\]/);
+  assert.match(migration, /premium_usage_events/);
+  assert.match(migration, /hashtextextended\(v_uid::text \|\| ':' \|\| p_feature_key,0\)/);
+});
+
+test("Basic trial enables wired metered features while preserving admin-disabled global switches", () => {
+  assert.match(migration, /v_basic := jsonb_set\(v_basic, array\[v_feature\], 'true'::jsonb, true\)/);
+  assert.match(migration, /if not \(v_global \? v_feature\) then/);
+  assert.match(migration, /v_global := jsonb_set\(v_global, array\[v_feature\], 'true'::jsonb, true\)/);
+});
+
+test("Trial reset uses Lagos midnight and PDF explanations retain detailed output", () => {
+  assert.match(migration, /date_trunc\('day',now\(\) at time zone 'Africa\/Lagos'\) at time zone 'Africa\/Lagos'/);
+  assert.match(pdf, /normally 600-850 words for a content-rich page/);
+  assert.match(pdf, /maxOutputTokens: 3200/);
+  assert.match(moreDetails, /about 600-800 words/);
+});
+
+test("AI trial exhaustion clearly offers Premium upgrade and the AI Tutor shows an upgrade action", () => {
+  assert.match(worker, /You've used all 3 free trial attempts for this feature today/);
+  assert.match(worker, /Upgrade to PRIME CBT Pro or Elite/);
+  assert.match(chat, /err && err\.status === 429/);
+  assert.match(chat, /Upgrade to PRIME CBT/);
+  assert.match(chat, /premium\.html/);
+});
+
+test("PDF AI keeps its existing independent three-attempt allowance and Premium bypass", () => {
+  assert.match(pdf, /reserve_ai_explanation/);
+  assert.match(pdf, /finish_ai_explanation/);
+  assert.match(pdf, /all 3 free PDF AI attempts for today/);
+});
