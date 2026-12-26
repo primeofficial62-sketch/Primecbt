@@ -218,22 +218,6 @@ export async function handleExplain(request, env, ctx) {
     }
     if (image.length > 2500000) return json({ error: "This page is too large to read." }, 400);
 
-    // Reuse shared page explanations where possible. Explanations are free for every signed-in student and do not consume a student quota.
-    if (mode === "explain") {
-      const cacheResponse = await serviceRest(cfg,
-        "page_explanations?select=explanation,file_url&material_key=eq." +
-        encodeURIComponent(materialKey) + "&page=eq." + page + "&limit=1",
-        { signal: AbortSignal.timeout(2500) }
-      );
-      if (cacheResponse.ok) {
-        const rows = await cacheResponse.json();
-        const hit = rows && rows[0];
-        if (hit && (hit.file_url ?? null) === (body.file_url ?? null)) {
-          return json({ explanation: hit.explanation, cached: true, quota: null });
-        }
-      }
-    }
-
     const featureAllowed = await studentRpc(cfg, "prime_premium_feature_allowed", { p_feature_key: "ai_pdf_explanations" }, token);
     if (featureAllowed !== true) {
       return json({ error: "PDF AI assistance is not included in your current access. Upgrade to PRIME CBT Premium to continue.", code: "PREMIUM_FEATURE_RESTRICTED" }, 403);
@@ -252,6 +236,24 @@ export async function handleExplain(request, env, ctx) {
     }
     quotaReserved = quota.charged === true;
     quotaInfo = quota.charged === true ? { limit: quota.limit, remaining: quota.remaining } : null;
+
+    // A click/request consumes a trial even when the page explanation is already cached.
+    // Reading, opening, or navigating pages never reaches this endpoint and is not charged.
+    if (mode === "explain") {
+      const cacheResponse = await serviceRest(cfg,
+        "page_explanations?select=explanation,file_url&material_key=eq." +
+        encodeURIComponent(materialKey) + "&page=eq." + page + "&limit=1",
+        { signal: AbortSignal.timeout(2500) }
+      );
+      if (cacheResponse.ok) {
+        const rows = await cacheResponse.json();
+        const hit = rows && rows[0];
+        if (hit && (hit.file_url ?? null) === (body.file_url ?? null)) {
+          await settleQuota(true);
+          return json({ explanation: hit.explanation, cached: true, quota: quotaInfo });
+        }
+      }
+    }
 
     const title = String(body.title ?? "Untitled material").slice(0, 300);
     const course = String(body.category ?? body.course ?? "").slice(0, 120);
