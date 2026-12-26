@@ -315,7 +315,7 @@ export async function handleAIIntelligence(request, env) {
       if(!material?.file_url) return json({error:"That course material has no downloadable file."},404);
       let fileUrl;
       try { fileUrl=new URL(material.file_url); } catch { return json({error:"The material file link is invalid."},400); }
-      const allowedHosts=new Set([new URL(url).hostname,"prime-cbt.name.ng","xuofkjjhupgmrphzgyun.supabase.co"]);
+      const allowedHosts=new Set([new URL(url).hostname,"prime-cbt.name.ng"]);
       if(fileUrl.protocol!=="https:"||!allowedHosts.has(fileUrl.hostname.toLowerCase())) return json({error:"This material is not stored on a trusted PRIME file host."},403);
       const download=await fetch(fileUrl.toString(),{signal:AbortSignal.timeout(30000)});
       if(!download.ok) return json({error:"Could not download "+(material.title||"the selected material")+"."},502);
