@@ -2405,43 +2405,35 @@
         const materialKey = String(material.id || material.file_url);
         let text;
 
-        if (mode === 'more') {
-          text = await streamDetails(tok, {
-            material_key: materialKey,
-            page: n,
-            course: material.course || material.category || '',
-            base_explanation: explainCache.get(exKey(n, 'explain')) || '',
-            ...payload
-          }, partial => { if (myReq === exReq) paintStream(partial); }, controller.signal);
-        } else {
-          // Short explanation / Simpler / Example use the Premium on-demand /api/explain route.
-          const { resp, data } = await postJson('/api/explain', tok, {
-            material_key: materialKey,
-            file_url: material.file_url,
-            title: material.title,
-            category: material.category,
-            page: n,
-            mode,
-            ...payload,
-            ...(mode === 'simpler' && focusText ? { focus_text: String(focusText).slice(0, 1000) } : {}),
-            ...(['solve', 'question'].includes(mode) ? {
-              question: String(question || '').trim().slice(0, 2000),
-              ...(mode === 'question' ? { question_history: explainQuestionHistory.slice(-8) } : {})
-            } : {})
-          }, 60000, null, controller.signal);
-          if (resp.status === 401) throw new Error('Your session expired. Please log in again.');
-          if (resp.status === 429 && data && data.code === 'AI_LIMIT') {
-            setQuotaLine({ limit: data.limit, remaining: 0 });
-            if (myReq === exReq) showExError(data.error);
-            if (window.PrimeQuota) PrimeQuota.showAiLimit(data.limit);
-            return;
-          }
-          if (!resp.ok || !data || !data.explanation) {
-            throw new Error((data && (data.error || data.message)) || ('Server error ' + resp.status + '. Please try again.'));
-          }
-          if (data.quota) setQuotaLine(data.quota);
-          text = data.explanation;
+        // Every explicit page-explanation action uses the same server quota,
+        // including More details. Saved explanations may be reused after the
+        // request is counted, but the browser never skips the request itself.
+        const { resp, data } = await postJson('/api/explain', tok, {
+          material_key: materialKey,
+          file_url: material.file_url,
+          title: material.title,
+          category: material.category,
+          page: n,
+          mode,
+          ...payload,
+          ...(mode === 'simpler' && focusText ? { focus_text: String(focusText).slice(0, 1000) } : {}),
+          ...(['solve', 'question'].includes(mode) ? {
+            question: String(question || '').trim().slice(0, 2000),
+            ...(mode === 'question' ? { question_history: explainQuestionHistory.slice(-8) } : {})
+          } : {})
+        }, 60000, null, controller.signal);
+        if (resp.status === 401) throw new Error('Your session expired. Please log in again.');
+        if (resp.status === 429 && data && data.code === 'AI_LIMIT') {
+          setQuotaLine({ limit: data.limit, remaining: 0 });
+          if (myReq === exReq) showExError(data.error);
+          if (window.PrimeQuota) PrimeQuota.showAiLimit(data.limit);
+          return;
         }
+        if (!resp.ok || !data || !data.explanation) {
+          throw new Error((data && (data.error || data.message)) || ('Server error ' + resp.status + '. Please try again.'));
+        }
+        if (data.quota) setQuotaLine(data.quota);
+        text = data.explanation;
 
         if (!['solve', 'question'].includes(mode)) explainCache.set(ck, text); // questions are prompt-specific
         if (myReq !== exReq) return;
