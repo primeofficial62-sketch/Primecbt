@@ -7081,11 +7081,15 @@ const actions = {
     catch (error) { console.warn('Stalled R2 material sweep failed:', error && error.message || String(error)); }
     try { material_indexes_enqueued = await enqueueMissingR2MaterialIndexes(); }
     catch (error) { console.warn('Missing R2 material index sweep failed:', error && error.message || String(error)); }
-    try { material_processing = await processMaterialUploadJobs(1); }
-    catch (error) { console.error('Durable material processing pass failed:', error && error.message || String(error)); }
     const result = await processJobs({ cronOk: true });
-    // Similarity indexing is lower priority: run it when the question queue is idle.
-    if (!result.skipped && Number(result.worked || 0) === 0 && Number(result.queued || 0) === 0 && Number(result.running || 0) === 0) background(processMaterialIndexJobs());
+    // Question jobs take priority. Material extraction can use the same AI provider
+    // pool, so only process an upload when the question queue has no due or running work.
+    if (!result.skipped && Number(result.worked || 0) === 0 && Number(result.queued || 0) === 0 && Number(result.running || 0) === 0) {
+      try { material_processing = await processMaterialUploadJobs(1); }
+      catch (error) { console.error('Durable material processing pass failed:', error && error.message || String(error)); }
+      // Similarity indexing is lower priority than both question generation and extraction.
+      background(processMaterialIndexJobs());
+    }
     return Object.assign({}, result, { material_processing:material_processing, material_processing_requeued:material_processing_requeued, material_indexes_enqueued:material_indexes_enqueued });
   },
 
