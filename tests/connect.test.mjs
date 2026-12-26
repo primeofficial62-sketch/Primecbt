@@ -71,7 +71,7 @@ test('Connect supports attachments, voice notes, replies, reactions and read rec
   assert.doesNotMatch(html, /id="connectInviteWhatsApp"|id="connectInviteShare"/);
   assert.match(js, /messageLoadSeq/);
   assert.match(js, /primeConnectChat/);
-  for (const marker of ['connect-attachments','createSignedUrl','MediaRecorder','reply_to_id','connect_group_message_reactions','connect_message_reactions','connect_group_message_reads','delivered_at','read_at']) {
+  for (const marker of ['connect-attachments','connectFileToken','signedAttachment','MediaRecorder','reply_to_id','connect_group_message_reactions','connect_message_reactions','connect_group_message_reads','delivered_at','read_at']) {
     assert.ok(js.includes(marker), 'Missing Connect messaging feature: '+marker);
   }
   assert.match(css,/connect-attachment-image/);
@@ -262,4 +262,28 @@ test('Voice-note hold release during a pending microphone permission request can
 test('Community post media previews revoke prior object URLs before replacing or clearing them', () => {
   const source = read('community-redesign.js');
   assert.match(source, /if\(target\.dataset\.objectUrl\)\{URL\.revokeObjectURL\(target\.dataset\.objectUrl\);delete target\.dataset\.objectUrl\}/);
+});
+
+test('Connect private files use authenticated R2 access checks and short-lived read links', () => {
+  const handler = read('src/handlers/r2-user-files.mjs');
+  const worker = read('src/index.mjs');
+  const client = read('connect.js');
+  assert.match(handler, /connect_can_access_attachment/);
+  assert.match(handler, /hmac\(secret, "read\|"/);
+  assert.match(handler, /20 \* 1024 \* 1024/);
+  assert.match(worker, /handleR2UserFiles/);
+  assert.match(client, /X-Attachment-Path/);
+  assert.doesNotMatch(client, /storage\.from\('connect-attachments'\)/);
+});
+
+test('New profile photos are uploaded to R2 and rendered through the Worker avatar route', () => {
+  const handler = read('src/handlers/r2-user-files.mjs');
+  const account = read('account.html');
+  const profile = read('profile.html');
+  const home = read('home.html');
+  assert.match(handler, /avatars\//);
+  assert.match(handler, /api\/avatar-upload/);
+  assert.match(account, /fetch\('\/api\/avatar-upload'/);
+  assert.match(profile, /blob:.*test\(raw\)/);
+  assert.match(home, /blob:.*test\(v\)/);
 });

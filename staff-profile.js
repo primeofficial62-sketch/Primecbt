@@ -36,7 +36,7 @@ async function init(){
   avatar.textContent=initials(name);
   if(avatarValue){
    let avatarUrl=String(avatarValue).trim();
-   if(!/^(https?:|data:|blob:)/i.test(avatarUrl)) avatarUrl=db.storage.from('avatars').getPublicUrl(avatarUrl).data.publicUrl;
+   if(!/^(https?:|data:|blob:|\/)/i.test(avatarUrl)) avatarUrl=db.storage.from('avatars').getPublicUrl(avatarUrl).data.publicUrl;
    const image=document.createElement('img');image.alt='';image.src=avatarUrl;image.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%';
    image.addEventListener('error',()=>{image.remove();avatar.textContent=initials(name)},{once:true});
    avatar.replaceChildren(image);

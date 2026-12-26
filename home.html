@@ -1039,7 +1039,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const v = p.avatar_url || p.avatar || p.photo_url || p.image_url || p.profile_image || p.picture || meta.avatar_url || meta.avatar || meta.picture || '';
     if (!v) return '';
     let url = v;
-    if (!/^(https?:|data:|blob:)/i.test(v)) {
+    if (!/^(https?:|data:|blob:|\/)/i.test(v)) {
       try { url = supabaseClient.storage.from('avatars').getPublicUrl(v).data.publicUrl; } catch (e) { return ''; }
     }
     const ver = p.updated_at || '';
