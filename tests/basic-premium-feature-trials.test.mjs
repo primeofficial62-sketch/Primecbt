@@ -50,6 +50,8 @@ test("Each deliberate PDF AI request consumes a trial, including cached explanat
   assert.match(pdf, /await settleQuota\(true\);\s*return json\(\{ explanation: hit\.explanation, cached: true, quota: quotaInfo \}\)/);
   assert.doesNotMatch(pdf, /Explanations are free for every signed-in student/);
   assert.doesNotMatch(pdfReaderUi, /explainCache\.has\(ck\).*showAnswer\(explainCache\.get\(ck\)\); return/);
+  assert.match(pdf, /"explain", "more", "simpler", "example", "question", "solve"/);
+  assert.match(pdfReaderUi, /Every explicit page-explanation action uses the same server quota/);
 });
 
 const accessMigration = readFileSync(new URL("../supabase/migrations/20261226170000_basic_premium_feature_access_status.sql", import.meta.url), "utf8");
