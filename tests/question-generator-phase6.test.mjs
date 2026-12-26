@@ -86,3 +86,9 @@ test('scanned PDF OCR continues after empty Gemini candidates and splits failed 
   assert.match(ocrBlock, /if \(to - from > 1 && timeLeft\(\) > 90000\)/);
   assert.match(ocrBlock, /return \(await piece\(from, mid\)\) \+ '\\\\n' \+ \(await piece\(mid, to\)\)/);
 });
+
+test('PDF OCR rotates a bounded key pool without changing other vision routes', () => {
+  assert.match(adminApi, /askGemini\('', body, \{ pdfOcr: true \}\)/);
+  assert.match(adminApi, /options && options\.pdfOcr \? Math\.min\(usable\.length, 4\)/);
+  assert.match(adminApi, /pdfOcr: !!\(options && options\.pdfOcr\)/);
+});
