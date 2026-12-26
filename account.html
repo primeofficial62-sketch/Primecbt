@@ -301,8 +301,7 @@
     const raw = String(value || '').trim();
     if (!raw) return '';
     if (/^(https?:|data:|blob:|\/)/i.test(raw)) return raw;
-    const result = db.storage.from(CONFIG.avatarBucket).getPublicUrl(raw);
-    return result && result.data ? result.data.publicUrl : '';
+    return '';
   }
   el.avatarImg.addEventListener('error', showInitials); // broken photo link -> initials
 
