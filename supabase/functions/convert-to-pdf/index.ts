@@ -21,7 +21,7 @@ function parseSourceUrl(raw: string, supabaseUrl: string, allowedBucket: string)
   if (target.origin === site.origin && target.pathname.startsWith(r2Prefix)) {
     const key = decodeURIComponent(target.pathname.slice(r2Prefix.length));
     if ([...target.searchParams.keys()].some((name) => name !== "s") || !target.searchParams.get("s") ||
-        !/^course-materials\\/[A-Za-z0-9_-]+\\.(pptx?|docx?|xlsx?)$/i.test(key)) {
+        !/^course-materials\/[A-Za-z0-9_-]+\.(pptx?|docx?|xlsx?)$/i.test(key)) {
       throw new Error("The Cloudflare R2 source link is invalid.");
     }
     return { bucket: "r2", path: key };
@@ -91,7 +91,7 @@ Deno.serve(async (req: Request) => {
   const sourceDigest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sourcePath)))).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 20);
   const safeBase = sourceName.replace(OFFICE_FILE, "").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70) || "converted";
   const r2Key = "course-materials/converted-" + sourceDigest + "-" + safeBase + ".pdf";
-  const r2BaseUrl = (Deno.env.get("SITE_URL") || "https://prime-cbt.name.ng").replace(/\\/$/, "");
+  const r2BaseUrl = (Deno.env.get("SITE_URL") || "https://prime-cbt.name.ng").replace(/\/$/, "");
   const supabase = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
