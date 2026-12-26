@@ -1143,7 +1143,7 @@ async function askAdditionalProvider(provider, prompt, customBody, requestSignal
   if (provider === 'cloudflare' && !cloudflareAccountId) return null;
   const configs = {
     openai: { base: 'https://api.openai.com/v1', model: setting('OPENAI_QGEN_MODEL', 'gpt-4.1-mini'), env: 'OPENAI_API_KEY' },
-    openrouter: { base: 'https://openrouter.ai/api/v1', model: setting('OPENROUTER_MODEL', 'openai/gpt-oss-20b:free'), env: 'OPENROUTER_API_KEY' },
+    openrouter: { base: 'https://openrouter.ai/api/v1', model: (function () { const configured = String(setting('OPENROUTER_MODEL', 'openrouter/free') || '').trim(); return configured === 'openai/gpt-oss-20b:free' ? 'openrouter/free' : configured; })(), env: 'OPENROUTER_API_KEY' },
     sambanova: { base: 'https://api.sambanova.ai/v1', model: setting('SAMBANOVA_MODEL', 'Meta-Llama-3.3-70B-Instruct'), env: 'SAMBANOVA_API_KEY' },
     cohere: { base: 'https://api.cohere.com/compatibility/v1', model: setting('COHERE_MODEL', 'command-r-08-2024'), env: 'COHERE_API_KEY' },
     cloudflare: { base: 'https://api.cloudflare.com/client/v4/accounts/' + encodeURIComponent(cloudflareAccountId) + '/ai/v1', model: setting('CLOUDFLARE_QGEN_MODEL', '@cf/meta/llama-3.1-8b-instruct'), env: 'CLOUDFLARE_API_TOKEN' }
@@ -1271,14 +1271,15 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     const fastProviderOptions = { fastQuestionBatch: true };
     const primaryProviders = [
       ['gemini', function (signal) { return askGemini(prompt, fastBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
-      // The live key pool has working OpenAI keys; try them before the configured
-      // OpenRouter free-model route, which may reject the selected model as unavailable.
-      ['openai', function (signal) { return askAdditionalProvider('openai', prompt, fastBody, signal, fastProviderOptions); }, 15000],
-      ['groq', function (signal) { return askGroq(prompt, fastBody, signal, diagnosticContext); }, 12000],
+      // Prefer the configured OpenRouter free-model router before providers whose
+      // current keys are out of credits or on a shared daily token quota.
       ['openrouter', function (signal) { return askAdditionalProvider('openrouter', prompt, fastBody, signal, fastProviderOptions); }, 15000],
+      ['openai', function (signal) { return askAdditionalProvider('openai', prompt, fastBody, signal, fastProviderOptions); }, 15000],
       ['sambanova', function (signal) { return askAdditionalProvider('sambanova', prompt, fastBody, signal, fastProviderOptions); }, 14000],
       ['cohere', function (signal) { return askAdditionalProvider('cohere', prompt, fastBody, signal, fastProviderOptions); }, 14000],
-      ['cloudflare', function (signal) { return askAdditionalProvider('cloudflare', prompt, fastBody, signal, fastProviderOptions); }, 14000]
+      ['cloudflare', function (signal) { return askAdditionalProvider('cloudflare', prompt, fastBody, signal, fastProviderOptions); }, 14000],
+      // Groq is deliberately last: it has a shared organisation TPD ceiling.
+      ['groq', function (signal) { return askGroq(prompt, fastBody, signal, diagnosticContext); }, 12000]
     ];
     for (const entry of primaryProviders) {
       const controller = new AbortController();
@@ -1446,24 +1447,9 @@ async function askGemini(prompt, customBody, options) {
   // return quickly so other completed shards can be saved; normal interactive
   // generation retains the full provider fallback chain below.
   if (fastQuestionBatch) {
-    // Fast text shards still need a real provider fallback. A Gemini 400 regional
-    // restriction or exhausted/slow Flash-Lite models must not park the whole job;
-    // try the configured Groq pool once within the same shard deadline.
-    if (!hasInlineData && timeLeft() > 8000) {
-      try {
-        const groqAnswer = await askGroq(prompt, body, options && options.signal, options && options.diagnosticContext);
-        if (groqAnswer) {
-          console.info('Question-generation provider benchmark:', {
-            provider: 'groq', fallback_reason: 'gemini_fast_shard_unavailable',
-            duration_ms: Date.now() - generationStartedAt, status: 'success'
-          });
-          return groqAnswer;
-        }
-      } catch (error) {
-        lastStatus = error.status || lastStatus || 502;
-        lastMsg = 'Gemini fast question generation failed. Groq fallback failed: ' + String(error && error.message || error).slice(0, 220);
-      }
-    }
+    // Keep provider failover in askQuestionBankWriter. Calling Groq here bypassed
+    // the independent OpenRouter pool and exhausted the shared Groq organisation
+    // quota before the other configured providers could be tried.
     throw new HttpError(lastStatus || 503, lastMsg || 'Gemini fast question-generation request returned no answer.');
   }
 
