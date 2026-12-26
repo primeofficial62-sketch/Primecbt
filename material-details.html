@@ -653,7 +653,7 @@
         }
         const usage = await consumePremiumUsage('offline_study_downloads');
         if (!usage.allowed) {
-          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED' ? 'You have reached your offline-download allowance for this period.' : 'Offline-download access could not be verified.', true);
+          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED' ? 'You’ve used your 3 free offline-download trials for today. Upgrade to PRIME CBT Pro or Elite for continued downloads.' : 'Offline-download access could not be verified.', true);
           return;
         }
       } catch (_) {
