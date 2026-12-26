@@ -954,7 +954,7 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
   if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_start', provider: 'groq' }));
   try {
     const nowIso = new Date().toISOString();
-    groqRows = (await sb('/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=priority.asc,last_used.asc.nullsfirst&limit=8', { signal: requestSignal })).data || [];
+    groqRows = (await sb('/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority,last_used&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.' + enc(nowIso) + ')&order=priority.asc,last_used.asc.nullsfirst&limit=8', { signal: requestSignal })).data || [];
     if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_success', provider: 'groq', elapsed_ms: Date.now() - keyLookupStartedAt, key_count: groqRows.length }));
   } catch (error) {
     if (diagnosticContext) await recordQuestionGenerationShardMetric(Object.assign({}, diagnosticContext, { stage: 'provider_key_lookup_failed', provider: 'groq', elapsed_ms: Date.now() - keyLookupStartedAt, error: String(error && error.message || error).slice(0, 240) }));
@@ -964,6 +964,10 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
   const envGroq = String(setting('GROQ_API_KEY', ''));
   if (envGroq && !groqCandidates.some(function (item) { return item.key === envGroq; })) groqCandidates.push({ id: null, label: 'Worker secret fallback', key: envGroq, uses: 0 });
   if (!groqCandidates.length) return null;
+  // Prefer keys with no recorded quota/auth error. In this installation two Groq
+  // keys previously hit the shared TPD ceiling, while one key has no error history.
+  const cleanGroqCandidates = groqCandidates.filter(function (item) { return !String(item.last_error || '').trim(); });
+  const groqPool = cleanGroqCandidates.length ? cleanGroqCandidates : groqCandidates;
   const body = customBody || {
     systemInstruction: { parts: [{ text: 'You write multiple-choice exam questions for university students strictly from the course material you are given. Never use outside knowledge. Reply with a JSON array only, no other text.' }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -1029,8 +1033,8 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
 
   // Rotate the starting key across concurrent calls. Without this, parallel PDF batches
   // all select the same first keys before their asynchronous usage updates are saved.
-  const groqStart = groqCandidates.length ? (groqKeyCursor++ % groqCandidates.length) : 0;
-  const rotatedGroqCandidates = groqCandidates.slice(groqStart).concat(groqCandidates.slice(0, groqStart));
+  const groqStart = groqPool.length ? (groqKeyCursor++ % groqPool.length) : 0;
+  const rotatedGroqCandidates = groqPool.slice(groqStart).concat(groqPool.slice(0, groqStart));
   // Try up to two keys per call; rate-limited/invalid keys are parked before fallback.
   const startedAt = Date.now();
   let response = null, data = {}, selectedGroqKey = null;
@@ -1259,8 +1263,8 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     requested: Math.max(0, Number(options.requested) || 0)
   } : null;
   if (fastQuestionBatch) {
-    // Keep background PDF batches cheap: one bounded Gemini attempt, then the
-    // independent OpenRouter/OpenAI pools before Groq (whose quota is shared by org).
+    // Keep background PDF batches bounded: try Gemini, then the Groq key pool
+    // (clean keys first), followed by OpenAI and the short OpenRouter fallback.
     // A 4,200-token ceiling is enough for an 18-question shard and prevents the
     // default 9,000-token Gemini completion reservation on every fallback attempt.
     const fastBody = customBody || {
@@ -1270,16 +1274,17 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     };
     const fastProviderOptions = { fastQuestionBatch: true };
     const primaryProviders = [
-      // The live Gemini pool is currently quota-paused. Try the no-cost OpenRouter
-      // router first, then Gemini and the remaining independent providers.
-      ['openrouter', function (signal) { return askAdditionalProvider('openrouter', prompt, fastBody, signal, fastProviderOptions); }, 15000],
+      // Gemini's key pool is quota-paused but fails quickly; then try the Groq key
+      // without prior quota errors before paid/slow alternatives.
       ['gemini', function (signal) { return askGemini(prompt, fastBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
-      ['openai', function (signal) { return askAdditionalProvider('openai', prompt, fastBody, signal, fastProviderOptions); }, 15000],
-      ['sambanova', function (signal) { return askAdditionalProvider('sambanova', prompt, fastBody, signal, fastProviderOptions); }, 14000],
-      ['cohere', function (signal) { return askAdditionalProvider('cohere', prompt, fastBody, signal, fastProviderOptions); }, 14000],
-      ['cloudflare', function (signal) { return askAdditionalProvider('cloudflare', prompt, fastBody, signal, fastProviderOptions); }, 14000],
-      // Groq is deliberately last: it has a shared organisation TPD ceiling.
-      ['groq', function (signal) { return askGroq(prompt, fastBody, signal, diagnosticContext); }, 12000]
+      ['groq', function (signal) { return askGroq(prompt, fastBody, signal, diagnosticContext); }, 18000],
+      ['openai', function (signal) { return askAdditionalProvider('openai', prompt, fastBody, signal, fastProviderOptions); }, 10000],
+      // OpenRouter is retained as a no-cost fallback, but bounded tightly because
+      // live calls to its free router have been timing out at 15 seconds.
+      ['openrouter', function (signal) { return askAdditionalProvider('openrouter', prompt, fastBody, signal, fastProviderOptions); }, 10000],
+      ['sambanova', function (signal) { return askAdditionalProvider('sambanova', prompt, fastBody, signal, fastProviderOptions); }, 10000],
+      ['cohere', function (signal) { return askAdditionalProvider('cohere', prompt, fastBody, signal, fastProviderOptions); }, 10000],
+      ['cloudflare', function (signal) { return askAdditionalProvider('cloudflare', prompt, fastBody, signal, fastProviderOptions); }, 10000]
     ];
     for (const entry of primaryProviders) {
       const controller = new AbortController();
