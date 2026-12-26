@@ -27,7 +27,7 @@ test("question scheduler recovers leftover running jobs under the global lease",
   assert.match(recovery, /status=eq\.running/);
   assert.doesNotMatch(recovery, /locked_until\.is\.null/);
   assert.match(recovery, /status: 'pending'/);
-  assert.match(admin, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 40000/);
+  assert.match(admin, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 20000/);
 });
 
 test("Cloudflare schedules keep course jobs, PDF banks, community sync and daily tasks isolated", () => {
