@@ -638,8 +638,10 @@ async function geminiCall(model, body, timeoutMs, options) {
     const ck = k.id + '|' + model;
     if (keyCool[ck] && keyCool[ck] > now) return false;
     const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/);
-    const appliesToModel = !tagged || tagged[1] === model;
-    // A cooldown tagged for one model must not block this key on fallback models.
+    const dailyQuota = isDailyQuota(k.last_error);
+    // Daily quota belongs to the key's Google project across models. Only ordinary
+    // model-specific rate limits may be retried on a different Gemini model.
+    const appliesToModel = dailyQuota || !tagged || tagged[1] === model;
     return !(appliesToModel && k.exhausted_until && new Date(k.exhausted_until).getTime() > now);
   }).sort(function (a, b) {
     // Keys with no previous quota/error history are tested first; the least-used
@@ -648,7 +650,7 @@ async function geminiCall(model, body, timeoutMs, options) {
     return ae - be || (Number(a.uses) || 0) - (Number(b.uses) || 0);
   });
   if (!usable.length) {
-    const dailyBlocked = keys.some(function (k) { const tagged = String(k.last_error || '').match(/^\[([^\]]+)\]/); const applies = !tagged || tagged[1] === model; return applies && isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now; });
+    const dailyBlocked = keys.some(function (k) { return isDailyQuota(k.last_error) && k.exhausted_until && new Date(k.exhausted_until).getTime() > now; });
     return { res: { ok: false, status: 429 }, data: { error: { message: dailyBlocked ? 'All available Gemini keys are in their daily quota cooldown for ' + model + '.' : 'All available Gemini keys are temporarily rate-limited for ' + model + '.' } } };
   }
   // Rotate the starting key for each concurrent request. Without this, parallel
