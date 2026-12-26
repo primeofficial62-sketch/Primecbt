@@ -43,6 +43,15 @@ test("PDF AI keeps its existing independent three-attempt allowance and Premium 
   assert.match(pdf, /all 3 free PDF AI attempts for today/);
 });
 
+test("Each deliberate PDF AI request consumes a trial, including cached explanations", () => {
+  const reserveAt = pdf.indexOf('reserve_ai_explanation');
+  const cacheAt = pdf.indexOf('page_explanations?select=explanation,file_url');
+  assert.ok(reserveAt >= 0 && cacheAt > reserveAt, "quota must be reserved before returning a cached answer");
+  assert.match(pdf, /await settleQuota\(true\);\s*return json\(\{ explanation: hit\.explanation, cached: true, quota: quotaInfo \}\)/);
+  assert.doesNotMatch(pdf, /Explanations are free for every signed-in student/);
+  assert.doesNotMatch(pdfReaderUi, /explainCache\.has\(ck\).*showAnswer\(explainCache\.get\(ck\)\); return/);
+});
+
 const accessMigration = readFileSync(new URL("../supabase/migrations/20261226170000_basic_premium_feature_access_status.sql", import.meta.url), "utf8");
 test("Basic tier can access only the features explicitly enabled for its trial", () => {
   assert.match(accessMigration, /and \(tier = 'basic' or has_access\)/);
