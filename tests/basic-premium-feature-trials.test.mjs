@@ -48,3 +48,14 @@ test("Basic tier can access only the features explicitly enabled for its trial",
   assert.match(accessMigration, /and \(tier = 'basic' or has_access\)/);
   assert.match(accessMigration, /activity_limits -> feature_key/);
 });
+
+const pdfReaderUi = readFileSync(new URL("../pdf-reader.html", import.meta.url), "utf8");
+const materialDetailsUi = readFileSync(new URL("../material-details.html", import.meta.url), "utf8");
+const gpaPlannerUi = readFileSync(new URL("../gpa-cgpa-planner.html", import.meta.url), "utf8");
+test("Non-AI metered Basic features also prompt users to upgrade after their three daily trials", () => {
+  assert.match(pdfReaderUi, /3 free reading-progress sync trials for today/);
+  assert.match(pdfReaderUi, /3 free offline-download trials for today/);
+  assert.match(materialDetailsUi, /3 free offline-download trials for today/);
+  assert.match(gpaPlannerUi, /3 free GPA and CGPA Planner trials for today/);
+  assert.match(gpaPlannerUi, /Upgrade to PRIME CBT Pro or Elite/);
+});
