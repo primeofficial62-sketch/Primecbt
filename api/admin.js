@@ -1402,8 +1402,16 @@ async function askGemini(prompt, customBody, options) {
         lastMsg = 'The question writer returned no answer' + (why ? ' (' + why + ')' : '') + '.';
         continue;
       }
+      const answerText = ((cand.content && cand.content.parts) || []).map(function (p) { return p.text || ''; }).join('').trim();
+      if (!answerText) {
+        // A successful HTTP response can still contain no readable vision transcription.
+        // Do not stop on that empty candidate: try the next configured Gemini model/key pool.
+        lastStatus = 502;
+        lastMsg = 'Gemini returned an empty transcription for this document; trying the next vision model.';
+        continue;
+      }
       console.info('Question-generation provider benchmark:', { provider: 'gemini', model: model, duration_ms: Date.now() - generationStartedAt, status: 'success' });
-      return ((cand.content && cand.content.parts) || []).map(function (p) { return p.text || ''; }).join('');
+      return answerText;
     }
     lastStatus = res.status;
     lastMsg = (data && data.error && data.error.message) || 'The question writer is not available.';
@@ -1580,7 +1588,21 @@ async function ocrPdfWithGemini(buf) {
       const mid = from + Math.ceil((to - from) / 2);
       return (await piece(from, mid)) + '\n' + (await piece(mid, to));
     }
-    return await ocrPiece(bytes);   // no duplicate OCR call after a failed Gemini request
+    try {
+      return await ocrPiece(bytes);
+    } catch (ocrError) {
+      // A large page group can exceed a vision model's useful input window even
+      // when the PDF payload is under the byte limit. Split only the failed group,
+      // preserving page order and avoiding repeat work for successful groups.
+      if (to - from > 1 && timeLeft() > 90000) {
+        const mid = from + Math.ceil((to - from) / 2);
+        console.warn('Retrying failed PDF OCR group as smaller page ranges:', {
+          from_page: from + 1, to_page: to, error: String(ocrError && ocrError.message || ocrError).slice(0, 180)
+        });
+        return (await piece(from, mid)) + '\n' + (await piece(mid, to));
+      }
+      throw ocrError;
+    }
   }
   async function worker() {
     // stop starting new pieces when the time budget is nearly used up
