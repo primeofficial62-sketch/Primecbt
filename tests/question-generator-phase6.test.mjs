@@ -92,3 +92,7 @@ test('PDF OCR rotates a bounded key pool without changing other vision routes', 
   assert.match(adminApi, /options && options\.pdfOcr \? Math\.min\(usable\.length, 4\)/);
   assert.match(adminApi, /pdfOcr: !!\(options && options\.pdfOcr\)/);
 });
+
+test('PDF question-bank job lease covers the bounded extraction and generation window', () => {
+  assert.match(adminApi, /locked_until:new Date\(Date\.now\(\)\+210000\)\.toISOString\(\)/);
+});
