@@ -2235,6 +2235,8 @@ async function insertQuestions(rows) {
   const payloadRows = rows.map(function (row) {
     const clean = Object.assign({}, row);
     delete clean._topic_key;
+    // Difficulty is used to balance generation but the live questions schema has no difficulty column.
+    delete clean.difficulty;
     return clean;
   });
   try {
