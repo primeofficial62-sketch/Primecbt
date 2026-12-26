@@ -41,7 +41,7 @@ const RUN_BUDGET_MS = 150000;
 // The course worker can run for up to 100 seconds before checkpointing its unfinished jobs.
 // Keep the singleton lease longer than that complete bounded pass, but shorter than
 // the two-minute scheduler interval. Per-job leases remain the second duplicate-claim fence.
-const WORKER_LOCK_MS = RUN_BUDGET_MS + 40000;
+const WORKER_LOCK_MS = RUN_BUDGET_MS + 20000;
 const timeLeft = function () { const c = runCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 const deadModel = {};   // a model that answered "not found" is skipped for 6 hours
 let lastSweep = 0;      // the automatic sweep starts at most once every 2 minutes
@@ -2757,11 +2757,11 @@ async function signUpload(path) {
 // "queue_generation" saves one job per course in the table question_jobs. A Supabase schedule (pg_cron) calls
 // "run_jobs" every minute while jobs are waiting. Each run writes questions in parallel batches of up to 100 until its time is used up,
 // saves its progress, and the next minute carries on from there.
-const JOB_LOCK_MS = RUN_BUDGET_MS + 10000;
+const JOB_LOCK_MS = RUN_BUDGET_MS + 5000;
 // The scheduler runs every 120 seconds. Expire course leases before the next tick so it can resume immediately;
 // the global 110-second worker lease still prevents overlap while a bounded run is active.
 // Keep a course lease beyond the full Worker run budget; a slow provider response must not be reclaimed mid-flight.
-const COURSE_JOB_LOCK_MS = RUN_BUDGET_MS + 30000;
+const COURSE_JOB_LOCK_MS = RUN_BUDGET_MS + 10000;
 const MAX_JOB_FAILURES = 8;
 const jobPatch = async function (id, body) {
   // Fence every checkpoint/release to a currently running job. A late Worker
