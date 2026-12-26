@@ -45,3 +45,20 @@ test('Phase 6 inline admin scripts remain syntactically valid', () => {
     new vm.Script(scripts[i][2], { filename: 'phase6-admin-inline-' + i + '.js' });
   }
 });
+
+
+test('fast PDF question generation uses bounded completions and cheap provider failover first', () => {
+  const fastStart = adminApi.indexOf('const fastBody = customBody || {');
+  const fastEnd = adminApi.indexOf('for (const entry of primaryProviders)', fastStart);
+  assert.ok(fastStart >= 0 && fastEnd > fastStart, 'fast provider configuration should exist');
+  const fastBlock = adminApi.slice(fastStart, fastEnd);
+  assert.match(fastBlock, /maxOutputTokens: 4200/);
+  assert.ok(fastBlock.indexOf("['openrouter'") < fastBlock.indexOf("['groq'"), 'OpenRouter should be tried before Groq shared quota');
+  assert.ok(fastBlock.indexOf("['openai'") < fastBlock.indexOf("['groq'"), 'OpenAI should be tried before Groq shared quota');
+  assert.match(adminApi, /candidates\.slice\(0, requestOptions && requestOptions\.fastQuestionBatch \? 2 : 3\)/);
+});
+
+test('PDF source extraction failures stop after two attempts instead of exhausting the full retry budget', () => {
+  assert.match(adminApi, /const extractionFailure = \/source extraction\|R2 file download\|material file download\|PDF\\\/text extraction\|material file request\/i/);
+  assert.match(adminApi, /attempts >= \(extractionFailure \? Math\.min\(2, PDF_BANK_MAX_FAILURES\) : PDF_BANK_MAX_FAILURES\)/);
+});
