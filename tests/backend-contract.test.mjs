@@ -1091,12 +1091,12 @@ test('API key provider list includes OpenAI and Cloudflare Workers AI, and quest
 });
 
 
-test('PDF question generation tries the OpenRouter free router before quota-limited Groq', () => {
+test('PDF question generation tries the clean Groq key before the slow OpenRouter fallback', () => {
   const providerStart = admin.indexOf('const primaryProviders = [');
   const providerEnd = admin.indexOf('for (const entry of primaryProviders', providerStart);
   assert.ok(providerStart >= 0 && providerEnd > providerStart);
   const providerOrder = admin.slice(providerStart, providerEnd);
-  assert.ok(providerOrder.indexOf("['openrouter'") < providerOrder.indexOf("['groq'"));
+  assert.ok(providerOrder.indexOf("['groq'") < providerOrder.indexOf("['openrouter'"));
   assert.match(admin, /OPENROUTER_MODEL', 'openrouter\/free'/);
   assert.match(admin, /configured === 'openai\/gpt-oss-20b:free' \? 'openrouter\/free'/);
 
