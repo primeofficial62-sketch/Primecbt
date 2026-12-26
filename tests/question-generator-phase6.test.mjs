@@ -53,8 +53,8 @@ test('fast PDF question generation uses bounded completions and cheap provider f
   assert.ok(fastStart >= 0 && fastEnd > fastStart, 'fast provider configuration should exist');
   const fastBlock = adminApi.slice(fastStart, fastEnd);
   assert.match(fastBlock, /maxOutputTokens: Math\.min\(4200/);
-  assert.ok(fastBlock.indexOf("['openai'") < fastBlock.indexOf("['groq'"), 'OpenAI should be tried before Groq shared quota');
-  assert.ok(fastBlock.indexOf("['openrouter'") < fastBlock.indexOf("['groq'"), 'OpenRouter free-model route should be tried before Groq shared quota');
+  assert.ok(fastBlock.indexOf("['groq'") < fastBlock.indexOf("['openai'"), 'Groq clean-key pool should be tried before OpenAI with no credits');
+  assert.ok(fastBlock.indexOf("['groq'") < fastBlock.indexOf("['openrouter'"), 'OpenRouter timeout fallback should follow Groq');
   assert.match(adminApi, /candidates\.slice\(0, requestOptions && requestOptions\.fastQuestionBatch \? 2 : 3\)/);
 });
 
@@ -108,7 +108,7 @@ test('PDF topic extraction uses the bounded provider chain and source-heading fa
   const providerStart = adminApi.indexOf('const primaryProviders = [');
   const providerEnd = adminApi.indexOf('for (const entry of primaryProviders', providerStart);
   const providerOrder = adminApi.slice(providerStart, providerEnd);
-  assert.ok(providerOrder.indexOf("['openrouter'") < providerOrder.indexOf("['gemini'"));
+  assert.ok(providerOrder.indexOf("['gemini'") < providerOrder.indexOf("['groq'") && providerOrder.indexOf("['groq'") < providerOrder.indexOf("['openrouter'"));
 });
 
 
