@@ -1263,8 +1263,8 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     requested: Math.max(0, Number(options.requested) || 0)
   } : null;
   if (fastQuestionBatch) {
-    // Keep background PDF batches cheap: one bounded Gemini attempt, then the
-    // independent OpenRouter/OpenAI pools before Groq (whose quota is shared by org).
+    // Keep background PDF batches bounded: try Gemini, then the Groq key pool
+    // (clean keys first), followed by OpenAI and the short OpenRouter fallback.
     // A 4,200-token ceiling is enough for an 18-question shard and prevents the
     // default 9,000-token Gemini completion reservation on every fallback attempt.
     const fastBody = customBody || {
