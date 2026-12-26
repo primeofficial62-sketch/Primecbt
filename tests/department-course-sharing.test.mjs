@@ -14,3 +14,10 @@ test("students' personal course selections remain scoped to their own account", 
   assert.match(source, /from\('student_department_courses'\)[\s\S]*?\.eq\('user_id', user\.id\)/);
   assert.match(source, /const selections = \[\.\.\.courseIds\]\.map\(\(course_id\) => \(\{ user_id: user\.id, course_id \}\)\)/);
 });
+
+test("Department course sharing fix is fetched without a stale cached selector", async () => {
+  const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
+  const worker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(home, /course-collection-prompt\.js\?v=20261226-department-course-sharing/);
+  assert.match(worker, /v131-department-course-sharing-20261226/);
+});
