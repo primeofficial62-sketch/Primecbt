@@ -284,6 +284,6 @@ test('New profile photos are uploaded to R2 and rendered through the Worker avat
   assert.match(handler, /avatars\//);
   assert.match(handler, /api\/avatar-upload/);
   assert.match(account, /fetch\('\/api\/avatar-upload'/);
-  assert.match(profile, /data:|blob:|\\/\)/);
-  assert.match(home, /data:|blob:|\\/\)/);
+  assert.match(profile, /blob:.*test\\(raw\\)/);
+  assert.match(home, /blob:.*test\\(v\\)/);
 });
