@@ -119,3 +119,10 @@ test('AI provider response-body reads are time-bounded so PDF workers can fall t
   const provider = adminApi.slice(start, end);
   assert.match(provider, /withStageTimeout\(response\.json\(\)\.catch\(function \(\) \{ return \{\}; \}\), 7000, provider \+ ' response body'\)/);
 });
+
+
+test('question scheduler global lease outlives every individual job lease', () => {
+  assert.match(adminApi, /const WORKER_LOCK_MS = RUN_BUDGET_MS \+ 40000;/);
+  assert.match(adminApi, /const JOB_LOCK_MS = RUN_BUDGET_MS \+ 10000;/);
+  assert.match(adminApi, /const COURSE_JOB_LOCK_MS = RUN_BUDGET_MS \+ 30000;/);
+});
