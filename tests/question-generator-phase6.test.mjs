@@ -138,3 +138,14 @@ test('AI-generated PDF question saves cannot drop source evidence or AI-origin m
   assert.doesNotMatch(insert, /delete c\.source_quote/);
   assert.doesNotMatch(insert, /delete c\.ai_generated/);
 });
+
+
+test('PDF inserts omit the removed difficulty column before database writes', () => {
+  const start = adminApi.indexOf('async function insertQuestions');
+  const end = adminApi.indexOf('const providerTraceStates', start);
+  const insert = adminApi.slice(start, end);
+  assert.match(insert, /delete clean\.difficulty/);
+  assert.match(insert, /delete c\.svg; delete c\.image_url; delete c\.difficulty/);
+  assert.doesNotMatch(insert, /delete c\.source_quote/);
+  assert.doesNotMatch(insert, /delete c\.ai_generated/);
+});
