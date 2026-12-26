@@ -42,3 +42,9 @@ test("PDF AI keeps its existing independent three-attempt allowance and Premium 
   assert.match(pdf, /finish_ai_explanation/);
   assert.match(pdf, /all 3 free PDF AI attempts for today/);
 });
+
+const accessMigration = readFileSync(new URL("../supabase/migrations/20261226170000_basic_premium_feature_access_status.sql", import.meta.url), "utf8");
+test("Basic tier can access only the features explicitly enabled for its trial", () => {
+  assert.match(accessMigration, /and \(tier = 'basic' or has_access\)/);
+  assert.match(accessMigration, /activity_limits -> feature_key/);
+});
