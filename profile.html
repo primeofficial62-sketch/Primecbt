@@ -96,9 +96,7 @@
       if (!v) return '';
       const raw = String(v).trim();
       let url = raw;
-      if (!/^(https?:|data:|blob:|\/)/i.test(raw)) {
-        try { url = sb.storage.from(AVATAR_BUCKET).getPublicUrl(raw).data.publicUrl; } catch (e) { return ''; }
-      }
+      if (!/^(https?:|data:|blob:|\/)/i.test(raw)) return '';
       // Cache-bust when the profile changes, so a new photo shows right away
       const ver = p.updated_at || '';
       return ver && /^https?:/i.test(url) ? url + (url.indexOf('?') > -1 ? '&' : '?') + 'v=' + encodeURIComponent(ver) : url;
