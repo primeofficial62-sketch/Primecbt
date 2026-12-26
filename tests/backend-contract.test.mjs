@@ -500,6 +500,13 @@ test('PDF question-generation queue creates a per-material 100-question job', as
   assert.match(admin, /generateForMaterial\(mat, generationCourse\.id, \{ target: job\.target, jobId: job\.id, batchNo: job\.batch_no \}\)/);
 });
 
+test('legacy PDF question generation recognises past-question materials by title', async () => {
+  const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /function isPastQuestionMaterial\(mat\)/);
+  assert.match(admin, /return detectMaterialCategory\(mat\) === 'Past questions'/);
+  assert.match(admin, /if \(isPastQuestionMaterial\(mat\)\)/);
+});
+
 test('R2 verifies the complete upload before writing bytes to the bucket', async () => {
   const r2 = await readFile(new URL('../src/handlers/r2-materials.mjs', import.meta.url), 'utf8');
   assert.match(r2, /const bytes = await request\.arrayBuffer\(\)/);
