@@ -53,8 +53,8 @@ test('fast PDF question generation uses bounded completions and cheap provider f
   assert.ok(fastStart >= 0 && fastEnd > fastStart, 'fast provider configuration should exist');
   const fastBlock = adminApi.slice(fastStart, fastEnd);
   assert.match(fastBlock, /maxOutputTokens: Math\.min\(4200/);
-  assert.ok(fastBlock.indexOf("['openrouter'") < fastBlock.indexOf("['groq'"), 'OpenRouter should be tried before Groq shared quota');
   assert.ok(fastBlock.indexOf("['openai'") < fastBlock.indexOf("['groq'"), 'OpenAI should be tried before Groq shared quota');
+  assert.ok(fastBlock.indexOf("['groq'") < fastBlock.indexOf("['openrouter'"), 'OpenRouter free-model route should be last among configured fast providers');
   assert.match(adminApi, /candidates\.slice\(0, requestOptions && requestOptions\.fastQuestionBatch \? 2 : 3\)/);
 });
 
