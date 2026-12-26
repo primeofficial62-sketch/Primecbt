@@ -1270,10 +1270,10 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     };
     const fastProviderOptions = { fastQuestionBatch: true };
     const primaryProviders = [
-      ['gemini', function (signal) { return askGemini(prompt, fastBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
-      // Prefer the configured OpenRouter free-model router before providers whose
-      // current keys are out of credits or on a shared daily token quota.
+      // The live Gemini pool is currently quota-paused. Try the no-cost OpenRouter
+      // router first, then Gemini and the remaining independent providers.
       ['openrouter', function (signal) { return askAdditionalProvider('openrouter', prompt, fastBody, signal, fastProviderOptions); }, 15000],
+      ['gemini', function (signal) { return askGemini(prompt, fastBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
       ['openai', function (signal) { return askAdditionalProvider('openai', prompt, fastBody, signal, fastProviderOptions); }, 15000],
       ['sambanova', function (signal) { return askAdditionalProvider('sambanova', prompt, fastBody, signal, fastProviderOptions); }, 14000],
       ['cohere', function (signal) { return askAdditionalProvider('cohere', prompt, fastBody, signal, fastProviderOptions); }, 14000],
@@ -1792,14 +1792,13 @@ async function extractMaterialTopicCandidates(text) {
   const topicBody = { systemInstruction: { parts: [{ text: 'You are a careful academic syllabus extractor. Use only the supplied PDF text. Return valid JSON matching the schema.' }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 5000, responseMimeType: 'application/json', responseSchema: schema } };
   let raw = null;
   try {
-    // Use the fast provider pool first; Gemini is an independent fallback.
-    raw = await askQuestionBankWriter(prompt, topicBody);
+    // Use the same bounded fast provider chain as question batches. Topic extraction
+    // must not spend the whole Worker lease cycling through exhausted provider pools.
+    raw = await askQuestionBankWriter(prompt, topicBody, { fastQuestionBatch: true, requested: 10 });
   } catch (providerError) {
-    console.warn('Fast topic extraction failed; trying Gemini:', String(providerError && providerError.message || providerError).slice(0, 180));
-    try { raw = await askGemini(prompt, topicBody); }
-    catch (geminiError) {
-      console.warn('Gemini topic extraction failed; using source-heading fallback:', String(geminiError && geminiError.message || geminiError).slice(0, 180));
-    }
+    // The source-heading fallback is deterministic and source-grounded. Do not retry
+    // Gemini separately after the fast chain has already tested its available models.
+    console.warn('AI topic extraction unavailable; using source-heading fallback:', String(providerError && providerError.message || providerError).slice(0, 180));
   }
   const items = parseJsonArray(raw) || [], clean = [], seen = {};
   items.forEach(function (item) {
