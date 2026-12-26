@@ -657,7 +657,7 @@ async function geminiCall(model, body, timeoutMs, options) {
   // stampede the same first three keys. Text generation uses three keys per call;
   // vision can rotate through a wider pool.
   const fastQuestionBatch = !!(options && options.fastQuestionBatch);
-  const keyAttemptLimit = hasInlineData ? Math.min(usable.length, 16) : Math.min(usable.length, fastQuestionBatch ? 2 : 3);
+  const keyAttemptLimit = options && options.pdfOcr ? Math.min(usable.length, 4) : (hasInlineData ? Math.min(usable.length, 16) : Math.min(usable.length, fastQuestionBatch ? 2 : 3));
   const startAt = usable.length ? (geminiKeyCursor % usable.length) : 0;
   if (usable.length) geminiKeyCursor = (geminiKeyCursor + keyAttemptLimit) % usable.length;
   const rotated = usable.slice(startAt).concat(usable.slice(0, startAt));
@@ -1393,7 +1393,7 @@ async function askGemini(prompt, customBody, options) {
   for (const model of Array.from(new Set(modelCandidates))) {
     if (deadModel[model] && deadModel[model] > Date.now()) continue;
     if (!fastQuestionBatch && timeLeft() < 12000) break;
-    const r = await geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch, signal: options && options.signal, diagnosticContext: options && options.diagnosticContext }), res = r.res, data = r.data;
+    const r = await geminiCall(model, body, fastQuestionBatch ? 9000 : 12000, { fastQuestionBatch: fastQuestionBatch, pdfOcr: !!(options && options.pdfOcr), signal: options && options.signal, diagnosticContext: options && options.diagnosticContext }), res = r.res, data = r.data;
     if (res.ok) {
       const cand = (data.candidates || [])[0];
       if (!cand) {
@@ -1557,7 +1557,7 @@ async function ocrPiece(bytes, mime) {
     ] }],
     generationConfig: { temperature: 0, maxOutputTokens: 24000 }
   };
-  const transcript = String(await askGemini('', body) || '').trim();
+  const transcript = String(await askGemini('', body, { pdfOcr: true }) || '').trim();
   const readable = transcript.replace(/\\s+/g, '').replace(/[^\\p{L}\\p{N}]/gu, '');
   if (readable.length < 20) {
     throw new HttpError(502, 'Gemini vision returned no usable OCR text for this scanned PDF page group. Check the Gemini vision model quota/access or upload a clearer scan.');
