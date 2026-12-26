@@ -1138,11 +1138,11 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
 
 
 /* OpenAI-compatible independent providers: OpenAI, OpenRouter, SambaNova, Cohere and Cloudflare Workers AI. */
-async function askAdditionalProvider(provider, prompt, customBody, requestSignal) {
+async function askAdditionalProvider(provider, prompt, customBody, requestSignal, requestOptions) {
   const cloudflareAccountId = String(setting('CLOUDFLARE_ACCOUNT_ID', '')).trim();
   if (provider === 'cloudflare' && !cloudflareAccountId) return null;
   const configs = {
-    openai: { base: 'https://api.openai.com/v1', model: setting('OPENAI_QGEN_MODEL', 'gpt-6-luna'), env: 'OPENAI_API_KEY' },
+    openai: { base: 'https://api.openai.com/v1', model: setting('OPENAI_QGEN_MODEL', 'gpt-4.1-mini'), env: 'OPENAI_API_KEY' },
     openrouter: { base: 'https://openrouter.ai/api/v1', model: setting('OPENROUTER_MODEL', 'openai/gpt-oss-20b:free'), env: 'OPENROUTER_API_KEY' },
     sambanova: { base: 'https://api.sambanova.ai/v1', model: setting('SAMBANOVA_MODEL', 'Meta-Llama-3.3-70B-Instruct'), env: 'SAMBANOVA_API_KEY' },
     cohere: { base: 'https://api.cohere.com/compatibility/v1', model: setting('COHERE_MODEL', 'command-r-08-2024'), env: 'COHERE_API_KEY' },
@@ -1196,7 +1196,7 @@ async function askAdditionalProvider(provider, prompt, customBody, requestSignal
   }
 
   let lastError = provider + ' request failed.';
-  for (const candidate of candidates.slice(0, 3)) {
+  for (const candidate of candidates.slice(0, requestOptions && requestOptions.fastQuestionBatch ? 2 : 3)) {
     let response, data = {};
     try {
       response = await withStageTimeout(fetch(config.base + '/chat/completions', {
@@ -1259,17 +1259,24 @@ async function askQuestionBankWriter(prompt, customBody, options) {
     requested: Math.max(0, Number(options.requested) || 0)
   } : null;
   if (fastQuestionBatch) {
-    // Prefer Gemini and try a second configured model on transient 429/503 errors.
-    // Groq is the bounded fallback and is serialized across shards because its
-    // token-per-minute limit is organisation-wide, not per API key.
+    // Keep background PDF batches cheap: one bounded Gemini attempt, then the
+    // independent OpenRouter/OpenAI pools before Groq (whose quota is shared by org).
+    // A 4,200-token ceiling is enough for an 18-question shard and prevents the
+    // default 9,000-token Gemini completion reservation on every fallback attempt.
+    const fastBody = customBody || {
+      systemInstruction: { parts: [{ text: 'Write university multiple-choice questions strictly from the supplied course material. Return valid JSON only.' }] },
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 4200, responseMimeType: 'application/json', responseSchema: QUESTIONS_SCHEMA }
+    };
+    const fastProviderOptions = { fastQuestionBatch: true };
     const primaryProviders = [
-      ['gemini', function (signal) { return askGemini(prompt, customBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
-      ['groq', function (signal) { return askGroq(prompt, customBody, signal, diagnosticContext); }, 12000],
-      ['openai', function (signal) { return askAdditionalProvider('openai', prompt, customBody, signal); }, 16000],
-      ['openrouter', function (signal) { return askAdditionalProvider('openrouter', prompt, customBody, signal); }, 16000],
-      ['sambanova', function (signal) { return askAdditionalProvider('sambanova', prompt, customBody, signal); }, 16000],
-      ['cohere', function (signal) { return askAdditionalProvider('cohere', prompt, customBody, signal); }, 16000],
-      ['cloudflare', function (signal) { return askAdditionalProvider('cloudflare', prompt, customBody, signal); }, 16000]
+      ['gemini', function (signal) { return askGemini(prompt, fastBody, Object.assign({}, options || {}, { fastQuestionBatch: true, signal: signal, diagnosticContext: diagnosticContext })); }, 18000],
+      ['openrouter', function (signal) { return askAdditionalProvider('openrouter', prompt, fastBody, signal, fastProviderOptions); }, 15000],
+      ['openai', function (signal) { return askAdditionalProvider('openai', prompt, fastBody, signal, fastProviderOptions); }, 15000],
+      ['groq', function (signal) { return askGroq(prompt, fastBody, signal, diagnosticContext); }, 12000],
+      ['sambanova', function (signal) { return askAdditionalProvider('sambanova', prompt, fastBody, signal, fastProviderOptions); }, 14000],
+      ['cohere', function (signal) { return askAdditionalProvider('cohere', prompt, fastBody, signal, fastProviderOptions); }, 14000],
+      ['cloudflare', function (signal) { return askAdditionalProvider('cloudflare', prompt, fastBody, signal, fastProviderOptions); }, 14000]
     ];
     for (const entry of primaryProviders) {
       const controller = new AbortController();
@@ -3335,7 +3342,10 @@ async function processPdfQuestionBankJobs(limit) {
     } catch (error) {
       const message = String(error && error.message || error || 'PDF question-bank generation failed.').slice(0,500);
       const attempts = (Number(job.attempts)||0)+1;
-      const terminal = attempts >= PDF_BANK_MAX_FAILURES ||
+      const extractionFailure = /source extraction|R2 file download|material file download|PDF\/text extraction|material file request/i.test(message);
+      // Extraction failures happen before question-writing. Stop after two bounded
+      // attempts instead of repeatedly downloading/parsing the same broken file.
+      const terminal = attempts >= (extractionFailure ? Math.min(2, PDF_BANK_MAX_FAILURES) : PDF_BANK_MAX_FAILURES) ||
         /Past-question papers|source PDF changed|source PDF is missing|not a valid PDF/i.test(message);
       const retryAt = terminal ? null : new Date(Date.now()+Math.min(60,Math.pow(2,attempts))*60000).toISOString();
       const actualCount = bank ? Math.min(PDF_BANK_TARGET,Math.max(0,Number(await count('pdf_questions','&bank_id=eq.'+enc(bank.id)).catch(function(){return 0}))||0)) : 0;
