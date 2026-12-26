@@ -21,7 +21,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"></noscript>
 
-  <link rel="stylesheet" href="/assets/phase4-pdf-reader-inline-1.css?v=20261224-pdf-explanation-phase2">
+  <link rel="stylesheet" href="/assets/phase4-pdf-reader-inline-1.css?v=20261226-ai-chat-workspace-v2">
 <link rel="stylesheet" href="prime-motion.css?v=1">
 
   <link rel="stylesheet" href="/nav.css?v=20261225-uniform-nav-v1">
@@ -128,12 +128,6 @@
           </button>
         </div>
       </div>
-      <div class="explain-primary-actions" role="group" aria-label="PDF explanation actions">
-        <button type="button" id="exAll" class="primary">Explain PDF</button>
-        <button type="button" id="exExplainPage">Explain Page</button>
-        <button type="button" id="exSimpler">Simplify Concept</button>
-        <button type="button" id="exAsk">Ask a Question</button>
-      </div>
       <div class="ex-question-tools" id="exQuestionTools" hidden>
         <div class="ex-chat-composer">
           <textarea id="exQuestion" rows="1" maxlength="2000" aria-label="Ask PRIME AI a follow-up question" placeholder="Ask a question about this material…"></textarea>
@@ -143,7 +137,11 @@
       </div>
       <div id="exQuota" hidden style="padding:0 18px 10px;font-size:12px;color:var(--muted)"></div>
       <div class="explain-body" id="explainBody"></div>
-      <div class="explain-actions">
+      <div class="explain-actions" role="group" aria-label="AI assistant actions">
+        <button type="button" id="exAll" class="primary">Explain PDF</button>
+        <button type="button" id="exExplainPage">Explain Page</button>
+        <button type="button" id="exSimpler">Simplify Concept</button>
+        <button type="button" id="exAsk">Ask a Question</button>
         <button type="button" id="exPdfSummary">Revision summary</button>
         <button type="button" id="exPdfFlashcards">Flashcards</button>
         <button type="button" id="exMore">More details</button>
@@ -204,73 +202,7 @@
     <div class="toast" id="toast"></div>
   </div>
 
-  <!-- Offline downloads store (same database as downloads.html, so files show in the Downloads section) -->
-  <script>
-  (function () {
-    var DB_NAME = 'prime-cbt-offline', STORE = 'pdfs';
-    var channel = ('BroadcastChannel' in window) ? new BroadcastChannel('prime-downloads') : null;
-    var listeners = [], dbPromise = null;
-
-    function openDb() {
-      if (dbPromise) return dbPromise;
-      dbPromise = new Promise(function (resolve, reject) {
-        if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
-        var req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = function () { req.result.createObjectStore(STORE, { keyPath: 'id' }); };
-        req.onsuccess = function () { resolve(req.result); };
-        req.onerror = function () { dbPromise = null; reject(req.error); };
-      });
-      return dbPromise;
-    }
-    function run(mode, fn) {
-      return openDb().then(function (db) {
-        return new Promise(function (resolve, reject) {
-          var tx = db.transaction(STORE, mode), out;
-          try { out = fn(tx.objectStore(STORE)); } catch (e) { reject(e); return; }
-          tx.oncomplete = function () { resolve(out && 'result' in out ? out.result : undefined); };
-          tx.onerror = function () { reject(tx.error); };
-          tx.onabort = function () { reject(tx.error || new Error('Transaction aborted')); };
-        });
-      });
-    }
-    function notify() {
-      listeners.forEach(function (fn) { try { fn(); } catch (_) {} });
-      if (channel) channel.postMessage({ type: 'changed' });
-    }
-    if (channel) channel.onmessage = function () { listeners.forEach(function (fn) { try { fn(); } catch (_) {} }); };
-
-    function has(id) { return run('readonly', function (s) { return s.count(id); }).then(function (n) { return n > 0; }); }
-    function get(id) { return run('readonly', function (s) { return s.get(String(id)); }).then(function (record) { return record || null; }); }
-
-    function fetchBlob(url, onProgress) {
-      return fetch(url).then(function (res) {
-        if (!res.ok) throw new Error('Download failed (' + res.status + ')');
-        var total = Number(res.headers.get('content-length')) || 0;
-        if (!res.body || !onProgress || !total) return res.blob();
-        var reader = res.body.getReader(), chunks = [], got = 0;
-        return (function pump() {
-          return reader.read().then(function (r) {
-            if (r.done) return new Blob(chunks, { type: 'application/pdf' });
-            chunks.push(r.value); got += r.value.length;
-            onProgress(Math.min(1, got / total));
-            return pump();
-          });
-        })();
-      });
-    }
-    function save(item, opts) {
-      opts = opts || {};
-      if (!item || !item.id || !item.url) return Promise.reject(new Error('id and url are required'));
-      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
-      return fetchBlob(item.url, opts.onProgress).then(function (blob) {
-        var record = { id: String(item.id), title: item.title || 'Untitled PDF', course: item.course || '',
-                       size: blob.size, downloadedAt: Date.now(), blob: blob };
-        return run('readwrite', function (s) { s.put(record); }).then(function () { notify(); return record; });
-      });
-    }
-    window.PrimeDownloads = { has: has, get: get, save: save, onChange: function (fn) { listeners.push(fn); } };
-  })();
-  </script>
+  <script defer src="/assets/pdf-offline-downloads.js?v=20261226"></script>
 
   <!-- Inline modules are deferred, so this runs right after pdf.js has loaded -->
   <script type="module">
