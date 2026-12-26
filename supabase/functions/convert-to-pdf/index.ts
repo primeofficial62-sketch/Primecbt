@@ -62,7 +62,7 @@ Deno.serve(async (req: Request) => {
   // Verify that user JWT here; keep the service-role key strictly server-side.
   const publicKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
   const authorization = req.headers.get("authorization") || "";
-  if (!publicKey || !/^Bearer\\s+\\S+$/i.test(authorization) || req.headers.get("apikey") !== publicKey) {
+  if (!publicKey || !/^Bearer\s+\S+$/i.test(authorization) || req.headers.get("apikey") !== publicKey) {
     return json({ error: "Please sign in before converting this document." }, 401);
   }
   const userClient = createClient(supabaseUrl, publicKey, {
