@@ -15,7 +15,7 @@
       var gate = await client.rpc('prime_pro_popup_status');
       if (gate.error) throw gate.error;
       var access = gate.data || {};
-      if (access.enabled !== true || access.allowed !== true) {
+      if (access.allowed !== true) {
         if (entry) entry.hidden = true;
         startedUser = userId;
         return;
