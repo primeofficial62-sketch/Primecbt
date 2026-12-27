@@ -5472,22 +5472,28 @@ const actions = {
     const id=String(b.id||'');
     if(!isId(id))throw new HttpError(400,'Choose a valid referral record.');
     const operation=String(b.operation||'');
-    const before=((await sb('/rest/v1/referrals?select=id,status,reward_status,reward_type,reward_value,reward_notes& id=eq.'+enc(id)+'&limit=1')).data||[])[0];
+    const before=((await sb('/rest/v1/referrals?select=id,status,reward_status,reward_type,reward_value,reward_notes,referrer_user_id&id=eq.'+enc(id)+'&limit=1')).data||[])[0];
     if(!before)throw new HttpError(404,'Referral record not found.');
     const transitions={
       approve:{from:['pending'],to:'approved',extra:{reward_approved_at:new Date().toISOString()}},
       reject:{from:['pending','approved'],to:'rejected',extra:{}},
-      deliver:{from:['approved'],to:'delivered',extra:{reward_delivered_at:new Date().toISOString(),status:'rewarded'}},
+      deliver:{from:['approved'],to:'delivered',extra:{}},
       reverse:{from:['pending','approved','delivered'],to:'reversed',extra:{}}
     };
     const transition=transitions[operation];
     if(!transition)throw new HttpError(400,'Choose approve, reject, deliver or reverse.');
     if(!transition.from.includes(before.reward_status))throw new HttpError(409,'This reward cannot be moved from its current status.');
-    const after=Object.assign({reward_status:transition.to,reward_notes:String(b.notes||before.reward_notes||'').trim().slice(0,500),updated_at:new Date().toISOString()},transition.extra);
-    if(operation==='reverse')after.status='reversed';
-    await sb('/rest/v1/referrals?id=eq.'+enc(id),{method:'PATCH',body:after});
+    let after;
+    if(operation==='deliver'||operation==='reverse'){
+      const rpc=operation==='deliver'?'prime_deliver_referral_reward':'prime_reverse_referral_reward';
+      await sb('/rest/v1/rpc/'+rpc,{method:'POST',body:{p_referral_id:id}});
+      after=((await sb('/rest/v1/referrals?select=id,status,reward_status,reward_type,reward_value,reward_notes,reward_approved_at,reward_delivered_at&id=eq.'+enc(id)+'&limit=1')).data||[])[0]||{};
+    }else{
+      after=Object.assign({reward_status:transition.to,reward_notes:String(b.notes||before.reward_notes||'').trim().slice(0,500),updated_at:new Date().toISOString()},transition.extra);
+      await sb('/rest/v1/referrals?id=eq.'+enc(id),{method:'PATCH',body:after});
+    }
     await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'referral_reward_'+operation,target_type:'referral',target_id:id,previous_state:before,new_state:after}});
-    return {ok:true,reward_status:transition.to};
+    return {ok:true,reward_status:after.reward_status||transition.to,delivery_type:after.reward_type||before.reward_type};
   },
 
   async checkin_admin_get(req) {
