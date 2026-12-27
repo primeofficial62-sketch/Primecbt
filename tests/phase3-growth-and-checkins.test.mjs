@@ -184,9 +184,9 @@ test("automatic payment refunds unwind stacked referral grants and exclude fully
 test("check-in admin dashboard aggregates full history in SQL instead of truncating at 50,000 rows", () => {
   const admin = read("../api/admin.js");
   const migration = read("../supabase/migrations/20261227171500_prime_checkin_admin_aggregate_dashboard.sql");
-  assert.match(admin, /rpc\\/prime_get_checkin_admin_dashboard/);
+  assert.ok(admin.includes("/rest/v1/rpc/prime_get_checkin_admin_dashboard"));
   assert.doesNotMatch(admin, /offset<50000/);
-  assert.match(migration, /count\\(distinct user_id\\)/);
-  assert.match(migration, /Africa\\/Lagos/);
-  assert.match(migration, /longest_streak/);
+  assert.ok(migration.includes("count(distinct user_id)"));
+  assert.ok(migration.includes("Africa/Lagos"));
+  assert.ok(migration.includes("longest_streak"));
 });
