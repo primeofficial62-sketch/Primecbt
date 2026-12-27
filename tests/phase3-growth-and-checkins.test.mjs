@@ -206,7 +206,7 @@ test("referral rewards require verified student accounts and catch a prior verif
 
 
 test("late OAuth referral attribution can capture an earlier verified paid purchase", () => {
-  const migration = read("../supabase/migrations/20261227172030_prime_delayed_referral_attribution_conversion.sql");
+  const migration = read("../supabase/migrations/20261227171358_prime_delayed_referral_attribution_conversion.sql");
   assert.match(migration, /if confirmed is not null then/);
   assert.match(migration, /p\.verified_at is not null and p\.paid_at is not null/);
   assert.match(migration, /where id=inserted_id and status='verified'/);
