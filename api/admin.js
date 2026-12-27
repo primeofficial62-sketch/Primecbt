@@ -455,7 +455,7 @@ async function authorizeSubadmin(actor, b) {
     return;
   }
   if (action === 'upload_url' && ['campus-feed_add','campus-feed_edit','campus-events_add','campus-events_edit','materials_add'].some(has)) return;
-  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_analytics:'pro_view',premium_admin_audit_list:'pro_view',premium_subscribers_list:'pro_view',premium_subscription_update:'pro_manage',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
+  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_analytics:'pro_view',premium_admin_audit_list:'pro_view',premium_subscribers_list:'pro_view',premium_subscription_update:'pro_manage',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',premium_test_account_add:'pro_manage',premium_test_account_remove:'pro_manage',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
   permission=actionMap[action]||null;
   if(action==='job_status' && (has('materials_processing_queue')||has('materials_add')||has('questions_generate'))) return;
   if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to use this feature.');
@@ -5646,12 +5646,55 @@ const actions = {
     return { ok: true, user_id: userId };
   },
 
+  async premium_test_account_add(req, res, b) {
+    await requireAuth(req);
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new HttpError(400, 'Enter a valid student email address.');
+    const keys = 'premium_preview_emails,pro_test_emails';
+    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
+    const values = {};
+    rows.forEach(function (row) { values[row.key] = Array.isArray(row.value) ? row.value : []; });
+    const current = Array.from(new Set([].concat(values.premium_preview_emails || [], values.pro_test_emails || [])
+      .map(function (value) { return String(value || '').trim().toLowerCase(); }).filter(Boolean)));
+    if (current.includes(email)) return { ok: true, email: email, added: false, test_emails: current };
+    if (current.length >= 500) throw new HttpError(400, 'The test-account list has reached its 500-account limit.');
+    const updated = current.concat(email);
+    const now = new Date().toISOString();
+    for (const key of ['premium_preview_emails', 'pro_test_emails']) {
+      await sb('/rest/v1/admin_settings?on_conflict=key', {
+        method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+        body: { key: key, value: updated, updated_at: now }
+      });
+    }
+    return { ok: true, email: email, added: true, test_emails: updated };
+  },
+
+  async premium_test_account_remove(req, res, b) {
+    await requireAuth(req);
+    const email = String(b.email || '').trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new HttpError(400, 'Choose a valid test-account email.');
+    const keys = 'premium_preview_emails,pro_test_emails';
+    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
+    const values = {};
+    rows.forEach(function (row) { values[row.key] = Array.isArray(row.value) ? row.value : []; });
+    const updated = Array.from(new Set([].concat(values.premium_preview_emails || [], values.pro_test_emails || [])
+      .map(function (value) { return String(value || '').trim().toLowerCase(); }).filter(function (value) { return value && value !== email; })));
+    const now = new Date().toISOString();
+    for (const key of ['premium_preview_emails', 'pro_test_emails']) {
+      await sb('/rest/v1/admin_settings?on_conflict=key', {
+        method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+        body: { key: key, value: updated, updated_at: now }
+      });
+    }
+    return { ok: true, email: email, test_emails: updated };
+  },
+
   async premium_set(req, res, b) {
     await requireAuth(req);
     const launchMode = b.launch_mode === 'private' ? 'test' : b.launch_mode;
     if (PREMIUM_LAUNCH_MODES.indexOf(launchMode) < 0) throw new HttpError(400, 'Choose OFF, TEST or LIVE for Premium access.');
     const emails = Array.isArray(b.preview_emails) ? b.preview_emails : [];
-    if (emails.length > 10) throw new HttpError(400, 'You can allow up to 10 approved test accounts.');
+    if (emails.length > 500) throw new HttpError(400, 'You can allow up to 500 approved test accounts.');
     const cleanEmails = Array.from(new Set(emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean)));
     if (cleanEmails.some(function (email) { return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) {
       throw new HttpError(400, 'Enter valid email addresses for approved test accounts.');
