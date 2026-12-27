@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261225011000_prime_premium_usage_limits_and_activity.sql", import.meta.url), "utf8");
+const sharedAiMigration = readFileSync(new URL("../supabase/migrations/20261227170000_prime_shared_ai_daily_allowance.sql", import.meta.url), "utf8");
 const allowlistMigration = readFileSync(new URL("../supabase/migrations/20261225012500_prime_premium_metered_feature_allowlist.sql", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../admin/admin.html", import.meta.url), "utf8");
@@ -11,7 +12,7 @@ const pdfReader = readFileSync(new URL("../pdf-reader.html", import.meta.url), "
 const materialDetails = readFileSync(new URL("../material-details.html", import.meta.url), "utf8");
 const gpaPlanner = readFileSync(new URL("../gpa-cgpa-planner.html", import.meta.url), "utf8");
 
-test("Premium usage is counted per user and feature with atomic quota enforcement", () => {
+test("Non-AI premium usage remains per user and feature with atomic quota enforcement", () => {
   assert.match(migration, /create table if not exists public\.premium_usage_events/);
   assert.match(migration, /pg_advisory_xact_lock/);
   assert.match(migration, /count\(\*\)::integer into v_used/);
@@ -27,10 +28,18 @@ test("Cloudflare protects AI routes by consuming the central usage RPC", () => {
   assert.doesNotMatch(worker, /rpc\/prime_premium_feature_allowed/);
 });
 
-test("Admin can configure daily and monthly per-plan allowances", () => {
+test("Admin can configure one combined daily AI allowance and separate non-AI allowances", () => {
   assert.match(api, /premium_usage_limits/);
   assert.match(api, /Usage limits must be whole numbers between 0 and 10,000/);
   assert.match(admin, /Feature usage limits/);
+  assert.match(admin, /All AI tools · shared daily allowance/);
+  assert.match(admin, /One combined counter for every AI feature/);
+  assert.match(admin, /data-feature="ai"/);
+  assert.match(api, /\["ai","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner"\]/);
+  assert.match(sharedAiMigration, /v_uid::text \|\| ':ai_daily'/);
+  assert.match(sharedAiMigration, /feature_key = any\(v_ai_features\)/);
+  assert.match(sharedAiMigration, /public\.ai_quota_ledger/);
+  assert.match(sharedAiMigration, /jsonb_build_object\('limit',3,'period','day'\)/);
   assert.match(admin, /class="premiumUsageLimit"/);
   assert.match(admin, /class="premiumUsagePeriod"/);
   assert.match(admin, /usage_limits: usageLimits/);
@@ -39,7 +48,7 @@ test("Admin can configure daily and monthly per-plan allowances", () => {
 test("Premium activity is visible in admin and ordinary practice is never quota-limited", () => {
   assert.match(api, /premium_usage_events\?select=id,user_id,feature_key,plan_tier,created_at/);
   assert.match(admin, /Recent feature activity/);
-  assert.match(admin, /Ordinary CBT practice, full mock exams and advanced practice modes are excluded and remain free and unlimited/);
+  assert.match(admin, /Ordinary CBT practice and mock exams remain free and unlimited/);
   assert.match(migration, /p_feature_key in \('unlimited_practice','full_mock_exams','advanced_practice_modes'\)/);
 });
 
@@ -77,4 +86,5 @@ test("Usage configuration remains limited to real metered features and validates
   assert.match(api, /limit < 0 \|\| limit > 10000/);
   assert.match(allowlistMigration, /if p_feature_key is null or not \(p_feature_key = any\(v_metered_features\)\)/);
   assert.match(allowlistMigration, /pg_advisory_xact_lock/);
+  assert.match(sharedAiMigration, /grant execute on function public\.reserve_ai_explanation\(text\) to authenticated/);
 });
