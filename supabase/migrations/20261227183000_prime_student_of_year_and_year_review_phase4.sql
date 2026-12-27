@@ -82,15 +82,16 @@ begin
    from public.cbt_sessions s
    where (s.created_at at time zone 'Africa/Lagos')::date >= make_date(p_year,1,1)
      and (s.created_at at time zone 'Africa/Lagos')::date < make_date(p_year+1,1,1)
-     and s.total_questions>0 and s.score_percent between 0 and 100
+     and s.total_questions>0
  ),
  metrics as (
    select p.id user_id,coalesce(p.full_name,'Student') full_name,coalesce(p.student_id,'') student_id,
-     coalesce(p.department,'') department,count(s.*)::integer tests,
-     round(avg(s.score_percent)::numeric,2) avg_score,max(s.score_percent)::integer best_score,
-     count(distinct (s.created_at at time zone 'Africa/Lagos')::date)::integer active_days,
-     round(avg(s.score_percent) filter(where extract(month from s.created_at at time zone 'Africa/Lagos')<=6)::numeric,2) first_half,
-     round(avg(s.score_percent) filter(where extract(month from s.created_at at time zone 'Africa/Lagos')>=7)::numeric,2) second_half,
+     coalesce(p.department,'') department,count(s.user_id) filter(where s.score_percent between 0 and 100)::integer tests,
+     round(avg(s.score_percent) filter(where s.score_percent between 0 and 100)::numeric,2) avg_score,
+     max(s.score_percent) filter(where s.score_percent between 0 and 100)::integer best_score,
+     count(distinct (s.created_at at time zone 'Africa/Lagos')::date) filter(where s.score_percent between 0 and 100)::integer active_days,
+     round(avg(s.score_percent) filter(where s.score_percent between 0 and 100 and extract(month from s.created_at at time zone 'Africa/Lagos')<=6)::numeric,2) first_half,
+     round(avg(s.score_percent) filter(where s.score_percent between 0 and 100 and extract(month from s.created_at at time zone 'Africa/Lagos')>=7)::numeric,2) second_half,
      coalesce(sum(s.total_questions),0)::integer questions_answered,
      count(*) filter(where s.score_percent<0 or s.score_percent>100)::integer invalid_scores
    from public.profiles p left join sessions s on s.user_id=p.id
