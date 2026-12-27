@@ -5,7 +5,7 @@
  function addLink(){if(document.getElementById('primeYearReviewProfileLink'))return;const a=document.createElement('a');a.id='primeYearReviewProfileLink';a.href='/year-in-review.html?year='+year;a.textContent='My Year in Review';a.style.cssText='display:block;margin:14px 0;padding:16px 18px;border:1px solid #273852;border-radius:16px;background:#10192B;color:#31D3A2;font-weight:800;text-decoration:none';const host=document.querySelector('main')||document.body;host.appendChild(a);}
  async function run(){
   if(location.pathname.includes('/profile'))addLink();
-  if(!location.pathname.includes('/home')&&!location.pathname.endsWith('/'))return;
+  if(location.pathname.includes('year-in-review')||location.pathname.startsWith('/admin')||location.pathname.includes('login')||location.pathname.includes('signup'))return;
   const tokenSession=await session();if(!tokenSession||sessionStorage.getItem(key)==='1')return;
   const token=tokenSession.access_token;const res=await fetch('/api/year-in-review?year='+year,{headers:{authorization:'Bearer '+token},cache:'no-store'});if(!res.ok)return;const d=await res.json();
   if(!d.published||d.viewed_at)return;
