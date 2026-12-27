@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const webhook = await readFile(new URL('../supabase/functions/paystack-webhook/index.ts', import.meta.url), 'utf8');
 const init = await readFile(new URL('../supabase/functions/paystack-init/index.ts', import.meta.url), 'utf8');
 const verify = await readFile(new URL('../supabase/functions/paystack-verify/index.ts', import.meta.url), 'utf8');
+const pricingMigration = await readFile(new URL('../supabase/migrations/20261227124000_sync_legacy_pro_plans_catalog.sql', import.meta.url), 'utf8');
 
 test('Paystack production checkout refuses test or unknown API keys', () => {
   assert.match(init, /PSK\.startsWith\("sk_live_"/);
@@ -30,4 +31,10 @@ test('webhook re-verifies successful charges and uses idempotent event storage',
   assert.match(webhook, /verified\.reference !== ref/);
   assert.match(webhook, /finalize_pro_payment/);
   assert.match(webhook, /insertError\.code !== "23505"/);
+});
+
+test('legacy admin catalogue is aligned to the authoritative Pro and Elite prices', () => {
+  assert.match(pricingMigration, /"price":1500/);
+  assert.match(pricingMigration, /"price":3500/);
+  assert.match(pricingMigration, /"months":3/);
 });
