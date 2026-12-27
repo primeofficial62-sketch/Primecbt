@@ -50,7 +50,8 @@ const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
 test('student-facing AI routes enforce the matching Premium feature entitlement', () => {
   assert.match(workerEntry, /AI_PROTECTED_PATHS/);
-  assert.match(workerEntry, /prime_reserve_ai_usage/);\n  assert.match(workerEntry, /prime_finish_ai_usage/);
+  assert.match(workerEntry, /prime_reserve_ai_usage/);
+  assert.match(workerEntry, /prime_finish_ai_usage/);
   assert.match(workerEntry, /PREMIUM_FEATURE_RESTRICTED/);
   assert.match(workerEntry, /premiumFeatureForRequest/);
   assert.match(aiAccessScript, /premium_access_status/);
