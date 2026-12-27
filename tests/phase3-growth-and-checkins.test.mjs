@@ -194,3 +194,12 @@ test("check-in admin dashboard aggregates full history in SQL instead of truncat
   assert.ok(migration.includes("Africa/Lagos"));
   assert.ok(migration.includes("longest_streak"));
 });
+
+
+test("referral rewards require verified student accounts and catch a prior verified paid purchase", () => {
+  const migration = read("../supabase/migrations/20261227172000_prime_verified_referral_conversion.sql");
+  assert.match(migration, /where referred_user_id=new\.user_id and status='verified'/);
+  assert.match(migration, /if became_verified then/);
+  assert.match(migration, /p\.verified_at is not null and p\.paid_at is not null/);
+  assert.match(migration, /coalesce\(p\.refunded_kobo,0\)<p\.amount_kobo/);
+});
