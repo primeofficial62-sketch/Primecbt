@@ -75,7 +75,7 @@ test("Premium test-account approval verifies an exact registered Auth email befo
   assert.ok(addHandler.includes("/auth/v1/admin/users?filter="));
   assert.ok(addHandler.includes("user.email || '').trim().toLowerCase() === email"));
   assert.ok(addHandler.includes("if (!registeredUser) throw new HttpError(404"));
-  assert.ok(addHandler.indexOf("if (!registeredUser)") < addHandler.indexOf("const keys = 'premium_preview_emails,pro_test_emails'"));
+  assert.ok(addHandler.indexOf("if (!registeredUser)") < addHandler.indexOf("const keys = 'premium_preview_emails,pro_test_emails,paystack_test_emails'"));
   assert.ok(admin.includes("Checking whether this email is registered on PRIME CBT"));
   assert.ok(admin.includes("Only registered PRIME CBT accounts can be added"));
 });
