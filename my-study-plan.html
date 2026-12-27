@@ -449,12 +449,12 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="prime-auth.js?v=20261227-shared-auth"></script>
   <script src="profile-gate.js"></script>
   <script>
     // ========== SUPABASE CLIENT ==========
-    const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const supabaseClient = window.PrimeAuth && window.PrimeAuth.client;
+    if (!supabaseClient) throw new Error("Shared PRIME CBT sign-in service is unavailable.");
 
     document.addEventListener('DOMContentLoaded', () => {
       const $ = (id) => document.getElementById(id);
@@ -816,11 +816,12 @@
       async function init() {
         let session = null;
         try {
-          const res = await supabaseClient.auth.getSession();
-          session = res.data && res.data.session;
-        } catch (e) { session = null; }
+          if (!window.PrimeAuth || !supabaseClient) throw new Error("Shared PRIME CBT sign-in service is unavailable.");
+          const initial = await window.PrimeAuth.waitForInitialSession();
+          session = initial && initial.session;
+        } catch (e) { console.error("Study plan session check failed:", e); }
 
-        if (!session) { window.location.replace('auth.html?mode=login'); return; }
+        if (!session) { window.location.replace('auth.html?next=my-study-plan.html'); return; }
         if (needsProfileSetup(session.user)) { window.location.replace('profile-setup.html'); return; }
 
         user = session.user;
