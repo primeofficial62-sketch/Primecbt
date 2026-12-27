@@ -138,6 +138,7 @@ begin
      case when tests<5 then 'fewer_than_5_completed_tests' end,
      case when active_days<5 then 'fewer_than_5_active_study_days' end,
      case when invalid_scores>0 then 'invalid_score_records' end,
+     case when first_half is null or second_half is null then 'insufficient_improvement_data' end,
      case when student_id='' then 'missing_student_id' end
    ],null))
  ) order by rank),'[]'::jsonb),
