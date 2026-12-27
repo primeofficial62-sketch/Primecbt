@@ -28,7 +28,7 @@ A GET request to the webhook endpoint reports only whether the API key and webho
 - Pro: ₦1,500 / month
 - Elite: ₦3,500 / 3 months
 
-Keep `pro_mode` off until the agreed test account is allowlisted. A test account does not turn a live Paystack key into a test key: completing checkout with the live key creates a real charge. Use the test account to check eligibility and checkout initialization first; obtain explicit approval before completing a live payment.
+Keep both `pro_mode` and `premium_launch_mode` in `test` for the controlled checkout rehearsal, and add only the approved test account email to `paystack_test_emails`. This dedicated allowlist permits checkout without granting free preview Premium access. A test account does not turn a live Paystack key into a test key: completing checkout with the live key creates a real charge. Use the test account to check eligibility and checkout initialization first; obtain explicit approval before completing a live payment.
 
 ## Payment safety
 
