@@ -9,6 +9,8 @@ import { handleAIIntelligence } from "./handlers/ai-intelligence.mjs";
 import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
 import { handleR2UserFiles } from "./handlers/r2-user-files.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
+import { handleReferrals } from "./handlers/referrals.mjs";
+import { handleCheckins } from "./handlers/check-ins.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
 import { handleR2Upload, handleR2Pdf, handleR2Conversion } from "./handlers/r2-materials.mjs";
 import { runCommunityNewsSync, handleCommunityImage, startCommunityNewsSyncRun, finishCommunityNewsSyncRun } from "./handlers/community-news.mjs";
@@ -277,6 +279,8 @@ export default {
     if (incomingUrl.pathname === "/api/learning-intelligence") return finishAiUsageResponse(await handleLearningIntelligence(request, env), aiAccess, env);
     if (incomingUrl.pathname === "/api/ai-intelligence") return finishAiUsageResponse(await handleAIIntelligence(request, env), aiAccess, env);
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
+    if (incomingUrl.pathname === "/api/referrals") return handleReferrals(request, env);
+    if (incomingUrl.pathname === "/api/check-ins") return handleCheckins(request, env);
     if (incomingUrl.pathname === "/api/community-news-sync") {
       if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json", Allow: "POST", "cache-control": "no-store" } });
       const secret = env.COMMUNITY_SYNC_SECRET || env.CRON_SECRET || "";
