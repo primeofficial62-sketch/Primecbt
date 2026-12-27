@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { sendProPaymentReceipt } from "../_shared/pro-payment-receipt.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -33,9 +34,33 @@ Deno.serve(async (req) => {
 
   const view = (p: any, extra: any = {}) => ({
     status: p.status, reference: p.reference, receipt_no: p.receipt_no ?? null, package_name: p.package_name,
-    amount_kobo: p.amount_kobo, channel: p.channel, paid_at: p.paid_at, expires_at: p.expires_at, ...extra,
+    amount_kobo: p.amount_kobo, currency: p.currency, channel: p.channel, paid_at: p.paid_at,
+    expires_at: p.expires_at, months: p.months, plan_code: p.plan_code,
+    email: user.email, customer_name: user.user_metadata?.full_name || user.user_metadata?.name || user.email,
+    receipt_email_status: p.receipt_email_status || "pending", ...extra,
   });
-  if (pay.status === "success" || pay.status === "refunded") return json(view(pay));
+  if (pay.status === "success") {
+    let mail: any = { sent: false, status: pay.receipt_email_status || "pending" };
+    try {
+      mail = await sendProPaymentReceipt(admin, reference, {
+        BREVO_API_KEY: Deno.env.get("BREVO_API_KEY") ?? "",
+        BREVO_SENDER_EMAIL: Deno.env.get("BREVO_SENDER_EMAIL") ?? "",
+        BREVO_SENDER_NAME: Deno.env.get("BREVO_SENDER_NAME") ?? "",
+        SITE_URL: Deno.env.get("SITE_URL") ?? "",
+      });
+    } catch (error) { console.error("Receipt email pending:", (error as Error)?.message || error); }
+    const [{ data: fresh }, { data: profile }] = await Promise.all([
+      admin.from("pro_payments").select("*").eq("reference", reference).single(),
+      admin.from("profiles").select("full_name,plan_expires_at").eq("id", user.id).maybeSingle(),
+    ]);
+    return json(view(fresh || pay, {
+      emailed: !!mail.sent, email: user.email,
+      customer_name: profile?.full_name || mail.customer_name || user.user_metadata?.full_name || user.email,
+      expires_at_plan: profile?.plan_expires_at || mail.expires_at_plan || null,
+      receipt_email_status: mail.receipt_email_status || fresh?.receipt_email_status || "pending",
+    }));
+  }
+  if (pay.status === "refunded") return json(view(pay));
 
   if (pay.status === "initiated" || pay.status === "pending") {
     const r = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
@@ -50,7 +75,28 @@ Deno.serve(async (req) => {
           p_channel: d.channel, p_gateway_response: d.gateway_response, p_raw: { verify: d },
         });
         const { data: fresh } = await admin.from("pro_payments").select("*").eq("reference", reference).single();
-        return json(view(fresh, { activated: !!fin?.ok, expires_at_plan: fin?.expires_at ?? null }));
+        let mail: any = { sent: false, status: "pending" };
+        if (fin?.ok && fresh?.status === "success") {
+          try {
+            mail = await sendProPaymentReceipt(admin, reference, {
+              BREVO_API_KEY: Deno.env.get("BREVO_API_KEY") ?? "",
+              BREVO_SENDER_EMAIL: Deno.env.get("BREVO_SENDER_EMAIL") ?? "",
+              BREVO_SENDER_NAME: Deno.env.get("BREVO_SENDER_NAME") ?? "",
+              SITE_URL: Deno.env.get("SITE_URL") ?? "",
+            });
+          } catch (error) { console.error("Receipt email pending:", (error as Error)?.message || error); mail = { sent: false, status: "failed" }; }
+        }
+        const [{ data: latest }, { data: profile }] = await Promise.all([
+          admin.from("pro_payments").select("*").eq("reference", reference).single(),
+          admin.from("profiles").select("full_name,plan_expires_at").eq("id", user.id).maybeSingle(),
+        ]);
+        return json(view(latest || fresh, {
+          activated: !!fin?.ok,
+          expires_at_plan: fin?.expires_at || profile?.plan_expires_at || null,
+          emailed: !!mail.sent, email: user.email,
+          customer_name: profile?.full_name || mail.customer_name || user.user_metadata?.full_name || user.email,
+          receipt_email_status: mail.receipt_email_status || latest?.receipt_email_status || "pending",
+        }));
       }
       if (d.status === "failed") await admin.rpc("mark_pro_payment", { p_reference: reference, p_status: "failed", p_gateway_response: d.gateway_response });
       else if (d.status === "abandoned") await admin.rpc("mark_pro_payment", { p_reference: reference, p_status: "abandoned" });
