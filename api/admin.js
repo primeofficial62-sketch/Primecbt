@@ -5496,8 +5496,14 @@ const actions = {
     return {ok:true,reward_status:after.reward_status||transition.to,delivery_type:after.reward_type||before.reward_type};
   },
 
-  async checkin_admin_get(req) {
+  async checkin_admin_get(req,res,b) {
     await requireAuth(req);
+    const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'});
+    const period=String(b&&b.period||today.slice(0,7)+'-01');
+    if(!/^\\d{4}-\\d{2}-01$/.test(period))throw new HttpError(400,'Choose the first day of a valid month.');
+    const monthEndDate=new Date(Date.parse(period+'T00:00:00Z'));
+    monthEndDate.setUTCMonth(monthEndDate.getUTCMonth()+1);
+    const monthEnd=monthEndDate.toISOString().slice(0,10);
     const [configRows,awardsRows]=await Promise.all([
       sb('/rest/v1/admin_settings?select=value&key=eq.daily_checkin_config&limit=1'),
       sb('/rest/v1/daily_checkin_reward_awards?select=id,user_id,reward_period,reward_title,status,notes,created_at,delivered_at&order=reward_period.desc,created_at.desc&limit=500')
@@ -5507,7 +5513,8 @@ const actions = {
       const page=(await sb('/rest/v1/daily_checkins?select=user_id,checkin_date,points&order=checkin_date.desc&limit=1000&offset='+offset)).data||[];
       checkins=checkins.concat(page);if(page.length<1000)break;
     }
-    const ids=[...new Set(checkins.map(function(r){return r.user_id;}).concat((awardsRows.data||[]).map(function(r){return r.user_id;})))];
+    const monthlyCheckins=(await sb('/rest/v1/daily_checkins?select=user_id,checkin_date,points&checkin_date=gte.'+period+'&checkin_date=lt.'+monthEnd+'&order=checkin_date.desc&limit=20000')).data||[];
+    const ids=[...new Set(checkins.map(function(r){return r.user_id;}).concat(monthlyCheckins.map(function(r){return r.user_id;}),(awardsRows.data||[]).map(function(r){return r.user_id;})))];
     const profiles=[];
     for(let offset=0;offset<ids.length;offset+=100){
       const batch=ids.slice(offset,offset+100);
@@ -5516,20 +5523,23 @@ const actions = {
     }
     const profileMap=new Map(profiles.map(function(p){return[p.id,p];}));
     const byUser=new Map();
-    checkins.forEach(function(r){let x=byUser.get(r.user_id);if(!x){x={user_id:r.user_id,points:0,days:0,dates:[]};byUser.set(r.user_id,x);}x.points+=Number(r.points)||0;x.days++;x.dates.push(r.checkin_date);});
-    const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'});
+    monthlyCheckins.forEach(function(r){let x=byUser.get(r.user_id);if(!x){x={user_id:r.user_id,points:0,days:0,dates:[]};byUser.set(r.user_id,x);}x.points+=Number(r.points)||0;x.days++;x.dates.push(r.checkin_date);});
+    const monthLast=new Date(Date.parse(monthEnd+'T00:00:00Z')-86400000).toISOString().slice(0,10);
     const leaderboard=[...byUser.values()].map(function(x){
-      x.dates.sort().reverse();let anchor=x.dates[0]===today?today:new Date(Date.parse(today+'T00:00:00Z')-86400000).toISOString().slice(0,10);
-      let streak=0, cursor=Date.parse(anchor+'T00:00:00Z');const set=new Set(x.dates);
-      while(set.has(new Date(cursor).toISOString().slice(0,10))){streak++;cursor-=86400000;}
+      x.dates.sort();const set=new Set(x.dates);let longest=0,run=0,prev=null;
+      x.dates.forEach(function(date){const ts=Date.parse(date+'T00:00:00Z');run=prev!==null&&ts-prev===86400000?run+1:1;longest=Math.max(longest,run);prev=ts;});
+      const last=x.dates[x.dates.length-1];
+      const anchor=period===today.slice(0,7)+'-01'?(set.has(today)?today:new Date(Date.parse(today+'T00:00:00Z')-86400000).toISOString().slice(0,10)):monthLast;
+      let streak=0,cursor=Date.parse(anchor+'T00:00:00Z');while(set.has(new Date(cursor).toISOString().slice(0,10))){streak++;cursor-=86400000;}
       const p=profileMap.get(x.user_id)||{};
-      return {user_id:x.user_id,name:p.full_name||'Student',student_id:p.student_id||'',department:p.department||'',points:x.points,days:x.days,current_streak:streak};
-    }).sort(function(a,b){return b.points-a.points||b.days-a.days||b.current_streak-a.current_streak;});
+      return {user_id:x.user_id,name:p.full_name||'Student',student_id:p.student_id||'',department:p.department||'',points:x.points,days:x.days,current_streak:streak,longest_streak:longest,attained_at:last};
+    }).sort(function(a,b){return b.points-a.points||b.longest_streak-a.longest_streak||String(a.attained_at).localeCompare(String(b.attained_at));});
     const last30=new Date(Date.parse(today+'T00:00:00Z')-29*86400000).toISOString().slice(0,10);
     const recent=checkins.filter(function(r){return r.checkin_date>=last30;});
     const config=(configRows.data||[])[0]?.value||{points_per_day:10,monthly_rewards_enabled:false,monthly_reward_description:''};
     return {
-      stats:{total_checkins:checkins.length,total_points:checkins.reduce(function(n,r){return n+(Number(r.points)||0);},0),active_users:byUser.size,checkins_30_days:recent.length,active_users_30_days:new Set(recent.map(function(r){return r.user_id;})).size},
+      period:period,
+      stats:{total_checkins:checkins.length,total_points:checkins.reduce(function(n,r){return n+(Number(r.points)||0);},0),active_users:new Set(checkins.map(function(r){return r.user_id;})).size,checkins_30_days:recent.length,active_users_30_days:new Set(recent.map(function(r){return r.user_id;})).size},
       config:config,leaderboard:leaderboard.slice(0,100),
       awards:(awardsRows.data||[]).map(function(r){const p=profileMap.get(r.user_id)||{};return Object.assign({},r,{name:p.full_name||'Student',student_id:p.student_id||''});})
     };
