@@ -12,7 +12,7 @@ const moreDetails = readFileSync(new URL("../index.ts", import.meta.url), "utf8"
 
 test("Basic Topic Practice is limited to three attempts per Lagos day", () => {
   assert.match(migration, /plan = 'free' and feature = 'topic'[\s\S]*?daily_limit = 3/);
-  assert.match(cbt, /Topic attempts are reserved when the exam opens/);
+  assert.doesNotMatch(cbt, /Upgrade to Premium|premium[.]html/);
   assert.match(cbt, /all 3 free topic-practice attempts for today/);
   assert.match(cbt, /'Upgrade to Premium',[\s\S]*?'premium\.html'/);
 });
