@@ -5824,7 +5824,7 @@ const actions = {
   async premium_test_account_add(req, res, b) {
     await requireAuth(req);
     const email = String(b.email || '').trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new HttpError(400, 'Enter a valid student email address.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Enter a valid student email address.');
     // Only existing PRIME CBT Auth accounts may be approved for Premium testing.
     // Fail closed: if the Auth lookup fails, do not write either allowlist.
     const authLookup = await sb('/auth/v1/admin/users?filter=' + enc(email) + '&page=1&per_page=1000');
@@ -5855,7 +5855,7 @@ const actions = {
   async premium_test_account_remove(req, res, b) {
     await requireAuth(req);
     const email = String(b.email || '').trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new HttpError(400, 'Choose a valid test-account email.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Choose a valid test-account email.');
     const keys = 'premium_preview_emails,pro_test_emails,paystack_test_emails';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {};
