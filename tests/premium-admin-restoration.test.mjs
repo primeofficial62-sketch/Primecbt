@@ -8,7 +8,12 @@ const api = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 test("Premium & Plans is placed under Academic Management", () => {
   assert.match(admin, /\{ id: 'pro', label: 'Premium & Plans', group: 'Academic Management', kind: 'pro', icon: 'crown' \}/);
   assert.match(admin, /id="premiumWorkspace"/);
-  assert.match(admin, /data-premium-section/);\n  assert.match(admin, /Access & Testers/);\n  assert.match(admin, /Plans & Features/);\n  assert.match(admin, /Subscribers/);\n  assert.match(admin, /Payments & Activity/);\n  assert.doesNotMatch(admin, /data-premium-jump/);
+  assert.match(admin, /data-premium-section/);
+  assert.match(admin, /Access & Testers/);
+  assert.match(admin, /Plans & Features/);
+  assert.match(admin, /Subscribers/);
+  assert.match(admin, /Payments & Activity/);
+  assert.doesNotMatch(admin, /data-premium-jump/);
 });
 
 test("restored admin entry reuses existing Premium management controls", () => {
