@@ -5406,7 +5406,7 @@ const actions = {
   async referral_admin_get(req) {
     await requireAuth(req);
     const [referralRows, codeRows, clickRows, configRows] = await Promise.all([
-      sb('/rest/v1/referrals?select=id,referrer_user_id,referred_user_id,referral_code,status,registered_at,verified_at,converted_at,first_payment_id,reward_status,reward_type,reward_value,reward_notes,reward_approved_at,reward_delivered_at,created_at&order=created_at.desc&limit=500'),
+      sb('/rest/v1/referrals?select=id,referrer_user_id,referred_user_id,referral_code,status,registered_at,verified_at,converted_at,first_payment_id,reward_status,reward_type,reward_value,reward_notes,reward_approved_at,reward_delivered_at,created_at&order=created_at.desc&limit=5000'),
       sb('/rest/v1/referral_codes?select=user_id,code,created_at&limit=5000'),
       sb('/rest/v1/referral_clicks?select=code&limit=20000'),
       sb('/rest/v1/admin_settings?select=key,value&key=in.(referral_reward_config,daily_checkin_config)')
@@ -5429,6 +5429,13 @@ const actions = {
     }
     const clickCounts = {};
     clicks.forEach(function(row){clickCounts[row.code]=(clickCounts[row.code]||0)+1;});
+    const volumeByReferrerDay={},volumeByReferrer30d={};
+    const cutoff30=new Date(Date.now()-30*86400000).toISOString();
+    rows.forEach(function(r){
+      const day=String(r.registered_at||r.created_at||'').slice(0,10),key=r.referrer_user_id+'|'+day;
+      volumeByReferrerDay[key]=(volumeByReferrerDay[key]||0)+1;
+      if(String(r.registered_at||r.created_at||'')>=cutoff30)volumeByReferrer30d[r.referrer_user_id]=(volumeByReferrer30d[r.referrer_user_id]||0)+1;
+    });
     const settings = Object.fromEntries((configRows.data||[]).map(function(r){return [r.key,r.value];}));
     const [totalClicks,totalRegistrations,totalVerified,totalConversions,pendingRewards,deliveredRewards] = await Promise.all([
       safeCount('referral_clicks',''),safeCount('referrals',''),
@@ -5447,7 +5454,8 @@ const actions = {
           referrer_email:emailMap.get(r.referrer_user_id)||'',
           referred_name:user.full_name||'Student',referred_student_id:user.student_id||'',
           referred_email:emailMap.get(r.referred_user_id)||'',
-          clicks:clickCounts[r.referral_code]||0
+          clicks:clickCounts[r.referral_code]||0,
+          risk_flag:((volumeByReferrerDay[r.referrer_user_id+'|'+String(r.registered_at||r.created_at||'').slice(0,10)]||0)>=5||(volumeByReferrer30d[r.referrer_user_id]||0)>=20)?'high_referral_volume':null
         });
       }),
       codes:codes.map(function(r){const p=profileMap.get(r.user_id)||{};return {user_id:r.user_id,code:r.code,name:p.full_name||'Student',student_id:p.student_id||'',email:emailMap.get(r.user_id)||'',clicks:clickCounts[r.code]||0};})
