@@ -1713,6 +1713,7 @@ if (stepName === 'inst') {
       }
 const meta = {
         full_name: fullname,
+        referral_code: (function(){ try { return localStorage.getItem('prime_referral_code_v1') || ''; } catch(e) { return ''; } })(),
         pathway: 'institutional_learning',
         prime_experience: 'university_learning',
         requested_account_role: requestedRole,
