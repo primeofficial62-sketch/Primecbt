@@ -69,7 +69,7 @@ const WEEK = 7 * 24 * 3600;
 const UPLOAD_EXT = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'heic'];
 const PRO_MODE_LIST = ['off', 'coming_soon', 'test', 'live'];
 const PREMIUM_FEATURE_KEYS = ["unlimited_practice","full_mock_exams","advanced_practice_modes","detailed_answer_explanations","advanced_performance_insights","ai_tutor","ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","ai_pdf_explanations","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner","smart_revision_planner","learn_full_lessons","learn_study_resources","learn_ai_tutor","learn_ai_summaries","learn_mastery_tests","learn_ai_flashcards","learn_audio_learning","learn_exam_insights","learn_personalised_learning"];
-const PREMIUM_METERED_FEATURE_KEYS = ["ai_tutor","learn_ai_tutor","ai_summaries","learn_ai_summaries","ai_flashcards","learn_ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","ai_pdf_explanations","advanced_performance_insights","smart_revision_planner","learn_mastery_tests","learn_exam_insights","learn_personalised_learning","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner"];
+const PREMIUM_METERED_FEATURE_KEYS = ["ai","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner"];
 const PREMIUM_LAUNCH_MODES = ['off', 'test', 'live'];
 function defaultPremiumPlanFeatures() {
   const result = { basic: {}, pro: {}, elite: {} };
@@ -5679,10 +5679,18 @@ const actions = {
       usageLimits[plan] = {};
       PREMIUM_METERED_FEATURE_KEYS.forEach(function (feature) {
         const rule = planInput[feature];
-        if (!rule || typeof rule !== 'object' || rule.limit === '' || rule.limit === null || rule.limit === undefined) return;
+        if (feature === 'ai' && (!rule || typeof rule !== 'object' || rule.limit === '' || rule.limit === undefined)) {
+          usageLimits[plan][feature] = { limit: null, period: 'day' };
+          return;
+        }
+        if (!rule || typeof rule !== 'object' || rule.limit === '' || rule.limit === undefined) return;
+        if (feature === 'ai' && rule.limit === null) {
+          usageLimits[plan][feature] = { limit: null, period: 'day' };
+          return;
+        }
         const limit = Number(rule.limit);
         if (!Number.isInteger(limit) || limit < 0 || limit > 10000) throw new HttpError(400, 'Usage limits must be whole numbers between 0 and 10,000.');
-        const period = rule.period === 'month' ? 'month' : 'day';
+        const period = feature === 'ai' ? 'day' : (rule.period === 'month' ? 'month' : 'day');
         usageLimits[plan][feature] = { limit: limit, period: period };
       });
     });
