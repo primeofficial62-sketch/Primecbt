@@ -97,6 +97,8 @@ begin
          where mr.user_id=p.id and (mr.last_opened_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (mr.last_opened_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
        union select (lp.completed_at at time zone 'Africa/Lagos')::date from public.learning_progress lp
          where lp.user_id=p.id and (lp.completed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (lp.completed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
+       union select (rc.last_reviewed_at at time zone 'Africa/Lagos')::date from public.ai_revision_cards rc
+         where rc.user_id=p.id and (rc.last_reviewed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (rc.last_reviewed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
      ) study_days) active_days,
      round(avg(s.score_percent) filter(where s.score_percent between 0 and 100 and extract(month from s.created_at at time zone 'Africa/Lagos')<=6)::numeric,2) first_half,
      round(avg(s.score_percent) filter(where s.score_percent between 0 and 100 and extract(month from s.created_at at time zone 'Africa/Lagos')>=7)::numeric,2) second_half,
@@ -222,6 +224,8 @@ begin
    'active_study_days',coalesce(s.active_days,0),
    'pdfs_opened',coalesce(s.pdfs_opened,0),'pdf_pages_read',coalesce(s.pdf_pages_read,0),
    'pdfs_completed',coalesce(s.pdfs_completed,0),'lessons_completed',coalesce(s.lessons_completed,0),
+   'revision_cards_reviewed',coalesce(s.revision_cards_reviewed,0),'revision_cards_created',coalesce(s.revision_cards_created,0),
+   'study_plans_created',coalesce(s.study_plans_created,0),
    'checkin_days',coalesce(c.checkin_days,0),
    'revision_tasks_completed',coalesce(rt.completed,0),
    'account_created_at',u.created_at,
@@ -242,6 +246,8 @@ begin
         where mr.user_id=u.id and (mr.last_opened_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (mr.last_opened_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
        union select (lp.completed_at at time zone 'Africa/Lagos')::date from public.learning_progress lp
         where lp.user_id=u.id and (lp.completed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (lp.completed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
+       union select (rc.last_reviewed_at at time zone 'Africa/Lagos')::date from public.ai_revision_cards rc
+        where rc.user_id=u.id and (rc.last_reviewed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (rc.last_reviewed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
      ) activity_days) active_days,
      (select count(distinct mr.material_id)::integer from public.material_reading_progress mr
        where mr.user_id=u.id and mr.last_opened_at>=make_date(p_year,1,1)::timestamptz and mr.last_opened_at<make_date(p_year+1,1,1)::timestamptz) pdfs_opened,
@@ -351,7 +357,8 @@ begin
    'average_score',null,'best_score',null,'questions_answered',0,
    'strongest_courses','[]'::jsonb,'weak_topics','[]'::jsonb,'improvement_points',null,
    'active_study_days',0,'pdfs_opened',0,'pdf_pages_read',0,'pdfs_completed',0,
-   'lessons_completed',0,'checkin_days',0,'revision_tasks_completed',0,
+   'lessons_completed',0,'revision_cards_reviewed',0,'revision_cards_created',0,'study_plans_created',0,
+   'checkin_days',0,'revision_tasks_completed',0,
    'account_created_at',u.created_at,
    'message','Your PRIME CBT account joined after the activity snapshot was built. Your learning journey starts here.',
    'next_year_goals',jsonb_build_array('Build a steady weekly study routine','Review weak topics after every test','Track your progress one session at a time')
