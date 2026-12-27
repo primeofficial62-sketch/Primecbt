@@ -121,7 +121,7 @@ test("Home, Profile and admin expose Phase 3 features without mixing check-in po
 
 
 test("referral conversions ignore test purchases and still accept the first real paid purchase", () => {
-  const migration = read("../supabase/migrations/20261227171000_prime_referral_paid_conversion_only.sql");
+  const migration = read("../supabase/migrations/20261227165901_prime_referral_paid_conversion_only.sql");
   assert.match(migration, /coalesce\(new\.reference, ''\) not like 'TEST-%'/);
   assert.match(migration, /coalesce\(p\.reference, ''\) not like 'TEST-%'/);
   assert.match(migration, /new\.status='success'/);
@@ -139,7 +139,7 @@ test("Phase 3 browser scripts parse and keep dismissed check-in prompts quiet un
 
 
 test("anonymous referral clicks are only accepted through the Worker service role", () => {
-  const migration = read("../supabase/migrations/20261227171100_lockdown_referral_click_rpc.sql");
+  const migration = read("../supabase/migrations/20261227165938_lockdown_referral_click_rpc.sql");
   assert.match(migration, /revoke all on function public\.prime_track_referral_click\(text,text\) from public, anon, authenticated/);
   assert.match(migration, /grant execute on function public\.prime_track_referral_click\(text,text\) to service_role/);
 });
