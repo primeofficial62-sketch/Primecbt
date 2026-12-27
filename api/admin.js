@@ -70,7 +70,7 @@ const UPLOAD_EXT = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', '
 const PRO_MODE_LIST = ['off', 'coming_soon', 'test', 'live'];
 const PREMIUM_FEATURE_KEYS = ["unlimited_practice","full_mock_exams","advanced_practice_modes","detailed_answer_explanations","advanced_performance_insights","ai_tutor","ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","ai_pdf_explanations","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner","smart_revision_planner","learn_full_lessons","learn_study_resources","learn_ai_tutor","learn_ai_summaries","learn_mastery_tests","learn_ai_flashcards","learn_audio_learning","learn_exam_insights","learn_personalised_learning"];
 const PREMIUM_METERED_FEATURE_KEYS = ["ai","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner"];
-const PREMIUM_LAUNCH_MODES = ['off', 'test', 'live'];
+const PREMIUM_LAUNCH_MODES = ['off', 'test'];
 function defaultPremiumPlanFeatures() {
   const result = { basic: {}, pro: {}, elite: {} };
   const alwaysFree = new Set(['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes']);
@@ -5856,14 +5856,14 @@ const actions = {
     await requireAuth(req);
     const email = String(b.email || '').trim().toLowerCase();
     if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new HttpError(400, 'Choose a valid test-account email.');
-    const keys = 'premium_preview_emails,pro_test_emails';
+    const keys = 'premium_preview_emails,pro_test_emails,paystack_test_emails';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {};
     rows.forEach(function (row) { values[row.key] = Array.isArray(row.value) ? row.value : []; });
-    const updated = Array.from(new Set([].concat(values.premium_preview_emails || [], values.pro_test_emails || [])
+    const updated = Array.from(new Set([].concat(values.premium_preview_emails || [], values.pro_test_emails || [], values.paystack_test_emails || [])
       .map(function (value) { return String(value || '').trim().toLowerCase(); }).filter(function (value) { return value && value !== email; })));
     const now = new Date().toISOString();
-    for (const key of ['premium_preview_emails', 'pro_test_emails']) {
+    for (const key of ['premium_preview_emails', 'pro_test_emails', 'paystack_test_emails']) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
         body: { key: key, value: updated, updated_at: now }
@@ -5874,8 +5874,11 @@ const actions = {
 
   async premium_set(req, res, b) {
     await requireAuth(req);
-    const launchMode = b.launch_mode === 'private' ? 'test' : b.launch_mode;
-    if (PREMIUM_LAUNCH_MODES.indexOf(launchMode) < 0) throw new HttpError(400, 'Choose OFF, TEST or LIVE for Premium access.');
+    // Premium is permanently private to approved test accounts. LIVE is not a
+    // supported operating mode and cannot be enabled through the admin API.
+    const requestedMode = b.launch_mode === 'private' ? 'test' : String(b.launch_mode || 'off').toLowerCase();
+    if (!['off', 'test'].includes(requestedMode)) throw new HttpError(400, 'Premium access can only be OFF or TEST (approved accounts only).');
+    const launchMode = requestedMode;
     const emails = Array.isArray(b.preview_emails) ? b.preview_emails : [];
     if (emails.length > 500) throw new HttpError(400, 'You can allow up to 500 approved test accounts.');
     const cleanEmails = Array.from(new Set(emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean)));

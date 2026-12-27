@@ -15,7 +15,7 @@ test('Premium test-account admin actions validate, deduplicate and update both a
   assert.match(add, /premium_preview_emails', 'pro_test_emails/);
   assert.match(remove, /await requireAuth\(req\)/);
   assert.match(remove, /value !== email/);
-  assert.match(remove, /premium_preview_emails', 'pro_test_emails/);
+  assert.match(remove, /premium_preview_emails', 'pro_test_emails', 'paystack_test_emails/);
   assert.match(adminApi, /premium_test_account_add:'pro_manage'/);
   assert.match(adminApi, /premium_test_account_remove:'pro_manage'/);
 });

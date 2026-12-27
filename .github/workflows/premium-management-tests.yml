@@ -16,6 +16,12 @@ on:
       - "tests/premium-package-management.test.mjs"
       - "tests/premium-subscriber-management.test.mjs"
       - "tests/premium-admin-audit.test.mjs"
+      - "tests/premium-dedicated-page.test.mjs"
+      - "tests/premium-test-account-admin.test.mjs"
+      - "tests/pro-popup-test-account-only.test.mjs"
+      - "tests/pro-access.test.mjs"
+      - "tests/premium-admin-restoration.test.mjs"
+      - "tests/premium-test-only-access.test.mjs"
       - ".github/workflows/premium-management-tests.yml"
 
 permissions:
@@ -34,7 +40,8 @@ jobs:
           node --check src/index.mjs
           node --input-type=module --check < api/admin.js
           node --check pro-ui.js
+          node --check prime-pro-popup.js
           node --check learn.js
       - name: Run Premium management regression tests
         run: |
-          node --test tests/premium-usage-management.test.mjs tests/premium-package-management.test.mjs tests/premium-subscriber-management.test.mjs tests/premium-admin-audit.test.mjs
+          node --test tests/premium-usage-management.test.mjs tests/premium-package-management.test.mjs tests/premium-subscriber-management.test.mjs tests/premium-admin-audit.test.mjs tests/premium-dedicated-page.test.mjs tests/premium-test-account-admin.test.mjs tests/pro-popup-test-account-only.test.mjs tests/pro-access.test.mjs tests/premium-admin-restoration.test.mjs tests/premium-test-only-access.test.mjs

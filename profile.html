@@ -37,6 +37,7 @@
 </section>
 <section class="profile-shortcuts full" aria-label="Learning and subscription">
 <a class="profile-shortcut" href="practice-history.html"><svg class="shortcut-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M8.5 6H16M8.5 10H16"/></svg><strong>My Learning</strong><small>Progress and history</small><span class="shortcut-arrow" aria-hidden="true">›</span></a>
+<a class="profile-shortcut" id="premiumTestShortcut" href="premium.html" hidden><svg class="shortcut-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9z"/></svg><strong>Premium & Plans</strong><small>Approved test-account workspace</small><span class="shortcut-arrow" aria-hidden="true">›</span></a>
 </section>
 <nav class="profile-menu full" aria-label="Profile options">
 <a class="profile-menu-item" href="/year-in-review.html"><svg class="profile-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-6"/></svg><span>My Year in Review</span><b>›</b></a>
@@ -276,6 +277,15 @@
         if (primaryRole !== 'student') {
           window.location.replace('staff-profile.html');
           return;
+        }
+
+        // Show Premium only after a live server-side tester allowlist check.
+        const premiumGate = await sb.rpc('pro_status');
+        if (!premiumGate.error && premiumGate.data &&
+            premiumGate.data.is_tester === true &&
+            premiumGate.data.is_preview === true &&
+            premiumGate.data.can_manage === true) {
+          $('premiumTestShortcut').hidden = false;
         }
 
         renderFromAuthOnly();

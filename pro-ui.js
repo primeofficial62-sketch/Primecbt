@@ -15,7 +15,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = 'v10', db = null, st = null, loading = null, popupAllowed = false, popupAccessLoading = null, resumed = false, mounts = [], introOn = true;
+  var VERSION = 'v11-test-only', db = null, st = null, loading = null, popupAllowed = false, popupAccessLoading = null, resumed = false, mounts = [], introOn = true;
   var REF_KEY = 'prime_pay_ref', INTRO_KEY = 'prime_pro_intro', REF_RE = /^PCBT_[A-Za-z0-9]{10,40}$/;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -205,10 +205,9 @@
     if (popupAccessLoading && !force) return popupAccessLoading;
     popupAccessLoading = load(!!force).then(function (status) {
       var access = status || st;
-      popupAllowed = !!(access && (
-        access.can_manage === true || access.can_subscribe === true ||
-        access.is_pro === true || access.is_unlimited === true
-      ));
+      // Student-facing Premium entry points are strictly test-account only.
+      // Paid, Unlimited, LIVE-mode or legacy flags never bypass the tester allowlist.
+      popupAllowed = !!(access && access.is_tester === true && access.is_preview === true && access.can_manage === true);
       return popupAllowed;
     }).catch(function (err) {
       popupAllowed = false;

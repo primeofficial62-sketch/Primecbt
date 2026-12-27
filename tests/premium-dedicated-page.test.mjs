@@ -44,9 +44,13 @@ test("student Home does not expose a Premium dropdown entry", () => {
   assert.doesNotMatch(home, /primeGoProEntry|prime-pro-popup\.js|PRIME CBT Premium/);
 });
 
-test("student Profile hides My Plan while retaining My Learning", () => {
+test("student Profile exposes Premium only through a hidden server-gated tester shortcut", () => {
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
-  assert.doesNotMatch(profile, /planShortcut|My Plan|PrimePro\.init/);
+  assert.doesNotMatch(profile, /My Plan|PrimePro\.init/);
+  assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
+  assert.match(profile, /premiumGate\.data\.is_tester === true/);
+  assert.match(profile, /premiumGate\.data\.is_preview === true/);
+  assert.match(profile, /premiumGate\.data\.can_manage === true/);
   assert.match(profile, /href="practice-history\.html"/);
 });
 
@@ -100,14 +104,20 @@ test("dedicated Premium page uses the rebuilt full-width PRIME CBT plan experien
 
 
 test("student accounts cannot open the Premium page directly", () => {
-  assert.match(page, /if\(role==='student'\)\{[\s\S]*?window\.location\.replace\('home\.html'\)/);
-  assert.match(page, /role!=='admin'&&role!=='super_admin'&&role!=='owner'/);
+  assert.match(page, /if\(role==='student'\)\{[\s\S]*?client\.rpc\('pro_status'\)/);
+  assert.match(page, /access\.is_tester!==true \|\| access\.is_preview!==true \|\| access\.can_manage!==true/);
+  assert.match(page, /role==='admin'\|\|role==='super_admin'\|\|role==='owner'/);
+  assert.match(page, /window\.location\.replace\('admin\/admin\.html'\)/);
 });
 
-test("student Profile contains no Premium or plan shortcut", () => {
+test("student Profile Premium shortcut stays hidden unless the server confirms tester status", () => {
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
-  assert.doesNotMatch(profile, /planShortcut|My Plan|PrimePro\.init/);
+  assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
+  assert.match(profile, /premiumGate\.data\.is_tester === true/);
+  assert.match(profile, /premiumGate\.data\.is_preview === true/);
+  assert.match(profile, /premiumGate\.data\.can_manage === true/);
   assert.match(profile, /href="practice-history\.html"/);
+  assert.match(profile, /My Year in Review/);
 });
 
 test("student Home has no Premium dropdown entry or Premium popup loader", () => {
