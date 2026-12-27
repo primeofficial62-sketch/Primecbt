@@ -83,7 +83,7 @@ export async function sendProPaymentReceipt(
 
   if (existing.receipt_email_sent_at) {
     const customer = await customerFor();
-    return { sent: true, already_sent: true, status: "sent", email: customer.email, student_name: customer.full_name };
+    return { sent: true, already_sent: true, status: "sent", receipt_email_status: "sent", email: customer.email, customer_name: customer.full_name, expires_at_plan: customer.plan_expires_at };
   }
 
   const { data: claimed, error: claimError } = await admin.rpc("claim_pro_payment_receipt_email", {
@@ -102,7 +102,9 @@ export async function sendProPaymentReceipt(
       already_sent: !!current?.receipt_email_sent_at,
       status: current?.receipt_email_status || "pending",
       email: customer.email,
-      student_name: customer.full_name,
+      customer_name: customer.full_name,
+      expires_at_plan: customer.plan_expires_at,
+      receipt_email_status: current?.receipt_email_status || "pending",
     };
   }
 
@@ -137,7 +139,7 @@ export async function sendProPaymentReceipt(
       receipt_email_error: null,
       updated_at: new Date().toISOString(),
     }).eq("reference", reference);
-    return { sent: true, status: "sent", email: customer.email, student_name: customer.full_name };
+    return { sent: true, status: "sent", receipt_email_status: "sent", email: customer.email, customer_name: customer.full_name, expires_at_plan: customer.plan_expires_at };
   } catch (error) {
     const message = String((error as Error)?.message || error).slice(0, 500);
     await admin.from("pro_payments").update({
