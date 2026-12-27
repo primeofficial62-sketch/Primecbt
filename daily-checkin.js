@@ -3,7 +3,6 @@
   var DISMISSED_KEY='prime_checkin_dismissed_lagos_date_v1';
   function todayLagos(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
   function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  var DISMISSED_KEY='prime_checkin_dismissed_lagos_date_v1';
   function showCard(data,token){
     if(data.checked_in_today)return;
     var today=todayLagos();try{if(sessionStorage.getItem(DISMISSED_KEY)===today)return;}catch(e){}
