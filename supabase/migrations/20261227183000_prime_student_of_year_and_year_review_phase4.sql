@@ -89,7 +89,13 @@ begin
      coalesce(p.department,'') department,count(s.user_id) filter(where s.score_percent between 0 and 100)::integer tests,
      round(avg(s.score_percent) filter(where s.score_percent between 0 and 100)::numeric,2) avg_score,
      max(s.score_percent) filter(where s.score_percent between 0 and 100)::integer best_score,
-     count(distinct (s.created_at at time zone 'Africa/Lagos')::date) filter(where s.score_percent between 0 and 100)::integer active_days,
+     (select count(*)::integer from (
+       select (sx.created_at at time zone 'Africa/Lagos')::date study_date from sessions sx where sx.user_id=p.id and sx.score_percent between 0 and 100
+       union select (mr.last_opened_at at time zone 'Africa/Lagos')::date from public.material_reading_progress mr
+         where mr.user_id=p.id and mr.last_opened_at>=make_date(p_year,1,1)::timestamptz and mr.last_opened_at<make_date(p_year+1,1,1)::timestamptz
+       union select (lp.completed_at at time zone 'Africa/Lagos')::date from public.learning_progress lp
+         where lp.user_id=p.id and lp.completed_at>=make_date(p_year,1,1)::timestamptz and lp.completed_at<make_date(p_year+1,1,1)::timestamptz
+     ) study_days) active_days,
      round(avg(s.score_percent) filter(where s.score_percent between 0 and 100 and extract(month from s.created_at at time zone 'Africa/Lagos')<=6)::numeric,2) first_half,
      round(avg(s.score_percent) filter(where s.score_percent between 0 and 100 and extract(month from s.created_at at time zone 'Africa/Lagos')>=7)::numeric,2) second_half,
      coalesce(sum(s.total_questions),0)::integer questions_answered,
@@ -211,6 +217,8 @@ begin
    'weak_topics',coalesce(t.weak_topics,'[]'::jsonb),
    'improvement_points',case when s.first_half is null or s.second_half is null then null else round((s.second_half-s.first_half)::numeric,2) end,
    'active_study_days',coalesce(s.active_days,0),
+   'pdfs_opened',coalesce(s.pdfs_opened,0),'pdf_pages_read',coalesce(s.pdf_pages_read,0),
+   'pdfs_completed',coalesce(s.pdfs_completed,0),'lessons_completed',coalesce(s.lessons_completed,0),
    'checkin_days',coalesce(c.checkin_days,0),
    'revision_tasks_completed',coalesce(rt.completed,0),
    'account_created_at',u.created_at,
@@ -222,7 +230,24 @@ begin
  left join lateral (
    select count(*)::integer tests,round(avg(x.score_percent)::numeric,2) avg_score,max(x.score_percent)::integer best_score,
      sum(x.total_questions)::integer questions_answered,
-     count(distinct (x.created_at at time zone 'Africa/Lagos')::date)::integer active_days,
+     (select count(*)::integer from (
+       select (sx.created_at at time zone 'Africa/Lagos')::date study_date from public.cbt_sessions sx
+        where sx.user_id=u.id and sx.total_questions>0 and sx.score_percent between 0 and 100
+          and (sx.created_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1)
+          and (sx.created_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
+       union select (mr.last_opened_at at time zone 'Africa/Lagos')::date from public.material_reading_progress mr
+        where mr.user_id=u.id and mr.last_opened_at>=make_date(p_year,1,1)::timestamptz and mr.last_opened_at<make_date(p_year+1,1,1)::timestamptz
+       union select (lp.completed_at at time zone 'Africa/Lagos')::date from public.learning_progress lp
+        where lp.user_id=u.id and lp.completed_at>=make_date(p_year,1,1)::timestamptz and lp.completed_at<make_date(p_year+1,1,1)::timestamptz
+     ) activity_days) active_days,
+     (select count(distinct mr.material_id)::integer from public.material_reading_progress mr
+       where mr.user_id=u.id and mr.last_opened_at>=make_date(p_year,1,1)::timestamptz and mr.last_opened_at<make_date(p_year+1,1,1)::timestamptz) pdfs_opened,
+     (select coalesce(sum(mr.current_page),0)::integer from public.material_reading_progress mr
+       where mr.user_id=u.id and mr.last_opened_at>=make_date(p_year,1,1)::timestamptz and mr.last_opened_at<make_date(p_year+1,1,1)::timestamptz) pdf_pages_read,
+     (select count(distinct mr.material_id)::integer from public.material_reading_progress mr
+       where mr.user_id=u.id and mr.completed_at>=make_date(p_year,1,1)::timestamptz and mr.completed_at<make_date(p_year+1,1,1)::timestamptz) pdfs_completed,
+     (select count(*)::integer from public.learning_progress lp
+       where lp.user_id=u.id and lp.completed=true and lp.completed_at>=make_date(p_year,1,1)::timestamptz and lp.completed_at<make_date(p_year+1,1,1)::timestamptz) lessons_completed,
      round(avg(x.score_percent) filter(where extract(month from x.created_at at time zone 'Africa/Lagos')<=6)::numeric,2) first_half,
      round(avg(x.score_percent) filter(where extract(month from x.created_at at time zone 'Africa/Lagos')>=7)::numeric,2) second_half,
      (select jsonb_agg(jsonb_build_object('course',q.course,'average_score',q.avg_score,'tests',q.tests) order by q.avg_score desc,q.tests desc)
