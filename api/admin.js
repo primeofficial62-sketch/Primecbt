@@ -5579,14 +5579,15 @@ const actions = {
 
   async premium_get(req) {
     await requireAuth(req);
-    const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
+    const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,paystack_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {};
     rows.forEach(function (r) { values[r.key] = r.value; });
     const launchMode = values.premium_launch_mode === 'private' ? 'test' : (values.premium_launch_mode || 'off');
     const previewEmails = []
       .concat(Array.isArray(values.premium_preview_emails) ? values.premium_preview_emails : [])
-      .concat(Array.isArray(values.pro_test_emails) ? values.pro_test_emails : []);
+      .concat(Array.isArray(values.pro_test_emails) ? values.pro_test_emails : [])
+      .concat(Array.isArray(values.paystack_test_emails) ? values.paystack_test_emails : []);
     return {
       launch_mode: launchMode,
       preview_emails: Array.from(new Set(previewEmails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean))),
@@ -5832,17 +5833,17 @@ const actions = {
       return String(user.email || '').trim().toLowerCase() === email;
     });
     if (!registeredUser) throw new HttpError(404, 'This email is not registered on PRIME CBT. Ask the student to create an account before adding it as a test account.');
-    const keys = 'premium_preview_emails,pro_test_emails';
+    const keys = 'premium_preview_emails,pro_test_emails,paystack_test_emails';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {};
     rows.forEach(function (row) { values[row.key] = Array.isArray(row.value) ? row.value : []; });
-    const current = Array.from(new Set([].concat(values.premium_preview_emails || [], values.pro_test_emails || [])
+    const current = Array.from(new Set([].concat(values.premium_preview_emails || [], values.pro_test_emails || [], values.paystack_test_emails || [])
       .map(function (value) { return String(value || '').trim().toLowerCase(); }).filter(Boolean)));
     if (current.includes(email)) return { ok: true, email: email, added: false, test_emails: current };
     if (current.length >= 500) throw new HttpError(400, 'The test-account list has reached its 500-account limit.');
     const updated = current.concat(email);
     const now = new Date().toISOString();
-    for (const key of ['premium_preview_emails', 'pro_test_emails']) {
+    for (const key of ['premium_preview_emails', 'pro_test_emails', 'paystack_test_emails']) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
         body: { key: key, value: updated, updated_at: now }
@@ -8155,7 +8156,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if (premiumWrite) {
         try {
           if (b.action === 'premium_set') {
-            const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
+            const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,paystack_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
             const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
             premiumAuditBefore = {}; rows.forEach(function(row){premiumAuditBefore[row.key]=row.value;});
             premiumAuditMeta = {category:'entitlements',target_type:'premium_settings',target_id:'global',action:'premium_controls_updated'};
