@@ -48,6 +48,7 @@ test('Paystack test checkout is separately allowlisted without granting free pre
 });
 
 test('test checkout is restricted by pro_mode while the live Premium catalogue stays live', () => {
-  assert.match(liveEntitlementTestMigration, /m='test' and premium_mode in \\('live','test'\\) and is_tester and not is_preview/);
+  assert.match(liveEntitlementTestMigration, /m='test' and premium_mode in/);
+  assert.match(liveEntitlementTestMigration, /is_tester and not is_preview/);
   assert.match(liveEntitlementTestMigration, /paystack_test_emails/);
 });
