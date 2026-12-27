@@ -44,3 +44,12 @@ For the controlled checkout rehearsal, set only `pro_mode` to `test`; keep `prem
 The active `pro_packages` rows are the single source of truth for both the student-facing plan catalogue and Paystack checkout amounts. The admin panel saves whole-naira prices as kobo in this table. `pro_status()` reads those rows for display, and `paystack-init` reads the selected active row again on the server and sends its `price_kobo` to Paystack. Opening the plan picker refreshes `pro_status()`, so a price saved by an admin appears on the next plan view and is used for the next checkout without creating or editing a separate Paystack plan.
 
 A payment session that was already initialized keeps the amount originally sent to Paystack. If a user starts a new checkout after a price change, the initializer abandons the older pending local payment when its amount differs and creates a new transaction using the updated catalogue price. Historical successful payments and subscriptions are not repriced.
+
+
+## PRIME CBT branded payment receipts
+
+After Paystack verifies a successful transaction, the payment is finalized first and then a PRIME CBT branded receipt is delivered to the account email through Brevo. The webhook is the server-side delivery path, and the authenticated payment-return verification path also attempts delivery. Receipt delivery is idempotently claimed per successful payment; failed sends are recorded for retry through a subsequent webhook delivery or payment verification.
+
+The in-site confirmation displays the receipt immediately after verified activation. It includes the customer name/email, plan, duration, payment timestamp (WAT), validity end date when available, payment method/provider, currency, transaction reference, receipt number, and total paid. Students can save a PDF using the browser print dialog or download a PNG receipt image. The receipt email is a transactional payment confirmation, not a marketing email.
+
+Required Supabase Edge Function secrets: `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, and `SITE_URL`. Do not expose the API key to the browser. A successful Paystack payment must never be rolled back or withheld because email delivery is unavailable; the in-site receipt remains available and delivery status is shown separately.
