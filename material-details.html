@@ -648,12 +648,12 @@
       if (!material.file_url || material.file_url === '.pdf') { toast('This file is not available to download', true); return; }
       try {
         if (!(await premiumFeatureEnabled('offline_study_downloads'))) {
-          toast('Offline downloads are not included in your current plan or are switched off.', true);
+          toast('Offline downloads are not currently available for this account.', true);
           return;
         }
         const usage = await consumePremiumUsage('offline_study_downloads');
         if (!usage.allowed) {
-          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED' ? 'You’ve used your 3 free offline-download trials for today. Upgrade to PRIME CBT Pro or Elite for continued downloads.' : 'Offline-download access could not be verified.', true);
+          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED' ? 'You’ve used your 3 free offline-download trials for today. Your allowance resets tomorrow.' : 'Offline-download access could not be verified.', true);
           return;
         }
       } catch (_) {
