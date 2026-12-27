@@ -80,6 +80,9 @@ test("Phase 3 database enforces Lagos-day uniqueness, one referral per new accou
   const signup = read("../supabase/migrations/20261227165245_prime_signup_referral_attribution.sql");
   const autoprovision = read("../supabase/migrations/20261227165300_prime_referral_code_autoprovision.sql");
   const fulfilment = read("../supabase/migrations/20261227165433_prime_referral_reward_fulfilment.sql");
+  const accessGrants = read("../supabase/migrations/20261227170240_prime_referral_pro_access_grants.sql");
+  const paymentReversal = read("../supabase/migrations/20261227170507_prime_referral_payment_reward_reversal.sql");
+  const clickLockdown = read("../supabase/migrations/20261227165938_lockdown_referral_click_rpc.sql");
   assert.match(migration, /primary key\(user_id, checkin_date\)/);
   assert.match(migration, /Africa\/Lagos/);
   assert.match(migration, /referred_user_id uuid not null unique/);
@@ -91,6 +94,12 @@ test("Phase 3 database enforces Lagos-day uniqueness, one referral per new accou
   assert.match(autoprovision, /insert into public.referral_codes/);
   assert.match(fulfilment, /prime_deliver_referral_reward/);
   assert.match(fulfilment, /referral_reward_points/);
+  assert.match(accessGrants, /premium_access_grants/);
+  assert.match(accessGrants, /grant_access:=grant_tier is not null/);
+  assert.match(accessGrants, /public\.is_pro\(uid\)/);
+  assert.match(paymentReversal, /source_type='referral' and source_id=r\.id/);
+  assert.match(paymentReversal, /TEST-%/);
+  assert.match(clickLockdown, /grant execute on function public\.prime_track_referral_click\(text,text\) to service_role/);
 });
 
 test("Home, Profile and admin expose Phase 3 features without mixing check-in points into XP", () => {
