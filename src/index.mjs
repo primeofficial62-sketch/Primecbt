@@ -11,6 +11,8 @@ import { handleR2UserFiles } from "./handlers/r2-user-files.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleReferrals } from "./handlers/referrals.mjs";
 import { handleCheckins } from "./handlers/check-ins.mjs";
+import { handleYearReview } from "./handlers/year-review.mjs";
+import { handleYearReviewAdmin } from "./handlers/year-review-admin.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
 import { handleR2Upload, handleR2Pdf, handleR2Conversion } from "./handlers/r2-materials.mjs";
 import { runCommunityNewsSync, handleCommunityImage, startCommunityNewsSyncRun, finishCommunityNewsSyncRun } from "./handlers/community-news.mjs";
@@ -281,6 +283,8 @@ export default {
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
     if (incomingUrl.pathname === "/api/referrals") return handleReferrals(request, env);
     if (incomingUrl.pathname === "/api/check-ins") return handleCheckins(request, env);
+    if (incomingUrl.pathname === "/api/year-in-review") return handleYearReview(request, env);
+    if (incomingUrl.pathname === "/api/year-review-admin") return handleYearReviewAdmin(request, env, ctx);
     if (incomingUrl.pathname === "/api/community-news-sync") {
       if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json", Allow: "POST", "cache-control": "no-store" } });
       const secret = env.COMMUNITY_SYNC_SECRET || env.CRON_SECRET || "";
@@ -363,6 +367,16 @@ export default {
         })
         .on('meta[name="apple-mobile-web-app-status-bar-style"]', {
           element(element) { element.setAttribute("content", "default"); }
+        })
+        .on("body", {
+          element(element) {
+            if (!["/admin/admin.html","/admin","/admin/year-review.html","/year-in-review.html","/login.html","/signup.html"].includes(incomingUrl.pathname)) {
+              element.append('<script src="/year-review-prompt.js?v=phase4-1" defer></script>', { html: true });
+            }
+            if (incomingUrl.pathname === "/admin/admin.html" || incomingUrl.pathname === "/admin") {
+              element.append('<a href="/admin/year-review.html" style="position:fixed;right:18px;bottom:18px;z-index:99999;background:#31D3A2;color:#071321;border:1px solid #273852;border-radius:13px;padding:12px 16px;font:800 13px Manrope,Arial,sans-serif;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.35)">Student Awards &amp; Year Review</a>', { html: true });
+            }
+          }
         })
         .transform(assetResponse.clone());
       } catch (error) {
