@@ -125,3 +125,20 @@ test("dedicated Premium page uses the rebuilt full-width PRIME CBT plan experien
   assert.match(proUi, /plan\.id !== 'basic'/);
   assert.match(proUi, /durationTxt\(plan\)/);
 });
+
+
+test("student accounts cannot open the Premium page directly", () => {
+  assert.match(page, /if\(role==='student'\)\{[\s\S]*?window\.location\.replace\('home\.html'\)/);
+  assert.match(page, /role!=='admin'&&role!=='super_admin'&&role!=='owner'/);
+});
+
+test("student Profile contains no Premium or plan shortcut", () => {
+  const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
+  assert.doesNotMatch(profile, /planShortcut|My Plan|PrimePro\.init/);
+  assert.match(profile, /href="practice-history\.html"/);
+});
+
+test("student Home has no Premium dropdown entry or Premium popup loader", () => {
+  const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
+  assert.doesNotMatch(home, /primeGoProEntry|prime-pro-popup\.js|PRIME CBT Premium/);
+});
