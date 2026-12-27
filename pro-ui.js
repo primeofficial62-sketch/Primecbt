@@ -764,9 +764,11 @@
       try { var q = await db.from('pro_payments').select('months,plan_code').eq('reference', ref).maybeSingle(); months = q && q.data && q.data.months; var planCode = q && q.data && q.data.plan_code; } catch (e) { /* receipt shows a dash */ }
       await refresh();
       if (window.PrimeQuota && window.PrimeQuota.usage) { try { window.PrimeQuota.usage(db, true); } catch (e) { /* ignore */ } }
-      splash({
-        reference: d.reference, receipt_no: d.receipt_no, package_name: d.package_name, months: months, plan_code: planCode || d.plan_code,
-        amount_kobo: d.amount_kobo, paid_at: d.paid_at, expires_at: d.expires_at_plan || (st && st.expires_at), emailed: false
+      receipt({
+        reference: d.reference, receipt_no: d.receipt_no, package_name: d.package_name, months: d.months || months, plan_code: planCode || d.plan_code,
+        amount_kobo: d.amount_kobo, currency: d.currency || 'NGN', channel: d.channel || 'Paystack',
+        paid_at: d.paid_at, expires_at_plan: d.expires_at_plan || d.expires_at || (st && st.expires_at),
+        email: d.email, customer_name: d.customer_name, receipt_email_status: d.receipt_email_status || 'pending'
       });
       return;
     }
@@ -807,31 +809,101 @@
   function receipt(r) {
     var o = overlay('pp-receipt-ov');
     var test = String(r.reference || '').indexOf('TEST-') === 0;
-    var row = function (k, v) { return '<div class="pp-row"><span>' + k + '</span><span>' + esc(v) + '</span></div>'; };
+    var row = function (k, v) { return '<div class="pp-row"><span>' + esc(k) + '</span><span>' + esc(v || '-') + '</span></div>'; };
+    var paidAt = dateTxt(r.paid_at) + (r.paid_at ? ', ' + timeTxt(r.paid_at) + ' WAT' : '');
+    var emailStatus = r.receipt_email_status === 'sent'
+      ? 'Receipt emailed to ' + (r.email || 'your registered email') + '.'
+      : 'Your receipt is ready here. Email delivery is ' + (r.receipt_email_status || 'pending') + '.';
     o.innerHTML = '<div class="pp-sheet" role="dialog" aria-modal="true" aria-label="Payment receipt">' +
-      '<div class="pp-h pp-noprint"><h2>Payment receipt</h2><button type="button" class="pp-x" id="ppRx" aria-label="Close">&#10005;</button></div>' +
-      '<div class="pp-rc"><div class="pp-rc-top"><small>PRIME CBT</small><b>Payment receipt</b><span>' + esc(r.receipt_no || r.reference) + '</span></div>' +
+      '<div class="pp-h pp-noprint"><h2>Payment confirmed</h2><button type="button" class="pp-x" id="ppRx" aria-label="Close">&#10005;</button></div>' +
+      '<div class="pp-rc" id="ppReceiptCard"><div class="pp-rc-top"><small>PRIME CBT · OFFICIAL RECEIPT</small><b>Payment receipt</b><span>PAID · CONFIRMED</span></div>' +
       '<div class="pp-rc-b">' +
-      row('Plan', 'Prime ' + r.package_name) + row('Duration', r.months ? monthsTxt(r.months) : (r.plan_code === 'premium_3m' ? '3 months' : '-')) +
-      row('Paid on', dateTxt(r.paid_at) + ', ' + timeTxt(r.paid_at)) +
-      (r.expires_at ? row('Valid until', dateTxt(r.expires_at)) : '') +
-      row('Reference', r.reference) + row('Receipt no.', r.receipt_no || '-') +
-      '<div class="pp-total"><span>Amount paid</span><span>' + nairaK(r.amount_kobo) + '</span></div>' +
+      row('Customer', r.customer_name || (r.email ? r.email.split('@')[0] : 'PRIME CBT student')) +
+      row('Email', r.email) +
+      row('Premium plan', 'PRIME CBT ' + (r.package_name || 'Premium')) +
+      row('Duration', r.months ? monthsTxt(r.months) : (r.plan_code === 'premium_3m' ? '3 months' : '-')) +
+      row('Payment date', paidAt) +
+      (r.expires_at_plan || r.expires_at ? row('Valid until', dateTxt(r.expires_at_plan || r.expires_at)) : '') +
+      row('Payment method', r.channel || 'Paystack') +
+      row('Payment provider', 'Paystack') +
+      row('Currency', r.currency || 'NGN') +
+      row('Transaction reference', r.reference) +
+      row('Receipt number', r.receipt_no || '-') +
+      '<div class="pp-total"><span>Total paid</span><span>' + nairaK(r.amount_kobo) + '</span></div>' +
       (test ? '<div class="pp-test" style="margin-top:14px;margin-bottom:0">TEST payment. No money was charged.</div>' : '') +
+      '<div style="margin-top:18px;padding-top:14px;border-top:1px solid #26364c;color:#94a3b8;font-size:.72rem;line-height:1.55">PRIME CBT · prime-cbt.name.ng<br>Keep this receipt as proof of payment. For assistance, use Support &amp; Review in your account.</div>' +
       '</div></div>' +
-      '<div class="pp-noprint" style="display:flex;gap:10px;margin-top:14px"><button type="button" class="pp-btn pp-full" id="ppPrint">Print / Save as PDF</button></div></div>';
+      '<div class="pp-note pp-noprint" id="ppReceiptEmailStatus" style="margin-top:12px">' + esc(emailStatus) + '</div>' +
+      '<div class="pp-noprint" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
+      '<button type="button" class="pp-btn pp-full" id="ppPrint" style="flex:1">Download PDF</button>' +
+      '<button type="button" class="pp-btn pp-ghost pp-full" id="ppImage" style="flex:1">Download image</button>' +
+      '</div></div>';
     o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
     o.querySelector('#ppRx').onclick = function () { o.remove(); };
     o.querySelector('#ppPrint').onclick = function () { window.print(); };
+    o.querySelector('#ppImage').onclick = function () { downloadReceiptImage(r); };
+  }
+
+  function downloadReceiptImage(r) {
+    var rows = [
+      ['CUSTOMER', r.customer_name || (r.email ? r.email.split('@')[0] : 'PRIME CBT student')],
+      ['EMAIL', r.email || '-'],
+      ['PLAN', 'PRIME CBT ' + (r.package_name || 'Premium')],
+      ['DURATION', r.months ? monthsTxt(r.months) : (r.plan_code === 'premium_3m' ? '3 months' : '-')],
+      ['PAID ON', dateTxt(r.paid_at) + (r.paid_at ? ', ' + timeTxt(r.paid_at) + ' WAT' : '-')],
+      ['VALID UNTIL', dateTxt(r.expires_at_plan || r.expires_at) || 'As applicable'],
+      ['PAYMENT METHOD', r.channel || 'Paystack'],
+      ['PROVIDER / CURRENCY', 'Paystack · ' + (r.currency || 'NGN')],
+      ['TRANSACTION REFERENCE', r.reference || '-'],
+      ['RECEIPT NUMBER', r.receipt_no || '-']
+    ];
+    var escXml = function (v) { return String(v == null ? '-' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;'); };
+    var y = 270, textRows = '';
+    rows.forEach(function (item) {
+      textRows += '<text x="64" y="' + y + '" fill="#9fb0c5" font-size="18">' + escXml(item[0]) + '</text>' +
+        '<text x="936" y="' + y + '" fill="#f4f8fc" font-size="18" text-anchor="end">' + escXml(item[1]) + '</text>';
+      y += 58;
+      textRows += '<path d="M64 ' + (y - 25) + 'H936" stroke="#26364c" stroke-width="1"/>';
+    });
+    var totalY = y + 8;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="' + (totalY + 190) + '" viewBox="0 0 1000 ' + (totalY + 190) + '">' +
+      '<rect width="100%" height="100%" fill="#070d1c"/><rect x="24" y="24" width="952" height="' + (totalY + 130) + '" rx="28" fill="#10192b" stroke="#263851" stroke-width="2"/>' +
+      '<path d="M24 52Q24 24 52 24H948Q976 24 976 52V210H24Z" fill="#31d3a2"/>' +
+      '<text x="64" y="88" fill="#061b18" font-size="20" font-weight="800" letter-spacing="5">PRIME CBT</text>' +
+      '<text x="64" y="145" fill="#061b18" font-size="38" font-weight="800">PAYMENT RECEIPT</text>' +
+      '<text x="64" y="184" fill="#064e3b" font-size="18" font-weight="700">PAID · CONFIRMED</text>' +
+      textRows +
+      '<text x="64" y="' + (totalY + 65) + '" fill="#b7c5d5" font-size="20" font-weight="700">TOTAL PAID</text>' +
+      '<text x="936" y="' + (totalY + 72) + '" fill="#31d3a2" font-size="36" font-weight="800" text-anchor="end">' + escXml(nairaK(r.amount_kobo)) + '</text>' +
+      '<text x="64" y="' + (totalY + 130) + '" fill="#8494aa" font-size="14">prime-cbt.name.ng · Keep this receipt as proof of payment.</text></svg>';
+    var img = new Image();
+    img.onload = function () {
+      var canvas = document.createElement('canvas');
+      canvas.width = 2000; canvas.height = Math.ceil(img.height * 2);
+      var ctx = canvas.getContext('2d');
+      if (!ctx) { toast('Could not create receipt image.'); return; }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(function (blob) {
+        if (!blob) { toast('Could not create receipt image.'); return; }
+        var url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = 'PRIME-CBT-Receipt-' + String(r.receipt_no || r.reference || 'payment').replace(/[^A-Za-z0-9-]/g, '') + '.png';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      }, 'image/png');
+    };
+    img.onerror = function () { toast('Could not create receipt image.'); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
   async function viewLatestReceipt() {
     if (!db) return;
     try {
-      var q = await db.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,paid_at').eq('status', 'success').order('paid_at', { ascending: false }).limit(1);
+      var q = await db.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,currency,channel,paid_at,expires_at,receipt_email_status').eq('status', 'success').order('paid_at', { ascending: false }).limit(1);
       var p = q && q.data && q.data[0];
       if (!p) { toast('No payment found yet.'); return; }
-      p.expires_at = st && st.expires_at;
+      p.expires_at_plan = p.expires_at || (st && st.expires_at);
+      var auth = await db.auth.getUser();
+      p.email = auth && auth.data && auth.data.user && auth.data.user.email;
+      p.customer_name = auth && auth.data && auth.data.user && (auth.data.user.user_metadata.full_name || auth.data.user.user_metadata.name);
       receipt(p);
     } catch (e) { toast('Could not load your receipt.'); }
   }
