@@ -900,10 +900,29 @@
       var q = await db.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,currency,channel,paid_at,receipt_email_status').eq('status', 'success').order('paid_at', { ascending: false }).limit(1);
       var p = q && q.data && q.data[0];
       if (!p) { toast('No payment found yet.'); return; }
-      p.expires_at_plan = p.expires_at || (st && st.expires_at);
-      var auth = await db.auth.getUser();
-      p.email = auth && auth.data && auth.data.user && auth.data.user.email;
-      p.customer_name = auth && auth.data && auth.data.user && (auth.data.user.user_metadata.full_name || auth.data.user.user_metadata.name);
+      // The payment row's expires_at is the checkout-session expiry, not the Premium plan expiry.
+      // Ask the verified endpoint for the actual plan expiry and retry a failed receipt email.
+      var verified = await db.functions.invoke('paystack-verify', { body: { reference: p.reference } });
+      if (!verified.error && verified.data) {
+        var d = verified.data;
+        p.receipt_no = d.receipt_no || p.receipt_no;
+        p.package_name = d.package_name || p.package_name;
+        p.amount_kobo = d.amount_kobo || p.amount_kobo;
+        p.currency = d.currency || p.currency;
+        p.channel = d.channel || p.channel;
+        p.paid_at = d.paid_at || p.paid_at;
+        p.email = d.email;
+        p.customer_name = d.customer_name;
+        p.expires_at_plan = d.expires_at_plan || (st && st.expires_at);
+        p.receipt_email_status = d.receipt_email_status || p.receipt_email_status || 'pending';
+      } else {
+        var auth = await db.auth.getUser();
+        var u = auth && auth.data && auth.data.user;
+        p.email = u && u.email;
+        var prof = u && await db.from('profiles').select('full_name,plan_expires_at').eq('id', u.id).maybeSingle();
+        p.customer_name = prof && prof.data && prof.data.full_name || (u && (u.user_metadata.full_name || u.user_metadata.name));
+        p.expires_at_plan = prof && prof.data && prof.data.plan_expires_at || (st && st.expires_at);
+      }
       receipt(p);
     } catch (e) { toast('Could not load your receipt.'); }
   }
