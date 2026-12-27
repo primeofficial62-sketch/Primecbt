@@ -405,18 +405,10 @@
     scrollToBottom();
     return node;
   }
-  function addError(msg, showUpgrade) {
+  function addError(msg) {
     var node = el('div', 'message error');
     var span = el('span', null, msg);
-    if (showUpgrade) {
-      var upgrade = el('button', 'retry-btn', 'Upgrade to PRIME CBT');
-      upgrade.type = 'button';
-      upgrade.addEventListener('click', function () { location.href = '/premium.html'; });
-      node.appendChild(span);
-      node.appendChild(upgrade);
-    } else {
-      node.appendChild(span);
-    }
+    node.appendChild(span);
     var btn = el('button', 'retry-btn', 'Retry');
     btn.type = 'button';
     btn.addEventListener('click', function () {
@@ -641,7 +633,7 @@
         }
       } else {
         bubble.remove();
-        addError(!navigator.onLine ? "You're offline. Reconnect and try again." : (err && err.message) || "Couldn't reach the assistant. Please try again.", !!(err && err.code === 'PREMIUM_USAGE_LIMIT_REACHED'));
+        addError(!navigator.onLine ? "You're offline. Reconnect and try again." : (err && err.message) || "Couldn't reach the assistant. Please try again.");
         if (err && err.status === 401) setTimeout(function () { window.location.replace('/auth.html?mode=login'); }, 1800);
       }
     } finally {
