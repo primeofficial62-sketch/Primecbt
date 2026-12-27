@@ -32,8 +32,8 @@ test("PDF reader AI actions draw from the same shared three-per-day AI allowance
   assert.match(sharedAiMigration, /:ai_daily/);
 });
 
-test("Daily limit prompts offer Premium upgrade and state Lagos midnight reset", () => {
-  assert.match(quota, /Upgrade to Premium/);
+test("Daily limit prompts avoid Premium marketing and state Lagos midnight reset", () => {
+  assert.doesNotMatch(quota, /Upgrade to Premium|PRIME CBT Premium includes|premium\\.html/);
   assert.match(quota, /midnight \(Lagos time\)/);
   assert.match(quota, /showAiLimit/);
 });
