@@ -5406,14 +5406,19 @@ const actions = {
   async referral_admin_get(req) {
     await requireAuth(req);
     const [referralRows, codeRows, clickRows, configRows] = await Promise.all([
-      sb('/rest/v1/referrals?select=id,referrer_user_id,referred_user_id,referral_code,status,registered_at,verified_at,converted_at,first_payment_id,reward_status,reward_type,reward_value,reward_notes,reward_approved_at,reward_delivered_at,created_at&order=created_at.desc&limit=2000'),
-      sb('/rest/v1/referral_codes?select=user_id,code,created_at&limit=20000'),
+      sb('/rest/v1/referrals?select=id,referrer_user_id,referred_user_id,referral_code,status,registered_at,verified_at,converted_at,first_payment_id,reward_status,reward_type,reward_value,reward_notes,reward_approved_at,reward_delivered_at,created_at&order=created_at.desc&limit=500'),
+      sb('/rest/v1/referral_codes?select=user_id,code,created_at&limit=5000'),
       sb('/rest/v1/referral_clicks?select=code&limit=20000'),
       sb('/rest/v1/admin_settings?select=key,value&key=in.(referral_reward_config,daily_checkin_config)')
     ]);
     const rows = referralRows.data || [], codes = codeRows.data || [], clicks = clickRows.data || [];
-    const ids = [...new Set(rows.flatMap(function(r){return [r.referrer_user_id,r.referred_user_id];}).filter(Boolean))];
-    const profiles = ids.length ? ((await sb('/rest/v1/profiles?select=id,full_name,student_id,department,level& id=in.(' + ids.map(enc).join(',') + ')&limit=5000')).data || []) : [];
+    const ids = [...new Set(rows.flatMap(function(r){return [r.referrer_user_id,r.referred_user_id];}).concat((codeRows.data||[]).map(function(r){return r.user_id;})).filter(Boolean))];
+    const profiles = [];
+    for(let offset=0;offset<ids.length;offset+=100){
+      const batch=ids.slice(offset,offset+100);
+      const page=(await sb('/rest/v1/profiles?select=id,full_name,student_id,department,level&id=in.(' + batch.map(enc).join(',') + ')&limit=200')).data||[];
+      profiles.push(...page);
+    }
     const profileMap = new Map(profiles.map(function(p){return [p.id,p];}));
     const emailMap = new Map();
     for (let page=1; page<=5; page++) {
@@ -5497,7 +5502,12 @@ const actions = {
       checkins=checkins.concat(page);if(page.length<1000)break;
     }
     const ids=[...new Set(checkins.map(function(r){return r.user_id;}).concat((awardsRows.data||[]).map(function(r){return r.user_id;})))];
-    const profiles=ids.length?((await sb('/rest/v1/profiles?select=id,full_name,student_id,department,level& id=in.('+ids.map(enc).join(',')+')&limit=20000')).data||[]):[];
+    const profiles=[];
+    for(let offset=0;offset<ids.length;offset+=100){
+      const batch=ids.slice(offset,offset+100);
+      const page=(await sb('/rest/v1/profiles?select=id,full_name,student_id,department,level&id=in.('+batch.map(enc).join(',')+')&limit=200')).data||[];
+      profiles.push(...page);
+    }
     const profileMap=new Map(profiles.map(function(p){return[p.id,p];}));
     const byUser=new Map();
     checkins.forEach(function(r){let x=byUser.get(r.user_id);if(!x){x={user_id:r.user_id,points:0,days:0,dates:[]};byUser.set(r.user_id,x);}x.points+=Number(r.points)||0;x.days++;x.dates.push(r.checkin_date);});
