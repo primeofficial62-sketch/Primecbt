@@ -5924,6 +5924,7 @@ const actions = {
     for (const row of [
       { key: 'premium_preview_emails', value: cleanEmails },
       { key: 'pro_test_emails', value: cleanEmails },
+      { key: 'paystack_test_emails', value: cleanEmails },
       { key: 'premium_feature_flags', value: flags },
       { key: 'premium_plan_features', value: planFeatures },
       { key: 'premium_popup_enabled', value: popupEnabled },
