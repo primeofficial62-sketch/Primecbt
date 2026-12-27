@@ -13,7 +13,7 @@ test("Learning Intelligence falls back from unavailable Groq to OpenAI", async (
       }
       throw new Error("Unexpected request: " + url);
     };
-    const result = await learningText({}, "https://fallback-openai.example.supabase.co", "Return JSON.", "Create a plan.", { responseFormat: { type: "json_object" } });
+    const result = await learningText({ OPENAI_API_KEY: "test-openai-key" }, "https://fallback-openai.example.supabase.co", "Return JSON.", "Create a plan.", { responseFormat: { type: "json_object" } });
     assert.equal(result, '{"days":[{"day":1}]}');
     assert.ok(calls.some(url => url.includes("api.openai.com")));
   } finally {
