@@ -41,7 +41,7 @@ test("Phase 4 database stores immutable year-specific award and review snapshots
  assert.match(sql,/Published award snapshots are immutable/);
  assert.match(sql,/Published Year in Review editions are immutable/);
  assert.match(sql,/fewer_than_5_completed_tests/);assert.match(sql,/fewer_than_5_active_study_days/);
- assert.match(sql,/prime_set_student_award_visibility/);assert.match(sql,/allow_public_recognition/);
+ assert.match(sql,/prime_set_student_award_visibility/);assert.match(sql,/allow_public_recognition/);assert.match(sql,/exists\(select 1 from public\.prime_student_award_visibility/);
  assert.match(sql,/revoke all on public\.prime_student_year_awards,[\s\S]*?from anon,authenticated/);
  assert.match(sql,/prime_get_my_year_review/);assert.match(sql,/prime_mark_my_year_review_viewed/);
  assert.match(sql,/prime_publish_year_review/);assert.match(sql,/lifetime_tests_completed/);
