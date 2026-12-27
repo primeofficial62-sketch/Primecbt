@@ -18,7 +18,8 @@ test("Premium database authorization uses the tester allowlists as the sole acce
 
 test("paid, Unlimited and legacy LIVE access cannot bypass the tester allowlist", () => {
   assert.match(migration, /unlimited_access:=tester and exists/);
-  assert.match(migration, /paid_access:=tester and public\.is_pro\(uid\)/);
+  assert.match(migration, /if tester and exists/);
+  assert.match(migration, /paid_access:=true/);
   assert.match(migration, /feature_key=any\(free_keys\) or tester/);
   assert.match(adminApi, /Premium access can only be OFF or TEST/);
 });
