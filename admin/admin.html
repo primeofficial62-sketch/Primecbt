@@ -3802,9 +3802,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   async function renderGrowth() {
     var view=$('view');
     view.innerHTML='<div class="count">Loading Growth & Rewards…</div>';
+    var monthStart=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'}).slice(0,7)+'-01';
     var referrals,checkins;
     try {
-      var loaded=await Promise.all([api('referral_admin_get'),api('checkin_admin_get')]);
+      var loaded=await Promise.all([api('referral_admin_get'),api('checkin_admin_get',{period:monthStart})]);
       referrals=loaded[0];checkins=loaded[1];
     } catch(e) { view.innerHTML=emptyHtml(e.message||'Growth data could not be loaded.',true);return; }
     var rs=referrals.stats||{}, cs=checkins.stats||{}, rc=referrals.reward_config||{}, cc=checkins.config||{};
@@ -3828,7 +3829,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<label class="fld check"><input type="checkbox" id="growthMonthlyEnabled" '+(cc.monthly_rewards_enabled===true?'checked':'')+'> Enable monthly reward programme</label>'+
       '<label class="fld" style="grid-column:1/-1">Monthly reward description<input type="text" id="growthMonthlyDescription" maxlength="180" value="'+esc(cc.monthly_reward_description||'')+'" placeholder="Describe the monthly reward"></label></div>'+
       '<button class="btn primary" id="growthCheckinSave">Save check-in settings</button></section>'+
-      '<section class="card stack" style="margin-top:14px"><div class="h3">Check-in leaderboard</div><div class="count">Ranked by earned check-in points. This is separate from Student of the Year.</div><div class="rows" id="growthCheckinRows"></div></section>'+
+      '<section class="card stack" style="margin-top:14px"><div class="h3">Check-in leaderboard</div><div class="count">Monthly ranking: total points, then longest streak, then earliest attainment. This is separate from Student of the Year.</div><label class="fld">Leaderboard month<input type="date" id="growthLeaderboardPeriod" value="'+monthStart+'"></label><div class="rows" id="growthCheckinRows"></div></section>'+
       '<section class="card stack" style="margin-top:14px"><div class="h3">Award a monthly check-in reward</div><div class="grid two"><label class="fld">Student<select id="growthAwardStudent"><option value="">Select a student</option></select></label><label class="fld">Reward month<input type="date" id="growthAwardPeriod" value="'+new Date().toISOString().slice(0,7)+'-01"></label><label class="fld" style="grid-column:1/-1">Reward title<input id="growthAwardTitle" maxlength="120" placeholder="e.g. PRIME CBT Check-in Champion"></label><label class="fld" style="grid-column:1/-1">Admin note (optional)<input id="growthAwardNotes" maxlength="300" placeholder="Delivery or approval note"></label></div><button class="btn primary" id="growthAwardAdd">Record monthly reward</button><div class="h3">Reward delivery history</div><div class="rows" id="growthAwardsRows"></div></section>';
     view.innerHTML=h;
 
@@ -3871,12 +3872,22 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       catch(e){toast(e.message||'Could not save check-in settings.',true);}
       finally{btn.disabled=false;}
     };
-    var leaderboard=checkins.leaderboard||[];
-    $('growthCheckinRows').innerHTML=leaderboard.length?leaderboard.map(function(r,i){
-      return '<article class="row"><div class="row-main"><div class="row-title">#'+(i+1)+' '+esc(r.name)+' · '+esc(r.student_id||'No student ID')+'</div><div class="row-sub">'+num(r.points)+' points · '+num(r.days)+' active check-in days · '+num(r.current_streak)+' current streak</div></div><button class="btn small" type="button" data-award-student="'+esc(r.user_id)+'">Select for reward</button></article>';
-    }).join(''):'<div class="count">No check-in activity yet.</div>';
-    $('growthAwardStudent').innerHTML='<option value="">Select a student</option>'+leaderboard.map(function(r){return '<option value="'+esc(r.user_id)+'">'+esc(r.name)+' · '+esc(r.student_id||'No ID')+' · '+num(r.points)+' pts</option>';}).join('');
-    $('growthCheckinRows').querySelectorAll('[data-award-student]').forEach(function(btn){btn.onclick=function(){$('growthAwardStudent').value=btn.getAttribute('data-award-student');$('growthAwardTitle').focus();};});
+    function renderCheckinLeaderboard(){
+      var leaderboard=checkins.leaderboard||[];
+      $('growthCheckinRows').innerHTML=leaderboard.length?leaderboard.map(function(r,i){
+        return '<article class="row"><div class="row-main"><div class="row-title">#'+(i+1)+' '+esc(r.name)+' · '+esc(r.student_id||'No student ID')+'</div><div class="row-sub">'+num(r.points)+' points · '+num(r.days)+' active days · longest streak '+num(r.longest_streak)+' days · current streak '+num(r.current_streak)+' days · last check-in '+esc(r.attained_at||'—')+'</div></div><button class="btn small" type="button" data-award-student="'+esc(r.user_id)+'">Select for reward</button></article>';
+      }).join(''):'<div class="count">No check-in activity for this month yet.</div>';
+      $('growthAwardStudent').innerHTML='<option value="">Select a student</option>'+leaderboard.map(function(r){return '<option value="'+esc(r.user_id)+'">'+esc(r.name)+' · '+esc(r.student_id||'No ID')+' · '+num(r.points)+' pts</option>';}).join('');
+      $('growthCheckinRows').querySelectorAll('[data-award-student]').forEach(function(btn){btn.onclick=function(){$('growthAwardStudent').value=btn.getAttribute('data-award-student');$('growthAwardTitle').focus();};});
+    }
+    renderCheckinLeaderboard();
+    $('growthLeaderboardPeriod').onchange=async function(){
+      var period=this.value;
+      if(!/^\\d{4}-\\d{2}-01$/.test(period)){toast('Choose the first day of a month.',true);return;}
+      try{checkins=await api('checkin_admin_get',{period:period});$('growthAwardPeriod').value=period;renderCheckinLeaderboard();}
+      catch(e){toast(e.message||'Could not load that month.',true);}
+    };
+    $('growthAwardPeriod').onchange=function(){if(/^\\d{4}-\\d{2}-01$/.test(this.value))$('growthLeaderboardPeriod').value=this.value;};
     $('growthAwardsRows').innerHTML=(checkins.awards||[]).map(function(r){
       var delivered=r.status==='delivered';
       return '<article class="row"><div class="row-main"><div class="row-title">'+esc(r.name)+' · '+esc(r.student_id||'No student ID')+'</div><div class="row-sub">'+esc(r.reward_title)+' · '+esc(r.reward_period)+' · '+esc(r.status)+'</div></div>'+(delivered?'':'<button class="btn small primary" data-award-delivered="'+esc(r.id)+'">Mark delivered</button>')+'</article>';
