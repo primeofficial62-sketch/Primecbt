@@ -37,7 +37,7 @@ test("AI trial exhaustion explains the daily reset without exposing Premium upse
   assert.match(worker, /free AI uses across PRIME CBT today/);
   assert.doesNotMatch(worker, /Upgrade to PRIME CBT Pro or Elite/);
   assert.match(chat, /err && err\.code === 'PREMIUM_USAGE_LIMIT_REACHED'/);
-  assert.match(chat, /Upgrade to PRIME CBT/);
+  assert.doesNotMatch(chat, /Upgrade to PRIME CBT|premium\\.html/);
   assert.match(chat, /premium\.html/);
 });
 
