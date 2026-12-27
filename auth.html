@@ -836,6 +836,8 @@ const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
         return { from: () => q, auth: new Proxy({ onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), getSession: () => Promise.resolve({ data: { session: null } }) }, { get: (t, k) => k in t ? t[k] : fail }) };
       })();
 
+  window.primeReferralAuthClient = supabaseClient;
+
   async function authRequest(run) {
     try {
       return await run();
@@ -2312,5 +2314,6 @@ resendResetLink.addEventListener('click', async (e) => {
 
 
 
+<script src="/referral-attribution.js?v=20261227-phase3" defer></script>
 </body>
 </html>
