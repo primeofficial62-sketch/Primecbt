@@ -59,7 +59,7 @@ test("Premium plan catalogue and receipt retain PRIME CBT branding", () => {
   const receipt = readFileSync(new URL("../pro.js", import.meta.url), "utf8");
   assert.match(proUi, /title = 'PRIME CBT Premium';/);
   assert.match(proUi, /title = 'PRIME CBT Premium is active';/);
-  assert.match(quota, /PRIME CBT Premium includes:/);
+  assert.doesNotMatch(quota, /PRIME CBT Premium includes:|Upgrade to Premium/);
   assert.match(receipt, /Open PRIME CBT Premium/);
 });
 
