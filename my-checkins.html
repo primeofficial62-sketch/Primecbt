@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070D1C"><title>My Check-ins | PRIME CBT</title>
+<link rel="stylesheet" href="responsive.css?v=20261215-deep-navy"><link rel="stylesheet" href="nav.css?v=20261225-uniform-nav-v1">
+<style>
+:root{--bg:#070D1C;--card:#10192B;--line:#273852;--text:#F1F5FF;--muted:#9BAAC0;--mint:#31D3A2}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+.wrap{width:min(100%,940px);margin:0 auto;padding:22px 16px 110px;display:grid;gap:16px}.head{display:flex;gap:12px;align-items:center}.back{color:var(--mint);text-decoration:none;font-size:24px}.head h1{font-size:24px;margin:0}.muted{color:var(--muted);line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.stat{background:#0B1426;border:1px solid var(--line);border-radius:13px;padding:12px}.stat b{display:block;font-size:24px}.stat span{color:var(--muted);font-size:11px}
+.btn{background:var(--mint);color:#070D1C;border:0;border-radius:11px;padding:13px 16px;font-weight:800}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.day{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:#0B1426;color:var(--muted);font-size:12px}.day.checked{background:rgba(49,211,162,.18);border-color:var(--mint);color:var(--mint);font-weight:800}.list{display:grid;gap:8px}.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row small{display:block;color:var(--muted)}.status{color:var(--mint);min-height:18px;font-size:13px}
+@media(max-width:620px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.head h1{font-size:21px}}
+</style>
+</head>
+<body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only">
+<main class="wrap">
+<header class="head"><a class="back" href="profile.html" aria-label="Back to profile">‹</a><div><h1>My Check-ins</h1><p class="muted">Your daily consistency, points and rewards.</p></div></header>
+<section class="stats" id="stats"><div class="stat"><b>—</b><span>Total points</span></div><div class="stat"><b>—</b><span>Check-in days</span></div><div class="stat"><b>—</b><span>Current streak</span></div><div class="stat"><b>—</b><span>Longest streak</span></div></section>
+<section class="card"><h2>Today's check-in</h2><p class="muted" id="todayStatus">Checking your status…</p><button class="btn" id="checkinButton" hidden>Check in now</button><p class="status" id="checkinMessage" aria-live="polite"></p></section>
+<section class="card"><h2>Recent activity</h2><p class="muted">Mint days are completed check-ins. Days are calculated using Lagos time.</p><div class="calendar" id="calendar"></div></section>
+<section class="card"><h2>Check-in leaderboard</h2><div class="list" id="leaderboard"><p class="muted">Loading leaderboard…</p></div></section>
+</main>
+<nav class="pn-bottom" aria-label="Main navigation"><a href="home.html" class="pn-item"><span>Home</span></a><a href="practice.html" class="pn-item"><span>Practice</span></a><a href="materials.html" class="pn-item"><span>Materials</span></a><a href="community.html" class="pn-item"><span>Community</span></a><a href="profile.html" class="pn-item is-active"><span>Profile</span></a></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/prime-auth.js?v=20261221-shared-auth"></script>
+<script>
+(function(){
+ const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString(),today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ let token='',data=null;
+ async function load(){
+  const ready=await PrimeAuth.waitForInitialSession(),session=ready&&ready.session;
+  if(!session){location.replace('/login.html?mode=login&next=my-checkins.html');return;}
+  token=session.access_token;
+  const response=await fetch('/api/check-ins',{headers:{authorization:'Bearer '+token},cache:'no-store'}),result=await response.json();
+  if(!response.ok)throw new Error(result.error||'Could not load check-ins.');data=result;render();
+ }
+ function render(){
+  const d=data||{},stats=[['total_points','Total points'],['total_days','Check-in days'],['current_streak','Current streak'],['longest_streak','Longest streak']];
+  $('stats').innerHTML=stats.map(([key,label])=>'<div class="stat"><b>'+fmt(d[key])+'</b><span>'+label+'</span></div>').join('');
+  const checked=!!d.checked_in_today;$('todayStatus').textContent=checked?'You have checked in for today. Keep the momentum going!':'You have not checked in today yet.';
+  $('checkinButton').hidden=checked;
+  const dates=new Set((d.history||[]).map(x=>x.date)),base=new Date(today()+'T00:00:00Z'),days=[];
+  for(let i=34;i>=0;i--){const date=new Date(base.getTime()-i*86400000).toISOString().slice(0,10);days.push('<div class="day '+(dates.has(date)?'checked':'')+'" title="'+date+'">'+Number(date.slice(-2))+'</div>');}
+  $('calendar').innerHTML=days.join('');
+  $('leaderboard').innerHTML=(d.leaderboard||[]).map((r,i)=>'<div class="row"><div><b>#'+(i+1)+' '+String(r.name||'Student').replace(/[&<>]/g,'')+'</b><small>'+fmt(r.days)+' days checked in</small></div><strong>'+fmt(r.points)+' pts</strong></div>').join('')||'<p class="muted">No check-in activity yet.</p>';
+ }
+ $('checkinButton').onclick=async function(){
+  this.disabled=true;$('checkinMessage').textContent='Recording your check-in…';
+  try{const response=await fetch('/api/check-ins',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({action:'checkin'})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Check-in failed.');$('checkinMessage').textContent=result.already_checked_in?'You have already checked in today.':'You earned '+fmt(result.points_awarded)+' points. Your current streak is '+fmt(result.current_streak)+' days.';await load();}
+  catch(e){$('checkinMessage').textContent=e.message||'Please try again.';this.disabled=false;}
+ };
+ load().catch(e=>{$('todayStatus').textContent=e.message||'Could not load your check-in history.';});
+})();
+</script><script src="nav.js?v=20261225-uniform-nav-v1" defer></script>
+</body></html>
