@@ -31,7 +31,7 @@ test('Unlimited access remains a per-user administrator grant, not a client-edit
 test('Payment initiation derives price from the active server-side package and requires authenticated eligibility', () => {
   assert.match(paymentInit, /userClient\.auth\.getUser\(\)/);
   assert.match(paymentInit, /userClient\.rpc\("pro_status"\)/);
-  assert.match(paymentInit, /const canChangePlan = !!st\?\.can_subscribe \|\| \(\(!!st\?\.is_pro && !st\?\.is_unlimited && !st\?\.is_preview\)\)/);
+  assert.ok(paymentInit.includes('const canChangePlan = !!st?.can_subscribe || (!!st?.is_pro && !st?.is_unlimited && !st?.is_preview);'));
   assert.match(paymentInit, /admin\.from\("pro_packages"\).*eq\("active", true\)/s);
   assert.match(paymentInit, /amount: pk\.price_kobo/);
   assert.match(paymentInit, /PAYSTACK_SECRET_KEY/);
