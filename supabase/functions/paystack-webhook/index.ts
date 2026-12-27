@@ -1,6 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendProPaymentReceipt } from "../_shared/pro-payment-receipt.ts";
-import { sendProPaymentReceipt } from "../_shared/pro-payment-receipt.ts";
 
 const enc = new TextEncoder();
 const json = (body: unknown, status = 200) =>
