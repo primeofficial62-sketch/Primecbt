@@ -23,11 +23,13 @@ test('Home retires its legacy sidebar and uses the same shared desktop hamburger
   assert.ok(nav.includes("const burger = document.createElement('button')"));
 });
 
-test('Practice, Materials and Profile load the updated shared desktop drawer script', () => {
-  for (const page of [practice, materials, profile]) {
+test('Practice and Materials retain bottom-only mobile tabs while Profile uses the standard desktop hamburger', () => {
+  for (const page of [practice, materials]) {
     assert.ok(page.includes('nav.js?v=20261225-uniform-nav-v1'));
     assert.ok(page.includes('data-nav="bottom-only"'));
   }
+  assert.ok(profile.includes('nav.js?v=20261227-profile-desktop-hamburger-fix'));
+  assert.ok(!profile.includes('data-nav="bottom-only"'));
 });
 
 
