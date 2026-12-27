@@ -21,8 +21,7 @@
         return;
       }
 
-      // The dropdown entry is a persistent route to the dedicated Premium page.
-      // It is independent of the one-time introductory popup state.
+      // Keep the tester-only route available even when the optional welcome popup is off.
       await window.PrimePro.init(client, { intro: false });
       if (entry) {
         entry.hidden = false;
@@ -35,6 +34,7 @@
           });
         }
       }
+      if (access.enabled !== true) { startedUser = userId; return; }
 
       var introSeen = false;
       try { introSeen = localStorage.getItem(popupKey) === '1'; } catch (e) {}
