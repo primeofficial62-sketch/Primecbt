@@ -201,7 +201,7 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare total_count integer;
 begin
  if p_year<2020 or p_year>2100 then raise exception 'Invalid review year.'; end if;
- if exists(select 1 from public.prime_year_review_editions where review_year=p_year and status='published') then
+ if exists(select 1 from public.prime_year_review_editions where review_year=p_year and published_at is not null) then
    raise exception 'Published Year in Review editions are immutable.';
  end if;
  insert into public.prime_year_review_editions(review_year,status,admin_message,updated_at)
@@ -340,7 +340,7 @@ begin
  select count(*) into count_rows from public.prime_year_review_snapshots where review_year=p_year;
  if count_rows=0 then raise exception 'Build the Year in Review snapshots before publishing.'; end if;
  update public.prime_year_review_editions set status='published',admin_message=left(coalesce(p_message,''),500),
-   published_at=now(),updated_at=now() where review_year=p_year and status='ready';
+   published_at=now(),updated_at=now() where review_year=p_year and status in ('ready','paused');
  if not found then raise exception 'Year in Review must be in ready state before publishing.'; end if;
  return jsonb_build_object('ok',true,'year',p_year,'users',count_rows);
 end; $$;
