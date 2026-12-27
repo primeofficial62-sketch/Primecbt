@@ -49,3 +49,22 @@ test("Premium audit endpoints are admin-authorized and payment ledger remains un
   assert.doesNotMatch(api, /pro_payments\?[^\n]*method: 'PATCH'/);
   assert.match(admin, /Ordinary CBT practice, full mock exams and advanced practice modes are excluded and remain free and unlimited/);
 });
+
+const priceSyncMigration = readFileSync(new URL("../supabase/migrations/20261227140000_prime_paystack_admin_price_sync.sql", import.meta.url), "utf8");
+const paystackInit = readFileSync(new URL("../supabase/functions/paystack-init/index.ts", import.meta.url), "utf8");
+const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
+
+test("Pro and Elite use the agreed catalogue prices and admin edits drive the next Paystack checkout", () => {
+  assert.ok(priceSyncMigration.includes('set price_kobo = 150000') && priceSyncMigration.includes("where code = 'pro_1m'"));
+  assert.ok(priceSyncMigration.includes('set price_kobo = 350000') && priceSyncMigration.includes("where code = 'premium_3m'"));
+  assert.match(admin, /saving a price applies it to new Paystack checkouts immediately/);
+  assert.match(admin, /price_kobo: Math\.round\(price \* 100\)/);
+  assert.match(api, /data\.price_kobo = Number\(data\.price_kobo\)/);
+  assert.match(api, /await write\(data\)/);
+  assert.match(paystackInit, /select\("\*"\).*eq\("code", code\).*eq\("active", true\)/);
+  assert.match(paystackInit, /amount: pk\.price_kobo/);
+  assert.match(paystackInit, /open\.amount_kobo === pk\.price_kobo/);
+  assert.match(paystackInit, /p_status: "abandoned"/);
+  assert.match(proUi, /loadPopupAccess\(true\)/);
+  assert.match(proUi, /load\(!!force\)/);
+});

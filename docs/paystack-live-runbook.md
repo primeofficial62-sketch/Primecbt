@@ -37,3 +37,10 @@ For the controlled checkout rehearsal, set only `pro_mode` to `test`; keep `prem
 - Confirm reference, amount and currency against the stored payment row.
 - Keep webhook event processing idempotent.
 - Never alter historical payments or subscription expiry during rollout.
+
+
+## Admin-managed subscription prices
+
+The active `pro_packages` rows are the single source of truth for both the student-facing plan catalogue and Paystack checkout amounts. The admin panel saves whole-naira prices as kobo in this table. `pro_status()` reads those rows for display, and `paystack-init` reads the selected active row again on the server and sends its `price_kobo` to Paystack. Opening the plan picker refreshes `pro_status()`, so a price saved by an admin appears on the next plan view and is used for the next checkout without creating or editing a separate Paystack plan.
+
+A payment session that was already initialized keeps the amount originally sent to Paystack. If a user starts a new checkout after a price change, the initializer abandons the older pending local payment when its amount differs and creates a new transaction using the updated catalogue price. Historical successful payments and subscriptions are not repriced.
