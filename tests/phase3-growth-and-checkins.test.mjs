@@ -170,7 +170,7 @@ test("referral conversion trigger supports successful payment inserts and status
 
 
 test("automatic payment refunds unwind stacked referral grants and exclude fully refunded payments", () => {
-  const migration = read("../supabase/migrations/20261227171030_prime_referral_stacked_refund_reversal.sql");
+  const migration = read("../supabase/migrations/20261227170956_prime_referral_stacked_refund_reversal.sql");
   assert.match(migration, /select min\(created_at\) into grant_created/);
   assert.match(migration, /created_at>=grant_created/);
   assert.match(migration, /coalesce\(new\.refunded_kobo,0\)>=new\.amount_kobo/);
