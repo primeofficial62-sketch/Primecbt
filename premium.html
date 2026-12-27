@@ -80,7 +80,11 @@
               window.location.replace('home.html');
               return;
             }
-          } else if(role!=='admin'&&role!=='super_admin'&&role!=='owner'){
+          } else if(role==='admin'||role==='super_admin'||role==='owner'){
+            // Administrators use the separate Premium management workspace.
+            window.location.replace('admin/admin.html');
+            return;
+          } else {
             window.location.replace('staff-profile.html');
             return;
           }
