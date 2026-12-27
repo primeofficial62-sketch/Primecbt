@@ -122,8 +122,8 @@ test("Home, Profile and admin expose Phase 3 features without mixing check-in po
 
 test("referral conversions ignore test purchases and still accept the first real paid purchase", () => {
   const migration = read("../supabase/migrations/20261227165901_prime_referral_paid_conversion_only.sql");
-  assert.match(migration, /coalesce\(new\.reference, ''\) not like 'TEST-%'/);
-  assert.match(migration, /coalesce\(p\.reference, ''\) not like 'TEST-%'/);
+  assert.match(migration, /coalesce\(new\.reference,\s*''\)\s+not like 'TEST-%'/);
+  assert.match(migration, /coalesce\(p\.reference,\s*''\)\s+not like 'TEST-%'/);
   assert.match(migration, /new\.status='success'/);
   assert.match(migration, /new\.status='refunded'/);
 });
