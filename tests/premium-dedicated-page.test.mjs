@@ -117,6 +117,7 @@ test("student Profile Premium shortcut stays hidden unless the server confirms t
   assert.match(profile, /premiumGate\.data\.is_preview === true/);
   assert.match(profile, /premiumGate\.data\.can_manage === true/);
   assert.match(profile, /href="practice-history\.html"/);
+  assert.match(profile, /My Year in Review/);
 });
 
 test("student Home has no Premium dropdown entry or Premium popup loader", () => {
