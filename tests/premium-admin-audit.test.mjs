@@ -79,3 +79,17 @@ test("Premium test-account approval verifies an exact registered Auth email befo
   assert.ok(admin.includes("Checking whether this email is registered on PRIME CBT"));
   assert.ok(admin.includes("Only registered PRIME CBT accounts can be added"));
 });
+
+
+test("Premium plan page supports Basic to Pro, Pro to Elite, and Elite to Pro changes", () => {
+  const ui = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
+  const checkout = readFileSync(new URL("../supabase/functions/paystack-init/index.ts", import.meta.url), "utf8");
+  const planMigration = readFileSync(new URL("../supabase/migrations/20261227133000_prime_premium_adjacent_plan_changes.sql", import.meta.url), "utf8");
+  assert.ok(ui.includes('var canStartCheckout = !!st.can_subscribe || (!!st.is_pro && !st.is_unlimited && !st.is_preview);'));
+  assert.match(ui, /currentId === 'basic' && plan\.id !== 'pro'/);
+  assert.match(ui, /currentId === 'elite' && plan\.id === 'pro' \? 'Move to Pro'/);
+  assert.match(ui, /Basic is the free plan\. Your current paid access remains active until its expiry/);
+  assert.match(checkout, /currentCode === "pro_1m" \? "premium_3m"/);
+  assert.match(checkout, /currentCode === "premium_3m" \? "pro_1m"/);
+  assert.match(planMigration, /'can_subscribe',\(not unlimited_override\) and not is_preview/);
+});

@@ -26,7 +26,15 @@ Deno.serve(async (req) => {
   const { count } = await admin.from("pro_payments").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
   if ((count ?? 0) >= 8) return json({ error: "rate_limited" }, 429);
   const { data: st } = await userClient.rpc("pro_status");
-  if (!st?.can_subscribe) return json({ error: "not_available" }, 403);
+  const canChangePlan = !!st?.can_subscribe || (!!st?.is_pro && !st?.is_unlimited && !st?.is_preview);
+  if (!canChangePlan) return json({ error: "not_available" }, 403);
+  const currentCode = st?.plan_code || null;
+  const allowedNextCode = currentCode === "pro_1m" ? "premium_3m"
+    : currentCode === "premium_3m" ? "pro_1m"
+    : currentCode === "unlimited" ? null : "pro_1m";
+  if (!allowedNextCode || code !== allowedNextCode) {
+    return json({ error: "invalid_plan_change", message: "Choose the next available plan for your current subscription." }, 403);
+  }
   const { data: pk } = await admin.from("pro_packages").select("*").eq("code", code).eq("active", true).maybeSingle();
   if (!pk) return json({ error: "invalid_package" }, 400);
   // Elite uses a personal three-month expiry from successful payment.
