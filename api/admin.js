@@ -5515,7 +5515,11 @@ const actions = {
       const page=(await sb('/rest/v1/daily_checkins?select=user_id,checkin_date,points&order=checkin_date.desc&limit=1000&offset='+offset)).data||[];
       checkins=checkins.concat(page);if(page.length<1000)break;
     }
-    const monthlyCheckins=(await sb('/rest/v1/daily_checkins?select=user_id,checkin_date,points&checkin_date=gte.'+period+'&checkin_date=lt.'+monthEnd+'&order=checkin_date.desc&limit=20000')).data||[];
+    let monthlyCheckins=[];
+    for(let offset=0;offset<50000;offset+=1000){
+      const page=(await sb('/rest/v1/daily_checkins?select=user_id,checkin_date,points&checkin_date=gte.'+period+'&checkin_date=lt.'+monthEnd+'&order=checkin_date.desc&limit=1000&offset='+offset)).data||[];
+      monthlyCheckins=monthlyCheckins.concat(page);if(page.length<1000)break;
+    }
     const ids=[...new Set(checkins.map(function(r){return r.user_id;}).concat(monthlyCheckins.map(function(r){return r.user_id;}),(awardsRows.data||[]).map(function(r){return r.user_id;})))];
     const profiles=[];
     for(let offset=0;offset<ids.length;offset+=100){
