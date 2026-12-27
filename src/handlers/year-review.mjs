@@ -13,11 +13,17 @@ export async function handleYearReview(request,env){
   const url=new URL(request.url), year=Number(url.searchParams.get("year")||new Date().toLocaleString("en-CA",{timeZone:"Africa/Lagos",year:"numeric"}));
   if(!Number.isInteger(year)||year<2020||year>2100) return json({error:"Invalid review year."},400);
   const action=request.method==="POST"?(await request.json().catch(()=>({}))).action:"get";
-  const fn=action==="mark_viewed"?"prime_mark_my_year_review_viewed":"prime_get_my_year_review";
-  const body=action==="mark_viewed"?{p_year:year}:{p_year:year};
+  const fn=action==="mark_viewed"?"prime_mark_my_year_review_viewed":action==="visibility_set"?"prime_set_student_award_visibility":"prime_get_my_year_review";
+  const body=action==="visibility_set"?{p_allow:(await request.clone().json().catch(()=>({}))).allow===true}:{p_year:year};
   const response=await fetch(base+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:key,authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
   const data=await response.json().catch(()=>null);
   if(!response.ok) return json({error:data&&data.message||"Year in Review is temporarily unavailable."},response.status);
-  return json(data||{published:false});
+  if(action==="visibility_set") return json(data||{ok:true});
+  if(action==="get"){
+   const visibilityResponse=await fetch(base+"/rest/v1/rpc/prime_get_student_award_visibility",{method:"POST",headers:{apikey:key,authorization:"Bearer "+token,"content-type":"application/json"},body:"{}",signal:AbortSignal.timeout(7000)});
+   const visibility=visibilityResponse.ok?await visibilityResponse.json().catch(()=>({})):({});
+   return json(Object.assign({},data||{published:false},{visibility}));
+  }
+  return json(data||{ok:true});
  }catch(error){return json({error:"Year in Review could not be loaded. Please try again."},503);}
 }
