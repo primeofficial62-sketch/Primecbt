@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { handleReferrals } from "../src/handlers/referrals.mjs";
+import { handleCheckins } from "../src/handlers/check-ins.mjs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("anonymous referral clicks are hashed and deduplicated by the database RPC", async () => {
+  const original = globalThis.fetch;
+  let rpcBody = null;
+  try {
+    globalThis.fetch = async (url, options = {}) => {
+      assert.match(String(url), /\/rest\/v1\/rpc\/prime_track_referral_click$/);
+      rpcBody = JSON.parse(options.body);
+      return new Response(JSON.stringify({ ok: true, counted: true }), { status: 200 });
+    };
+    const request = new Request("https://prime-cbt.name.ng/api/referrals", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "click", code: "a".repeat(32), visitor_key: "visitor-1234567890abcdef" })
+    });
+    const response = await handleReferrals(request, { SUPABASE_SERVICE_ROLE_KEY: "service-role-test" });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).counted, true);
+    assert.equal(rpcBody.p_code, "a".repeat(32));
+    assert.match(rpcBody.p_visitor_hash, /^[a-f0-9]{64}$/);
+    assert.notEqual(rpcBody.p_visitor_hash, "visitor-1234567890abcdef");
+  } finally { globalThis.fetch = original; }
+});
+
+test("referral dashboard RPC keeps the authenticated student identity", async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  try {
+    globalThis.fetch = async (url, options = {}) => {
+      calls.push({ url: String(url), headers: options.headers || {} });
+      if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "11111111-1111-4111-8111-111111111111" }), { status: 200 });
+      assert.match(String(url), /prime_get_referral_dashboard$/);
+      assert.equal(options.headers.Authorization, "Bearer student-session");
+      assert.notEqual(options.headers.apikey, "service-role-test");
+      return new Response(JSON.stringify({ code: "a".repeat(32), clicks: 2 }), { status: 200 });
+    };
+    const request = new Request("https://prime-cbt.name.ng/api/referrals", { headers: { authorization: "Bearer student-session" } });
+    const response = await handleReferrals(request, { SUPABASE_SERVICE_ROLE_KEY: "service-role-test" });
+    const result = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(result.referral_url, "https://prime-cbt.name.ng/signup?ref=" + "a".repeat(32));
+    assert.equal(calls.length, 2);
+  } finally { globalThis.fetch = original; }
+});
+
+test("check-in GET and POST use the signed-in user's JWT for auth.uid RPCs", async () => {
+  const original = globalThis.fetch;
+  const called = [];
+  try {
+    globalThis.fetch = async (url, options = {}) => {
+      called.push(String(url));
+      if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "22222222-2222-4222-8222-222222222222" }), { status: 200 });
+      assert.equal(options.headers.Authorization, "Bearer student-session");
+      assert.notEqual(options.headers.apikey, "service-role-test");
+      const name = String(url).split("/").pop();
+      return new Response(JSON.stringify(name === "prime_daily_checkin" ? { ok: true, points_awarded: 10 } : { checked_in_today: false, points_per_day: 10 }), { status: 200 });
+    };
+    const env = { SUPABASE_SERVICE_ROLE_KEY: "service-role-test" };
+    const get = await handleCheckins(new Request("https://prime-cbt.name.ng/api/check-ins", { headers: { authorization: "Bearer student-session" } }), env);
+    assert.equal((await get.json()).points_per_day, 10);
+    const post = await handleCheckins(new Request("https://prime-cbt.name.ng/api/check-ins", {
+      method: "POST", headers: { authorization: "Bearer student-session", "content-type": "application/json" },
+      body: JSON.stringify({ action: "checkin" })
+    }), env);
+    assert.equal((await post.json()).points_awarded, 10);
+    assert.ok(called.some(url => url.endsWith("/prime_get_checkin_dashboard")));
+    assert.ok(called.some(url => url.endsWith("/prime_daily_checkin")));
+  } finally { globalThis.fetch = original; }
+});
+
+test("Phase 3 database enforces Lagos-day uniqueness, one referral per new account and verified-payment conversions", () => {
+  const migration = read("../supabase/migrations/20261227164657_prime_referrals_and_daily_checkins_phase3.sql");
+  const signup = read("../supabase/migrations/20261227165245_prime_signup_referral_attribution.sql");
+  const autoprovision = read("../supabase/migrations/20261227165300_prime_referral_code_autoprovision.sql");
+  const fulfilment = read("../supabase/migrations/20261227165433_prime_referral_reward_fulfilment.sql");
+  assert.match(migration, /primary key\(user_id, checkin_date\)/);
+  assert.match(migration, /Africa\/Lagos/);
+  assert.match(migration, /referred_user_id uuid not null unique/);
+  assert.match(migration, /referrer_user_id <> referred_user_id/);
+  assert.match(migration, /prime_sync_referral_payment/);
+  assert.match(migration, /new.status='success'/);
+  assert.match(migration, /new.status='refunded'/);
+  assert.match(signup, /raw_user_meta_data->>'referral_code'/);
+  assert.match(autoprovision, /insert into public.referral_codes/);
+  assert.match(fulfilment, /prime_deliver_referral_reward/);
+  assert.match(fulfilment, /referral_reward_points/);
+});
+
+test("Home, Profile and admin expose Phase 3 features without mixing check-in points into XP", () => {
+  const home = read("../home.html");
+  const profile = read("../profile.html");
+  const admin = read("../admin/admin.html");
+  const adminApi = read("../api/admin.js");
+  const checkinApi = read("../src/handlers/check-ins.mjs");
+  assert.match(home, /href="refer-a-friend\.html"/);
+  assert.match(home, /daily-checkin\.js/);
+  assert.match(profile, /refer-a-friend\.html/);
+  assert.match(profile, /my-checkins\.html/);
+  assert.match(admin, /Growth & Rewards/);
+  assert.match(admin, /referral_admin_get/);
+  assert.match(adminApi, /prime_deliver_referral_reward/);
+  assert.match(adminApi, /prime_reverse_referral_reward/);
+  assert.match(checkinApi, /prime_daily_checkin/);
+  assert.doesNotMatch(checkinApi, /profiles.*xp|xp.*profiles/);
+});
