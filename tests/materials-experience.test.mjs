@@ -41,10 +41,13 @@ test("Materials course PDF navigation continues to open the dedicated PDF reader
   assert.match(topics, /pdf-reader\.html\?id=/);
 });
 
-test("Student Materials only surfaces current Cloudflare Worker R2 PDFs, not stale storage URLs", async () => {
+test("Student Materials loads the complete all-plan PDF catalogue while course-topic extraction uses current R2 PDFs", async () => {
   const learn = await read("learn.js");
   const topics = await read("course-topics.html");
-  assert.match(learn, /like\(\s*'file_url'\s*,\s*'%\/api\/material-pdf\/%'\s*\)/);
+  assert.match(learn, /getCourseMaterialsCatalog\(ownerId\)/);
+  assert.match(learn, /Show every course PDF to every authenticated student/);
+  assert.match(learn, /Include both current PRIME-CBT Worker\/R2 URLs and supported legacy Supabase URLs/);
+  assert.doesNotMatch(learn, /\.like\(['"]file_url['"]/);
   assert.match(learn, /m\.file_url\s*&&\s*\/\\\.pdf/);
   assert.match(topics, /like\(\s*'file_url'\s*,\s*'%\/api\/material-pdf\/%'\s*\)/);
 });
