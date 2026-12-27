@@ -21,7 +21,7 @@ jobs:
           from urllib.parse import urljoin, urlparse
           import urllib.request, urllib.error
           bases = ["https://prime-cbt.name.ng"]
-          pages = ["/", "/home.html", "/login.html", "/signup.html", "/practice.html", "/materials.html", "/community.html", "/profile.html", "/admin/admin.html"]
+          pages = ["/", "/home.html", "/login.html", "/signup.html", "/practice.html", "/materials.html", "/community.html", "/profile.html", "/admin/admin.html", "/refer-a-friend.html", "/my-checkins.html", "/signup?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
           class Assets(HTMLParser):
               def __init__(self):
                   super().__init__()
