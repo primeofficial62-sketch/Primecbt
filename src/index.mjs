@@ -108,7 +108,7 @@ async function primeAiAccessResponse(request, env) {
       const limited = usage && usage.code === "PREMIUM_USAGE_LIMIT_REACHED";
       return json({
         error: limited
-          ? "You've used all " + (usage.limit || 3) + " free trial attempts for this feature today. Upgrade to PRIME CBT Pro or Elite to continue, or try again after midnight (Lagos time)."
+          ? "You've used all " + (usage.limit || 3) + " free AI uses across PRIME CBT today. Upgrade to PRIME CBT Pro or Elite to continue, or try again after midnight (Lagos time)."
           : "This feature is not included in your current plan or is switched off in PRIME CBT Premium Management.",
         code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED",
         feature: featureKey,
