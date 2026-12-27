@@ -14,7 +14,9 @@
    if(!token)throw new Error('Please sign in to view your Year in Review.');
    const res=await fetch('/api/year-in-review?year='+year,{headers:{authorization:'Bearer '+token},cache:'no-store'});
    const data=await res.json();if(!res.ok)throw new Error(data.error||'Could not load your review.');
-   if(!data.published){$('yrLoading').textContent='Your Year in Review has not been published yet.';return;}
+   $('yrConsent').hidden=false;$('yrConsentToggle').checked=!!(data.visibility&&data.visibility.allow_public_recognition);
+   $('yrConsentSave').addEventListener('click',async()=>{try{$('yrConsentStatus').textContent='Saving…';const saved=await fetch('/api/year-in-review?year='+year,{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({action:'visibility_set',allow:$('yrConsentToggle').checked})});const out=await saved.json();if(!saved.ok)throw new Error(out.error||'Could not save preference.');$('yrConsentStatus').textContent='Preference saved.';}catch(e){$('yrConsentStatus').textContent=e.message;}});
+   if(!data.published){$('yrLoading').textContent='Your Year in Review has not been published yet. You can still set your public-recognition preference above.';return;}
    const p=data.payload||{};
    $('yrSubtitle').textContent='PRIME CBT · '+year+' Year in Review';
    $('yrLoading').hidden=true;$('yrContent').hidden=false;
