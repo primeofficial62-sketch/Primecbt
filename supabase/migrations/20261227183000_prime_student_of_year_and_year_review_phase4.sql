@@ -377,7 +377,7 @@ begin
  select count(*) into count_rows from public.prime_year_review_snapshots where review_year=p_year;
  if count_rows=0 then raise exception 'No registered accounts are available for this edition.'; end if;
  update public.prime_year_review_editions set status='published',admin_message=left(coalesce(p_message,''),500),published_by='main_admin',
-   published_at=now(),updated_at=now() where review_year=p_year and status in ('ready','paused');
+   published_at=coalesce(published_at,now()),updated_at=now() where review_year=p_year and status in ('ready','paused');
  if not found then raise exception 'Year in Review must be in ready state before publishing.'; end if;
  return jsonb_build_object('ok',true,'year',p_year,'users',count_rows);
 end; $$;
