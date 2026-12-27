@@ -9,6 +9,8 @@ test('Premium test-account admin actions validate, deduplicate and update both a
   const add = adminApi.slice(adminApi.indexOf('async premium_test_account_add'), adminApi.indexOf('async premium_test_account_remove'));
   const remove = adminApi.slice(adminApi.indexOf('async premium_test_account_remove'), adminApi.indexOf('async premium_set'));
   assert.match(add, /await requireAuth\(req\)/);
+  assert.match(add, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\/\.test\(email\)/);
+  assert.match(remove, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\/\.test\(email\)/);
   assert.match(add, /premium_preview_emails,pro_test_emails/);
   assert.match(add, /current\.includes\(email\)/);
   assert.match(add, /current\.length >= 500/);
