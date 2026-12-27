@@ -5501,6 +5501,8 @@ const actions = {
     const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'});
     const period=String(b&&b.period||today.slice(0,7)+'-01');
     if(!/^\\d{4}-\\d{2}-01$/.test(period))throw new HttpError(400,'Choose the first day of a valid month.');
+    const periodDate=new Date(period+'T00:00:00Z');
+    if(Number.isNaN(periodDate.getTime())||periodDate.toISOString().slice(0,10)!==period)throw new HttpError(400,'Choose the first day of a valid month.');
     const monthEndDate=new Date(Date.parse(period+'T00:00:00Z'));
     monthEndDate.setUTCMonth(monthEndDate.getUTCMonth()+1);
     const monthEnd=monthEndDate.toISOString().slice(0,10);
