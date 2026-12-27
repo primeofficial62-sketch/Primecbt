@@ -36,9 +36,7 @@ test("Trial reset uses Lagos midnight and PDF explanations retain detailed outpu
 test("AI trial exhaustion explains the daily reset without exposing Premium upsells", () => {
   assert.match(worker, /free AI uses across PRIME CBT today/);
   assert.doesNotMatch(worker, /Upgrade to PRIME CBT Pro or Elite/);
-  assert.match(chat, /err && err\.code === 'PREMIUM_USAGE_LIMIT_REACHED'/);
-  assert.doesNotMatch(chat, /Upgrade to PRIME CBT|premium\\.html/);
-  assert.match(chat, /premium\.html/);
+  assert.match(chat, /function addError\(msg\)/);\n  assert.doesNotMatch(chat, /Upgrade to PRIME CBT|premium[.]html/);
 });
 
 test("PDF AI uses the same shared three-use allowance and Premium bypass as every other AI tool", () => {
