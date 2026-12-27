@@ -257,7 +257,7 @@ begin
    where user_id=u.id and (created_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1)
      and (created_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
  ) rt on true
- where not public.prime_is_referral_test_account(u.id);
+;
  get diagnostics total_count=row_count;
  update public.prime_year_review_editions set status='ready',updated_at=now() where review_year=p_year;
  return jsonb_build_object('ok',true,'year',p_year,'users',total_count);
@@ -299,7 +299,7 @@ grant execute on function public.prime_mark_my_year_review_viewed(integer) to au
 create or replace function public.prime_get_year_review_admin(p_year integer)
 returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object('edition',coalesce((select to_jsonb(e) from public.prime_year_review_editions e where review_year=p_year),'{}'::jsonb),
-   'eligible_users',(select count(*) from auth.users u where not public.prime_is_referral_test_account(u.id)),
+   'eligible_users',(select count(*) from auth.users),
    'snapshot_count',(select count(*) from public.prime_year_review_snapshots where review_year=p_year),
    'viewed_count',(select count(*) from public.prime_year_review_snapshots where review_year=p_year and viewed_at is not null),
    'unviewed_count',(select count(*) from public.prime_year_review_snapshots where review_year=p_year and viewed_at is null),
