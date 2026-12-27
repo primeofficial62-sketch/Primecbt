@@ -5825,13 +5825,10 @@ const actions = {
     await requireAuth(req);
     const email = String(b.email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Enter a valid student email address.');
-    // Only existing PRIME CBT Auth accounts may be approved for Premium testing.
+    // Accept every registered Supabase Auth account, including Google OAuth users.
+    // Use the shared paginated Auth lookup; sb() wraps the response in { data, res }.
     // Fail closed: if the Auth lookup fails, do not write either allowlist.
-    const authLookup = await sb('/auth/v1/admin/users?filter=' + enc(email) + '&page=1&per_page=1000');
-    const authUsers = Array.isArray(authLookup) ? authLookup : (authLookup && Array.isArray(authLookup.users) ? authLookup.users : []);
-    const registeredUser = authUsers.find(function (user) {
-      return String(user.email || '').trim().toLowerCase() === email;
-    });
+    const registeredUser = await findAuthUserByEmail(email);
     if (!registeredUser) throw new HttpError(404, 'This email is not registered on PRIME CBT. Ask the student to create an account before adding it as a test account.');
     const keys = 'premium_preview_emails,pro_test_emails,paystack_test_emails';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
