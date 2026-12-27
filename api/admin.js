@@ -5328,10 +5328,11 @@ const actions = {
   // Prime Pro: the switch, test emails, waitlist and paid counts for the Prime Pro page.
   async pro_get(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(pro_mode,pro_test_emails,elite_semester)')).data || [];
+    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(premium_launch_mode,pro_mode,pro_test_emails,elite_semester)')).data || [];
     const set = {};
     rows.forEach(function (r) { set[r.key] = r.value; });
-    const mode = PRO_MODE_LIST.indexOf(set.pro_mode) > -1 ? set.pro_mode : 'off';
+    const unifiedMode = set.premium_launch_mode || set.pro_mode;
+    const mode = ['off','test','live'].includes(unifiedMode) ? unifiedMode : 'off';
     const c = await Promise.all([
       countBy('pro_waitlist', 'user_id'),
       countBy('pro_waitlist', 'user_id', '&notified_at=is.null'),
@@ -5393,13 +5394,16 @@ const actions = {
   },
   async pro_set_mode(req, res, b) {
     await requireAuth(req);
-    if (PRO_MODE_LIST.indexOf(b.mode) < 0) throw new HttpError(400, 'Choose a valid mode.');
-    await sb('/rest/v1/admin_settings?on_conflict=key', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates' },
-      body: { key: 'pro_mode', value: b.mode, updated_at: new Date().toISOString() }
-    });
-    return { ok: true, mode: b.mode };
+    const mode = b.mode === 'coming_soon' ? 'off' : String(b.mode || '').toLowerCase();
+    if (!['off', 'test', 'live'].includes(mode)) throw new HttpError(400, 'Choose OFF, TEST or LIVE for the unified Premium mode.');
+    const now = new Date().toISOString();
+    for (const key of ['premium_launch_mode', 'pro_mode']) {
+      await sb('/rest/v1/admin_settings?on_conflict=key', {
+        method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+        body: { key: key, value: mode, updated_at: now }
+      });
+    }
+    return { ok: true, mode: mode };
   },
 
   // PRIME Premium: private preview and public launch are independent of paid entitlements.
@@ -5923,7 +5927,8 @@ const actions = {
       { key: 'premium_plan_features', value: planFeatures },
       { key: 'premium_popup_enabled', value: popupEnabled },
       { key: 'premium_usage_limits', value: usageLimits },
-      { key: 'premium_launch_mode', value: launchMode }
+      { key: 'premium_launch_mode', value: launchMode },
+      { key: 'pro_mode', value: launchMode }
     ]) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
         method: 'POST',
