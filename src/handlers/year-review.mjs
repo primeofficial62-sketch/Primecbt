@@ -12,9 +12,10 @@ export async function handleYearReview(request,env){
   if(!user||!user.id) return json({error:"Sign in required."},401);
   const url=new URL(request.url), year=Number(url.searchParams.get("year")||new Date().toLocaleString("en-CA",{timeZone:"Africa/Lagos",year:"numeric"}));
   if(!Number.isInteger(year)||year<2020||year>2100) return json({error:"Invalid review year."},400);
-  const action=request.method==="POST"?(await request.json().catch(()=>({}))).action:"get";
+  const posted=request.method==="POST"?await request.json().catch(()=>({})):{};
+  const action=posted.action||"get";
   const fn=action==="mark_viewed"?"prime_mark_my_year_review_viewed":action==="visibility_set"?"prime_set_student_award_visibility":"prime_get_my_year_review";
-  const body=action==="visibility_set"?{p_allow:(await request.clone().json().catch(()=>({}))).allow===true}:{p_year:year};
+  const body=action==="visibility_set"?{p_allow:posted.allow===true}:{p_year:year};
   const response=await fetch(base+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:key,authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
   const data=await response.json().catch(()=>null);
   if(!response.ok) return json({error:data&&data.message||"Year in Review is temporarily unavailable."},response.status);
