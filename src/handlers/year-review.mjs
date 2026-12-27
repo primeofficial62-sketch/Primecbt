@@ -4,7 +4,7 @@ export async function handleYearReview(request,env){
  const token=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
  if(!token) return json({error:"Please sign in to view your Year in Review."},401);
  const base=String(env.SUPABASE_URL||"https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/,"");
- const key=env.SUPABASE_PUBLISHABLE_KEY||"";
+ const key=env.SUPABASE_PUBLISHABLE_KEY||"sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
  try{
   const auth=await fetch(base+"/auth/v1/user",{headers:{apikey:key,authorization:"Bearer "+token},signal:AbortSignal.timeout(7000)});
   if(!auth.ok) return json({error:"Your session has expired. Please sign in again."},401);
