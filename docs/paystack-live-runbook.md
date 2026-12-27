@@ -16,7 +16,7 @@ Subscribe to at least `charge.success` and `refund.processed`.
 
 In Paystack Dashboard → Developers → API configuration, generate a **Live Webhook Signing Secret**. Store it as the Supabase Edge Function secret `PAYSTACK_WEBHOOK_SECRET`. During a rotation overlap, the previous secret can temporarily be stored as `PAYSTACK_WEBHOOK_SECRET_OLD`, then removed after the overlap expires.
 
-The webhook verifies the modern `Paystack-Signature` header against the exact raw request bytes and enforces a five-minute timestamp window. It retains the legacy `x-paystack-signature` check while Paystack is still sending that header. If the modern header arrives before `PAYSTACK_WEBHOOK_SECRET` is configured, the endpoint intentionally returns 503 rather than accepting an unverifiable event.
+When `PAYSTACK_WEBHOOK_SECRET` is configured, the webhook verifies the modern `Paystack-Signature` header against the exact raw request bytes and enforces a five-minute timestamp window. Until then, it safely falls back to the legacy `x-paystack-signature` header, which Paystack sends alongside the modern header while the API secret key remains active. If neither signature can be verified, the endpoint returns 401.
 
 ## Safe status check
 
