@@ -147,8 +147,8 @@ test("anonymous referral clicks are only accepted through the Worker service rol
 
 test("referral conversion trigger supports successful payment inserts and status updates", () => {
   const migration = read("../supabase/migrations/20261227172000_prime_referral_payment_insert_support.sql");
-  assert.match(migration, /after insert or update of status on public\\.pro_payments/i);
-  assert.match(migration, /if tg_op='INSERT' then/i);
-  assert.match(migration, /coalesce\\(new\\.reference,''\\) like 'TEST-%'/);
-  assert.match(migration, /coalesce\\(p\\.reference,''\\) not like 'TEST-%'/);
+  assert.match(migration, /after insert or update of status on public\.pro_payments/i);
+  assert.match(migration, /if tg_op='UPDATE' then/i);
+  assert.match(migration, /coalesce\(new\.reference,''\) like 'TEST-%'/);
+  assert.match(migration, /coalesce\(p\.reference,''\) not like 'TEST-%'/);
 });
