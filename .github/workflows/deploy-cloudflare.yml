@@ -67,7 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY'
-          import urllib.request, urllib.error
+          import urllib.request, urllib.error, json
 
           bases = ["https://prime-cbt.name.ng", "https://primecbt.imodumicheal519.workers.dev"]
 
@@ -77,6 +77,23 @@ jobs:
                   headers={
                       "User-Agent": "PRIME-CBT-post-deploy-check/1.1",
                       "Cache-Control": "no-cache",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=25) as response:
+                      return response.status, response.read()
+              except urllib.error.HTTPError as error:
+                  return error.code, error.read()
+
+          def post(base, path, payload):
+              req = urllib.request.Request(
+                  base + path,
+                  data=json.dumps(payload).encode(),
+                  method="POST",
+                  headers={
+                      "User-Agent": "PRIME-CBT-post-deploy-check/1.1",
+                      "Cache-Control": "no-cache",
+                      "Content-Type": "application/json",
                   },
               )
               try:
@@ -95,6 +112,7 @@ jobs:
               print("HOME", base, status, len(home))
               assert status == 200, "Home page failed"
               assert b"prime-unified-theme.css?v=11" in home, "Unified app theme was not injected on Home"
+              assert b"year-review-prompt.js" in home, "Year in Review first-entry prompt was not injected on Home"
 
               status, results = get(base, "/results.html")
               print("RESULTS", base, status, len(results))
@@ -111,11 +129,14 @@ jobs:
                   "/prime-auth.js", "/prime-pro-popup.css", "/prime-pro-popup.js",
                   "/nav.css", "/community.css", "/practice.html", "/materials.html",
                   "/community.html", "/profile.html", "/premium.html", "/admin/admin.html", "/pdf-reader.html",
-                  "/refer-a-friend.html", "/my-checkins.html",
+                  "/refer-a-friend.html", "/my-checkins.html", "/year-in-review.html",
+                  "/year-in-review.js", "/year-review-prompt.js", "/year-review-admin.js", "/admin/year-review.html",
               ]:
                   code, body = get(base, path)
                   print("ASSET", code, path, len(body))
                   assert code == 200, "Missing asset: " + path
+                  if path == "/admin/admin.html":
+                      assert b"Student Awards &amp; Year Review" in body, "Admin Panel Year Review link is missing"
 
               for path in ["/signup?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]:
                   code, body = get(base, path)
@@ -129,6 +150,14 @@ jobs:
               code, body = get(base, "/api/check-ins")
               print("CHECKIN_API_AUTH_GUARD", code)
               assert code == 401, "Check-in API route is not reaching its authentication guard"
+
+              code, body = get(base, "/api/year-in-review?year=2026")
+              print("YEAR_REVIEW_API_AUTH_GUARD", code)
+              assert code == 401, "Year in Review API route is not reaching its student authentication guard"
+
+              code, body = post(base, "/api/year-review-admin", {"action": "review_get", "year": 2026})
+              print("YEAR_REVIEW_ADMIN_AUTH_GUARD", code)
+              assert code == 401, "Year in Review admin API is not enforcing the main-admin session"
 
               code, body = get(base, "/api/assistant")
               print("AI_API_GUARD", code)
