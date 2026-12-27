@@ -110,7 +110,7 @@ async function primeAiAccessResponse(request, env) {
     const usage = await response.json();
     if (!usage || usage.allowed !== true) {
       const limited = usage && usage.code === "PREMIUM_USAGE_LIMIT_REACHED";
-      return { denied: json({ error: limited ? "You've used all " + (usage.limit || 3) + " free AI uses across PRIME CBT today. Upgrade to PRIME CBT Pro or Elite to continue, or try again after midnight (Lagos time)." : "This feature is not included in your current plan or is switched off in PRIME CBT Premium Management.", code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED", feature: featureKey, used: usage && usage.used, limit: usage && usage.limit, remaining: usage && usage.remaining, period: usage && usage.period }, limited ? 429 : 403) };
+      return { denied: json({ error: limited ? "You've used all " + (usage.limit || 3) + " free AI uses across PRIME CBT today. Your allowance resets at midnight (Lagos time)." : "This feature is not currently available for this account.", code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED", feature: featureKey, used: usage && usage.used, limit: usage && usage.limit, remaining: usage && usage.remaining, period: usage && usage.period }, limited ? 429 : 403) };
     }
     return { denied: null, reservationId: usage.reservation_id || null, token };
   } catch (error) { console.error("PRIME shared AI usage reservation unavailable:", error?.message || String(error)); return { denied: json({ error: "AI access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503) }; }
