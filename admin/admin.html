@@ -1271,6 +1271,7 @@ async function sendReviewRequest() {
   }
   function subadminHasSection(section) {
     if (actorRole !== 'subadmin') return true;
+    if(section==='growth') return actorPermissions.indexOf('students_view')>=0 || actorPermissions.indexOf('pro_manage')>=0;
     if(section==='duplicatesquality'&&['duplicatesquality_view','duplicatesquality_scan','duplicatesquality_upgrade','duplicatesquality_review'].some(function(p){return actorPermissions.indexOf(p)>=0;})) return true;
     if(['view','add','edit','delete','manage'].some(function(a){return subadminHas(section,a);})) return true;
     var sec=SECTIONS.filter(function(x){return x.id===section;})[0];
@@ -3798,6 +3799,97 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     setTask(load,30000);
   }
 
+  async function renderGrowth() {
+    var view=$('view');
+    view.innerHTML='<div class="count">Loading Growth & Rewards…</div>';
+    var referrals,checkins;
+    try {
+      var loaded=await Promise.all([api('referral_admin_get'),api('checkin_admin_get')]);
+      referrals=loaded[0];checkins=loaded[1];
+    } catch(e) { view.innerHTML=emptyHtml(e.message||'Growth data could not be loaded.',true);return; }
+    var rs=referrals.stats||{}, cs=checkins.stats||{}, rc=referrals.reward_config||{}, cc=checkins.config||{};
+    var h='<div class="summary">'+
+      '<div class="stat"><span>Referral clicks</span><b>'+num(rs.clicks)+'</b></div>'+
+      '<div class="stat"><span>Registrations</span><b>'+num(rs.registrations)+'</b></div>'+
+      '<div class="stat"><span>Verified referrals</span><b>'+num(rs.verified)+'</b></div>'+
+      '<div class="stat"><span>Paid conversions</span><b>'+num(rs.conversions)+'</b></div>'+
+      '<div class="stat"><span>Pending referral rewards</span><b>'+num(rs.pending_rewards)+'</b></div>'+
+      '<div class="stat"><span>Delivered rewards</span><b>'+num(rs.delivered_rewards)+'</b></div></div>'+
+      '<section class="card stack" style="margin-top:14px"><div class="h3">Referral Programme settings</div><div class="count">Rewards are created only after a referred student makes their first verified successful premium payment. Refunds reverse the conversion and reward status. Admin approval is required before fulfilment.</div>'+
+      '<div class="grid two"><label class="fld check"><input type="checkbox" id="growthRewardEnabled" '+(rc.enabled!==false?'checked':'')+'> Enable referral rewards</label>'+
+      '<label class="fld">Reward type<select id="growthRewardType"><option value="pro_days" '+(rc.type==='pro_days'?'selected':'')+'>PRIME CBT Pro access (days)</option><option value="points" '+(rc.type==='points'?'selected':'')+'>Reward points</option><option value="benefit" '+(rc.type==='benefit'?'selected':'')+'>Other benefit units</option></select></label>'+
+      '<label class="fld">Reward value<input type="number" min="1" max="10000" id="growthRewardValue" value="'+esc(String(rc.value||7))+'"></label>'+
+      '<label class="fld">Reward description<input type="text" maxlength="180" id="growthRewardDescription" value="'+esc(rc.description||'7 days of PRIME CBT Pro')+'"></label></div>'+
+      '<button class="btn primary" id="growthRewardSave">Save referral reward settings</button></section>'+
+      '<section class="card stack" style="margin-top:14px"><div class="h3">Referral activity & reward approvals</div><div class="bar"><input class="input" id="growthReferralSearch" type="search" placeholder="Search name, student ID, email or referral code"><select id="growthReferralFilter"><option value="">All referral statuses</option><option value="registered">Registered</option><option value="verified">Verified</option><option value="converted">Converted</option><option value="rewarded">Rewarded</option><option value="reversed">Reversed</option></select></div><div class="rows" id="growthReferralRows"></div></section>'+
+      '<section class="card stack" style="margin-top:14px"><div class="h3">Daily Check-in overview</div><div class="summary">'+
+      '<div class="stat"><span>Total check-ins</span><b>'+num(cs.total_checkins)+'</b></div><div class="stat"><span>Points issued</span><b>'+num(cs.total_points)+'</b></div><div class="stat"><span>All-time participants</span><b>'+num(cs.active_users)+'</b></div><div class="stat"><span>Check-ins · 30 days</span><b>'+num(cs.checkins_30_days)+'</b></div><div class="stat"><span>Active students · 30 days</span><b>'+num(cs.active_users_30_days)+'</b></div></div>'+
+      '<div class="h3">Check-in settings</div><div class="grid two"><label class="fld">Points per daily check-in<input type="number" id="growthCheckinPoints" min="1" max="10000" value="'+esc(String(cc.points_per_day||10))+'"></label>'+
+      '<label class="fld check"><input type="checkbox" id="growthMonthlyEnabled" '+(cc.monthly_rewards_enabled===true?'checked':'')+'> Enable monthly reward programme</label>'+
+      '<label class="fld" style="grid-column:1/-1">Monthly reward description<input type="text" id="growthMonthlyDescription" maxlength="180" value="'+esc(cc.monthly_reward_description||'')+'" placeholder="Describe the monthly reward"></label></div>'+
+      '<button class="btn primary" id="growthCheckinSave">Save check-in settings</button></section>'+
+      '<section class="card stack" style="margin-top:14px"><div class="h3">Check-in leaderboard</div><div class="count">Ranked by earned check-in points. This is separate from Student of the Year.</div><div class="rows" id="growthCheckinRows"></div></section>'+
+      '<section class="card stack" style="margin-top:14px"><div class="h3">Award a monthly check-in reward</div><div class="grid two"><label class="fld">Student<select id="growthAwardStudent"><option value="">Select a student</option></select></label><label class="fld">Reward month<input type="date" id="growthAwardPeriod" value="'+new Date().toISOString().slice(0,7)+'-01"></label><label class="fld" style="grid-column:1/-1">Reward title<input id="growthAwardTitle" maxlength="120" placeholder="e.g. PRIME CBT Check-in Champion"></label><label class="fld" style="grid-column:1/-1">Admin note (optional)<input id="growthAwardNotes" maxlength="300" placeholder="Delivery or approval note"></label></div><button class="btn primary" id="growthAwardAdd">Record monthly reward</button><div class="h3">Reward delivery history</div><div class="rows" id="growthAwardsRows"></div></section>';
+    view.innerHTML=h;
+
+    function renderReferralRows() {
+      var q=String($('growthReferralSearch').value||'').toLowerCase(), status=$('growthReferralFilter').value;
+      var rows=(referrals.referrals||[]).filter(function(r){
+        var hay=[r.referrer_name,r.referrer_student_id,r.referrer_email,r.referred_name,r.referred_student_id,r.referred_email,r.referral_code].join(' ').toLowerCase();
+        return (!q||hay.indexOf(q)>=0)&&(!status||r.status===status);
+      });
+      $('growthReferralRows').innerHTML=rows.length?rows.map(function(r){
+        var controls='';
+        if(r.reward_status==='pending')controls='<button class="btn small primary" data-ref-action="approve" data-ref-id="'+esc(r.id)+'">Approve reward</button><button class="btn small danger" data-ref-action="reject" data-ref-id="'+esc(r.id)+'">Reject</button>';
+        else if(r.reward_status==='approved')controls='<button class="btn small primary" data-ref-action="deliver" data-ref-id="'+esc(r.id)+'">Mark delivered</button><button class="btn small danger" data-ref-action="reject" data-ref-id="'+esc(r.id)+'">Reject</button>';
+        else if(r.reward_status==='delivered')controls='<button class="btn small danger" data-ref-action="reverse" data-ref-id="'+esc(r.id)+'">Reverse reward</button>';
+        return '<article class="row"><div class="row-main"><div class="row-title">'+esc(r.referrer_name)+' ('+esc(r.referrer_student_id||'No student ID')+') referred '+esc(r.referred_name)+' ('+esc(r.referred_student_id||'No student ID')+')</div><div class="row-sub">'+esc(r.referrer_email)+' → '+esc(r.referred_email)+' · Code '+esc(r.referral_code)+' · '+num(r.clicks)+' clicks</div><div class="row-sub">Registration: '+esc(r.status)+' · Reward: '+esc(r.reward_status)+' · '+(r.reward_type?esc(r.reward_type)+' '+esc(String(r.reward_value||'')):'No reward')+'</div></div><div class="row-actions">'+controls+'</div></article>';
+      }).join(''):'<div class="count">No referrals match this filter yet.</div>';
+      $('growthReferralRows').querySelectorAll('[data-ref-action]').forEach(function(btn){
+        btn.onclick=async function(){
+          var operation=btn.getAttribute('data-ref-action');
+          var notes=operation==='reject'||operation==='reverse'?prompt('Optional admin note:')||'':'';
+          if(!confirm('Are you sure you want to '+operation+' this referral reward?'))return;
+          btn.disabled=true;
+          try{await api('referral_admin_reward_update',{id:btn.getAttribute('data-ref-id'),operation:operation,notes:notes});toast('Referral reward '+operation+'d.');await renderGrowth();}
+          catch(e){btn.disabled=false;toast(e.message||'Reward update failed.',true);}
+        };
+      });
+    }
+    renderReferralRows();
+    $('growthReferralSearch').oninput=renderReferralRows;
+    $('growthReferralFilter').onchange=renderReferralRows;
+    $('growthRewardSave').onclick=async function(){
+      var btn=this;btn.disabled=true;
+      try{await api('referral_admin_config_set',{enabled:$('growthRewardEnabled').checked,type:$('growthRewardType').value,value:$('growthRewardValue').value,description:$('growthRewardDescription').value});toast('Referral reward settings saved.');}
+      catch(e){toast(e.message||'Could not save referral settings.',true);}
+      finally{btn.disabled=false;}
+    };
+    $('growthCheckinSave').onclick=async function(){
+      var btn=this;btn.disabled=true;
+      try{await api('checkin_admin_config_set',{points_per_day:$('growthCheckinPoints').value,monthly_rewards_enabled:$('growthMonthlyEnabled').checked,monthly_reward_description:$('growthMonthlyDescription').value});toast('Daily Check-in settings saved.');}
+      catch(e){toast(e.message||'Could not save check-in settings.',true);}
+      finally{btn.disabled=false;}
+    };
+    var leaderboard=checkins.leaderboard||[];
+    $('growthCheckinRows').innerHTML=leaderboard.length?leaderboard.map(function(r,i){
+      return '<article class="row"><div class="row-main"><div class="row-title">#'+(i+1)+' '+esc(r.name)+' · '+esc(r.student_id||'No student ID')+'</div><div class="row-sub">'+num(r.points)+' points · '+num(r.days)+' active check-in days · '+num(r.current_streak)+' current streak</div></div><button class="btn small" type="button" data-award-student="'+esc(r.user_id)+'">Select for reward</button></article>';
+    }).join(''):'<div class="count">No check-in activity yet.</div>';
+    $('growthAwardStudent').innerHTML='<option value="">Select a student</option>'+leaderboard.map(function(r){return '<option value="'+esc(r.user_id)+'">'+esc(r.name)+' · '+esc(r.student_id||'No ID')+' · '+num(r.points)+' pts</option>';}).join('');
+    $('growthCheckinRows').querySelectorAll('[data-award-student]').forEach(function(btn){btn.onclick=function(){$('growthAwardStudent').value=btn.getAttribute('data-award-student');$('growthAwardTitle').focus();};});
+    $('growthAwardsRows').innerHTML=(checkins.awards||[]).map(function(r){
+      var delivered=r.status==='delivered';
+      return '<article class="row"><div class="row-main"><div class="row-title">'+esc(r.name)+' · '+esc(r.student_id||'No student ID')+'</div><div class="row-sub">'+esc(r.reward_title)+' · '+esc(r.reward_period)+' · '+esc(r.status)+'</div></div>'+(delivered?'':'<button class="btn small primary" data-award-delivered="'+esc(r.id)+'">Mark delivered</button>')+'</article>';
+    }).join('')||'<div class="count">No monthly rewards recorded.</div>';
+    $('growthAwardsRows').querySelectorAll('[data-award-delivered]').forEach(function(btn){btn.onclick=async function(){btn.disabled=true;try{await api('checkin_admin_award_delivered',{id:btn.getAttribute('data-award-delivered')});toast('Reward marked as delivered.');await renderGrowth();}catch(e){btn.disabled=false;toast(e.message,true);}};});
+    $('growthAwardAdd').onclick=async function(){
+      var btn=this;btn.disabled=true;
+      try{await api('checkin_admin_award',{user_id:$('growthAwardStudent').value,reward_period:$('growthAwardPeriod').value,reward_title:$('growthAwardTitle').value,notes:$('growthAwardNotes').value});toast('Monthly reward recorded.');await renderGrowth();}
+      catch(e){toast(e.message||'Could not record reward.',true);}
+      finally{btn.disabled=false;}
+    };
+  }
+
   /* ================= section definitions ================= */
   var DIFFS = ['easy', 'medium', 'hard'];
   var materialTopicSources = {};
@@ -3806,6 +3898,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     { id: 'pro', label: 'Premium & Plans', group: 'Academic Management', kind: 'pro', icon: 'crown' },
     { id: 'dashboard', label: 'Dashboard', group: 'Overview', kind: 'dashboard', icon: 'home', tab: 'Home' },
     { id: 'students', label: 'Students', group: 'People', kind: 'students', icon: 'users', tab: 'Students' },
+    { id: 'growth', label: 'Growth & Rewards', group: 'People', kind: 'growth', icon: 'gift' },
     {
       id: 'support', label: 'Support tickets', group: 'People', icon: 'life', kind: 'list', table: 'support_tickets', noun: 'ticket', add: false, del: true,
       empty: 'No support tickets yet.',
@@ -6529,7 +6622,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       { id:'overview', label:'Overview', icon:'home', ids:['dashboard','primecommand'] },
       { id:'academic', label:'Academic Management', icon:'book', ids:['courses','materials','topics','questions','achievements','results','levels','duplicatesquality','quizchallenges'] },
       { id:'premium', label:'Premium & Plans', icon:'star', ids:['pro'] },
-      { id:'community', label:'Community & Communication', icon:'users', ids:['students','support','reviews','posts','notifications','connectgroups','connectreports','connect-classes','campus-feed','campus-events','community-categories'] },
+      { id:'community', label:'Community & Communication', icon:'users', ids:['students','growth','support','reviews','posts','notifications','connectgroups','connectreports','connect-classes','campus-feed','campus-events','community-categories'] },
       { id:'announcements', label:'Announcements & Opportunities', icon:'bell', ids:['announcement-intelligence','announcement-sources','announcement-moderation','announcement-review','announcement-logs'] },
       { id:'institutions', label:'Institutions & Registration', icon:'book', ids:['schools','colleges','departments','universities','examprep'] },
       { id:'staff', label:'Staff & Access', icon:'shield', ids:['subadmins','staffroles','themerollout'] },
@@ -6674,6 +6767,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       else if (sec.kind === 'security') renderSecurity();
       else if (sec.kind === 'maintenance') renderMaintenance();
       else if (sec.kind === 'pro') renderPro();
+      else if (sec.kind === 'growth') await renderGrowth();
       else if (sec.kind === 'examprep') await renderExamPrep();
       else if (sec.kind === 'universities') await renderUniversities();
       else if (sec.kind === 'quizchallenges') await renderQuizChallenges();
