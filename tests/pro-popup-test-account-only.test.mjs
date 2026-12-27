@@ -7,7 +7,8 @@ const welcomePopup = readFileSync(new URL("../prime-pro-popup.js", import.meta.u
 
 test("automatic welcome popup remains limited to approved test accounts", () => {
   assert.match(welcomePopup, /prime_pro_popup_status/);
-  assert.match(welcomePopup, /if \(access\.allowed !== true\)/);\n  assert.match(welcomePopup, /if \(access\.enabled !== true\)/);
+  assert.match(welcomePopup, /if \(access\.allowed !== true\)/);
+  assert.match(welcomePopup, /if \(access\.enabled !== true\)/);
   assert.match(welcomePopup, /window\.PrimePro\.openIntro\(\)/);
   assert.match(welcomePopup, /entry\.hidden = true/);
   assert.match(welcomePopup, /window\.PrimePro\.init\(client, \{ intro: false \}\)/);
