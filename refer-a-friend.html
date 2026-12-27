@@ -44,10 +44,10 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-ser
    const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not load your referral link.');
    $('referralLink').value=data.referral_url||'';
    const s=data;
-   const metrics=[['clicks','Link clicks'],['registrations','Registrations'],['verified','Verified students'],['conversions','Paid conversions'],['pending_rewards','Pending rewards'],['rewards_delivered','Delivered rewards']];
+   const metrics=[['clicks','Link clicks'],['registrations','Registrations'],['verified','Verified students'],['conversions','Paid conversions'],['pending_rewards','Pending rewards'],['rewards_delivered','Delivered rewards'],['reward_points','Referral reward points']];
    $('referralStats').innerHTML=metrics.map(([key,label])=>'<div class="stat"><b>'+fmt(s[key])+'</b><span>'+label+'</span></div>').join('');
    const rows=Array.isArray(s.referrals)?s.referrals:[];
-   $('referralList').innerHTML=rows.length?rows.map(r=>'<div class="item"><b>'+String(r.name||'PRIME CBT student').replace(/[&<>]/g,'')+'</b><small>'+String(r.status||'registered').replace(/_/g,' ')+' · Reward: '+String(r.reward_status||'not eligible').replace(/_/g,' ')+'</small></div>').join(''):'<p class="muted">No referrals yet. Share your link to invite your friends.</p>';
+   $('referralList').innerHTML=rows.length?rows.map(r=>'<div class="item"><b>'+String(r.name||'PRIME CBT student').replace(/[&<>]/g,'')+'</b><small>'+String(r.status||'registered').replace(/_/g,' ')+' · Reward: '+String(r.reward_status||'not eligible').replace(/_/g,' ')+(r.reward_type?' · '+String(r.reward_type).replace(/_/g,' ')+' '+fmt(r.reward_value):'')+'</small></div>').join(''):'<p class="muted">No referrals yet. Share your link to invite your friends.</p>';
   }catch(e){$('referralStatus').textContent=e.message||'Unable to load referrals.';}
  }
  $('copyReferral').onclick=async()=>{try{await navigator.clipboard.writeText($('referralLink').value);$('referralStatus').textContent='Referral link copied.';}catch(e){$('referralLink').select();document.execCommand('copy');$('referralStatus').textContent='Referral link copied.';}};
