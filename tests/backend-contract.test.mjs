@@ -68,15 +68,15 @@ test('student-facing AI routes enforce the matching Premium feature entitlement'
   assert.ok(assistant.includes('body.document_context'));
 });
 
-test('Premium Management controls OFF TEST LIVE, global features and Basic Pro Elite entitlements', () => {
+test('Premium Management controls test-only access, global features and Basic Pro Elite entitlements', () => {
   assert.match(admin, /PREMIUM_LAUNCH_MODES = \['off', 'test', 'live'\]/);
   assert.match(admin, /premium_plan_features/);
   assert.match(admin, /plan_features/);
   assert.doesNotMatch(admin, /OFF is an explicit free-for-everyone state/);
   assert.match(adminHtml, /Premium Access Control/);
-  assert.match(adminHtml, /OFF — Premium access disabled/);
-  assert.match(adminHtml, /TEST — approved accounts only/);
-  assert.match(adminHtml, /LIVE — enforce plans for users/);
+  assert.match(adminHtml, /Access OFF/);
+  assert.match(adminHtml, /Test accounts ON/);
+  assert.doesNotMatch(adminHtml, /LIVE — enforce plans for users/);
   assert.match(adminHtml, /premiumPlanFeatureFlag/);
   assert.match(adminHtml, /ai_pdf_explanations/);
 });
