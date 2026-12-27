@@ -44,7 +44,7 @@ export async function handleReferrals(request, env) {
     if (!serviceKey) throw new HttpError(503, "Referral services are not configured yet.");
     if (request.method === "GET") {
       await authenticate(request, url, publicKey);
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const data = await dbRequest(url, publicKey, "/rest/v1/rpc/prime_get_referral_dashboard", { method: "POST", body: {}, headers: { Authorization: "Bearer " + token } });
       const code = String(data?.code || "");
       return json({ ...data, referral_url: code ? BASE_URL + "/signup?ref=" + encodeURIComponent(code) : "" });
@@ -63,7 +63,7 @@ export async function handleReferrals(request, env) {
     }
     if (action === "attribute") {
       await authenticate(request, url, publicKey);
-      const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+      const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const code = String(body.code || "").trim().toLowerCase();
       if (!/^[a-f0-9]{24,64}$/.test(code)) throw new HttpError(400, "This referral link is invalid.");
       const result = await dbRequest(url, publicKey, "/rest/v1/rpc/prime_attribute_referral", {
