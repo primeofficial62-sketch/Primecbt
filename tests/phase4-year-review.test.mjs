@@ -69,3 +69,20 @@ test("Phase 4 admin endpoint blocks cross-origin requests before checking the ad
  const response=await handleYearReviewAdmin(new Request("https://prime-cbt.name.ng/api/year-review-admin",{method:"POST",headers:{origin:"https://evil.example","content-type":"application/json"},body:"{}"}),{},{});
  assert.equal(response.status,403);
 });
+
+test("Year in Review dismissal writes a server-side per-user edition marker",async()=>{
+ const original=globalThis.fetch;const calls=[];
+ try{
+  globalThis.fetch=async(url,options={})=>{
+   calls.push({url:String(url),options});
+   if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:"11111111-1111-4111-8111-111111111111"}),{status:200});
+   assert.match(String(url),/rpc\\/prime_dismiss_my_year_review$/);
+   assert.equal(options.headers.authorization,"Bearer student-token");
+   assert.deepEqual(JSON.parse(options.body),{p_year:2026});
+   return new Response(JSON.stringify({ok:true,dismissed:true}),{status:200});
+  };
+  const response=await handleYearReview(new Request("https://prime-cbt.name.ng/api/year-in-review?year=2026",{method:"POST",headers:{authorization:"Bearer student-token","content-type":"application/json"},body:JSON.stringify({action:"mark_dismissed"})}),{SUPABASE_PUBLISHABLE_KEY:"public-key"});
+  const data=await response.json();
+  assert.equal(response.status,200);assert.equal(data.dismissed,true);assert.equal(calls.length,2);
+ }finally{globalThis.fetch=original;}
+});
