@@ -109,6 +109,9 @@ test("Home, Profile and admin expose Phase 3 features without mixing check-in po
   assert.match(admin, /referral_admin_get/);
   assert.match(adminApi, /prime_deliver_referral_reward/);
   assert.match(adminApi, /prime_reverse_referral_reward/);
+  assert.match(adminApi, /monthlyCheckins/);
+  assert.match(adminApi, /longest_streak/);
+  assert.match(admin, /growthLeaderboardPeriod/);
   assert.match(checkinApi, /prime_daily_checkin/);
   assert.doesNotMatch(checkinApi, /profiles.*xp|xp.*profiles/);
   assert.match(sharedNav, /daily-checkin\.js/);
