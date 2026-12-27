@@ -45,7 +45,7 @@ test("Phase 4 database stores immutable year-specific award and review snapshots
  assert.match(sql,/prime_set_student_award_visibility/);assert.match(sql,/allow_public_recognition/);assert.match(sql,/exists\(select 1 from public\.prime_student_award_visibility/);
  assert.match(sql,/revoke all on public\.prime_student_year_awards,[\s\S]*?from anon,authenticated/);
  assert.match(sql,/prime_get_my_year_review/);assert.match(sql,/prime_mark_my_year_review_viewed/);
- assert.match(sql,/prime_publish_year_review/);assert.match(sql,/Catch accounts registered after the admin preview\/build/);assert.match(sql,/Your PRIME CBT account joined after the activity snapshot was built/);assert.match(sql,/lifetime_tests_completed/);
+ assert.match(sql,/prime_publish_year_review/);assert.match(sql,/Catch accounts registered after the admin preview\/build/);assert.match(sql,/Your PRIME CBT account joined after the activity snapshot was built/);assert.match(sql,/lifetime_tests_completed/);assert.match(sql,/prime_year_study_streak/);assert.match(sql,/longest_study_streak/);
  assert.match(sql,/material_reading_progress/);assert.match(sql,/pdf_pages_read/);assert.match(sql,/learning_progress/);assert.match(sql,/ai_revision_cards/);assert.match(sql,/ai_study_plans/);assert.match(sql,/revision_cards_reviewed/);
 });
 
