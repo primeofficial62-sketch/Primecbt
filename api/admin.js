@@ -5874,8 +5874,11 @@ const actions = {
 
   async premium_set(req, res, b) {
     await requireAuth(req);
-    const launchMode = b.launch_mode === 'private' ? 'test' : b.launch_mode;
-    if (PREMIUM_LAUNCH_MODES.indexOf(launchMode) < 0) throw new HttpError(400, 'Choose OFF, TEST or LIVE for Premium access.');
+    // Premium is permanently private to approved test accounts. LIVE is not a
+    // supported operating mode and cannot be enabled through the admin API.
+    const requestedMode = b.launch_mode === 'private' ? 'test' : String(b.launch_mode || 'off').toLowerCase();
+    if (!['off', 'test'].includes(requestedMode)) throw new HttpError(400, 'Premium access can only be OFF or TEST (approved accounts only).');
+    const launchMode = requestedMode;
     const emails = Array.isArray(b.preview_emails) ? b.preview_emails : [];
     if (emails.length > 500) throw new HttpError(400, 'You can allow up to 500 approved test accounts.');
     const cleanEmails = Array.from(new Set(emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean)));
