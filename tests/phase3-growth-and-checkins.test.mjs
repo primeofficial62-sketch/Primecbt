@@ -179,3 +179,14 @@ test("automatic payment refunds unwind stacked referral grants and exclude fully
   assert.match(migration, /coalesce\(new\.refunded_kobo,0\)>=new\.amount_kobo/);
   assert.match(migration, /coalesce\(p\.refunded_kobo,0\)<p\.amount_kobo/);
 });
+
+
+test("check-in admin dashboard aggregates full history in SQL instead of truncating at 50,000 rows", () => {
+  const admin = read("../api/admin.js");
+  const migration = read("../supabase/migrations/20261227171500_prime_checkin_admin_aggregate_dashboard.sql");
+  assert.match(admin, /rpc\\/prime_get_checkin_admin_dashboard/);
+  assert.doesNotMatch(admin, /offset<50000/);
+  assert.match(migration, /count\\(distinct user_id\\)/);
+  assert.match(migration, /Africa\\/Lagos/);
+  assert.match(migration, /longest_streak/);
+});
