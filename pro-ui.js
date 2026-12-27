@@ -897,7 +897,7 @@
   async function viewLatestReceipt() {
     if (!db) return;
     try {
-      var q = await db.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,currency,channel,paid_at,expires_at,receipt_email_status').eq('status', 'success').order('paid_at', { ascending: false }).limit(1);
+      var q = await db.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,currency,channel,paid_at,receipt_email_status').eq('status', 'success').order('paid_at', { ascending: false }).limit(1);
       var p = q && q.data && q.data[0];
       if (!p) { toast('No payment found yet.'); return; }
       p.expires_at_plan = p.expires_at || (st && st.expires_at);
