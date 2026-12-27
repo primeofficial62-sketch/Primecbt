@@ -5876,7 +5876,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     }).map(function (feature) { return feature[1]; });
   }
 
-    var salesMode = info.mode || 'off';
     // Build this section's markup locally; strict mode rejects an undeclared `h`.
     var analyticsData = analytics || {};
     var analyticsSubscribers = analyticsData.subscribers || {};
@@ -5902,24 +5901,11 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     h += '<div id="premiumAuditPanel" class="card stack" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><div class="h3">Premium administration audit log</div><div class="count">Records who changed packages, prices, feature access, usage limits, subscriptions and Unlimited access, including before-and-after values.</div></div><button class="btn small" id="premiumAdminAuditRefresh" type="button">Refresh log</button></div>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap"><select id="premiumAdminAuditCategory" style="max-width:190px"><option value="">All activity</option><option value="package">Packages & pricing</option><option value="entitlements">Features & limits</option><option value="subscription">Subscriptions</option><option value="unlimited_access">Unlimited access</option></select><input id="premiumAdminAuditSearch" type="search" placeholder="Search administrator, action or target" style="flex:1;min-width:180px"></div><div class="count" id="premiumAdminAuditCount"></div><div class="stack" id="premiumAdminAuditRows"></div></div>';
 
-    h += '<div id="premiumSalesPanel" class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Subscription Sales Access</div>' +
-      '<div class="count">Current sales mode: <b>' + esc(salesMode.toUpperCase()) + '</b>. This controls checkout. Students can buy Pro or Elite only when this switch AND Premium Access Control above are both LIVE. The Premium master switch controls feature access; this switch controls sales.</div>';
-    [
-      ['off', 'OFF — subscriptions hidden', 'No one can start a new subscription. Existing paid access continues until expiry.'],
-      ['coming_soon', 'COMING SOON — waitlist only', 'Students can join the waitlist but cannot check out.'],
-      ['test', 'TEST — approved accounts only', 'Only approved test accounts can see checkout. Paystack transactions are real charges.'],
-      ['live', 'LIVE — subscriptions open to all', 'All logged-in students can see Pro and Elite and pay through Paystack.']
-    ].forEach(function (m) {
-      h += '<label class="fld check" style="align-items:flex-start;gap:10px"><input type="radio" name="proSalesMode" value="' + m[0] + '"' + (salesMode === m[0] ? ' checked' : '') + '>' +
-        '<span><b>' + m[1] + '</b><br><span class="count">' + m[2] + '</span></span></label>';
-    });
-    h += '<button class="btn primary" id="proSalesSave">Save subscription sales mode</button><div class="count" id="proSalesSt"></div></div>';
-
     h += '<div id="premiumAccessPanel" class="card stack" style="max-width:760px;margin-top:14px"><div class="h3">Premium Access Control</div>' +
-      '<div class="count">This master switch controls whether Premium features are available. OFF keeps students on Basic entitlements; TEST grants enabled Pro/Elite features only to approved test accounts and existing entitled subscribers; LIVE applies the saved Basic, Pro and Elite plan entitlements to users. Practice remains free and unlimited for every signed-in student. Subscription Sales Access separately controls whether students can purchase plans.</div>';
+      '<div class="count">This is the ONE master control for Premium feature access and subscription checkout. OFF disables new checkout and Premium features for ordinary students; TEST allows approved test accounts to use enabled Premium features and access the test checkout, while ordinary students remain on Basic; LIVE opens enabled plan features and checkout to all eligible students. Existing paid subscriptions, payment records and explicit Unlimited grants are preserved.</div>';
     [
       ['off', 'OFF — Premium access disabled', 'Only Basic plan features are available. Premium tools stay locked, even if their individual switches are ON.'],
-      ['test', 'TEST — approved accounts only', 'Only approved test accounts, explicit Unlimited grants and verified active subscribers can use enabled Premium features.'],
+      ['test', 'TEST — approved accounts only', 'Only approved test accounts can use enabled Premium features and access checkout. Ordinary students remain on Basic. Confirm the payment gateway is in test-key mode before allowing test purchases.'],
       ['live', 'LIVE — enforce plans for users', 'Verified Pro and Elite subscribers receive only the features enabled globally and assigned to their plan.']
     ].forEach(function (m) {
       h += '<label class="fld check" style="align-items:flex-start;gap:10px"><input type="radio" name="premiumLaunchMode" value="' + m[0] + '"' + (mode === m[0] ? ' checked' : '') + '>' +
@@ -6051,7 +6037,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div class="fld"><label for="proExtendDays">Extra days</label><input id="proExtendDays" type="number" min="1" max="3650" value="30"></div>' +
       '<button class="btn primary" id="proExtendSave">Extend subscription</button></div>';
     var activeFeatureCount = Object.keys(flags).filter(function(key){return flags[key]===true;}).length;
-    var premiumNav = [['premiumAnalyticsPanel','Overview'],['premiumPackagesPanel','Plans & pricing'],['premiumEntitlementsPanel','Feature access'],['premiumUsagePanel','Usage limits'],['premiumSubscribersPanel','Subscribers'],['premiumPaymentsPanel','Payments'],['premiumUnlimitedPanel','Unlimited access'],['premiumSalesPanel','Sales settings'],['premiumAccessPanel','Access control'],['premiumAuditPanel','Audit log']];
+    var premiumNav = [['premiumAnalyticsPanel','Overview'],['premiumPackagesPanel','Plans & Features'],['premiumSubscribersPanel','Subscribers & Access'],['premiumPaymentsPanel','Payments & Revenue'],['premiumAccessPanel','Settings & Audit']];
     var premiumHeader = '<style>' +
       '#premiumWorkspace{color:#F1F5FF}#premiumWorkspace .pw-hero{background:linear-gradient(135deg,#10192B 0%,#0B1729 100%);border:1px solid #263A55;border-radius:18px;padding:20px;margin-bottom:14px}' +
       '#premiumWorkspace .pw-kicker{color:#31D3A2;font-size:10px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}#premiumWorkspace .pw-title{font-size:clamp(22px,3vw,30px);font-weight:850;letter-spacing:-.03em;margin:7px 0 5px;color:#F8FAFF}#premiumWorkspace .pw-sub{font-size:12px;color:#9EADC4;line-height:1.55;max-width:760px}' +
@@ -6218,20 +6204,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       try { var result = await api('pro_extend_subscription', { user_id: userId, days: days }); toast('Subscription extended. New expiry: ' + new Date(result.expires_at).toLocaleString()); }
       catch (e) { toast(e.message, true); }
     };
-    $('proSalesSave').onclick = async function () {
-      var sel = document.querySelector('input[name=proSalesMode]:checked');
-      if (!sel) return;
-      if (sel.value === 'live' && !confirm('Open Pro and Elite subscriptions to every logged-in student? Paystack payments will be real charges.')) return;
-      try {
-        await api('pro_set_mode', { mode: sel.value });
-        toast('Subscription sales mode saved: ' + sel.value.toUpperCase());
-        renderPro();
-      } catch (e) { toast(e.message, true); }
-    };
     $('premiumSave').onclick = async function () {
       var sel = document.querySelector('input[name=premiumLaunchMode]:checked');
       if (!sel) return;
-      if (sel.value === 'live' && !confirm('Turn Premium Live ON? Saved plan entitlements, feature restrictions and usage limits will immediately apply to students. Continue?')) return;
+      if (sel.value === 'live' && !confirm('Turn Premium LIVE ON? This opens Premium features and subscription checkout to all eligible students. Paystack may process real charges if live keys are configured. Continue?')) return;
       var emails = $('premiumPreviewEmails').value.split('\n').map(function (email) { return email.trim().toLowerCase(); }).filter(Boolean);
       var featureFlags = {};
       document.querySelectorAll('.premiumFeatureFlag').forEach(function (input) {
