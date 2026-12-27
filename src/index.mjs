@@ -47,7 +47,11 @@ async function premiumFeatureForRequest(request) {
     try { body = await request.clone().json(); } catch (_) { body = {}; }
   }
   const action = String(body.action || "").toLowerCase();
-  if (path === "/api/assistant") return body.learning_mode === true ? "learn_ai_tutor" : "ai_tutor";
+  if (path === "/api/assistant") {
+    // Voice playback reads an already-metered Tutor answer; GET only checks access.
+    if (request.method === "GET" || body.action === "speech") return null;
+    return body.learning_mode === true ? "learn_ai_tutor" : "ai_tutor";
+  }
   if (path === "/api/lesson-image") return "ai_image_understanding";
   // PDF-reader AI uses the shared reserve/settle daily allowance in its handler.
   if (path === "/api/explain") return null;
@@ -64,13 +68,17 @@ async function premiumFeatureForRequest(request) {
     return map[action] || "ai_tutor";
   }
   if (path === "/api/learning-intelligence") {
-    if (action === "record_practice" || action === "record_exam_outcome" || action === "review_card") return null;
-    if (action === "dashboard") return "advanced_performance_insights";
+    // Dashboard reads and automatic post-Tutor learning-memory extraction are part of
+    // the page/Tutor interaction, not separate student-initiated AI tool uses.
+    if (request.method === "GET" ||
+        ["record_practice", "record_exam_outcome", "review_card", "dashboard", "record_turn"].includes(action)) return null;
     if (action === "generate_plan") return "learn_personalised_learning";
+    if (action === "multi_agent_review") return "advanced_performance_insights";
     return "learn_ai_tutor";
   }
   if (path === "/api/ai-intelligence") {
-    if (action === "calculate") return null;
+    // Calculator output and task-status polling do not start a new AI generation.
+    if (action === "calculate" || action === "get_task") return null;
     if (action === "extract_visual") return "ai_image_understanding";
     if (action === "run_task") {
       if (body.task_type === "study_plan" || body.task_type === "revision_pack") return "smart_revision_planner";
@@ -78,7 +86,8 @@ async function premiumFeatureForRequest(request) {
     }
     return "ai_tutor";
   }
-  if (path.startsWith("/api/ai-attachments")) return "ai_tutor";
+  // File upload/download is preparation for Tutor, not a separate AI inference.
+  if (path.startsWith("/api/ai-attachments")) return null;
   return "ai_tutor";
 }
 
