@@ -39,62 +39,34 @@ test("dedicated Premium page reserves space for the fixed bottom navigation", ()
   assert.match(proUi, /calc\(96px \+ env\(safe-area-inset-bottom,0px\)\)!important/);
 });
 
-test("Home profile dropdown entry routes to the dedicated Premium page independently of the one-time intro", () => {
-  const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
-  const home = readFileSync(new URL("../home.html", import.meta.url), "utf8") + "\\n" + homeCss;
-  assert.match(home, /id="primeGoProEntry"/);
-  assert.match(popup, /entry\.hidden = false/);
-  assert.match(popup, /window\.location\.assign\('\/premium\.html'\)/);
-  assert.match(popup, /if \(introSeen\) return/);
-  assert.doesNotMatch(popup, /window\.PrimePro\.openPlans\(\);\s*\}\);/);
-});
-
-test("main Profile My Plan shortcut routes to the dedicated Premium page", () => {
-  const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
-  assert.match(profile, /id="planShortcut"/);
-  assert.match(profile, /window\.location\.assign\('\/premium\.html'\)/);
-  assert.doesNotMatch(profile, /\$\('planShortcut'\)\.addEventListener\('click',[\s\S]{0,180}?PrimePro\.openPlans\(\)/);
-  assert.match(profile, /PrimePro\.init\(sb, \{ intro: false \}\)/);
-  assert.match(profile, /PrimePro\.status\(\)/);
-});
-
-test("Premium interface uses one consistent PRIME CBT Premium identity", () => {
+test("student Home does not expose a Premium dropdown entry", () => {
   const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
-  const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
+  assert.doesNotMatch(home, /primeGoProEntry|prime-pro-popup\.js|PRIME CBT Premium/);
+});
+
+test("student Profile hides My Plan while retaining My Learning", () => {
+  const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
+  assert.doesNotMatch(profile, /planShortcut|My Plan|PrimePro\.init/);
+  assert.match(profile, /href="practice-history\.html"/);
+});
+
+test("Premium plan catalogue and receipt retain PRIME CBT branding", () => {
   const quota = readFileSync(new URL("../quota.js", import.meta.url), "utf8");
   const receipt = readFileSync(new URL("../pro.js", import.meta.url), "utf8");
-  assert.ok(home.includes('id="primeGoProEntry" hidden>✦ PRIME CBT Premium</button>'));
-  assert.doesNotMatch(home, /PRIME CBT Pro · Go Pro/);
   assert.match(proUi, /title = 'PRIME CBT Premium';/);
   assert.match(proUi, /title = 'PRIME CBT Premium is active';/);
-  assert.match(proUi, /title = 'PRIME CBT Premium is coming soon';/);
-  assert.match(popup, /window\.location\.assign\('\/premium\.html'\)/);
   assert.match(quota, /PRIME CBT Premium includes:/);
   assert.match(receipt, /Open PRIME CBT Premium/);
 });
 
-test("Premium dropdown entry has neutral interaction styling with no green active state", () => {
-  const home = readFileSync(new URL("../home.html", import.meta.url), "utf8") + "\\n" + homeCss;
-  assert.match(home, /#primeGoProEntry:active/);
-  assert.match(home, /#primeGoProEntry:hover/);
-  assert.match(home, /#primeGoProEntry:focus-visible/);
-  assert.match(home, /background:transparent!important/);
-  assert.match(home, /box-shadow:none!important/);
+test("student Home does not load Premium entry styling", () => {
+  const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
+  assert.doesNotMatch(home, /primeGoProEntry/);
 });
 
-test("Home Premium popup remains a one-time introduction and sends its CTA to the dedicated page", () => {
-  const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
-  const ui = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
-  assert.match(popup, /localStorage\.getItem\(popupKey\) === '1'/);
-  assert.match(popup, /if \(introSeen\) return/);
-  assert.match(popup, /localStorage\.setItem\(popupKey, '1'\)/);
-  assert.match(popup, /window\.PrimePro\.openIntro\(\)/);
-  assert.match(ui, /async function openIntro\(\)/);
-  assert.match(ui, /Meet PRIME CBT Premium/);
-  assert.match(ui, /id="primeIntroExplore"/);
-  assert.match(ui, /window\.location\.assign\('\/premium\.html'\)/);
-  assert.match(ui, /id="primeIntroDismiss"/);
-  assert.match(ui, /function autoIntro\(\)[\s\S]*?openIntro\(\)/);
+test("student Home does not load the Premium intro popup", () => {
+  const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
+  assert.doesNotMatch(home, /prime-pro-popup\.js|primeGoProEntry/);
 });
 
 test("Premium plan selector uses the final Basic, Pro and Elite presentation", () => {
