@@ -15,6 +15,6 @@ test('GPA and CGPA records sync to the signed-in account and opening the page do
   assert.ok(page.includes(".upsert(payload,{onConflict:'user_id'})"));
   assert.ok(page.includes('Your planner is synced across devices'));
   const init = page.slice(page.indexOf('async function init()'), page.indexOf('function refreshGradeOptions'));
-  assert.doesNotMatch(init, /prime_consume_premium_usage/);
+  assert.doesNotMatch(init, /consumePlannerAction/);
   assert.match(page, /async function consumePlannerAction/);
 });

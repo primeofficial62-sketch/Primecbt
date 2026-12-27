@@ -8,7 +8,7 @@ const worker = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf
 
 test('Quick Actions is a framed dashboard panel with individually framed live links', () => {
   assert.match(home, /section class="quick-actions-section card quick-actions-panel"/);
-  assert.equal((home.match(/class="quick-action"/g) || []).length, 3);
+  assert.equal((home.match(/class="quick-action"/g) || []).length, 4);
   assert.match(theme, /quick-actions-panel \.quick-action[\s\S]*?border:1px solid #344967!important/);
 });
 

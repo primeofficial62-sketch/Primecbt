@@ -22,7 +22,8 @@ test("Non-AI premium usage remains per user and feature with atomic quota enforc
 });
 
 test("Cloudflare protects AI routes by consuming the central usage RPC", () => {
-  assert.match(worker, /prime_reserve_ai_usage/);\n  assert.match(worker, /prime_finish_ai_usage/);\n  assert.match(worker, /finishAiUsageResponse/);
+  assert.match(worker, /prime_reserve_ai_usage/);
+  assert.match(worker, /prime_finish_ai_usage/);\n  assert.match(worker, /finishAiUsageResponse/);
   assert.match(worker, /PREMIUM_USAGE_LIMIT_REACHED/);
   assert.match(worker, /limited \? 429 : 403/);
   assert.doesNotMatch(worker, /rpc\/prime_premium_feature_allowed/);
@@ -60,7 +61,7 @@ test("Non-AI metered features consume usage before offline downloads, reading sy
   assert.match(pdfReader, /if \(!remoteProgressUsageAllowed\) return;/);
   assert.match(pdfReader, /storeReadingProgressCheckpoint\(materialId, page, checkpointAt\);[\s\S]*?if \(!remoteProgressUsageAllowed\) return;/);
   assert.match(materialDetails, /consumePremiumUsage\('offline_study_downloads'\)/);
-  assert.match(gpaPlanner, /prime_consume_premium_usage/);
+  assert.match(gpaPlanner, /async function consumePlannerAction/);\n  assert.match(gpaPlanner, /prime_consume_premium_usage/);
   assert.match(admin, /PREMIUM_METERED_FEATURES\.forEach/);
   assert.match(api, /PREMIUM_METERED_FEATURE_KEYS\.forEach/);
   assert.match(allowlistMigration, /offline_study_downloads/);
