@@ -16,6 +16,8 @@
    const data=await res.json();if(!res.ok)throw new Error(data.error||'Could not load your review.');
    $('yrConsent').hidden=false;$('yrConsentToggle').checked=!!(data.visibility&&data.visibility.allow_public_recognition);
    $('yrConsentSave').addEventListener('click',async()=>{try{$('yrConsentStatus').textContent='Saving…';const saved=await fetch('/api/year-in-review?year='+year,{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({action:'visibility_set',allow:$('yrConsentToggle').checked})});const out=await saved.json();if(!saved.ok)throw new Error(out.error||'Could not save preference.');$('yrConsentStatus').textContent='Preference saved.';}catch(e){$('yrConsentStatus').textContent=e.message;}});
+   const awardRes=await fetch('/api/year-in-review?year='+year+'&award=1',{headers:{authorization:'Bearer '+token},cache:'no-store'});
+   if(awardRes.ok){const award=await awardRes.json();if(award&&award.published){$('yrAward').hidden=false;$('yrAwardYear').textContent=year;$('yrAwardWinner').textContent=award.winner?'Student of the Year: '+award.winner.name+(award.winner.department?' · '+award.winner.department:''):'The Student of the Year has been announced privately.';$('yrAwardTop10').innerHTML=(award.top10||[]).map(x=>'<div class="yr-row"><span>#'+esc(x.rank)+' · '+esc(x.name)+'</span><b>'+esc(x.score)+'</b></div>').join('');}}
    if(!data.published){$('yrLoading').textContent='Your Year in Review has not been published yet. You can still set your public-recognition preference above.';return;}
    const p=data.payload||{};
    $('yrSubtitle').textContent='PRIME CBT · '+year+' Year in Review';
