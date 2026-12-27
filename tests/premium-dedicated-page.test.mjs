@@ -44,9 +44,13 @@ test("student Home does not expose a Premium dropdown entry", () => {
   assert.doesNotMatch(home, /primeGoProEntry|prime-pro-popup\.js|PRIME CBT Premium/);
 });
 
-test("student Profile hides My Plan while retaining My Learning", () => {
+test("student Profile exposes Premium only through a hidden server-gated tester shortcut", () => {
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
-  assert.doesNotMatch(profile, /planShortcut|My Plan|PrimePro\.init/);
+  assert.doesNotMatch(profile, /My Plan|PrimePro\.init/);
+  assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
+  assert.match(profile, /premiumGate\.data\.is_tester === true/);
+  assert.match(profile, /premiumGate\.data\.is_preview === true/);
+  assert.match(profile, /premiumGate\.data\.can_manage === true/);
   assert.match(profile, /href="practice-history\.html"/);
 });
 
