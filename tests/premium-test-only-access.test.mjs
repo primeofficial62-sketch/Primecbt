@@ -4,6 +4,7 @@ import test from "node:test";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261227200000_premium_test_accounts_only.sql", import.meta.url), "utf8");
 const rpcMigration = readFileSync(new URL("../supabase/migrations/20261227201000_premium_tester_rpc_hardening.sql", import.meta.url), "utf8");
+const freePracticeMigration = readFileSync(new URL("../supabase/migrations/20261227202000_preserve_free_practice_during_premium_lockdown.sql", import.meta.url), "utf8");
 const adminApi = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 const premiumPage = readFileSync(new URL("../premium.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
@@ -23,6 +24,12 @@ test("paid, Unlimited and legacy LIVE access cannot bypass the tester allowlist"
   assert.match(migration, /paid_access:=true/);
   assert.match(migration, /feature_key=any\(free_keys\) or tester/);
   assert.match(adminApi, /Premium access can only be OFF or TEST/);
+});
+
+test("core practice remains free for normal students while Premium features stay tester-only", () => {
+  assert.match(freePracticeMigration, /if feature_key=any\(free_keys\) then/);
+  assert.match(freePracticeMigration, /feature_enabled:=true/);
+  assert.match(freePracticeMigration, /and tester/);
 });
 
 test("legacy grace-period, waitlist and test-purchase RPCs also require an approved tester", () => {
