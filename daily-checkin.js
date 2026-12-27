@@ -1,9 +1,12 @@
 (function(){
   'use strict';
+  var DISMISSED_KEY='prime_checkin_dismissed_lagos_date_v1';
+  function todayLagos(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
   function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   var DISMISSED_KEY='prime_checkin_dismissed_lagos_date_v1';
   function showCard(data,token){
     if(data.checked_in_today)return;
+    var today=todayLagos();try{if(sessionStorage.getItem(DISMISSED_KEY)===today)return;}catch(e){}
     var today=todayLagos();try{if(sessionStorage.getItem(DISMISSED_KEY)===today)return;}catch(e){}
     var overlay=document.createElement('div');overlay.id='primeDailyCheckinOverlay';
     overlay.innerHTML='<div class="prime-checkin-card" role="dialog" aria-modal="true" aria-labelledby="primeCheckinTitle"><button type="button" class="prime-checkin-close" aria-label="Dismiss">×</button><div class="prime-checkin-mark">✦</div><p class="prime-checkin-eyebrow">YOUR DAILY MOMENT</p><h2 id="primeCheckinTitle">Show up. Earn points.</h2><p class="prime-checkin-copy">Check in today to earn <strong>'+Number(data.points_per_day||10)+'</strong> PRIME points and keep your study streak going.</p><div class="prime-checkin-stats"><span><b>'+Number(data.current_streak||0)+'</b><small>Current streak</small></span><span><b>'+Number(data.total_points||0).toLocaleString()+'</b><small>Total points</small></span></div><button type="button" class="prime-checkin-submit" id="primeCheckinSubmit">Check in now</button><p class="prime-checkin-status" id="primeCheckinStatus" aria-live="polite"></p></div>';
