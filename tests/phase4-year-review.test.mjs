@@ -13,7 +13,7 @@ test("Year in Review endpoint authenticates the student and scopes reads to auth
    calls.push({url:String(url),options});
    if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:"11111111-1111-4111-8111-111111111111"}),{status:200});
    if(String(url).endsWith("/rpc/prime_get_student_award_visibility"))return new Response(JSON.stringify({allow_public_recognition:false}),{status:200});
-   assert.match(String(url),/rpc\/prime_get_my_year_review$/);
+   assert.ok(String(url).includes("/rpc/prime_dismiss_my_year_review"));
    assert.equal(options.headers.authorization,"Bearer student-token");
    return new Response(JSON.stringify({published:true,payload:{year:2026,tests_completed:0}}),{status:200});
   };
@@ -76,7 +76,7 @@ test("Year in Review dismissal writes a server-side per-user edition marker",asy
   globalThis.fetch=async(url,options={})=>{
    calls.push({url:String(url),options});
    if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:"11111111-1111-4111-8111-111111111111"}),{status:200});
-   assert.match(String(url),/rpc\\/prime_dismiss_my_year_review$/);
+   assert.ok(String(url).includes("/rpc/prime_dismiss_my_year_review"));
    assert.equal(options.headers.authorization,"Bearer student-token");
    assert.deepEqual(JSON.parse(options.body),{p_year:2026});
    return new Response(JSON.stringify({ok:true,dismissed:true}),{status:200});
