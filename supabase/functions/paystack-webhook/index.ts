@@ -62,8 +62,7 @@ Deno.serve(async (req) => {
 
   const raw = new Uint8Array(await req.arrayBuffer());
   const modernHeader = req.headers.get("paystack-signature");
-  if (modernHeader) {
-    if (!signingSecrets.length) return new Response("webhook signing secret not configured", { status: 503 });
+  if (modernHeader && signingSecrets.length) {
     if (!(await verifyModern(raw, modernHeader, signingSecrets))) return new Response("invalid signature", { status: 401 });
   } else {
     const legacyHeader = (req.headers.get("x-paystack-signature") ?? "").toLowerCase();
