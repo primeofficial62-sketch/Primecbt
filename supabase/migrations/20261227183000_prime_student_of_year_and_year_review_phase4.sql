@@ -69,6 +69,32 @@ end; $$;
 revoke all on function public.prime_set_student_award_visibility(boolean) from public,anon;
 grant execute on function public.prime_set_student_award_visibility(boolean) to authenticated;
 
+create or replace function public.prime_year_study_streak(p_user_id uuid,p_year integer)
+returns integer language sql stable security definer set search_path='' as $$
+ with activity_days as (
+   select (s.created_at at time zone 'Africa/Lagos')::date study_date
+   from public.cbt_sessions s where s.user_id=p_user_id and s.total_questions>0 and s.score_percent between 0 and 100
+     and (s.created_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1)
+     and (s.created_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
+   union select (m.last_opened_at at time zone 'Africa/Lagos')::date from public.material_reading_progress m
+     where m.user_id=p_user_id and (m.last_opened_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1)
+       and (m.last_opened_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
+   union select (l.completed_at at time zone 'Africa/Lagos')::date from public.learning_progress l
+     where l.user_id=p_user_id and (l.completed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1)
+       and (l.completed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
+   union select (r.last_reviewed_at at time zone 'Africa/Lagos')::date from public.ai_revision_cards r
+     where r.user_id=p_user_id and (r.last_reviewed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1)
+       and (r.last_reviewed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
+ ), numbered as (
+   select study_date,study_date-(row_number() over(order by study_date))::integer grp from activity_days
+ ), streaks as (
+   select count(*) over(partition by grp)::integer streak_len from numbered
+ )
+ select coalesce(max(streak_len),0)::integer from streaks;
+$$;
+revoke all on function public.prime_year_study_streak(uuid,integer) from public,anon,authenticated;
+grant execute on function public.prime_year_study_streak(uuid,integer) to service_role;
+
 create or replace function public.prime_build_student_year_award(p_year integer)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare rows_json jsonb; total_count integer; eligible_count integer;
@@ -129,6 +155,7 @@ begin
  )
  select coalesce(jsonb_agg(jsonb_build_object(
    'rank',rank,'user_id',user_id,'name',full_name,'student_id',student_id,'department',department,
+   'longest_study_streak',public.prime_year_study_streak(user_id,p_year),
    'tests_completed',tests,'lifetime_tests_completed',lifetime_tests,'average_score',avg_score,'best_score',best_score,'active_study_days',active_days,
    'questions_answered',questions_answered,'first_half_average',first_half,'second_half_average',second_half,
    'improvement_points',case when first_half is null or second_half is null then null else round((second_half-first_half)::numeric,2) end,
@@ -221,7 +248,7 @@ begin
    'strongest_courses',coalesce(s.strongest_courses,'[]'::jsonb),
    'weak_topics',coalesce(t.weak_topics,'[]'::jsonb),
    'improvement_points',case when s.first_half is null or s.second_half is null then null else round((s.second_half-s.first_half)::numeric,2) end,
-   'active_study_days',coalesce(s.active_days,0),
+   'active_study_days',coalesce(s.active_days,0),'longest_study_streak',public.prime_year_study_streak(u.id,p_year),
    'pdfs_opened',coalesce(s.pdfs_opened,0),'pdf_pages_read',coalesce(s.pdf_pages_read,0),
    'pdfs_completed',coalesce(s.pdfs_completed,0),'lessons_completed',coalesce(s.lessons_completed,0),
    'revision_cards_reviewed',coalesce(s.revision_cards_reviewed,0),'revision_cards_created',coalesce(s.revision_cards_created,0),
@@ -365,7 +392,7 @@ begin
    'year',p_year,'name',coalesce(p.full_name,'Student'),'tests_completed',0,
    'average_score',null,'best_score',null,'questions_answered',0,
    'strongest_courses','[]'::jsonb,'weak_topics','[]'::jsonb,'improvement_points',null,
-   'active_study_days',0,'pdfs_opened',0,'pdf_pages_read',0,'pdfs_completed',0,
+   'active_study_days',0,'longest_study_streak',0,'pdfs_opened',0,'pdf_pages_read',0,'pdfs_completed',0,
    'lessons_completed',0,'revision_cards_reviewed',0,'revision_cards_created',0,'study_plans_created',0,
    'checkin_days',0,'revision_tasks_completed',0,
    'account_created_at',u.created_at,
