@@ -174,7 +174,7 @@ begin
  from public.prime_student_award_visibility v where v.user_id=p_winner_user_id;
  update public.prime_student_year_awards set status='published',winner_user_id=p_winner_user_id,
    winner_public=coalesce(allowed_public,false),top10_public=coalesce(p_top10_public,false),
-   approved_at=now(),published_at=now(),updated_at=now()
+   approved_by='main_admin',approved_at=now(),published_at=now(),updated_at=now()
  where award_year=p_year;
  return jsonb_build_object('ok',true,'year',p_year,'winner_user_id',p_winner_user_id,'winner_public',coalesce(allowed_public,false));
 end; $$;
@@ -342,7 +342,7 @@ declare count_rows integer;
 begin
  select count(*) into count_rows from public.prime_year_review_snapshots where review_year=p_year;
  if count_rows=0 then raise exception 'Build the Year in Review snapshots before publishing.'; end if;
- update public.prime_year_review_editions set status='published',admin_message=left(coalesce(p_message,''),500),
+ update public.prime_year_review_editions set status='published',admin_message=left(coalesce(p_message,''),500),published_by='main_admin',
    published_at=now(),updated_at=now() where review_year=p_year and status in ('ready','paused');
  if not found then raise exception 'Year in Review must be in ready state before publishing.'; end if;
  return jsonb_build_object('ok',true,'year',p_year,'users',count_rows);
