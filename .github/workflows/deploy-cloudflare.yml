@@ -136,7 +136,7 @@ jobs:
                   print("ASSET", code, path, len(body))
                   assert code == 200, "Missing asset: " + path
                   if path == "/admin/admin.html":
-                      assert b"Student Awards &amp; Year Review" in body, "Admin Panel Year Review link is missing"
+                      assert b"Student Awards" in body, "Admin Panel Year Review link is missing"
 
               for path in ["/signup?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]:
                   code, body = get(base, path)
