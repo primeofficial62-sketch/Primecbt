@@ -217,3 +217,15 @@ test("late OAuth referral attribution can capture an earlier verified paid purch
   assert.match(migration, /where id=inserted_id and status='verified'/);
   assert.match(migration, /coalesce\(p\.refunded_kobo,0\)<p\.amount_kobo/);
 });
+
+
+test("final referral guard excludes test accounts and requires verified eligible payments", () => {
+  const migration = read("../supabase/migrations/20261227172050_prime_referral_final_eligibility_guard.sql");
+  assert.match(migration, /prime_is_referral_test_account/);
+  assert.match(migration, /premium_preview_emails/);
+  assert.match(migration, /pro_test_emails/);
+  assert.match(migration, /where referred_user_id=new\.user_id and status='verified'/);
+  assert.match(migration, /coalesce\(new\.refunded_kobo,0\)>=new\.amount_kobo/);
+  assert.match(migration, /coalesce\(p\.refunded_kobo,0\)<p\.amount_kobo/);
+  assert.match(migration, /created_at>=grant_created/);
+});
