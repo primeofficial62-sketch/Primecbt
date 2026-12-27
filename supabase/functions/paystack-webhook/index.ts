@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { sendProPaymentReceipt } from "../_shared/pro-payment-receipt.ts";
 
 const enc = new TextEncoder();
 const json = (body: unknown, status = 200) =>
@@ -113,6 +114,7 @@ Deno.serve(async (req) => {
         });
         if (error) throw new Error(error.message);
         if (!finalized?.ok) eventError = String(finalized?.reason ?? "payment_not_finalized");
+        else await sendProPaymentReceipt(admin, ref, { BREVO_API_KEY: Deno.env.get("BREVO_API_KEY") ?? "", BREVO_SENDER_EMAIL: Deno.env.get("BREVO_SENDER_EMAIL") ?? "", BREVO_SENDER_NAME: Deno.env.get("BREVO_SENDER_NAME") ?? "", SITE_URL: Deno.env.get("SITE_URL") ?? "" });
       }
     } else if (evt.event === "refund.processed" && ref) {
       const { error } = await admin.rpc("record_pro_refund", {
