@@ -23,7 +23,7 @@ test('Paystack webhook verifies modern timestamped signatures against raw bytes'
 
 test('legacy Paystack signature remains supported until modern signing is enabled', () => {
   assert.match(webhook, /x-paystack-signature/);
-  assert.match(webhook, /if \(modernHeader\)/);
+  assert.match(webhook, /if \(modernHeader && signingSecrets.length\)/);
   assert.match(webhook, /x-paystack-signature/);
 });
 
