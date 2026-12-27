@@ -11,6 +11,8 @@ const RPCS={
 };
 export async function handleYearReviewAdmin(request,env,ctx){
  if(request.method!=="POST") return json({error:"Method not allowed."},405);
+ const origin=request.headers.get("origin");
+ if(origin&&origin!==new URL(request.url).origin) return json({error:"Cross-origin admin requests are not allowed."},403);
  const cookie=request.headers.get("cookie")||"";
  const authorization=request.headers.get("authorization")||"";
  // Reuse the existing PRIME admin session verifier and main-admin gate. Sub-admins
