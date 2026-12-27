@@ -238,13 +238,8 @@ function normalizeExtractedMaterialTopics(values){
 }
 function renderCoursePdfMaterials(){
   const box=$('learnPdfMaterials');if(!box)return;box.replaceChildren();
-  if(!learnResourcesAllowed){
-   const card=document.createElement('div');card.className='learn-status';card.setAttribute('role','status');
-   const title=document.createElement('strong');title.textContent=learnResourcesCheckError?'Study resources are temporarily unavailable':'Premium study resources';
-   const message=document.createElement('p');message.textContent=learnResourcesCheckError?'PRIME CBT could not verify your access. Please refresh and try again.':'Course PDF resources inside PRIME Learn are not included in your current plan, or the administrator has switched this feature off.';
-   const link=document.createElement('a');link.href='profile.html';link.textContent='View your plan';link.className='learn-nav-button';
-   card.append(title,message,link);box.append(card);return;
-  }
+  // Course PDFs are learning resources, not a paid-plan entitlement.
+  // Keep this catalogue visible to every authenticated student.
   if(!courseMaterials.length)return;
   const query=$('searchInput')?.value.trim().toLowerCase()||'';
   const visible=courseMaterials.filter(m=>[m.title,m.topic].join(' ').toLowerCase().includes(query));
@@ -277,7 +272,7 @@ async function getCourseMaterialsCatalog(ownerId){
   const pageSize=500,maxRows=50000,rows=[];
   for(let offset=0;offset<maxRows;offset+=pageSize){
    const result=await db.from('materials').select('id,title,course,file_url,topic,created_at')
-    .like('file_url','%/api/material-pdf/%').order('created_at',{ascending:true})
+    .order('created_at',{ascending:true})
     .range(offset,offset+pageSize-1);
    if(result.error)return {data:null,error:result.error};
    const page=Array.isArray(result.data)?result.data:[];
@@ -297,14 +292,12 @@ async function getCourseMaterialsCatalog(ownerId){
 async function loadCoursePdfMaterials(){
  courseMaterials=[];materialTopics=new Map();const box=$('learnPdfMaterials');if(box)box.replaceChildren();
  if(!selectedCourse)return;
- if(!learnResourcesAllowed){renderCoursePdfMaterials();return;}
  const runId=++pdfExtractionRun,courseId=String(selectedCourse.id);
  const courseCode=String(selectedCourse.code||selectedCourse.title||'').trim();
  const courseKey=normalizeMaterialCourse(courseCode);
  if(!courseKey)return;
- // Match Admin → Materials visibility: only PDFs uploaded to the current
- // PRIME-CBT Worker/R2 route are student-visible. Legacy Supabase Storage
- // records stay in the database but must not appear in the student library.
+ // Show every course PDF to every authenticated student, regardless of plan.
+ // Include both current PRIME-CBT Worker/R2 URLs and supported legacy Supabase URLs.
  const ownerId=String(user?.id||'');
  const r=await getCourseMaterialsCatalog(ownerId);
  if(r.error){
@@ -540,6 +533,6 @@ $('learnAskForm').addEventListener('submit',async e=>{e.preventDefault();const q
 $('learnClearChat').onclick=()=>{chatHistory=[];answerText='';$('learnChat').innerHTML='<p class="course-library-intro">Conversation cleared. Ask another question about this lesson.</p>';};
 $('learnBackLevels').onclick=()=>{if(history.state?.primeMaterialsRoute)history.back();else{show('learnLevels',{historyMode:'none'});renderLevels();}};$('learnCourseScopeTabs').addEventListener('click',event=>{const button=event.target.closest('[data-learn-course-scope]');if(!button)return;courseScope=button.dataset.learnCourseScope;courseScopeTouched=true;renderCourses();});$('learnBackCourses').onclick=()=>{pdfExtractionRun++;if(history.state?.primeMaterialsRoute)history.back();else{show('learnCourses',{historyMode:'none'});renderCourses();}};$('learnBackTopics').onclick=()=>{if(history.state?.primeMaterialsRoute)history.back();else{show('learnTopics',{historyMode:'none'});renderTopics();}};
 $('searchInput').addEventListener('input',()=>{if(!$('learnCourses').hidden)renderCourses();else if(!$('learnTopics').hidden){renderTopics();renderCoursePdfMaterials();}else if(!$('learnLevels').hidden)renderLevels();});
-async function init(){if(!window.supabase?.createClient)throw new Error('The learning service did not load. Check your connection and tap Try again.');db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);const x=await db.auth.getSession();session=x.data.session;if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}user=session.user;const accessTasks=Promise.all([db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_study_resources'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_summaries'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_flashcards'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_audio_learning'})]);const catalogueTask=db.from('courses').select('id,title,code,description').order('code',{ascending:true});const scopeTask=loadStudentCourseScope();const [access,r]=await Promise.all([accessTasks,catalogueTask,scopeTask]);const [resourceAccess,summaryAccess,flashcardAccess,audioAccess]=access;if(resourceAccess.error){learnResourcesCheckError=resourceAccess.error.message||'Premium access could not be checked';learnResourcesAllowed=false;}else learnResourcesAllowed=resourceAccess.data===true;if(!summaryAccess.error&&summaryAccess.data===true)$('learnSummaryToolPanel').hidden=false;if(!flashcardAccess.error&&flashcardAccess.data===true)$('learnFlashcardToolPanel').hidden=false;learnAudioAllowed=!audioAccess.error&&audioAccess.data===true;learnAudioCheckError=audioAccess.error?.message||'';if(learnAudioAllowed)['learnListen','learnPause','learnStop','learnSpeakAnswer'].forEach(id=>$(id).hidden=false);if(r.error)throw r.error;courses=r.data||[];renderLevels();const route=routeFromUrl();if(route.courseId){const c=courses.find(v=>String(v.id)===String(route.courseId));if(c)route.level=levelOf(c)||route.level;else route.courseId=null;}if(!history.state?.primeMaterialsRoute)seedLearnHistory(route);await restoreLearnRoute(route);}
+async function init(){if(!window.supabase?.createClient)throw new Error('The learning service did not load. Check your connection and tap Try again.');db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);const x=await db.auth.getSession();session=x.data.session;if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}user=session.user;learnResourcesAllowed=true;const accessTasks=Promise.all([db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_summaries'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_flashcards'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_audio_learning'})]);const catalogueTask=db.from('courses').select('id,title,code,description').order('code',{ascending:true});const scopeTask=loadStudentCourseScope();const [access,r]=await Promise.all([accessTasks,catalogueTask,scopeTask]);const [summaryAccess,flashcardAccess,audioAccess]=access;if(!summaryAccess.error&&summaryAccess.data===true)$('learnSummaryToolPanel').hidden=false;if(!flashcardAccess.error&&flashcardAccess.data===true)$('learnFlashcardToolPanel').hidden=false;learnAudioAllowed=!audioAccess.error&&audioAccess.data===true;learnAudioCheckError=audioAccess.error?.message||'';if(learnAudioAllowed)['learnListen','learnPause','learnStop','learnSpeakAnswer'].forEach(id=>$(id).hidden=false);if(r.error)throw r.error;courses=r.data||[];renderLevels();const route=routeFromUrl();if(route.courseId){const c=courses.find(v=>String(v.id)===String(route.courseId));if(c)route.level=levelOf(c)||route.level;else route.courseId=null;}if(!history.state?.primeMaterialsRoute)seedLearnHistory(route);await restoreLearnRoute(route);}
 try{await init();}catch(e){console.error('PRIME Materials failed to initialise:',e);['learnCourses','learnTopics','learnReaderSection'].forEach(id=>$(id).hidden=true);$('learnLevels').hidden=false;$('learnLevelGrid').innerHTML='<div class="learn-load-error"><span class="learn-load-error-icon" aria-hidden="true">!</span><strong>Materials could not load</strong><p>'+esc(e.message||'Please check your connection and try again.')+'</p><button type="button" id="learnRetryLoad">Try again</button></div>';$('learnRetryLoad').onclick=()=>location.reload();}
 })();
