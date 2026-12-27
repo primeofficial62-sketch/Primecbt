@@ -3,17 +3,21 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261226160000_basic_premium_feature_trials.sql", import.meta.url), "utf8");
+const sharedAiMigration = readFileSync(new URL("../supabase/migrations/20261227170000_prime_shared_ai_daily_allowance.sql", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../ai-assistant-chat.js", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("../src/handlers/explain.mjs", import.meta.url), "utf8");
 const moreDetails = readFileSync(new URL("../index.ts", import.meta.url), "utf8");
 
-test("Basic users receive three daily uses per metered Premium feature, independently", () => {
+test("Basic users receive one shared three-use daily allowance across all AI tools", () => {
   assert.match(migration, /v_basic_limits := coalesce\(v_limits -> 'basic'/);
   assert.match(migration, /jsonb_build_object\('limit', 3, 'period', 'day'\)/);
   assert.match(migration, /array\[v_feature\]/);
   assert.match(migration, /premium_usage_events/);
-  assert.match(migration, /hashtextextended\(v_uid::text \|\| ':' \|\| p_feature_key,0\)/);
+  assert.match(sharedAiMigration, /hashtextextended\(v_uid::text \|\| ':ai_daily',0\)/);
+  assert.match(sharedAiMigration, /feature_key = any\(v_ai_features\)/);
+  assert.match(sharedAiMigration, /from public\.ai_quota_ledger/);
+  assert.match(sharedAiMigration, /coalesce\(v_limits -> 'basic' -> 'ai'/);
 });
 
 test("Basic trial enables wired metered features while preserving admin-disabled global switches", () => {
@@ -30,17 +34,19 @@ test("Trial reset uses Lagos midnight and PDF explanations retain detailed outpu
 });
 
 test("AI trial exhaustion clearly offers Premium upgrade and the AI Tutor shows an upgrade action", () => {
-  assert.match(worker, /free trial attempts for this feature today/);
+  assert.match(worker, /free AI uses across PRIME CBT today/);
   assert.match(worker, /Upgrade to PRIME CBT Pro or Elite/);
   assert.match(chat, /err && err\.code === 'PREMIUM_USAGE_LIMIT_REACHED'/);
   assert.match(chat, /Upgrade to PRIME CBT/);
   assert.match(chat, /premium\.html/);
 });
 
-test("PDF AI keeps its existing independent three-attempt allowance and Premium bypass", () => {
+test("PDF AI uses the same shared three-use allowance and Premium bypass as every other AI tool", () => {
   assert.match(pdf, /reserve_ai_explanation/);
   assert.match(pdf, /finish_ai_explanation/);
-  assert.match(pdf, /all 3 free PDF AI attempts for today/);
+  assert.match(pdf, /all 3 free AI uses across PRIME CBT today/);
+  assert.match(sharedAiMigration, /feature_key = any\(v_ai_features\)/);
+  assert.match(sharedAiMigration, /perform pg_advisory_xact_lock\(hashtextextended\(uid::text \|\| ':ai_daily',0\)\)/);
 });
 
 test("Each deliberate PDF AI request consumes a trial, including cached explanations", () => {
