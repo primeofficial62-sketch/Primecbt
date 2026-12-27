@@ -11,6 +11,9 @@ test('Premium test-account admin actions validate, deduplicate and update both a
   assert.match(add, /await requireAuth\(req\)/);
   assert.match(add, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\/\.test\(email\)/);
   assert.match(remove, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\/\.test\(email\)/);
+  assert.match(add, /await findAuthUserByEmail\(email\)/);
+  assert.match(add, /including Google OAuth users/);
+  assert.doesNotMatch(add, /authLookup\.users/);
   assert.match(add, /premium_preview_emails,pro_test_emails/);
   assert.match(add, /current\.includes\(email\)/);
   assert.match(add, /current\.length >= 500/);
