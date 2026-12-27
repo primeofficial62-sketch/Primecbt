@@ -5856,14 +5856,14 @@ const actions = {
     await requireAuth(req);
     const email = String(b.email || '').trim().toLowerCase();
     if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new HttpError(400, 'Choose a valid test-account email.');
-    const keys = 'premium_preview_emails,pro_test_emails';
+    const keys = 'premium_preview_emails,pro_test_emails,paystack_test_emails';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {};
     rows.forEach(function (row) { values[row.key] = Array.isArray(row.value) ? row.value : []; });
-    const updated = Array.from(new Set([].concat(values.premium_preview_emails || [], values.pro_test_emails || [])
+    const updated = Array.from(new Set([].concat(values.premium_preview_emails || [], values.pro_test_emails || [], values.paystack_test_emails || [])
       .map(function (value) { return String(value || '').trim().toLowerCase(); }).filter(function (value) { return value && value !== email; })));
     const now = new Date().toISOString();
-    for (const key of ['premium_preview_emails', 'pro_test_emails']) {
+    for (const key of ['premium_preview_emails', 'pro_test_emails', 'paystack_test_emails']) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
         body: { key: key, value: updated, updated_at: now }
