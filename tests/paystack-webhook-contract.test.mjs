@@ -6,6 +6,7 @@ const webhook = await readFile(new URL('../supabase/functions/paystack-webhook/i
 const init = await readFile(new URL('../supabase/functions/paystack-init/index.ts', import.meta.url), 'utf8');
 const verify = await readFile(new URL('../supabase/functions/paystack-verify/index.ts', import.meta.url), 'utf8');
 const pricingMigration = await readFile(new URL('../supabase/migrations/20261227124000_sync_legacy_pro_plans_catalog.sql', import.meta.url), 'utf8');
+const testerMigration = await readFile(new URL('../supabase/migrations/20261227124500_allowlisted_paystack_checkout_testing.sql', import.meta.url), 'utf8');
 
 test('Paystack production checkout refuses test or unknown API keys', () => {
   assert.match(init, /PSK\.startsWith\("sk_live_"/);
@@ -37,4 +38,10 @@ test('legacy admin catalogue is aligned to the authoritative Pro and Elite price
   assert.match(pricingMigration, /"price":1500/);
   assert.match(pricingMigration, /"price":3500/);
   assert.match(pricingMigration, /"months":3/);
+});
+
+test('Paystack test checkout is separately allowlisted without granting free preview access', () => {
+  assert.match(testerMigration, /paystack_test_emails/);
+  assert.match(testerMigration, /m='test' and premium_mode='test' and is_tester and not is_preview/);
+  assert.match(testerMigration, /can_subscribe/);
 });
