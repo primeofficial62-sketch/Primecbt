@@ -23,7 +23,7 @@ export async function handleYearReview(request,env){
   }
   const posted=request.method==="POST"?await request.json().catch(()=>({})):{};
   const action=posted.action||"get";
-  const fn=action==="mark_viewed"?"prime_mark_my_year_review_viewed":action==="visibility_set"?"prime_set_student_award_visibility":"prime_get_my_year_review";
+  const fn=action==="mark_viewed"?"prime_mark_my_year_review_viewed":action==="mark_dismissed"?"prime_dismiss_my_year_review":action==="visibility_set"?"prime_set_student_award_visibility":"prime_get_my_year_review";
   const body=action==="visibility_set"?{p_allow:posted.allow===true}:{p_year:year};
   const response=await fetch(base+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:key,authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)});
   const data=await response.json().catch(()=>null);
