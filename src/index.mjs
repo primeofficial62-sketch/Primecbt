@@ -370,7 +370,7 @@ export default {
         })
         .on("body", {
           element(element) {
-            if (["/home","/home.html","/profile","/profile.html"].includes(incomingUrl.pathname)) {
+            if (!["/admin/admin.html","/admin","/admin/year-review.html","/year-in-review.html","/login.html","/signup.html"].includes(incomingUrl.pathname)) {
               element.append('<script src="/year-review-prompt.js?v=phase4-1" defer></script>', { html: true });
             }
             if (incomingUrl.pathname === "/admin/admin.html" || incomingUrl.pathname === "/admin") {
