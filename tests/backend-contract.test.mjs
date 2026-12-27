@@ -1106,3 +1106,13 @@ test('PDF question generation tries the clean Groq key before the slow OpenRoute
   assert.ok(geminiStart >= 0 && fastBranchStart > geminiStart && regionalFallback > fastBranchStart);
   assert.doesNotMatch(admin.slice(fastBranchStart, regionalFallback), /askGroq\(/);
 });
+
+test('All course PDFs remain visible to Basic, Pro and Elite students', async () => {
+  const learn = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
+  assert.match(learn, /learnResourcesAllowed=true/);
+  assert.doesNotMatch(learn, /prime_premium_feature_allowed'\s*,\s*\{p_feature_key:'learn_study_resources'\}/);
+  assert.doesNotMatch(learn, /if\(!learnResourcesAllowed\)\s*\{\s*renderCoursePdfMaterials\(\);return;/);
+  assert.match(learn, /Include both current PRIME-CBT Worker\/R2 URLs and supported legacy Supabase URLs/);
+  assert.doesNotMatch(learn, /\.like\('file_url','%\/api\/material-pdf\/%'\)/);
+  assert.match(learn, /m\.file_url && \/\\.pdf\(\\\?|#\|\$\)\/i\.test\(m\.file_url\)/);
+});
