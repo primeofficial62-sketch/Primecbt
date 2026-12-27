@@ -5720,6 +5720,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   /* ================= Prime Pro (switch, packages, waitlist) ================= */
   var PREMIUM_FEATURES = [["unlimited_practice","Unlimited CBT practice · Always free"],["full_mock_exams","Full-length mock examinations · Always free"],["advanced_practice_modes","Advanced practice modes · Always free"],["detailed_answer_explanations","Detailed answer explanations"],["advanced_performance_insights","Advanced performance insights"],["ai_tutor","AI Tutor"],["ai_summaries","AI Summaries"],["ai_flashcards","AI Flashcards"],["ai_quiz_me","AI Quiz Me"],["ai_mind_maps","AI Mind Maps"],["audio_explainer","Audio Explainer"],["ai_video_recommendations","AI Video Recommendations"],["ai_image_understanding","AI Image Understanding"],["ai_pdf_explanations","AI PDF page explanations"],["offline_study_downloads","Offline Study Downloads"],["reading_progress_tracker","Reading Progress Tracker"],["gpa_cgpa_planner","GPA and CGPA Planner"],["smart_revision_planner","Smart Revision Planner"],["learn_full_lessons","Learn: Complete detailed lessons"],["learn_study_resources","Learn: Full study notes and resources"],["learn_ai_tutor","Learn: Advanced Ask PRIME AI tutor"],["learn_ai_summaries","Learn: AI lesson summaries"],["learn_mastery_tests","Learn: Topic mastery tests"],["learn_ai_flashcards","Learn: AI flashcards"],["learn_audio_learning","Learn: Full audio lessons"],["learn_exam_insights","Learn: Examination insights"],["learn_personalised_learning","Learn: Personalised revision and weak-topic analysis"]];
   var PREMIUM_METERED_FEATURES = ["ai_tutor","learn_ai_tutor","ai_summaries","learn_ai_summaries","ai_flashcards","learn_ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","ai_pdf_explanations","advanced_performance_insights","smart_revision_planner","learn_mastery_tests","learn_exam_insights","learn_personalised_learning","offline_study_downloads","reading_progress_tracker","gpa_cgpa_planner"];
+  var PREMIUM_AI_METERED_FEATURES = ["ai_tutor","learn_ai_tutor","ai_summaries","learn_ai_summaries","ai_flashcards","learn_ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","ai_image_understanding","ai_pdf_explanations","advanced_performance_insights","smart_revision_planner","learn_mastery_tests","learn_exam_insights","learn_personalised_learning"];
   // These catalog entries are reserved for modules that do not yet have a distinct live UI/API path.
   // Keep them visible for planning, but prevent admins from enabling a switch that currently has no runtime effect.
   var PREMIUM_UNWIRED_FEATURES = [];
@@ -5839,9 +5840,17 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     });
     h += '</tbody></table></div></div>';
     h += '<div id="premiumUsagePanel" class="card stack" style="max-width:1000px;margin-top:14px"><div class="h3">Feature usage limits</div>' +
-      '<div class="count">Set a daily or monthly allowance for each plan and feature. Leave a limit blank for unlimited usage. A limit of 0 blocks use. Limits apply only after a feature is enabled for that plan. Ordinary CBT practice, full mock exams and advanced practice modes are excluded and remain free and unlimited.</div>' +
+      '<div class="count">All AI tools share one daily allowance per student. Every AI action across PRIME AI Tutor, AI Learning Tools and PDF AI Assistant uses the same counter. Basic defaults to 3 total AI uses per Lagos day; Pro and Elite are unlimited by default. Other metered non-AI features keep their own limits. A blank limit means unlimited; 0 blocks use. Ordinary CBT practice and mock exams remain free and unlimited.</div>' +
       '<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;min-width:760px"><thead><tr><th style="text-align:left;padding:8px">Feature</th><th style="padding:8px">Basic</th><th style="padding:8px">Pro</th><th style="padding:8px">Elite</th></tr></thead><tbody>';
+    h += '<tr><td style="padding:8px;border-top:1px solid var(--line,#273852)"><b>All AI tools · shared daily allowance</b><div class="row-sub">One combined counter for every AI feature</div></td>';
+    ['basic','pro','elite'].forEach(function (plan) {
+      var rule = usageLimits[plan] && usageLimits[plan].ai || {};
+      var limit = rule.limit === undefined || rule.limit === null ? '' : String(rule.limit);
+      h += '<td style="padding:6px;border-top:1px solid var(--line,#273852)"><div style="display:flex;gap:4px;align-items:center"><input type="number" min="0" max="10000" step="1" class="premiumUsageLimit" data-plan="' + plan + '" data-feature="ai" value="' + esc(limit) + '" placeholder="∞" aria-label="' + plan + ' combined AI daily limit" style="width:78px;min-width:60px"><span class="row-sub">/ day</span></div></td>';
+    });
+    h += '</tr>';
     PREMIUM_METERED_FEATURES.forEach(function (key) {
+      if (PREMIUM_AI_METERED_FEATURES.indexOf(key) >= 0) return;
       var feature = PREMIUM_FEATURES.filter(function (item) { return item[0] === key; })[0];
       if (!feature) return;
       h += '<tr><td style="padding:8px;border-top:1px solid var(--line,#273852)">' + esc(feature[1]) + '</td>';
@@ -5853,7 +5862,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       });
       h += '</tr>';
     });
-    h += '</tbody></table></div><div class="count">Blank = unlimited · 0 = blocked · Usage counters reset at UTC midnight or the first day of each month.</div>' +
+    h += '</tbody></table></div><div class="count">Blank = unlimited · 0 = blocked · Daily AI counters reset at Lagos midnight; other counters reset at the configured period boundary.</div>' +
       '<div class="h3" style="margin-top:10px">Recent feature activity</div>' +
       '<div class="count">Usage activity records successful metered feature requests (up to the latest 150). It does not represent every page view or unmetered feature visit.</div>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">' +
@@ -6114,8 +6123,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       var usageLimits = { basic: {}, pro: {}, elite: {} };
       document.querySelectorAll('.premiumUsageLimit').forEach(function (input) {
         var plan = input.getAttribute('data-plan'), feature = input.getAttribute('data-feature');
-        if (!usageLimits[plan] || input.value.trim() === '') return;
+        if (!usageLimits[plan]) return;
         var periodInput = document.querySelector('.premiumUsagePeriod[data-plan="' + plan + '"][data-feature="' + feature + '"]');
+        if (feature === 'ai') {
+          usageLimits[plan][feature] = { limit: input.value.trim() === '' ? null : Number(input.value), period: 'day' };
+          return;
+        }
+        if (input.value.trim() === '') return;
         usageLimits[plan][feature] = { limit: Number(input.value), period: periodInput && periodInput.value === 'month' ? 'month' : 'day' };
       });
       try {
