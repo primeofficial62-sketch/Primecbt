@@ -7,6 +7,7 @@ const init = await readFile(new URL('../supabase/functions/paystack-init/index.t
 const verify = await readFile(new URL('../supabase/functions/paystack-verify/index.ts', import.meta.url), 'utf8');
 const pricingMigration = await readFile(new URL('../supabase/migrations/20261227124000_sync_legacy_pro_plans_catalog.sql', import.meta.url), 'utf8');
 const testerMigration = await readFile(new URL('../supabase/migrations/20261227124500_allowlisted_paystack_checkout_testing.sql', import.meta.url), 'utf8');
+const liveEntitlementTestMigration = await readFile(new URL('../supabase/migrations/20261227125000_allowlisted_paystack_checkout_with_live_entitlements.sql', import.meta.url), 'utf8');
 
 test('Paystack production checkout refuses test or unknown API keys', () => {
   assert.match(init, /PSK\.startsWith\("sk_live_"/);
@@ -44,4 +45,10 @@ test('Paystack test checkout is separately allowlisted without granting free pre
   assert.match(testerMigration, /paystack_test_emails/);
   assert.match(testerMigration, /m='test' and premium_mode='test' and is_tester and not is_preview/);
   assert.match(testerMigration, /can_subscribe/);
+});
+
+test('test checkout is restricted by pro_mode while the live Premium catalogue stays live', () => {
+  assert.match(liveEntitlementTestMigration, /m='test' and premium_mode in/);
+  assert.match(liveEntitlementTestMigration, /is_tester and not is_preview/);
+  assert.match(liveEntitlementTestMigration, /paystack_test_emails/);
 });
