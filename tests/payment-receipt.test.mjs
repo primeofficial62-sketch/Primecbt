@@ -32,7 +32,7 @@ test("verified callback and Paystack webhook both trigger branded receipt email 
 
 test("student receipt shows complete transaction details and PDF plus PNG download actions", () => {
   assert.match(ui, /Payment confirmed/);
-  assert.match(ui, /Download PDF/);
+  assert.match(ui, /Save as PDF/);
   assert.match(ui, /Download image/);
   assert.match(ui, /downloadReceiptImage/);
   assert.match(ui, /Transaction reference/);
