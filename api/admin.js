@@ -1077,8 +1077,8 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
       }
       if (response.status === 429 && /tokens per minute|\\bTPM\\b/i.test(groqErrorMessage)) {
         const retryHeader = Number(response.headers.get('retry-after') || 0);
-        const retryText = groqErrorMessage.match(/try again in\\s+(\\d+(?:\\.\\d+)?)\\s*s/i);
-        const resetText = String(response.headers.get('x-ratelimit-reset-tokens') || '').match(/([\\d.]+)s?/i);
+        const retryText = groqErrorMessage.match(/try again in\\s+(\d+(?:\\.\d+)?)\\s*s/i);
+        const resetText = String(response.headers.get('x-ratelimit-reset-tokens') || '').match(/([\d.]+)s?/i);
         const retrySeconds = Math.max(1, retryHeader, retryText ? Number(retryText[1]) : 0, resetText ? Number(resetText[1]) : 0);
         groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + Math.min(30, retrySeconds) * 1000);
         console.warn('Groq organisation TPM limit reached; key rotation skipped.', { retry_seconds: Math.min(30, retrySeconds) });
@@ -5508,7 +5508,7 @@ const actions = {
     await requireAuth(req);
     const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'});
     const period=String(b&&b.period||today.slice(0,7)+'-01');
-    if(!/^\\d{4}-\\d{2}-01$/.test(period))throw new HttpError(400,'Choose the first day of a valid month.');
+    if(!/^\d{4}-\d{2}-01$/.test(period))throw new HttpError(400,'Choose the first day of a valid month.');
     const periodDate=new Date(period+'T00:00:00Z');
     if(Number.isNaN(periodDate.getTime())||periodDate.toISOString().slice(0,10)!==period)throw new HttpError(400,'Choose the first day of a valid month.');
     const monthEndDate=new Date(Date.parse(period+'T00:00:00Z'));
@@ -5574,7 +5574,7 @@ const actions = {
     const actor=await requireAuth(req);
     const userId=String(b.user_id||''), period=String(b.reward_period||''), title=String(b.reward_title||'').trim();
     if(!isId(userId))throw new HttpError(400,'Choose a valid student.');
-    if(!/^\\d{4}-\\d{2}-01$/.test(period))throw new HttpError(400,'Reward period must be the first day of a month.');
+    if(!/^\d{4}-\d{2}-01$/.test(period))throw new HttpError(400,'Reward period must be the first day of a month.');
     if(title.length<3||title.length>120)throw new HttpError(400,'Enter a reward title between 3 and 120 characters.');
     const profile=((await sb('/rest/v1/profiles?select=id&id=eq.'+enc(userId)+'&limit=1')).data||[])[0];
     if(!profile)throw new HttpError(404,'Student profile not found.');
