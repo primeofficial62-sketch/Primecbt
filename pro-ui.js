@@ -441,7 +441,7 @@
     var currentName = st.is_unlimited ? (st.plan_name || 'Unlimited Access') :
       (currentId === 'basic' ? 'Basic' : currentId === 'pro' ? 'Pro' : 'Elite');
     var selectedIndex = Math.max(0, catalog.findIndex(function (p) { return p.id === currentId; }));
-    var canStartCheckout = !!st.can_subscribe;
+    var canStartCheckout = !!st.can_subscribe || (!!st.is_pro && !st.is_unlimited && !st.is_preview);
     var o = document.createElement('div');
     o.id = 'pp-plans';
     o.className = 'pp-sc pp-manage-screen';
@@ -644,16 +644,24 @@
         continueBtn.disabled = true;
         continueBtn.textContent = 'Current Plan';
         statusLine.textContent = 'Your current plan is ' + currentName + '. Plan changes are managed by your account administrator.';
-      } else if (!canStartCheckout || isBasic) {
+      } else if (!canStartCheckout) {
         continueBtn.disabled = true;
         continueBtn.textContent = 'Continue';
-        statusLine.textContent = !canStartCheckout
-          ? 'Plan changes are not currently enabled for this account.'
-          : 'Basic is the free plan and cannot be purchased as an upgrade.';
+        statusLine.textContent = 'Plan changes are not currently enabled for this account.';
+      } else if (isBasic) {
+        continueBtn.disabled = true;
+        continueBtn.textContent = 'Basic is free';
+        statusLine.textContent = 'Basic is the free plan. Your current paid access remains active until its expiry; it will not renew automatically.';
+      } else if (currentId === 'basic' && plan.id !== 'pro') {
+        continueBtn.disabled = true;
+        continueBtn.textContent = 'Upgrade to Pro first';
+        statusLine.textContent = 'Move from Basic to Pro first, then you can upgrade to Elite.';
       } else {
         continueBtn.disabled = false;
-        continueBtn.textContent = 'Continue';
-        statusLine.textContent = 'Selected plan: ' + plan.name + '. Your plan changes only after server confirmation.';
+        continueBtn.textContent = currentId === 'elite' && plan.id === 'pro' ? 'Move to Pro' : 'Continue';
+        statusLine.textContent = currentId === 'elite' && plan.id === 'pro'
+          ? 'Choose Pro instead of Elite. Your plan changes only after successful payment confirmation.'
+          : 'Selected plan: ' + plan.name + '. Your plan changes only after server confirmation.';
       }
     }
 
