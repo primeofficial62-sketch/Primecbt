@@ -12,9 +12,9 @@ export async function handleYearReview(request,env){
   if(!user||!user.id) return json({error:"Sign in required."},401);
   const url=new URL(request.url), year=Number(url.searchParams.get("year")||new Date().toLocaleString("en-CA",{timeZone:"Africa/Lagos",year:"numeric"}));
   if(!Number.isInteger(year)||year<2020||year>2100) return json({error:"Invalid review year."},400);
-  const url=new URL(request.url);
-  if(request.method==="GET"&&url.searchParams.get("award")==="1"){
-   const year=Number(url.searchParams.get("year")||new Date().toLocaleString("en-CA",{timeZone:"Africa/Lagos",year:"numeric"}));
+  const awardUrl=new URL(request.url);
+  if(request.method==="GET"&&awardUrl.searchParams.get("award")==="1"){
+   const year=Number(awardUrl.searchParams.get("year")||new Date().toLocaleString("en-CA",{timeZone:"Africa/Lagos",year:"numeric"}));
    if(!Number.isInteger(year)||year<2020||year>2100)return json({error:"Invalid award year."},400);
    const awardResponse=await fetch(base+"/rest/v1/rpc/prime_get_public_student_year_award",{method:"POST",headers:{apikey:key,authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({p_year:year}),signal:AbortSignal.timeout(7000)});
    const awardData=await awardResponse.json().catch(()=>null);
