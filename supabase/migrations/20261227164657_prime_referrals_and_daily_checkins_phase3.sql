@@ -65,7 +65,7 @@ grant all on public.referral_codes, public.referral_clicks, public.referrals, pu
 insert into public.admin_settings(key,value)
 values
  ('referral_reward_config', '{"enabled":true,"type":"pro_days","value":7,"description":"7 days of PRIME CBT Pro"}'::jsonb),
- ('daily_checkin_config', '{"points_per_day":10,"monthly_rewards_enabled":false,"monthly_reward_description":""}'::jsonb)
+ ('daily_checkin_config', '{"points_per_day":10,"monthly_rewards_enabled":true,"monthly_reward_description":"Monthly PRIME CBT Check-in Champion rewards"}'::jsonb)
 on conflict (key) do nothing;
 create or replace function public.prime_track_referral_click(p_code text, p_visitor_hash text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
