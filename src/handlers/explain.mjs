@@ -231,7 +231,7 @@ export async function handleExplain(request, env, ctx) {
     if (quota.ok !== true) {
       if (quota.reason === "auth") return json({ error: "Please log in to use PDF AI assistance." }, 401);
       return json({
-        error: "You’ve used all 3 free PDF AI attempts for today. Upgrade to PRIME CBT Premium for continued access, or come back after midnight (Lagos time).",
+        error: "You’ve used all 3 free AI uses across PRIME CBT today. This includes AI Tutor, AI Learning Tools and PDF AI Assistant. Upgrade to PRIME CBT Premium for continued access, or come back after midnight (Lagos time).",
         code: "AI_LIMIT", limit: quota.limit || 3, remaining: 0
       }, 429);
     }
