@@ -5806,8 +5806,12 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       h += '<label class="fld check" style="align-items:flex-start;gap:10px"><input type="radio" name="premiumLaunchMode" value="' + m[0] + '"' + (mode === m[0] ? ' checked' : '') + '>' +
         '<span><b>' + m[1] + '</b><br><span class="count">' + m[2] + '</span></span></label>';
     });
-    h += '<div class="fld"><label for="premiumPreviewEmails">Approved test accounts (one email per line)</label><textarea id="premiumPreviewEmails" rows="3">' +
-      esc((premium.preview_emails || []).join('\n')) + '</textarea><div class="count">Approved: ' + esc((premium.preview_emails || []).join(', ') || 'none') + '</div></div>' +
+    var approvedTestEmails = Array.isArray(premium.preview_emails) ? premium.preview_emails : [];
+    h += '<div class="fld"><label for="premiumPreviewEmails">Approved test accounts (bulk list · one email per line)</label><textarea id="premiumPreviewEmails" rows="3">' +
+      esc(approvedTestEmails.join('\\n')) + '</textarea><div class="count">Bulk-edit this list and save with Premium controls, or add/remove individual accounts below. Maximum 500 accounts.</div></div>' +
+      '<div class="fld"><label for="premiumTestAccountEmail">Add a test account</label><div class="row" style="gap:8px;flex-wrap:wrap"><input id="premiumTestAccountEmail" type="email" autocomplete="email" maxlength="254" placeholder="student@example.com" style="flex:1;min-width:190px"><button class="btn primary" id="premiumTestAccountAdd" type="button">Add test account</button></div><div class="count" id="premiumTestAccountStatus" aria-live="polite"></div></div>' +
+      '<div class="h3">Approved testers (' + approvedTestEmails.length + ')</div><div class="stack" id="premiumTestAccountList">' +
+      (approvedTestEmails.map(function(email){return '<div class="row"><div class="row-main"><div class="row-title">' + esc(email) + '</div><div class="row-sub">Approved PRIME CBT test account</div></div><button class="btn small danger" type="button" data-premium-test-remove="' + esc(email) + '">Remove</button></div>';}).join('') || '<div class="count">No test accounts added yet.</div>') + '</div>' +
       '<div class="fld" style="margin:12px 0;padding:12px;border:1px solid var(--line,#273852);border-radius:12px"><label class="fld check" style="align-items:center;gap:10px"><input type="checkbox" id="premiumPopupEnabled"' + (premium.popup_enabled === true ? ' checked' : '') + '><span><b>PRIME CBT Pro welcome popup — TEST ACCOUNTS ONLY</b><br><span class="count">When ON, only approved test-account emails can see the half-screen welcome popup and Profile Go Pro entry. Does not change plan entitlements or public sales settings.</span></span></label></div>' +
       '<div class="h3">Premium feature controls</div><div class="count">These are global master switches. A feature is available only when it is ON here and enabled for the selected plan. Practice features are permanently free.</div>' +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">';
@@ -6138,6 +6142,37 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         renderPro();
       } catch (e) { toast(e.message, true); }
     };
+    var premiumTestAdd = $('premiumTestAccountAdd');
+    if (premiumTestAdd) premiumTestAdd.onclick = async function () {
+      var input = $('premiumTestAccountEmail');
+      var email = String(input && input.value || '').trim().toLowerCase();
+      var status = $('premiumTestAccountStatus');
+      if (!email) { if (status) status.textContent = 'Enter the student email address first.'; return; }
+      premiumTestAdd.disabled = true;
+      if (status) status.textContent = 'Adding approved test account…';
+      try {
+        var result = await api('premium_test_account_add', { email: email });
+        if (status) status.textContent = result.added === false ? email + ' is already approved.' : email + ' has been added successfully.';
+        toast(result.added === false ? 'This test account is already approved.' : 'Test account added.');
+        renderPro();
+      } catch (e) {
+        if (status) status.textContent = e.message;
+        toast(e.message, true);
+      } finally { premiumTestAdd.disabled = false; }
+    };
+    view.querySelectorAll('[data-premium-test-remove]').forEach(function (button) {
+      button.onclick = async function () {
+        var email = button.getAttribute('data-premium-test-remove');
+        if (!confirm('Remove ' + email + ' from approved PRIME CBT test accounts?')) return;
+        button.disabled = true;
+        try {
+          await api('premium_test_account_remove', { email: email });
+          toast('Test-account access removed.');
+          renderPro();
+        } catch (e) { button.disabled = false; toast(e.message, true); }
+      };
+    });
+
     $('premiumUnlimitedSave').onclick = async function () {
       var email = $('premiumUnlimitedEmail').value.trim().toLowerCase();
       if (!email) return toast('Enter the registered PRIME CBT email first.', true);
