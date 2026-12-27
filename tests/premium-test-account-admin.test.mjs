@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const adminApi = readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8');
+const adminUi = readFileSync(new URL('../admin/admin.html', import.meta.url), 'utf8');
+
+test('Premium test-account admin actions validate, deduplicate and update both access allowlists', () => {
+  const add = adminApi.slice(adminApi.indexOf('async premium_test_account_add'), adminApi.indexOf('async premium_test_account_remove'));
+  const remove = adminApi.slice(adminApi.indexOf('async premium_test_account_remove'), adminApi.indexOf('async premium_set'));
+  assert.match(add, /await requireAuth\(req\)/);
+  assert.match(add, /premium_preview_emails,pro_test_emails/);
+  assert.match(add, /current\.includes\(email\)/);
+  assert.match(add, /current\.length >= 500/);
+  assert.match(add, /premium_preview_emails', 'pro_test_emails/);
+  assert.match(remove, /await requireAuth\(req\)/);
+  assert.match(remove, /value !== email/);
+  assert.match(remove, /premium_preview_emails', 'pro_test_emails/);
+  assert.match(adminApi, /premium_test_account_add:'pro_manage'/);
+  assert.match(adminApi, /premium_test_account_remove:'pro_manage'/);
+});
+
+test('Premium admin UI exposes individual add and remove controls for test accounts', () => {
+  assert.match(adminUi, /id="premiumTestAccountEmail"/);
+  assert.match(adminUi, /id="premiumTestAccountAdd"/);
+  assert.match(adminUi, /data-premium-test-remove=/);
+  assert.match(adminUi, /api\('premium_test_account_add'/);
+  assert.match(adminUi, /api\('premium_test_account_remove'/);
+});
