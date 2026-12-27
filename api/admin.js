@@ -5445,7 +5445,7 @@ const actions = {
       safeCount('referrals','&reward_status=eq.delivered')
     ]);
     return {
-      stats:{clicks:totalClicks,registrations:totalRegistrations,verified:totalVerified,conversions:totalConversions,pending_rewards:pendingRewards,delivered_rewards:deliveredRewards},
+      stats:{clicks:totalClicks,registrations:totalRegistrations,verified:totalVerified,conversions:totalConversions,conversion_rate:totalRegistrations?Math.round(totalConversions/totalRegistrations*1000)/10:0,pending_rewards:pendingRewards,delivered_rewards:deliveredRewards},
       reward_config:settings.referral_reward_config||{enabled:true,type:'pro_days',value:7,description:'7 days of PRIME CBT Pro'},
       referrals:rows.map(function(r){
         const ref=profileMap.get(r.referrer_user_id)||{}, user=profileMap.get(r.referred_user_id)||{};
