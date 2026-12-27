@@ -138,6 +138,8 @@ test("Home, Profile and admin expose Phase 3 features without mixing check-in po
   assert.match(admin, /growthCodeSearch/);
   assert.match(admin, /growthCodeRows/);
   assert.match(adminApi, /codes:codes\.map/);
+  assert.match(adminApi, /conversion_rate/);
+  assert.match(admin, /Conversion rate/);
   assert.match(adminApi, /prime_get_checkin_admin_dashboard/);
   assert.match(checkinApi, /prime_daily_checkin/);
   assert.doesNotMatch(checkinApi, /profiles.*xp|xp.*profiles/);
