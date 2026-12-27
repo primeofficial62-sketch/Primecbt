@@ -250,13 +250,22 @@ begin
         where rc.user_id=u.id and (rc.last_reviewed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (rc.last_reviewed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
      ) activity_days) active_days,
      (select count(distinct mr.material_id)::integer from public.material_reading_progress mr
-       where mr.user_id=u.id and mr.last_opened_at>=make_date(p_year,1,1)::timestamptz and mr.last_opened_at<make_date(p_year+1,1,1)::timestamptz) pdfs_opened,
+       where mr.user_id=u.id and (mr.last_opened_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (mr.last_opened_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)) pdfs_opened,
      (select coalesce(sum(mr.current_page),0)::integer from public.material_reading_progress mr
        where mr.user_id=u.id and mr.last_opened_at>=make_date(p_year,1,1)::timestamptz and mr.last_opened_at<make_date(p_year+1,1,1)::timestamptz) pdf_pages_read,
      (select count(distinct mr.material_id)::integer from public.material_reading_progress mr
-       where mr.user_id=u.id and mr.completed_at>=make_date(p_year,1,1)::timestamptz and mr.completed_at<make_date(p_year+1,1,1)::timestamptz) pdfs_completed,
+       where mr.user_id=u.id and (mr.completed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (mr.completed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)) pdfs_completed,
      (select count(*)::integer from public.learning_progress lp
-       where lp.user_id=u.id and lp.completed=true and lp.completed_at>=make_date(p_year,1,1)::timestamptz and lp.completed_at<make_date(p_year+1,1,1)::timestamptz) lessons_completed,
+       where lp.user_id=u.id and lp.completed=true and (lp.completed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (lp.completed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)) lessons_completed,
+     (select count(*)::integer from public.ai_revision_cards rc where rc.user_id=u.id
+       and (rc.last_reviewed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1)
+       and (rc.last_reviewed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)) revision_cards_reviewed,
+     (select count(*)::integer from public.ai_revision_cards rc where rc.user_id=u.id
+       and (rc.created_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1)
+       and (rc.created_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)) revision_cards_created,
+     (select count(*)::integer from public.ai_study_plans sp where sp.user_id=u.id
+       and (sp.created_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1)
+       and (sp.created_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)) study_plans_created,
      round(avg(x.score_percent) filter(where extract(month from x.created_at at time zone 'Africa/Lagos')<=6)::numeric,2) first_half,
      round(avg(x.score_percent) filter(where extract(month from x.created_at at time zone 'Africa/Lagos')>=7)::numeric,2) second_half,
      (select jsonb_agg(jsonb_build_object('course',q.course,'average_score',q.avg_score,'tests',q.tests) order by q.avg_score desc,q.tests desc)
