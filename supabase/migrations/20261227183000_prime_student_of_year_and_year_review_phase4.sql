@@ -184,7 +184,7 @@ create or replace function public.prime_get_public_student_year_award(p_year int
 returns jsonb language sql stable security definer set search_path='' as $$
  select case when a.status<>'published' then jsonb_build_object('published',false)
  else jsonb_build_object('published',true,'year',a.award_year,
-   'winner',case when a.winner_public then (select jsonb_build_object('name',coalesce(p.full_name,'PRIME CBT student'),'department',coalesce(p.department,'')) from public.profiles p where p.id=a.winner_user_id) else null end,
+   'winner',case when exists(select 1 from public.prime_student_award_visibility v where v.user_id=a.winner_user_id and v.allow_public_recognition) then (select jsonb_build_object('name',coalesce(p.full_name,'PRIME CBT student'),'department',coalesce(p.department,'')) from public.profiles p where p.id=a.winner_user_id) else null end,
    'top10',case when a.top10_public then coalesce((
      select jsonb_agg(jsonb_build_object('rank',r->>'rank','name',coalesce(p.full_name,'PRIME CBT student'),'score',r->>'score')
        order by (r->>'rank')::integer)
