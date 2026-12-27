@@ -92,9 +92,9 @@ begin
      (select count(*)::integer from (
        select (sx.created_at at time zone 'Africa/Lagos')::date study_date from sessions sx where sx.user_id=p.id and sx.score_percent between 0 and 100
        union select (mr.last_opened_at at time zone 'Africa/Lagos')::date from public.material_reading_progress mr
-         where mr.user_id=p.id and mr.last_opened_at>=make_date(p_year,1,1)::timestamptz and mr.last_opened_at<make_date(p_year+1,1,1)::timestamptz
+         where mr.user_id=p.id and (mr.last_opened_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (mr.last_opened_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
        union select (lp.completed_at at time zone 'Africa/Lagos')::date from public.learning_progress lp
-         where lp.user_id=p.id and lp.completed_at>=make_date(p_year,1,1)::timestamptz and lp.completed_at<make_date(p_year+1,1,1)::timestamptz
+         where lp.user_id=p.id and (lp.completed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (lp.completed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
      ) study_days) active_days,
      round(avg(s.score_percent) filter(where s.score_percent between 0 and 100 and extract(month from s.created_at at time zone 'Africa/Lagos')<=6)::numeric,2) first_half,
      round(avg(s.score_percent) filter(where s.score_percent between 0 and 100 and extract(month from s.created_at at time zone 'Africa/Lagos')>=7)::numeric,2) second_half,
