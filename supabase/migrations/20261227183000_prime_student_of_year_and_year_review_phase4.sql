@@ -86,7 +86,9 @@ begin
  ),
  metrics as (
    select p.id user_id,coalesce(p.full_name,'Student') full_name,coalesce(p.student_id,'') student_id,
-     coalesce(p.department,'') department,count(s.user_id) filter(where s.score_percent between 0 and 100)::integer tests,
+     coalesce(p.department,'') department,
+     (select count(*)::integer from public.cbt_sessions ls where ls.user_id=p.id and ls.total_questions>0 and ls.score_percent between 0 and 100) lifetime_tests,
+     count(s.user_id) filter(where s.score_percent between 0 and 100)::integer tests,
      round(avg(s.score_percent) filter(where s.score_percent between 0 and 100)::numeric,2) avg_score,
      max(s.score_percent) filter(where s.score_percent between 0 and 100)::integer best_score,
      (select count(*)::integer from (
@@ -125,7 +127,7 @@ begin
  )
  select coalesce(jsonb_agg(jsonb_build_object(
    'rank',rank,'user_id',user_id,'name',full_name,'student_id',student_id,'department',department,
-   'tests_completed',tests,'average_score',avg_score,'best_score',best_score,'active_study_days',active_days,
+   'tests_completed',tests,'lifetime_tests_completed',lifetime_tests,'average_score',avg_score,'best_score',best_score,'active_study_days',active_days,
    'questions_answered',questions_answered,'first_half_average',first_half,'second_half_average',second_half,
    'improvement_points',case when first_half is null or second_half is null then null else round((second_half-first_half)::numeric,2) end,
    'components',jsonb_build_object('test_performance',round(performance_score::numeric,2),
