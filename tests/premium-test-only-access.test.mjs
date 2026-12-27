@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const migration = readFileSync(new URL("../supabase/migrations/20261227200000_premium_test_accounts_only.sql", import.meta.url), "utf8");
+const adminApi = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
+const premiumPage = readFileSync(new URL("../premium.html", import.meta.url), "utf8");
+const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
+
+test("Premium database authorization uses the tester allowlists as the sole access source", () => {
+  assert.match(migration, /has_access:=tester/);
+  assert.match(migration, /'can_view_premium',tester/);
+  assert.match(migration, /'is_preview',tester/);
+  assert.match(migration, /'can_manage',is_tester/);
+  assert.match(migration, /'plans',case when is_tester then/);
+  assert.match(migration, /public\.premium_access_status\(\)->>'is_preview'='true'/);
+});
+
+test("paid, Unlimited and legacy LIVE access cannot bypass the tester allowlist", () => {
+  assert.match(migration, /unlimited_access:=tester and exists/);
+  assert.match(migration, /paid_access:=tester and public\.is_pro\(uid\)/);
+  assert.match(migration, /feature_key=any\(free_keys\) or tester/);
+  assert.match(adminApi, /Premium access can only be OFF or TEST/);
+});
+
+test("student Premium page and UI fail closed for non-test accounts", () => {
+  assert.match(premiumPage, /access\.is_tester!==true/);
+  assert.match(premiumPage, /access\.is_preview!==true/);
+  assert.match(proUi, /access\.is_tester === true && access\.is_preview === true && access\.can_manage === true/);
+});
+
+test("test-account removal clears all three synchronized allowlists", () => {
+  const remove = adminApi.slice(adminApi.indexOf("async premium_test_account_remove"), adminApi.indexOf("async premium_set"));
+  assert.match(remove, /premium_preview_emails,pro_test_emails,paystack_test_emails/);
+  assert.match(remove, /'premium_preview_emails', 'pro_test_emails', 'paystack_test_emails'/);
+});
