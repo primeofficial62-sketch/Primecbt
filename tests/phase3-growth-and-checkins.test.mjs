@@ -132,8 +132,9 @@ test("Home, Profile and admin expose Phase 3 features without mixing check-in po
   assert.match(admin, /referral_admin_get/);
   assert.match(adminApi, /prime_deliver_referral_reward/);
   assert.match(adminApi, /prime_reverse_referral_reward/);
-  assert.match(adminApi, /monthlyCheckins/);
-  assert.match(adminApi, /longest_streak/);
+  assert.match(adminApi, /prime_get_checkin_admin_dashboard/);
+  const adminDashboardMigration = read("../supabase/migrations/20261227171146_prime_checkin_admin_aggregate_dashboard.sql");
+  assert.match(adminDashboardMigration, /longest_streak/);
   assert.match(admin, /growthLeaderboardPeriod/);
   assert.match(admin, /growthCodeSearch/);
   assert.match(admin, /growthCodeRows/);
@@ -196,7 +197,9 @@ test("check-in admin dashboard aggregates full history in SQL instead of truncat
   const admin = read("../api/admin.js");
   const migration = read("../supabase/migrations/20261227171146_prime_checkin_admin_aggregate_dashboard.sql");
   assert.ok(admin.includes("/rest/v1/rpc/prime_get_checkin_admin_dashboard"));
-  assert.doesNotMatch(admin, /offset<50000/);
+  const checkinAdmin = admin.slice(admin.indexOf('async checkin_admin_get'), admin.indexOf('async checkin_admin_config_set'));
+  assert.ok(checkinAdmin.includes('/rest/v1/rpc/prime_get_checkin_admin_dashboard'));
+  assert.doesNotMatch(checkinAdmin, /offset<50000/);
   assert.ok(migration.includes("count(distinct user_id)"));
   assert.ok(migration.includes("Africa/Lagos"));
   assert.ok(migration.includes("longest_streak"));
