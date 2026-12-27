@@ -1,5 +1,70 @@
 import { groqText } from "../lib/ai-provider.mjs";
 
+export async function learningText(env, url, system, prompt, options = {}) {
+  const groq = await learningText(env, url, system, prompt, options);
+  if (groq) return groq;
+  const messages = [{ role: "system", content: system }, { role: "user", content: prompt }];
+  if (env.OPENAI_API_KEY) {
+    try {
+      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: env.OPENAI_STUDY_MODEL || env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini",
+          messages, max_tokens: options.maxTokens || 1800,
+          temperature: options.temperature ?? 0.2,
+          ...(options.responseFormat ? { response_format: options.responseFormat } : {})
+        }),
+        signal: AbortSignal.timeout(options.timeoutMs || 35000)
+      });
+      const data = await response.json().catch(() => ({}));
+      const answer = data?.choices?.[0]?.message?.content;
+      if (response.ok && typeof answer === "string" && answer.trim()) return answer.trim();
+      console.warn("Learning Intelligence OpenAI fallback failed:", response.status);
+    } catch (error) {
+      console.warn("Learning Intelligence OpenAI fallback unavailable:", error?.message || String(error));
+    }
+  }
+  const geminiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "";
+  if (geminiKey) {
+    try {
+      const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+        method: "POST",
+        headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: options.temperature ?? 0.2,
+            maxOutputTokens: options.maxTokens || 1800,
+            ...(options.responseFormat ? { responseMimeType: "application/json" } : {})
+          }
+        }),
+        signal: AbortSignal.timeout(options.timeoutMs || 35000)
+      });
+      const data = await response.json().catch(() => ({}));
+      const answer = (data?.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("");
+      if (response.ok && answer.trim()) return answer.trim();
+      console.warn("Learning Intelligence Gemini fallback failed:", response.status);
+    } catch (error) {
+      console.warn("Learning Intelligence Gemini fallback unavailable:", error?.message || String(error));
+    }
+  }
+  if (env.AI && typeof env.AI.run === "function") {
+    try {
+      const result = await env.AI.run(env.LEARNING_INTELLIGENCE_MODEL || "@cf/meta/llama-3.3-70b-instruct", {
+        messages, max_tokens: options.maxTokens || 1800, temperature: options.temperature ?? 0.2
+      });
+      const answer = result?.response || result?.output_text || result?.choices?.[0]?.message?.content;
+      if (typeof answer === "string" && answer.trim()) return answer.trim();
+    } catch (error) {
+      console.warn("Learning Intelligence Workers AI fallback unavailable:", error?.message || String(error));
+    }
+  }
+  return "";
+}
+
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
 });
@@ -128,10 +193,10 @@ export async function handleLearningIntelligence(request, env) {
       ];
       const outputs = await Promise.all(agents.map(async agent => ({
         role: agent.role,
-        response: await groqText(env, url, agent.prompt + " Use only supplied context for claims about the student's material; clearly label general knowledge. Return concise structured Markdown.", input, { maxTokens: 1200, timeoutMs: 35000, temperature: 0.25 })
+        response: await learningText(env, url, agent.prompt + " Use only supplied context for claims about the student's material; clearly label general knowledge. Return concise structured Markdown.", input, { maxTokens: 1200, timeoutMs: 35000, temperature: 0.25 })
       })));
       if (outputs.some(item => !item.response)) return json({ error: "One of the independent AI agents did not return a response. Please try again." }, 502);
-      const synthesis = await groqText(env, url,
+      const synthesis = await learningText(env, url,
         "You are the synthesis coordinator for three independent academic agents. Reconcile disagreements transparently, retain distinct insights, correct unsupported statements, and produce one actionable student response. Do not pretend the agents agreed when they did not. Return JSON only: {\"synthesis\":\"\",\"disagreements\":[\"\"],\"next_steps\":[\"\"]}.",
         JSON.stringify({ question, agents: outputs }), { maxTokens: 1800, timeoutMs: 35000, temperature: 0.2, responseFormat: { type: "json_object" } });
       const result = parseObject(synthesis);
@@ -190,7 +255,7 @@ export async function handleLearningIntelligence(request, env) {
       if (!userMessage || !assistantMessage) return json({ error: "A learner question and tutor response are required." }, 400);
       const courseCode = safeText(body.course_code, 80) || null;
       const recent = Array.isArray(body.recent_context) ? body.recent_context.slice(-6).map(x => ({ role: safeText(x.role,12), content: safeText(x.content,1200) })) : [];
-      const extraction = await groqText(env,url,
+      const extraction = await learningText(env,url,
         "You are an academic learning analyst. Extract only evidence demonstrated in the supplied student-tutor exchange. Do not infer personal traits. Return valid JSON only.",
         JSON.stringify({ course_code: courseCode, recent_context: recent, student_question: userMessage, tutor_answer: assistantMessage }) +
         "\nReturn {\"topics\":[{\"name\":\"\",\"status\":\"understood|developing|struggling|unknown\",\"evidence\":\"\",\"confidence\":0.0}],\"misconceptions\":[\"\"],\"strengths\":[\"\"],\"next_step\":\"\",\"flashcards\":[{\"front\":\"\",\"back\":\"\"}]}. Use empty arrays when evidence is insufficient.",
@@ -273,7 +338,7 @@ export async function handleLearningIntelligence(request, env) {
     if (action === "generate_plan") {
       const goal=safeText(body.goal,700), availability=safeText(body.availability,300), topics=Array.isArray(body.weak_topics)?body.weak_topics.slice(0,20).map(x=>safeText(x,120)): [];
       if(!goal) return json({error:"Tell PRIME what you want to achieve."},400);
-      const raw=await groqText(env,url,"You are a practical university study coach. Return valid JSON only. Never invent course results or dates.",
+      const raw=await learningText(env,url,"You are a practical university study coach. Return valid JSON only. Never invent course results or dates.",
         JSON.stringify({goal,availability,weak_topics:topics,profile:body.profile||{}})+"\nCreate a realistic 7-day revision plan. Return {\"days\":[{\"day\":1,\"focus\":\"\",\"tasks\":[\"\"],\"minutes\":30,\"retrieval_check\":\"\"}]}",
         {maxTokens:1600,temperature:0.2,timeoutMs:30000});
       const plan=parseObject(raw);
