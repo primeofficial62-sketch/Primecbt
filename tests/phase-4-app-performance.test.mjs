@@ -53,7 +53,9 @@ test('HTML navigation and API responses always bypass persistent page caching', 
 
 test('the service worker runtime version rotates with the cache policy', () => {
   assert.match(sw, /v131-department-course-sharing-20261226/);
-  assert.match(sw, /prime-static-\$\{VERSION\}/);
+  assert.match(sw, /prime-static-v132-phase3-global-checkin/);
+  assert.match(sw, /prime-images-\$\{VERSION\}/);
+  assert.match(sw, /prime-offline-\$\{VERSION\}/);
 });
 
 test('home keeps authentication and premium startup scripts ordered and synchronous', () => {
