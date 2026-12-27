@@ -11,13 +11,14 @@ test("Year in Review endpoint authenticates the student and scopes reads to auth
   globalThis.fetch=async(url,options={})=>{
    calls.push({url:String(url),options});
    if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:"11111111-1111-4111-8111-111111111111"}),{status:200});
+   if(String(url).endsWith("/rpc/prime_get_student_award_visibility"))return new Response(JSON.stringify({allow_public_recognition:false}),{status:200});
    assert.match(String(url),/rpc\/prime_get_my_year_review$/);
    assert.equal(options.headers.authorization,"Bearer student-token");
    return new Response(JSON.stringify({published:true,payload:{year:2026,tests_completed:0}}),{status:200});
   };
   const response=await handleYearReview(new Request("https://prime-cbt.name.ng/api/year-in-review?year=2026",{headers:{authorization:"Bearer student-token"}}),{SUPABASE_PUBLISHABLE_KEY:"public-key"});
   const data=await response.json();
-  assert.equal(response.status,200);assert.equal(data.published,true);assert.equal(data.payload.tests_completed,0);assert.equal(calls.length,2);
+  assert.equal(response.status,200);assert.equal(data.published,true);assert.equal(data.payload.tests_completed,0);assert.equal(calls.length,3);
  }finally{globalThis.fetch=original;}
 });
 
@@ -41,7 +42,7 @@ test("Phase 4 database stores immutable year-specific award and review snapshots
  assert.match(sql,/Published Year in Review editions are immutable/);
  assert.match(sql,/fewer_than_5_completed_tests/);assert.match(sql,/fewer_than_5_active_study_days/);
  assert.match(sql,/prime_set_student_award_visibility/);assert.match(sql,/allow_public_recognition/);
- assert.match(sql,/revoke all on public\.prime_year_review_snapshots from anon,authenticated/);
+ assert.match(sql,/revoke all on public\.prime_student_year_awards,[\s\S]*?from anon,authenticated/);
  assert.match(sql,/prime_get_my_year_review/);assert.match(sql,/prime_mark_my_year_review_viewed/);
  assert.match(sql,/prime_publish_year_review/);
  assert.match(sql,/material_reading_progress/);assert.match(sql,/pdf_pages_read/);assert.match(sql,/learning_progress/);
