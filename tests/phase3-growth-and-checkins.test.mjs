@@ -97,7 +97,7 @@ test("Phase 3 database enforces Lagos-day uniqueness, one referral per new accou
   assert.match(fulfilment, /referral_reward_points/);
   assert.match(accessGrants, /premium_access_grants/);
   assert.match(accessGrants, /grant_access:=grant_tier is not null/);
-  assert.match(accessGrants, /public\.is_pro\(uid\)/);
+  assert.match(accessGrants, /uid=auth\\.uid\\(\\)/);\n  assert.match(accessGrants, /pp\\.status='success'/);\n  assert.match(accessGrants, /pp\\.verified_at is not null/);\n  assert.match(accessGrants, /pp\\.paid_at is not null/);\n  assert.match(accessGrants, /g\\.revoked_at is null/);
   assert.match(paymentReversal, /source_type='referral' and source_id=r\.id/);
   assert.match(paymentReversal, /TEST-%/);
   assert.match(clickLockdown, /grant execute on function public\.prime_track_referral_click\(text,text\) to service_role/);
