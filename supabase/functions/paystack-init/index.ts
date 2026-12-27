@@ -14,6 +14,7 @@ Deno.serve(async (req) => {
   const SB = Deno.env.get("SUPABASE_URL")!;
   const PSK = Deno.env.get("PAYSTACK_SECRET_KEY");
   if (!PSK) return json({ error: "payments_not_configured" }, 503);
+  if (!PSK.startsWith("sk_live_")) return json({ error: "live_payments_key_required" }, 503);
   const authHeader = req.headers.get("Authorization") ?? "";
   const userClient = createClient(SB, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authHeader } } });
   const { data: { user } } = await userClient.auth.getUser();
