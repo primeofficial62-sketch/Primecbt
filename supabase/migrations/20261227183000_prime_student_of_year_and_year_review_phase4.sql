@@ -98,7 +98,7 @@ begin
      ) study_days) active_days,
      round(avg(s.score_percent) filter(where s.score_percent between 0 and 100 and extract(month from s.created_at at time zone 'Africa/Lagos')<=6)::numeric,2) first_half,
      round(avg(s.score_percent) filter(where s.score_percent between 0 and 100 and extract(month from s.created_at at time zone 'Africa/Lagos')>=7)::numeric,2) second_half,
-     coalesce(sum(s.total_questions),0)::integer questions_answered,
+     coalesce(sum(s.total_questions) filter(where s.score_percent between 0 and 100),0)::integer questions_answered,
      count(*) filter(where s.score_percent<0 or s.score_percent>100)::integer invalid_scores
    from public.profiles p left join sessions s on s.user_id=p.id
    where not public.prime_is_referral_test_account(p.id)
@@ -236,9 +236,9 @@ begin
           and (sx.created_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1)
           and (sx.created_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
        union select (mr.last_opened_at at time zone 'Africa/Lagos')::date from public.material_reading_progress mr
-        where mr.user_id=u.id and mr.last_opened_at>=make_date(p_year,1,1)::timestamptz and mr.last_opened_at<make_date(p_year+1,1,1)::timestamptz
+        where mr.user_id=u.id and (mr.last_opened_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (mr.last_opened_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
        union select (lp.completed_at at time zone 'Africa/Lagos')::date from public.learning_progress lp
-        where lp.user_id=u.id and lp.completed_at>=make_date(p_year,1,1)::timestamptz and lp.completed_at<make_date(p_year+1,1,1)::timestamptz
+        where lp.user_id=u.id and (lp.completed_at at time zone 'Africa/Lagos')::date>=make_date(p_year,1,1) and (lp.completed_at at time zone 'Africa/Lagos')::date<make_date(p_year+1,1,1)
      ) activity_days) active_days,
      (select count(distinct mr.material_id)::integer from public.material_reading_progress mr
        where mr.user_id=u.id and mr.last_opened_at>=make_date(p_year,1,1)::timestamptz and mr.last_opened_at<make_date(p_year+1,1,1)::timestamptz) pdfs_opened,
