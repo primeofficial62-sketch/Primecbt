@@ -835,7 +835,7 @@
       '</div></div>' +
       '<div class="pp-note pp-noprint" id="ppReceiptEmailStatus" style="margin-top:12px">' + esc(emailStatus) + '</div>' +
       '<div class="pp-noprint" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
-      '<button type="button" class="pp-btn pp-full" id="ppPrint" style="flex:1">Download PDF</button>' +
+      '<button type="button" class="pp-btn pp-full" id="ppPrint" style="flex:1">Save as PDF</button>' +
       '<button type="button" class="pp-btn pp-ghost pp-full" id="ppImage" style="flex:1">Download image</button>' +
       '</div></div>';
     o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
