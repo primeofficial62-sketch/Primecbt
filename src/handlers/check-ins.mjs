@@ -37,7 +37,7 @@ export async function handleCheckins(request, env) {
     const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
     if (!serviceKey) throw new HttpError(503, "Daily Check-in is not configured yet.");
     await authenticate(request, url, publicKey);
-    const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (request.method === "GET") {
       const data = await dbRequest(url, publicKey, "/rest/v1/rpc/prime_get_checkin_dashboard", { method: "POST", body: {}, headers: { Authorization: "Bearer " + token } });
       return json(data || {});
