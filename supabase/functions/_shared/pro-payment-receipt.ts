@@ -112,7 +112,7 @@ export async function sendProPaymentReceipt(
     const brevoKey = env.BREVO_API_KEY || "";
     const senderEmail = env.BREVO_SENDER_EMAIL || "";
     const senderName = env.BREVO_SENDER_NAME || "PRIME CBT";
-    if (!brevoKey || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(senderEmail)) {
+    if (!brevoKey || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(senderEmail)) {
       throw new Error("PRIME CBT transactional email configuration is incomplete.");
     }
     const customer = await customerFor();
