@@ -94,46 +94,33 @@ async function premiumFeatureForRequest(request) {
 async function primeAiAccessResponse(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const featureKey = await premiumFeatureForRequest(request);
-  const json = (body, status) => new Response(JSON.stringify(body), {
-    status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
-  });
-  if (!token) return json({ error: "Please sign in to use PRIME AI.", code: "AUTH_REQUIRED" }, 401);
-  if (!featureKey) return null;
+  const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  if (!token) return { denied: json({ error: "Please sign in to use PRIME AI.", code: "AUTH_REQUIRED" }, 401) };
+  if (!featureKey) return { denied: null, reservationId: null, token };
   const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const reservationId = crypto.randomUUID();
   try {
-    const response = await fetch(url + "/rest/v1/rpc/prime_consume_premium_usage", {
-      method: "POST",
-      headers: { apikey: key, authorization: "Bearer " + token, "content-type": "application/json" },
-      body: JSON.stringify({ p_feature_key: featureKey }),
-      signal: AbortSignal.timeout(7000)
-    });
-    if (!response.ok) {
-      console.error("PRIME Premium usage check failed:", featureKey, response.status);
-      return json({ error: "Premium access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503);
-    }
+    const response = await fetch(url + "/rest/v1/rpc/prime_reserve_ai_usage", { method: "POST", headers: { apikey: key, authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ p_feature_key: featureKey, p_reservation_id: reservationId }), signal: AbortSignal.timeout(7000) });
+    if (!response.ok) { console.error("PRIME shared AI usage reservation failed:", featureKey, response.status); return { denied: json({ error: "AI access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503) }; }
     const usage = await response.json();
     if (!usage || usage.allowed !== true) {
       const limited = usage && usage.code === "PREMIUM_USAGE_LIMIT_REACHED";
-      return json({
-        error: limited
-          ? "You've used all " + (usage.limit || 3) + " free AI uses across PRIME CBT today. Upgrade to PRIME CBT Pro or Elite to continue, or try again after midnight (Lagos time)."
-          : "This feature is not included in your current plan or is switched off in PRIME CBT Premium Management.",
-        code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED",
-        feature: featureKey,
-        used: usage && usage.used,
-        limit: usage && usage.limit,
-        remaining: usage && usage.remaining,
-        period: usage && usage.period
-      }, limited ? 429 : 403);
+      return { denied: json({ error: limited ? "You've used all " + (usage.limit || 3) + " free AI uses across PRIME CBT today. Upgrade to PRIME CBT Pro or Elite to continue, or try again after midnight (Lagos time)." : "This feature is not included in your current plan or is switched off in PRIME CBT Premium Management.", code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED", feature: featureKey, used: usage && usage.used, limit: usage && usage.limit, remaining: usage && usage.remaining, period: usage && usage.period }, limited ? 429 : 403) };
     }
-    return null;
-  } catch (error) {
-    console.error("PRIME Premium feature check unavailable:", error?.message || String(error));
-    return json({ error: "Premium access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503);
-  }
+    return { denied: null, reservationId: usage.reservation_id || null, token };
+  } catch (error) { console.error("PRIME shared AI usage reservation unavailable:", error?.message || String(error)); return { denied: json({ error: "AI access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503) }; }
 }
-
+async function finishAiUsageResponse(response, access, env) {
+  if (!access || !access.reservationId) return response;
+  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  try {
+    const settled = await fetch(url + "/rest/v1/rpc/prime_finish_ai_usage", { method: "POST", headers: { apikey: key, authorization: "Bearer " + access.token, "content-type": "application/json" }, body: JSON.stringify({ p_reservation_id: access.reservationId, p_success: response.ok }), signal: AbortSignal.timeout(7000) });
+    if (!settled.ok) console.error("PRIME AI usage settlement failed:", response.status, settled.status);
+  } catch (error) { console.error("PRIME AI usage settlement unavailable:", error?.message || String(error)); }
+  return response;
+}
 export default {
   async scheduled(controller, env, ctx) {
     const secret = env.CRON_SECRET || "";
@@ -269,25 +256,26 @@ export default {
       }
     }
 
+    let aiAccess = null;
     if (AI_PROTECTED_PATHS.has(incomingUrl.pathname) || incomingUrl.pathname.startsWith("/api/ai-attachments/")) {
-      const denied = await primeAiAccessResponse(request, env);
-      if (denied) return denied;
+      aiAccess = await primeAiAccessResponse(request, env);
+      if (aiAccess && aiAccess.denied) return aiAccess.denied;
     }
 
     if (incomingUrl.pathname === "/api/ai-attachments" || incomingUrl.pathname.startsWith("/api/ai-attachments/")) return handleAIAttachments(request, env);
     if (incomingUrl.pathname === "/api/connect-attachments" || incomingUrl.pathname === "/api/avatar-upload" || incomingUrl.pathname.startsWith("/api/avatar/")) return handleR2UserFiles(request, env);
     if (incomingUrl.pathname === "/api/assistant") {
-      return createAssistantHandler(env)(request);
+      return finishAiUsageResponse(await createAssistantHandler(env)(request), aiAccess, env);
     }
     if (incomingUrl.pathname === "/api/lesson-image") {
-      return createLessonImageHandler(env)(request);
+      return finishAiUsageResponse(await createLessonImageHandler(env)(request), aiAccess, env);
     }
     if (incomingUrl.pathname === "/api/daily-nudge") return handleDailyNudge(request, env);
     if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
     if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env, ctx);
-    if (incomingUrl.pathname === "/api/study-tools") return handleStudyTools(request, env);
-    if (incomingUrl.pathname === "/api/learning-intelligence") return handleLearningIntelligence(request, env);
-    if (incomingUrl.pathname === "/api/ai-intelligence") return handleAIIntelligence(request, env);
+    if (incomingUrl.pathname === "/api/study-tools") return finishAiUsageResponse(await handleStudyTools(request, env), aiAccess, env);
+    if (incomingUrl.pathname === "/api/learning-intelligence") return finishAiUsageResponse(await handleLearningIntelligence(request, env), aiAccess, env);
+    if (incomingUrl.pathname === "/api/ai-intelligence") return finishAiUsageResponse(await handleAIIntelligence(request, env), aiAccess, env);
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
     if (incomingUrl.pathname === "/api/community-news-sync") {
       if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json", Allow: "POST", "cache-control": "no-store" } });

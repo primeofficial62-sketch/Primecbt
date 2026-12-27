@@ -62,72 +62,59 @@
         <div class="term-head"><h3>Course results</h3><select id="termFilter" aria-label="Filter semester"><option value="all">All semesters</option></select></div>
         <div id="courseList" class="course-list"><div class="empty">No course results added yet.</div></div>
       </section>
-      <div class="notice">Your planner is saved on this device under your signed-in account. Use the same device and browser to access these entries. Your results are private to your account on this device.</div>
+      <div class="notice" id="plannerStatus" role="status" aria-live="polite">Your records are securely saved to your PRIME CBT account and sync across devices.</div>
     </div>
   </main>
 </div>
 <script>
 (function(){
-  'use strict';
-  const $=id=>document.getElementById(id);
-  const KEY='prime-gpa-cgpa-v1:';
-  let db=null,user=null,rows=[],scale=5;
-  const gradePoints=(grade)=>({A:scale===4?4:5,B:scale===4?3:4,C:scale===4?2:3,D:scale===4?1:2,E:scale===4?0:1,F:0}[grade]??0);
-  const fmt=n=>Number(n||0).toFixed(2);
-  const key=()=>KEY+user.id;
-  function save(){try{localStorage.setItem(key(),JSON.stringify({version:1,scale,rows}));}catch(e){throw new Error('Could not save your planner on this device. Check available storage.');}}
-  function weighted(list){const units=list.reduce((n,r)=>n+r.units,0);const points=list.reduce((n,r)=>n+r.units*r.points,0);return {units,gpa:units?points/units:0};}
-  function render(){
-    const term=$('termFilter').value||'all';
-    const allTerms=[...new Set(rows.map(r=>r.semester))].sort((a,b)=>a.localeCompare(b));
-    const selected=term==='all'?rows:rows.filter(r=>r.semester===term);
-    const current=weighted(selected),overall=weighted(rows);
-    $('semesterGpa').textContent=fmt(current.gpa);$('semesterUnits').textContent=current.units+' credit units';
-    $('cgpa').textContent=fmt(overall.gpa);$('overallUnits').textContent=overall.units+' credit units recorded';
-    const prior=term;
-    $('termFilter').innerHTML='<option value="all">All semesters</option>'+allTerms.map(t=>'<option value="'+escapeAttr(t)+'">'+escapeHtml(t)+'</option>').join('');
-    $('termFilter').value=allTerms.includes(prior)?prior:'all';
-    $('courseList').innerHTML=selected.length?selected.slice().sort((a,b)=>a.semester.localeCompare(b.semester)||a.name.localeCompare(b.name)).map(r=>'<article class="course"><div class="course-info"><strong>'+escapeHtml(r.name)+'</strong><small>'+escapeHtml(r.semester)+' · '+r.units+' unit'+(r.units===1?'':'s')+'</small></div><span class="grade">'+r.grade+' · '+r.points+'pt</span><button class="remove" type="button" data-remove="'+r.id+'" aria-label="Remove '+escapeAttr(r.name)+'">×</button></article>').join(''):'<div class="empty">No results in this view. Add a course result above.</div>';
-  }
-  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  function escapeAttr(s){return escapeHtml(s);}
-  async function init(){
-    try{
-      if(!window.PrimeAuth||!PrimeAuth.client)throw new Error('Secure sign-in service is unavailable. Reload the page.');
-      db=PrimeAuth.client;
-      const {session}=await PrimeAuth.waitForInitialSession();
-      if(!session){location.href='auth.html?next=gpa-cgpa-planner.html';return;}
-      user=session.user;
-      const {data:allowed,error}=await db.rpc('prime_premium_feature_allowed',{p_feature_key:'gpa_cgpa_planner'});
-      if(error)throw error;
-      $('loading').hidden=true;
-      if(allowed!==true){$('locked').hidden=false;return;}
-      const {data:usage,error:usageError}=await db.rpc('prime_consume_premium_usage',{p_feature_key:'gpa_cgpa_planner'});
-      if(usageError)throw usageError;
-      if(!usage||usage.allowed!==true){
-        $('lockedText').textContent=usage&&usage.code==='PREMIUM_USAGE_LIMIT_REACHED'
-          ? 'You’ve used your 3 free GPA and CGPA Planner trials for today. Upgrade to PRIME CBT Pro or Elite for continued access.'
-          : 'Your GPA and CGPA Planner access could not be verified. Please reload and try again.';
-        $('locked').hidden=false;return;
-      }
-      let stored=null;try{stored=JSON.parse(localStorage.getItem(key())||'null');}catch(_){}
-      if(stored&&Array.isArray(stored.rows)){rows=stored.rows.filter(r=>r&&typeof r.name==='string'&&typeof r.semester==='string'&&Number.isFinite(r.units)&&typeof r.grade==='string').map(r=>({...r,points:0}));scale=stored.scale===4?4:5;rows=rows.map(r=>({...r,points:gradePoints(r.grade)}));}
-      $('scale').value=String(scale);refreshGradeOptions();$('planner').hidden=false;render();
-    }catch(e){$('loading').textContent=e.message||'Could not load the GPA planner. Please retry.';$('loading').classList.add('error');}
-  }
-  function refreshGradeOptions(){const grades=scale===4?['A','B','C','D','F']:['A','B','C','D','E','F'];$('grade').innerHTML=grades.map(g=>'<option value="'+g+'">'+g+' — '+gradePoints(g)+' point'+(gradePoints(g)===1?'':'s')+'</option>').join('');}
-  $('scale').addEventListener('change',()=>{scale=Number($('scale').value)===4?4:5;refreshGradeOptions();rows=rows.map(r=>({...r,points:gradePoints(r.grade)}));try{save();render();}catch(err){alert(err.message);}});
-  $('courseForm').addEventListener('submit',e=>{
-    e.preventDefault();const semester=$('semester').value.trim(),name=$('courseName').value.trim(),units=Number($('units').value),grade=$('grade').value;
-    if(!semester||!name||!Number.isInteger(units)||units<1||units>30)return;
-    const points=gradePoints(grade);
-    rows.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),semester,name,units,grade,points});
-    try{save();$('courseForm').reset();$('units').value='3';$('scale').value=String(scale);render();}catch(err){rows.pop();alert(err.message);}
-  });
-  $('termFilter').addEventListener('change',render);
-  $('courseList').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;const old=rows;rows=rows.filter(r=>r.id!==b.dataset.remove);try{save();render();}catch(err){rows=old;alert(err.message);}});
-  $('clearForm').addEventListener('click',()=>{setTimeout(()=>{$('scale').value=String(scale);},0);});
-  init();
+'use strict';
+const $=id=>document.getElementById(id),KEY='prime-gpa-cgpa-v1:';
+let db=null,user=null,rows=[],scale=5,busy=false;
+const fmt=n=>Number(n||0).toFixed(2),pointsFor=(g,s)=>({A:s===4?4:5,B:s===4?3:4,C:s===4?2:3,D:s===4?1:2,E:s===4?0:1,F:0}[g]??0);
+const key=()=>KEY+user.id,newId=()=>globalThis.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function setStatus(m,err){$('plannerStatus').textContent=m;$('plannerStatus').classList.toggle('error',!!err)}
+function validRows(v,s){return(Array.isArray(v)?v:[]).filter(r=>r&&typeof r.name==='string'&&r.name.trim()&&typeof r.semester==='string'&&r.semester.trim()&&Number.isInteger(Number(r.units))&&Number(r.units)>=1&&Number(r.units)<=30&&['A','B','C','D','E','F'].includes(r.grade)).map(r=>({id:String(r.id||newId()),semester:String(r.semester).slice(0,50),name:String(r.name).slice(0,90),units:Number(r.units),grade:r.grade,points:pointsFor(r.grade,s)}))}
+function weighted(list){const units=list.reduce((n,r)=>n+r.units,0),points=list.reduce((n,r)=>n+r.units*r.points,0);return{units,gpa:units?points/units:0}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ const term=$('termFilter').value||'all',terms=[...new Set(rows.map(r=>r.semester))].sort((a,b)=>a.localeCompare(b)),selected=term==='all'?rows:rows.filter(r=>r.semester===term),current=weighted(selected),overall=weighted(rows);
+ $('semesterGpa').textContent=fmt(current.gpa);$('semesterUnits').textContent=current.units+' credit units';$('cgpa').textContent=fmt(overall.gpa);$('overallUnits').textContent=overall.units+' credit units recorded';
+ $('termFilter').innerHTML='<option value="all">All semesters</option>'+terms.map(t=>'<option value="'+escapeHtml(t)+'">'+escapeHtml(t)+'</option>').join('');$('termFilter').value=terms.includes(term)?term:'all';
+ $('courseList').innerHTML=selected.length?selected.slice().sort((a,b)=>a.semester.localeCompare(b.semester)||a.name.localeCompare(b.name)).map(r=>'<article class="course"><div class="course-info"><strong>'+escapeHtml(r.name)+'</strong><small>'+escapeHtml(r.semester)+' · '+r.units+' unit'+(r.units===1?'':'s')+'</small></div><span class="grade">'+r.grade+' · '+r.points+'pt</span><button class="remove" type="button" data-remove="'+escapeHtml(r.id)+'" aria-label="Remove '+escapeHtml(r.name)+'">×</button></article>').join(''):'<div class="empty">No results in this view. Add a course result above.</div>';
+}
+async function consumePlannerAction(){const {data,error}=await db.rpc('prime_consume_premium_usage',{p_feature_key:'gpa_cgpa_planner'});if(error)throw error;if(!data||data.allowed!==true)throw new Error(data&&data.code==='PREMIUM_USAGE_LIMIT_REACHED'?'You have used your 3 free GPA & CGPA Planner updates for today. Try again tomorrow or upgrade your plan.':'Your GPA & CGPA Planner access could not be verified. Please try again.')}
+async function persistCloud(){
+ const payload={user_id:user.id,grading_scale:scale,course_rows:rows.map(({id,semester,name,units,grade})=>({id,semester,name,units,grade})),updated_at:new Date().toISOString()};
+ const {error}=await db.from('gpa_cgpa_planner_data').upsert(payload,{onConflict:'user_id'});if(error)throw error;
+ try{localStorage.setItem(key(),JSON.stringify({version:2,scale,rows}))}catch(_){}
+ setStatus('Saved securely to your PRIME CBT account. Your planner is synced across devices.');
+}
+async function commitChange(nextRows,nextScale){
+ if(busy)return;busy=true;const oldRows=rows,oldScale=scale;
+ try{await consumePlannerAction();rows=nextRows.map(r=>({...r,points:pointsFor(r.grade,nextScale)}));scale=nextScale;await persistCloud();$('scale').value=String(scale);refreshGradeOptions();render()}
+ catch(err){rows=oldRows;scale=oldScale;$('scale').value=String(scale);refreshGradeOptions();render();setStatus(err.message||'Could not save your changes.',true);throw err}
+ finally{busy=false}
+}
+async function init(){
+ try{
+  if(!window.PrimeAuth||!PrimeAuth.client)throw new Error('Secure sign-in service is unavailable. Reload the page.');
+  db=PrimeAuth.client;const {session}=await PrimeAuth.waitForInitialSession();if(!session){location.href='auth.html?next=gpa-cgpa-planner.html';return}user=session.user;
+  const {data:allowed,error:accessError}=await db.rpc('prime_premium_feature_allowed',{p_feature_key:'gpa_cgpa_planner'});if(accessError)throw accessError;
+  $('loading').hidden=true;if(allowed!==true){$('locked').hidden=false;return}
+  const {data:cloud,error:cloudError}=await db.from('gpa_cgpa_planner_data').select('grading_scale,course_rows').eq('user_id',user.id).maybeSingle();if(cloudError)throw cloudError;
+  if(cloud){scale=cloud.grading_scale===4?4:5;rows=validRows(cloud.course_rows,scale)}
+  else{let local=null;try{local=JSON.parse(localStorage.getItem(key())||'null')}catch(_){}if(local&&Array.isArray(local.rows)){scale=local.scale===4?4:5;rows=validRows(local.rows,scale);if(rows.length){await persistCloud();setStatus('Your previous planner records have been moved into your PRIME CBT account. They now sync across devices.')}}}
+  $('scale').value=String(scale);refreshGradeOptions();$('planner').hidden=false;render();
+ }catch(err){$('loading').textContent=err.message||'Could not load your cloud-synced GPA planner. Please retry.';$('loading').classList.add('error')}
+}
+function refreshGradeOptions(){const grades=scale===4?['A','B','C','D','F']:['A','B','C','D','E','F'];$('grade').innerHTML=grades.map(g=>'<option value="'+g+'">'+g+' — '+pointsFor(g,scale)+' point'+(pointsFor(g,scale)===1?'':'s')+'</option>').join('')}
+$('scale').addEventListener('change',async()=>{const next=Number($('scale').value)===4?4:5;if(next!==scale)try{await commitChange(rows,next)}catch(_){}});
+$('courseForm').addEventListener('submit',async e=>{e.preventDefault();const semester=$('semester').value.trim(),name=$('courseName').value.trim(),units=Number($('units').value),grade=$('grade').value;if(!semester||!name||!Number.isInteger(units)||units<1||units>30)return;const next=[...rows,{id:newId(),semester,name,units,grade,points:pointsFor(grade,scale)}],button=$('courseForm').querySelector('button[type="submit"]');button.disabled=true;try{await commitChange(next,scale);$('courseForm').reset();$('units').value='3';$('scale').value=String(scale);refreshGradeOptions()}catch(err){setStatus(err.message||'Could not add this course result.',true)}finally{button.disabled=false}});
+$('termFilter').addEventListener('change',render);
+$('courseList').addEventListener('click',async e=>{const b=e.target.closest('[data-remove]');if(!b)return;try{await commitChange(rows.filter(r=>r.id!==b.dataset.remove),scale)}catch(err){setStatus(err.message||'Could not remove this result.',true)}});
+$('clearForm').addEventListener('click',()=>setTimeout(()=>{$('scale').value=String(scale);refreshGradeOptions()},0));
+init();
 })();
 </script>
 <script src="nav.js?v=20261225-uniform-nav-v1" defer></script>
