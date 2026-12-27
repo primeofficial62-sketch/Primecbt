@@ -15,10 +15,11 @@
     var client=window.primeReferralAuthClient||(window.PrimeAuth&&window.PrimeAuth.client)||window.supabaseClient;
     if(!client||!client.auth)return;
     var code='';try{code=localStorage.getItem(CODE_KEY)||'';}catch(e){}
-    if(!valid(code))return;
     try{
       var sessionResult=await client.auth.getSession(),session=sessionResult.data&&sessionResult.data.session;
       if(!session||!session.access_token)return;
+      if(!valid(code))code=session.user&&session.user.user_metadata&&session.user.user_metadata.referral_code||'';
+      if(!valid(code))return;
       var response=await fetch('/api/referrals',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'attribute',code:code})});
       if(!response.ok)return;
       var result=await response.json();
