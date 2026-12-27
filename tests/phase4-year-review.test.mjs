@@ -43,7 +43,7 @@ test("Phase 4 database stores immutable year-specific award and review snapshots
  assert.match(sql,/prime_set_student_award_visibility/);assert.match(sql,/allow_public_recognition/);
  assert.match(sql,/revoke all on public\.prime_year_review_snapshots from anon,authenticated/);
  assert.match(sql,/prime_get_my_year_review/);assert.match(sql,/prime_mark_my_year_review_viewed/);
- assert.match(sql,/prime_publish_year_review/);
+ assert.match(sql,/prime_publish_year_review/);\n assert.match(sql,/material_reading_progress/);assert.match(sql,/pdf_pages_read/);assert.match(sql,/learning_progress/);
 });
 
 test("Phase 4 student and admin pages are routed and the admin page requires main-admin verification",()=>{
@@ -54,7 +54,7 @@ test("Phase 4 student and admin pages are routed and the admin page requires mai
  assert.match(index,/year-review-prompt\.js/);assert.match(index,/Student Awards &amp; Year Review/);
  assert.match(admin,/action:"subadmin_list"/);assert.match(admin,/handleAdmin/);
  assert.match(admin,/SUPABASE_SERVICE_ROLE_KEY/);
- assert.match(student,/prime_get_my_year_review/);
+ assert.match(student,/prime_get_my_year_review/);assert.match(student,/prime_get_public_student_year_award/);
  assert.match(prompt,/prime-year-review-dismissed-/);assert.match(prompt,/My Year in Review/);
  assert.match(studentPage,/year-in-review\.js/);assert.match(adminPage,/year-review-admin\.js/);
  assert.doesNotThrow(()=>new vm.Script(prompt));
