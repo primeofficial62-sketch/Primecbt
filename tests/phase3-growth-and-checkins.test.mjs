@@ -110,7 +110,7 @@ test("Home, Profile and admin expose Phase 3 features without mixing check-in po
   assert.match(adminApi, /prime_reverse_referral_reward/);
   assert.match(checkinApi, /prime_daily_checkin/);
   assert.doesNotMatch(checkinApi, /profiles.*xp|xp.*profiles/);
-  assert.match(sharedNav, /daily-checkin\\.js/);
+  assert.match(sharedNav, /daily-checkin\.js/);
   assert.match(dailyCheckin, /sb-ibuqvaqlkpcqqreybiec-auth-token/);
   assert.doesNotMatch(dailyCheckin, /sessionStorage/);
 });
@@ -118,8 +118,8 @@ test("Home, Profile and admin expose Phase 3 features without mixing check-in po
 
 test("referral conversions ignore test purchases and still accept the first real paid purchase", () => {
   const migration = read("../supabase/migrations/20261227171000_prime_referral_paid_conversion_only.sql");
-  assert.match(migration, /coalesce\\(new\\.reference, ''\\) not like 'TEST-%'/);
-  assert.match(migration, /coalesce\\(p\\.reference, ''\\) not like 'TEST-%'/);
-  assert.match(migration, /new\\.status='success'/);
-  assert.match(migration, /new\\.status='refunded'/);
+  assert.match(migration, /coalesce\(new\.reference, ''\) not like 'TEST-%'/);
+  assert.match(migration, /coalesce\(p\.reference, ''\) not like 'TEST-%'/);
+  assert.match(migration, /new\.status='success'/);
+  assert.match(migration, /new\.status='refunded'/);
 });
