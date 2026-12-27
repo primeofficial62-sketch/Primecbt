@@ -29,7 +29,7 @@
     @media(prefers-reduced-motion:reduce){.premium-loader{animation:none}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/pro-ui.js?v=20261227-plan-switching-v1" defer></script>
+  <script src="/pro-ui.js?v=20261227-test-only-workspace-v2" defer></script>
   <link rel="stylesheet" href="/nav.css?v=20261225-uniform-nav-v1">
 </head>
 <body data-prime-premium-page data-bottom-nav="off">
@@ -71,10 +71,16 @@
           if(roleResult.error) throw roleResult.error;
           var role=String(roleResult.data&&roleResult.data.primary_role||'student').toLowerCase();
           if(role==='student'){
-            window.location.replace('home.html');
-            return;
-          }
-          if(role!=='admin'&&role!=='super_admin'&&role!=='owner'){
+            // Student accounts may enter this page only when the server confirms
+            // that their email is on the approved Premium test-account allowlist.
+            var accessResult=await client.rpc('pro_status');
+            if(accessResult.error) throw accessResult.error;
+            var access=accessResult.data||{};
+            if(access.is_tester!==true || access.is_preview!==true || access.can_manage!==true){
+              window.location.replace('home.html');
+              return;
+            }
+          } else if(role!=='admin'&&role!=='super_admin'&&role!=='owner'){
             window.location.replace('staff-profile.html');
             return;
           }
