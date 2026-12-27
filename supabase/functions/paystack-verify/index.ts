@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendProPaymentReceipt } from "../_shared/pro-payment-receipt.ts";
+import { sendProPaymentReceipt } from "../_shared/pro-payment-receipt.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
