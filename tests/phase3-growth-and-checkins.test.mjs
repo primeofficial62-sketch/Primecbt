@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { handleReferrals } from "../src/handlers/referrals.mjs";
 import { handleCheckins } from "../src/handlers/check-ins.mjs";
 
@@ -122,4 +123,13 @@ test("referral conversions ignore test purchases and still accept the first real
   assert.match(migration, /coalesce\(p\.reference, ''\) not like 'TEST-%'/);
   assert.match(migration, /new\.status='success'/);
   assert.match(migration, /new\.status='refunded'/);
+});
+
+test("Phase 3 browser scripts parse and keep dismissed check-in prompts quiet until the next visit", () => {
+  const referralScript = read("../referral-attribution.js");
+  const checkinScript = read("../daily-checkin.js");
+  assert.doesNotThrow(() => new vm.Script(referralScript));
+  assert.doesNotThrow(() => new vm.Script(checkinScript));
+  assert.match(checkinScript, /prime_checkin_dismissed_lagos_date_v1/);
+  assert.match(checkinScript, /sessionStorage\.setItem\(DISMISSED_KEY,today\)/);
 });
