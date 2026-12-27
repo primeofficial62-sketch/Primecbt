@@ -114,3 +114,11 @@ test('the desktop hamburger uses one fixed viewport position and never replaces 
   assert.ok(!shared.includes('parentNode.insertBefore(burger, back)'));
   assert.ok(styles.includes('top:18px!important;left:18px!important;z-index:101!important'));
 });
+
+
+test('profile uses the standard desktop hamburger instead of bottom-only navigation mode', async () => {
+  const profile = await readFile(new URL('../profile.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(profile.match(/<body\\b[^>]*>/i)?.[0] || '', /data-nav="bottom-only"/);
+  assert.ok(profile.includes('nav.js?v=20261227-profile-desktop-hamburger-fix'));
+  assert.ok(profile.includes('nav.css?v=20261227-profile-desktop-hamburger-fix'));
+});
