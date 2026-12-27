@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { handleYearReview } from "../src/handlers/year-review.mjs";
+import { handleYearReviewAdmin } from "../src/handlers/year-review-admin.mjs";
 const read=p=>readFileSync(new URL(p,import.meta.url),"utf8");
 
 test("Year in Review endpoint authenticates the student and scopes reads to auth.uid RPCs",async()=>{
@@ -62,4 +63,9 @@ test("Phase 4 student and admin pages are routed and the admin page requires mai
  assert.doesNotThrow(()=>new vm.Script(prompt));
  assert.doesNotThrow(()=>new vm.Script(read("../year-in-review.js")));
  assert.doesNotThrow(()=>new vm.Script(read("../year-review-admin.js")));
+});
+
+test("Phase 4 admin endpoint blocks cross-origin requests before checking the admin session",async()=>{
+ const response=await handleYearReviewAdmin(new Request("https://prime-cbt.name.ng/api/year-review-admin",{method:"POST",headers:{origin:"https://evil.example","content-type":"application/json"},body:"{}"}),{},{});
+ assert.equal(response.status,403);
 });
