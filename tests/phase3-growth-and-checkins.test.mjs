@@ -137,6 +137,6 @@ test("Phase 3 browser scripts parse and keep dismissed check-in prompts quiet un
 
 test("anonymous referral clicks are only accepted through the Worker service role", () => {
   const migration = read("../supabase/migrations/20261227171100_lockdown_referral_click_rpc.sql");
-  assert.match(migration, /revoke all on function public\\.prime_track_referral_click\\(text,text\\) from public, anon, authenticated/);
-  assert.match(migration, /grant execute on function public\\.prime_track_referral_click\\(text,text\\) to service_role/);
+  assert.match(migration, /revoke all on function public\.prime_track_referral_click\(text,text\) from public, anon, authenticated/);
+  assert.match(migration, /grant execute on function public\.prime_track_referral_click\(text,text\) to service_role/);
 });
