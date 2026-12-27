@@ -455,7 +455,7 @@ async function authorizeSubadmin(actor, b) {
     return;
   }
   if (action === 'upload_url' && ['campus-feed_add','campus-feed_edit','campus-events_add','campus-events_edit','materials_add'].some(has)) return;
-  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_analytics:'pro_view',premium_admin_audit_list:'pro_view',premium_subscribers_list:'pro_view',premium_subscription_update:'pro_manage',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',premium_test_account_add:'pro_manage',premium_test_account_remove:'pro_manage',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
+  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_analytics:'pro_view',premium_admin_audit_list:'pro_view',premium_subscribers_list:'pro_view',premium_subscription_update:'pro_manage',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',premium_test_account_add:'pro_manage',premium_test_account_remove:'pro_manage',referral_admin_get:'students_view',referral_admin_config_set:'pro_manage',referral_admin_reward_update:'pro_manage',checkin_admin_get:'students_view',checkin_admin_config_set:'pro_manage',checkin_admin_award:'pro_manage',checkin_admin_award_delivered:'pro_manage',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
   permission=actionMap[action]||null;
   if(action==='job_status' && (has('materials_processing_queue')||has('materials_add')||has('questions_generate'))) return;
   if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to use this feature.');
@@ -5403,6 +5403,159 @@ const actions = {
   },
 
   // PRIME Premium: private preview and public launch are independent of paid entitlements.
+  async referral_admin_get(req) {
+    await requireAuth(req);
+    const [referralRows, codeRows, clickRows, configRows] = await Promise.all([
+      sb('/rest/v1/referrals?select=id,referrer_user_id,referred_user_id,referral_code,status,registered_at,verified_at,converted_at,first_payment_id,reward_status,reward_type,reward_value,reward_notes,reward_approved_at,reward_delivered_at,created_at&order=created_at.desc&limit=2000'),
+      sb('/rest/v1/referral_codes?select=user_id,code,created_at&limit=20000'),
+      sb('/rest/v1/referral_clicks?select=code&limit=20000'),
+      sb('/rest/v1/admin_settings?select=key,value&key=in.(referral_reward_config,daily_checkin_config)')
+    ]);
+    const rows = referralRows.data || [], codes = codeRows.data || [], clicks = clickRows.data || [];
+    const ids = [...new Set(rows.flatMap(function(r){return [r.referrer_user_id,r.referred_user_id];}).filter(Boolean))];
+    const profiles = ids.length ? ((await sb('/rest/v1/profiles?select=id,full_name,student_id,department,level& id=in.(' + ids.map(enc).join(',') + ')&limit=5000')).data || []) : [];
+    const profileMap = new Map(profiles.map(function(p){return [p.id,p];}));
+    const emailMap = new Map();
+    for (let page=1; page<=5; page++) {
+      const authRows = await sb('/auth/v1/admin/users?per_page=1000&page=' + page);
+      const users = authRows.data && authRows.data.users || [];
+      users.forEach(function(u){if(u.id&&u.email)emailMap.set(u.id,u.email);});
+      if(users.length<1000)break;
+    }
+    const clickCounts = {};
+    clicks.forEach(function(row){clickCounts[row.code]=(clickCounts[row.code]||0)+1;});
+    const settings = Object.fromEntries((configRows.data||[]).map(function(r){return [r.key,r.value];}));
+    const [totalClicks,totalRegistrations,totalVerified,totalConversions,pendingRewards,deliveredRewards] = await Promise.all([
+      safeCount('referral_clicks',''),safeCount('referrals',''),
+      safeCount('referrals','&status=in.(verified,converted,rewarded)'),
+      safeCount('referrals','&status=in.(converted,rewarded)'),
+      safeCount('referrals','&reward_status=eq.pending'),
+      safeCount('referrals','&reward_status=eq.delivered')
+    ]);
+    return {
+      stats:{clicks:totalClicks,registrations:totalRegistrations,verified:totalVerified,conversions:totalConversions,pending_rewards:pendingRewards,delivered_rewards:deliveredRewards},
+      reward_config:settings.referral_reward_config||{enabled:true,type:'pro_days',value:7,description:'7 days of PRIME CBT Pro'},
+      referrals:rows.map(function(r){
+        const ref=profileMap.get(r.referrer_user_id)||{}, user=profileMap.get(r.referred_user_id)||{};
+        return Object.assign({},r,{
+          referrer_name:ref.full_name||'Student',referrer_student_id:ref.student_id||'',
+          referrer_email:emailMap.get(r.referrer_user_id)||'',
+          referred_name:user.full_name||'Student',referred_student_id:user.student_id||'',
+          referred_email:emailMap.get(r.referred_user_id)||'',
+          clicks:clickCounts[r.referral_code]||0
+        });
+      }),
+      codes:codes.map(function(r){const p=profileMap.get(r.user_id)||{};return {user_id:r.user_id,code:r.code,name:p.full_name||'Student',student_id:p.student_id||'',email:emailMap.get(r.user_id)||'',clicks:clickCounts[r.code]||0};})
+    };
+  },
+
+  async referral_admin_config_set(req,res,b) {
+    const actor=await requireAuth(req);
+    const type=String(b.type||'pro_days');
+    if(!['pro_days','points','benefit'].includes(type))throw new HttpError(400,'Choose a valid referral reward type.');
+    const value=Number(b.value);
+    if(!Number.isFinite(value)||value<1||value>10000)throw new HttpError(400,'Reward value must be between 1 and 10,000.');
+    const config={enabled:b.enabled===true,type:type,value:value,description:String(b.description||'').trim().slice(0,180)};
+    const before=((await sb('/rest/v1/admin_settings?select=value&key=eq.referral_reward_config&limit=1')).data||[])[0]?.value||{};
+    await sb('/rest/v1/admin_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{key:'referral_reward_config',value:config,updated_at:new Date().toISOString()}});
+    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'referral_reward_config_updated',target_type:'referral_config',target_id:'global',previous_state:before,new_state:config}});
+    return {ok:true,config:config};
+  },
+
+  async referral_admin_reward_update(req,res,b) {
+    const actor=await requireAuth(req);
+    const id=String(b.id||'');
+    if(!isId(id))throw new HttpError(400,'Choose a valid referral record.');
+    const operation=String(b.operation||'');
+    const before=((await sb('/rest/v1/referrals?select=id,status,reward_status,reward_type,reward_value,reward_notes& id=eq.'+enc(id)+'&limit=1')).data||[])[0];
+    if(!before)throw new HttpError(404,'Referral record not found.');
+    const transitions={
+      approve:{from:['pending'],to:'approved',extra:{reward_approved_at:new Date().toISOString()}},
+      reject:{from:['pending','approved'],to:'rejected',extra:{}},
+      deliver:{from:['approved'],to:'delivered',extra:{reward_delivered_at:new Date().toISOString(),status:'rewarded'}},
+      reverse:{from:['pending','approved','delivered'],to:'reversed',extra:{}}
+    };
+    const transition=transitions[operation];
+    if(!transition)throw new HttpError(400,'Choose approve, reject, deliver or reverse.');
+    if(!transition.from.includes(before.reward_status))throw new HttpError(409,'This reward cannot be moved from its current status.');
+    const after=Object.assign({reward_status:transition.to,reward_notes:String(b.notes||before.reward_notes||'').trim().slice(0,500),updated_at:new Date().toISOString()},transition.extra);
+    if(operation==='reverse')after.status='reversed';
+    await sb('/rest/v1/referrals?id=eq.'+enc(id),{method:'PATCH',body:after});
+    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'referral_reward_'+operation,target_type:'referral',target_id:id,previous_state:before,new_state:after}});
+    return {ok:true,reward_status:transition.to};
+  },
+
+  async checkin_admin_get(req) {
+    await requireAuth(req);
+    const [configRows,awardsRows]=await Promise.all([
+      sb('/rest/v1/admin_settings?select=value&key=eq.daily_checkin_config&limit=1'),
+      sb('/rest/v1/daily_checkin_reward_awards?select=id,user_id,reward_period,reward_title,status,notes,created_at,delivered_at&order=reward_period.desc,created_at.desc&limit=500')
+    ]);
+    let checkins=[];
+    for(let offset=0;offset<50000;offset+=1000){
+      const page=(await sb('/rest/v1/daily_checkins?select=user_id,checkin_date,points&order=checkin_date.desc&limit=1000&offset='+offset)).data||[];
+      checkins=checkins.concat(page);if(page.length<1000)break;
+    }
+    const ids=[...new Set(checkins.map(function(r){return r.user_id;}).concat((awardsRows.data||[]).map(function(r){return r.user_id;})))];
+    const profiles=ids.length?((await sb('/rest/v1/profiles?select=id,full_name,student_id,department,level& id=in.('+ids.map(enc).join(',')+')&limit=20000')).data||[]):[];
+    const profileMap=new Map(profiles.map(function(p){return[p.id,p];}));
+    const byUser=new Map();
+    checkins.forEach(function(r){let x=byUser.get(r.user_id);if(!x){x={user_id:r.user_id,points:0,days:0,dates:[]};byUser.set(r.user_id,x);}x.points+=Number(r.points)||0;x.days++;x.dates.push(r.checkin_date);});
+    const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'});
+    const leaderboard=[...byUser.values()].map(function(x){
+      x.dates.sort().reverse();let anchor=x.dates[0]===today?today:new Date(Date.parse(today+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+      let streak=0, cursor=Date.parse(anchor+'T00:00:00Z');const set=new Set(x.dates);
+      while(set.has(new Date(cursor).toISOString().slice(0,10))){streak++;cursor-=86400000;}
+      const p=profileMap.get(x.user_id)||{};
+      return {user_id:x.user_id,name:p.full_name||'Student',student_id:p.student_id||'',department:p.department||'',points:x.points,days:x.days,current_streak:streak};
+    }).sort(function(a,b){return b.points-a.points||b.days-a.days||b.current_streak-a.current_streak;});
+    const last30=new Date(Date.parse(today+'T00:00:00Z')-29*86400000).toISOString().slice(0,10);
+    const recent=checkins.filter(function(r){return r.checkin_date>=last30;});
+    const config=(configRows.data||[])[0]?.value||{points_per_day:10,monthly_rewards_enabled:false,monthly_reward_description:''};
+    return {
+      stats:{total_checkins:checkins.length,total_points:checkins.reduce(function(n,r){return n+(Number(r.points)||0);},0),active_users:byUser.size,checkins_30_days:recent.length,active_users_30_days:new Set(recent.map(function(r){return r.user_id;})).size},
+      config:config,leaderboard:leaderboard.slice(0,100),
+      awards:(awardsRows.data||[]).map(function(r){const p=profileMap.get(r.user_id)||{};return Object.assign({},r,{name:p.full_name||'Student',student_id:p.student_id||''});})
+    };
+  },
+
+  async checkin_admin_config_set(req,res,b) {
+    const actor=await requireAuth(req);
+    const points=Math.max(1,Math.min(10000,Math.floor(Number(b.points_per_day)||0)));
+    if(!points)throw new HttpError(400,'Daily points must be between 1 and 10,000.');
+    const config={points_per_day:points,monthly_rewards_enabled:b.monthly_rewards_enabled===true,monthly_reward_description:String(b.monthly_reward_description||'').trim().slice(0,180)};
+    const before=((await sb('/rest/v1/admin_settings?select=value&key=eq.daily_checkin_config&limit=1')).data||[])[0]?.value||{};
+    await sb('/rest/v1/admin_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{key:'daily_checkin_config',value:config,updated_at:new Date().toISOString()}});
+    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'daily_checkin_config_updated',target_type:'checkin_config',target_id:'global',previous_state:before,new_state:config}});
+    return {ok:true,config:config};
+  },
+
+  async checkin_admin_award(req,res,b) {
+    const actor=await requireAuth(req);
+    const userId=String(b.user_id||''), period=String(b.reward_period||''), title=String(b.reward_title||'').trim();
+    if(!isId(userId))throw new HttpError(400,'Choose a valid student.');
+    if(!/^\\d{4}-\\d{2}-01$/.test(period))throw new HttpError(400,'Reward period must be the first day of a month.');
+    if(title.length<3||title.length>120)throw new HttpError(400,'Enter a reward title between 3 and 120 characters.');
+    const profile=((await sb('/rest/v1/profiles?select=id&id=eq.'+enc(userId)+'&limit=1')).data||[])[0];
+    if(!profile)throw new HttpError(404,'Student profile not found.');
+    const created=(await sb('/rest/v1/daily_checkin_reward_awards',{method:'POST',headers:{Prefer:'return=representation'},body:{user_id:userId,reward_period:period,reward_title:title,notes:String(b.notes||'').trim().slice(0,300),created_by:String(actor.email||'admin').slice(0,254)}})).data||[];
+    const row=created[0]||null;
+    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'daily_checkin_reward_awarded',target_type:'checkin_award',target_id:String(row?.id||''),previous_state:{},new_state:row||{user_id:userId,reward_period:period,reward_title:title}}});
+    return {ok:true,award:row};
+  },
+
+  async checkin_admin_award_delivered(req,res,b) {
+    const actor=await requireAuth(req),id=String(b.id||'');
+    if(!isId(id))throw new HttpError(400,'Choose a valid reward award.');
+    const before=((await sb('/rest/v1/daily_checkin_reward_awards?select=*&id=eq.'+enc(id)+'&limit=1')).data||[])[0];
+    if(!before)throw new HttpError(404,'Reward award not found.');
+    if(before.status==='delivered')return {ok:true,already:true};
+    const after={status:'delivered',delivered_at:new Date().toISOString()};
+    await sb('/rest/v1/daily_checkin_reward_awards?id=eq.'+enc(id),{method:'PATCH',body:after});
+    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'daily_checkin_reward_delivered',target_type:'checkin_award',target_id:id,previous_state:before,new_state:after}});
+    return {ok:true};
+  },
+
   async premium_get(req) {
     await requireAuth(req);
     const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
