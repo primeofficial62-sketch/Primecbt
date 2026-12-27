@@ -3883,11 +3883,11 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     renderCheckinLeaderboard();
     $('growthLeaderboardPeriod').onchange=async function(){
       var period=this.value;
-      if(!/^\\d{4}-\\d{2}-01$/.test(period)){toast('Choose the first day of a month.',true);return;}
+      if(!/^\d{4}-\d{2}-01$/.test(period)){toast('Choose the first day of a month.',true);return;}
       try{checkins=await api('checkin_admin_get',{period:period});$('growthAwardPeriod').value=period;renderCheckinLeaderboard();}
       catch(e){toast(e.message||'Could not load that month.',true);}
     };
-    $('growthAwardPeriod').onchange=function(){if(/^\\d{4}-\\d{2}-01$/.test(this.value))$('growthLeaderboardPeriod').value=this.value;};
+    $('growthAwardPeriod').onchange=function(){if(/^\d{4}-\d{2}-01$/.test(this.value))$('growthLeaderboardPeriod').value=this.value;};
     $('growthAwardsRows').innerHTML=(checkins.awards||[]).map(function(r){
       var delivered=r.status==='delivered';
       return '<article class="row"><div class="row-main"><div class="row-title">'+esc(r.name)+' · '+esc(r.student_id||'No student ID')+'</div><div class="row-sub">'+esc(r.reward_title)+' · '+esc(r.reward_period)+' · '+esc(r.status)+'</div></div>'+(delivered?'':'<button class="btn small primary" data-award-delivered="'+esc(r.id)+'">Mark delivered</button>')+'</article>';
