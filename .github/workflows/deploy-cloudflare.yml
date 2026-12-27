@@ -111,10 +111,24 @@ jobs:
                   "/prime-auth.js", "/prime-pro-popup.css", "/prime-pro-popup.js",
                   "/nav.css", "/community.css", "/practice.html", "/materials.html",
                   "/community.html", "/profile.html", "/premium.html", "/admin/admin.html", "/pdf-reader.html",
+                  "/refer-a-friend.html", "/my-checkins.html",
               ]:
                   code, body = get(base, path)
                   print("ASSET", code, path, len(body))
                   assert code == 200, "Missing asset: " + path
+
+              for path in ["/signup?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]:
+                  code, body = get(base, path)
+                  print("REFERRAL_SIGNUP_ROUTE", code, path, len(body))
+                  assert code == 200, "Referral signup route failed"
+
+              code, body = get(base, "/api/referrals")
+              print("REFERRAL_API_AUTH_GUARD", code)
+              assert code == 401, "Referral API route is not reaching its authentication guard"
+
+              code, body = get(base, "/api/check-ins")
+              print("CHECKIN_API_AUTH_GUARD", code)
+              assert code == 401, "Check-in API route is not reaching its authentication guard"
 
               code, body = get(base, "/api/assistant")
               print("AI_API_GUARD", code)
