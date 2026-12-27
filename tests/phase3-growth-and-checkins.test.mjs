@@ -17,7 +17,7 @@ test("anonymous referral clicks are hashed and deduplicated by the database RPC"
     };
     const request = new Request("https://prime-cbt.name.ng/api/referrals", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "click", code: "a".repeat(32), visitor_key: "visitor-1234567890abcdef" })
+      body: JSON.stringify({ action: "click", code: "a".repeat(32), visitor_key: "a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6" })
     });
     const response = await handleReferrals(request, { SUPABASE_SERVICE_ROLE_KEY: "service-role-test" });
     assert.equal(response.status, 200);
