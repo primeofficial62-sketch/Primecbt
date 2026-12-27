@@ -37,13 +37,14 @@ export async function handleCheckins(request, env) {
     const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
     if (!serviceKey) throw new HttpError(503, "Daily Check-in is not configured yet.");
     await authenticate(request, url, publicKey);
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
     if (request.method === "GET") {
-      const data = await dbRequest(url, serviceKey, "/rest/v1/rpc/prime_get_checkin_dashboard", { method: "POST", body: {} });
+      const data = await dbRequest(url, publicKey, "/rest/v1/rpc/prime_get_checkin_dashboard", { method: "POST", body: {}, headers: { Authorization: "Bearer " + token } });
       return json(data || {});
     }
     const body = await request.json().catch(() => ({}));
     if (body.action !== "checkin") throw new HttpError(400, "Unknown Daily Check-in action.");
-    const data = await dbRequest(url, serviceKey, "/rest/v1/rpc/prime_daily_checkin", { method: "POST", body: {} });
+    const data = await dbRequest(url, publicKey, "/rest/v1/rpc/prime_daily_checkin", { method: "POST", body: {}, headers: { Authorization: "Bearer " + token } });
     return json(data || {});
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500;
