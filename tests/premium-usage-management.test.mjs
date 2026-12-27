@@ -91,13 +91,13 @@ test("Usage configuration remains limited to real metered features and validates
 
 test("one user-facing AI action is charged once; page loads, helpers and Tutor playback do not double-charge", () => {
   const start = worker.indexOf("async function premiumFeatureForRequest(request) {");
-  const end = worker.indexOf("\\nasync function primeAiAccessResponse", start);
+  const end = worker.indexOf("\nasync function primeAiAccessResponse", start);
   assert.ok(start >= 0 && end > start, "the shared AI route map should exist");
   const routeMap = worker.slice(start, end);
-  assert.match(routeMap, /request\\.method === "GET" \\|\\| body\\.action === "speech"\\) return null/);
-  assert.match(routeMap, /request\\.method === "GET"[\\s\\S]*?"record_turn"\\]\\.includes\\(action\\)\\) return null/);
-  assert.match(routeMap, /action === "calculate" \\|\\| action === "get_task"\\) return null/);
-  assert.match(routeMap, /path\\.startsWith\\("\\/api\\/ai-attachments"\\)\\) return null/);
-  assert.match(routeMap, /if \\(action === "generate_plan"\\) return "learn_personalised_learning"/);
-  assert.match(routeMap, /if \\(action === "multi_agent_review"\\) return "advanced_performance_insights"/);
+  assert.ok(routeMap.includes('request.method === "GET" || body.action === "speech") return null;'));
+  assert.ok(routeMap.includes('"record_turn"].includes(action)) return null;'));
+  assert.ok(routeMap.includes('action === "calculate" || action === "get_task") return null;'));
+  assert.ok(routeMap.includes('path.startsWith("/api/ai-attachments")) return null;'));
+  assert.ok(routeMap.includes('if (action === "generate_plan") return "learn_personalised_learning";'));
+  assert.ok(routeMap.includes('if (action === "multi_agent_review") return "advanced_performance_insights";'));
 });
