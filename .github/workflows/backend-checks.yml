@@ -67,7 +67,11 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Check PDF conversion Edge Function
-        run: deno check supabase/functions/convert-to-pdf/index.ts
+      - name: Check PDF conversion and Paystack Edge Functions
+        run: |
+          deno check supabase/functions/convert-to-pdf/index.ts
+          deno check supabase/functions/paystack-init/index.ts
+          deno check supabase/functions/paystack-verify/index.ts
+          deno check supabase/functions/paystack-webhook/index.ts
       - name: Run backend and security regression tests
         run: node --test tests/*.test.mjs
