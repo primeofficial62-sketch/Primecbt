@@ -10,17 +10,17 @@ function safeEq(a: string, b: string) {
   for (let i = 0; i < 128; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
-async function hmacHex(secret: string, bytes: Uint8Array) {
+async function hmacHex(secret: string, bytes: Uint8Array<ArrayBuffer>) {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
   const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, bytes));
   return [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-function joinBytes(a: Uint8Array, b: Uint8Array) {
+function joinBytes(a: Uint8Array<ArrayBuffer>, b: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(a.length + b.length);
   out.set(a, 0); out.set(b, a.length);
   return out;
 }
-async function verifyModern(raw: Uint8Array, header: string, secrets: string[]) {
+async function verifyModern(raw: Uint8Array<ArrayBuffer>, header: string, secrets: string[]) {
   const parts = header.split(",").map((x) => x.trim());
   const timestamp = parts.find((x) => x.startsWith("t="))?.slice(2) ?? "";
   if (!/^\d{9,12}$/.test(timestamp)) return false;
