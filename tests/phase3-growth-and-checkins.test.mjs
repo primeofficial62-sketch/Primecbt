@@ -220,7 +220,7 @@ test("late OAuth referral attribution can capture an earlier verified paid purch
 
 
 test("final referral guard excludes test accounts and requires verified eligible payments", () => {
-  const migration = read("../supabase/migrations/20261227172050_prime_referral_final_eligibility_guard.sql");
+  const migration = read("../supabase/migrations/20261227171626_prime_referral_final_eligibility_guard.sql");
   assert.match(migration, /prime_is_referral_test_account/);
   assert.match(migration, /premium_preview_emails/);
   assert.match(migration, /pro_test_emails/);
