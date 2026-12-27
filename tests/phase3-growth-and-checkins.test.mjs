@@ -133,3 +133,10 @@ test("Phase 3 browser scripts parse and keep dismissed check-in prompts quiet un
   assert.match(checkinScript, /prime_checkin_dismissed_lagos_date_v1/);
   assert.match(checkinScript, /sessionStorage\.setItem\(DISMISSED_KEY,today\)/);
 });
+
+
+test("anonymous referral clicks are only accepted through the Worker service role", () => {
+  const migration = read("../supabase/migrations/20261227171100_lockdown_referral_click_rpc.sql");
+  assert.match(migration, /revoke all on function public\\.prime_track_referral_click\\(text,text\\) from public, anon, authenticated/);
+  assert.match(migration, /grant execute on function public\\.prime_track_referral_click\\(text,text\\) to service_role/);
+});
