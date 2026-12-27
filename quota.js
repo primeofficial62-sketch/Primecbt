@@ -65,8 +65,8 @@
     ], mode === 'topic');
   }
   function showAiLimit(limit) {
-    popup('Free PDF AI attempts used', [
-      'You\u2019ve used all your ' + (limit || 3) + ' free PDF AI attempts for today.',
+    popup('Daily AI allowance used', [
+      'You\u2019ve used all your ' + (limit || 3) + ' free AI uses across PRIME CBT today.',
       'Upgrade to PRIME CBT Premium for continued access, or return after midnight (Lagos time), in ' + resetIn() + '. You can keep reading your materials and practising.'
     ], true);
   }
