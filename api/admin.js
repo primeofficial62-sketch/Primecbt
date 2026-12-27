@@ -5839,9 +5839,9 @@ const actions = {
     rows.forEach(function (row) { values[row.key] = Array.isArray(row.value) ? row.value : []; });
     const current = Array.from(new Set([].concat(values.premium_preview_emails || [], values.pro_test_emails || [], values.paystack_test_emails || [])
       .map(function (value) { return String(value || '').trim().toLowerCase(); }).filter(Boolean)));
-    if (current.includes(email)) return { ok: true, email: email, added: false, test_emails: current };
-    if (current.length >= 500) throw new HttpError(400, 'The test-account list has reached its 500-account limit.');
-    const updated = current.concat(email);
+    const alreadyApproved = current.includes(email);
+    if (!alreadyApproved && current.length >= 500) throw new HttpError(400, 'The test-account list has reached its 500-account limit.');
+    const updated = alreadyApproved ? current : current.concat(email);
     const now = new Date().toISOString();
     for (const key of ['premium_preview_emails', 'pro_test_emails', 'paystack_test_emails']) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
@@ -5849,7 +5849,7 @@ const actions = {
         body: { key: key, value: updated, updated_at: now }
       });
     }
-    return { ok: true, email: email, added: true, test_emails: updated };
+    return { ok: true, email: email, added: !alreadyApproved, test_emails: updated };
   },
 
   async premium_test_account_remove(req, res, b) {
