@@ -1279,18 +1279,18 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       // Advanced Practice Modes require an active plan entitlement.
       if (state.kind === 'weak') {
         el.start.disabled = true;
-        el.startLabel.textContent = 'Checking Premium access…';
+        el.startLabel.textContent = 'Checking access…';
         try {
           const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
           if (premiumError) throw premiumError;
           if (premium?.feature_flags?.advanced_practice_modes !== true) {
-            showMessage('Weak Topics is a Premium feature',
-              'Upgrade to an eligible PRIME CBT plan to use Weak Topics. Basic practice remains available with up to 10 questions per session.',
-              'View Plans', () => { location.href = 'premium.html'; });
+            showMessage('Weak Topics is not available',
+              'This mode is not currently available for this account. Regular practice remains available with up to 10 questions per session.',
+              'Back to practice', () => { location.href = 'practice.html'; });
             return;
           }
         } catch (_) {
-          showMessage('Could not verify Premium access',
+          showMessage('Could not verify access',
             'Please check your connection and try again. No practice session has been started.',
             'Try again', () => location.reload());
           return;
@@ -1304,18 +1304,18 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       // entitlement RPC is checked again before building a session URL.
       if (state.kind === 'mock') {
         el.start.disabled = true;
-        el.startLabel.textContent = 'Checking Premium access…';
+        el.startLabel.textContent = 'Checking access…';
         try {
           const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
           if (premiumError) throw premiumError;
           if (premium?.feature_flags?.full_mock_exams !== true) {
-            showMessage('Full Mock Exams are a Premium feature',
-              'Upgrade to an eligible PRIME CBT plan to access full-length mock examinations. Basic practice remains available with up to 10 questions per session.',
-              'View Plans', () => { location.href = 'premium.html'; });
+            showMessage('Full Mock Exams are not available',
+              'This mode is not currently available for this account. Regular practice remains available with up to 10 questions per session.',
+              'Back to practice', () => { location.href = 'practice.html'; });
             return;
           }
         } catch (premiumError) {
-          showMessage('Could not verify Premium access',
+          showMessage('Could not verify access',
             'Please check your connection and try again. No exam has been started.',
             'Try again', () => location.reload());
           return;
@@ -1382,22 +1382,22 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
             el.quotaLine.textContent = remaining + ' of 3 free Topic Practice attempts remaining today · Resets at midnight (Lagos time).';
             if (remaining <= 0) {
               showMessage('Topic practice limit reached',
-                'You’ve used all 3 free topic-practice attempts for today. Your allowance resets at midnight (Lagos time). Upgrade to PRIME CBT Premium for continued access.',
-                'Upgrade to Premium', null, 'premium.html');
+                'You’ve used all 3 free topic-practice attempts for today. Your allowance resets at midnight (Lagos time).',
+                'Back to practice', null, 'practice.html');
               return;
             }
           }
         }
         if (state.kind === 'weak' && premium?.feature_flags?.advanced_practice_modes !== true) {
-          showMessage('Weak Topics is a Premium feature',
-            'Upgrade to an eligible PRIME CBT plan to practise directly from your weak-topic history. Basic practice remains available with up to 10 questions per session.',
-            'View Plans', () => { location.href = 'premium.html'; });
+          showMessage('Weak Topics is not available',
+            'This mode is not currently available for this account. Regular practice remains available with up to 10 questions per session.',
+            'Back to practice', () => { location.href = 'practice.html'; });
           return;
         }
         if (state.kind === 'mock' && premium?.feature_flags?.full_mock_exams !== true) {
-          showMessage('Full Mock Exams are a Premium feature',
-            'Upgrade to an eligible PRIME CBT plan to access full-length mock examinations. Basic practice remains available with up to 10 questions per session.',
-            'View Plans', () => { location.href = 'premium.html'; });
+          showMessage('Full Mock Exams are not available',
+            'This mode is not currently available for this account. Regular practice remains available with up to 10 questions per session.',
+            'Back to practice', () => { location.href = 'practice.html'; });
           return;
         }
 

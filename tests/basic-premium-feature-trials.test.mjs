@@ -33,12 +33,11 @@ test("Trial reset uses Lagos midnight and PDF explanations retain detailed outpu
   assert.match(moreDetails, /about 600-800 words/);
 });
 
-test("AI trial exhaustion clearly offers Premium upgrade and the AI Tutor shows an upgrade action", () => {
+test("AI trial exhaustion explains the daily reset without exposing Premium upsells", () => {
   assert.match(worker, /free AI uses across PRIME CBT today/);
-  assert.match(worker, /Upgrade to PRIME CBT Pro or Elite/);
-  assert.match(chat, /err && err\.code === 'PREMIUM_USAGE_LIMIT_REACHED'/);
-  assert.match(chat, /Upgrade to PRIME CBT/);
-  assert.match(chat, /premium\.html/);
+  assert.doesNotMatch(worker, /Upgrade to PRIME CBT Pro or Elite/);
+  assert.match(chat, /function addError\(msg\)/);
+  assert.doesNotMatch(chat, /Upgrade to PRIME CBT|premium[.]html/);
 });
 
 test("PDF AI uses the same shared three-use allowance and Premium bypass as every other AI tool", () => {
@@ -69,10 +68,12 @@ test("Basic tier can access only the features explicitly enabled for its trial",
 const pdfReaderUi = readFileSync(new URL("../pdf-reader.html", import.meta.url), "utf8");
 const materialDetailsUi = readFileSync(new URL("../material-details.html", import.meta.url), "utf8");
 const gpaPlannerUi = readFileSync(new URL("../gpa-cgpa-planner.html", import.meta.url), "utf8");
-test("Non-AI metered Basic features also prompt users to upgrade after their three daily trials", () => {
+test("Non-AI metered Basic feature limits use neutral daily-reset notices", () => {
   assert.match(pdfReaderUi, /3 free reading-progress sync trials for today/);
   assert.match(pdfReaderUi, /3 free offline-download trials for today/);
   assert.match(materialDetailsUi, /3 free offline-download trials for today/);
   assert.match(gpaPlannerUi, /3 free GPA and CGPA Planner trials for today/);
-  assert.match(gpaPlannerUi, /Upgrade to PRIME CBT Pro or Elite/);
+  assert.doesNotMatch(gpaPlannerUi, /Upgrade to PRIME CBT Pro or Elite/);
+  assert.doesNotMatch(pdfReaderUi, /Upgrade to PRIME CBT Pro or Elite/);
+  assert.doesNotMatch(materialDetailsUi, /Upgrade to PRIME CBT Pro or Elite/);
 });

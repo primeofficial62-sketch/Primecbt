@@ -221,7 +221,7 @@ export async function handleExplain(request, env, ctx) {
 
     const featureAllowed = await studentRpc(cfg, "prime_premium_feature_allowed", { p_feature_key: "ai_pdf_explanations" }, token);
     if (featureAllowed !== true) {
-      return json({ error: "PDF AI assistance is not included in your current access. Upgrade to PRIME CBT Premium to continue.", code: "PREMIUM_FEATURE_RESTRICTED" }, 403);
+      return json({ error: "PDF AI assistance is not currently available for this account.", code: "PREMIUM_FEATURE_RESTRICTED" }, 403);
     }
 
     // One shared allowance covers every PDF-reader AI action. Premium accounts bypass it.
@@ -231,7 +231,7 @@ export async function handleExplain(request, env, ctx) {
     if (quota.ok !== true) {
       if (quota.reason === "auth") return json({ error: "Please log in to use PDF AI assistance." }, 401);
       return json({
-        error: "You’ve used all 3 free AI uses across PRIME CBT today. This includes AI Tutor, AI Learning Tools and PDF AI Assistant. Upgrade to PRIME CBT Premium for continued access, or come back after midnight (Lagos time).",
+        error: "You’ve used all 3 free AI uses across PRIME CBT today. This includes AI Tutor, AI Learning Tools and PDF AI Assistant. Your allowance resets at midnight (Lagos time).",
         code: "AI_LIMIT", limit: quota.limit || 3, remaining: 0
       }, 429);
     }

@@ -209,7 +209,7 @@ Deno.serve(async (req) => {
       return json({ error: "PRIME AI access could not be verified. Please try again shortly.", code: "AI_ACCESS_CHECK_FAILED" }, 503);
     }
     if (aiAllowed !== true) {
-      return json({ error: "PDF AI assistance is not included in your current access. Upgrade to PRIME CBT Premium to continue.", code: "PREMIUM_FEATURE_RESTRICTED" }, 403);
+      return json({ error: "PDF AI assistance is not currently available for this account.", code: "PREMIUM_FEATURE_RESTRICTED" }, 403);
     }
 
     // Already written for this page: instant and free (no allowance used)

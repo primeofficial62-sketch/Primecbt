@@ -46,7 +46,7 @@
     name.textContent = title + " is being prepared for wider access.";
     name.style.cssText = "font-size:15px;color:#D5DFEE;margin:0 0 10px";
     var copy = document.createElement("p");
-    copy.textContent = "Access is controlled by the active PRIME CBT plan and Premium Management settings.";
+    copy.textContent = "This learning tool is not currently available for this account.";
     copy.style.cssText = "font-size:13px;line-height:1.7;color:#9AAAC2;margin:0 0 24px";
     var back = document.createElement("a");
     back.href = "/home.html";

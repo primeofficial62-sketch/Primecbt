@@ -386,7 +386,7 @@
       if (!(await premiumFeatureEnabled('reading_progress_tracker'))) return null;
       const usage = await consumePremiumUsage('reading_progress_tracker');
       if (!usage.allowed) {
-        if (usage.code === 'PREMIUM_USAGE_LIMIT_REACHED') toast('You’ve used your 3 free reading-progress sync trials for today. Your local checkpoint is still saved. Upgrade to PRIME CBT Pro or Elite for continued syncing.');
+        if (usage.code === 'PREMIUM_USAGE_LIMIT_REACHED') toast('You’ve used your 3 free reading-progress sync trials for today. Your local checkpoint is still saved. Your allowance resets tomorrow.');
         return null;
       }
       remoteProgressUsageAllowed = true;
@@ -2885,12 +2885,12 @@
 
       try {
         if (!(await premiumFeatureEnabled('offline_study_downloads'))) {
-          toast('Offline downloads are not included in your current plan or are switched off.');
+          toast('Offline downloads are not currently available for this account.');
           return;
         }
         const usage = await consumePremiumUsage('offline_study_downloads');
         if (!usage.allowed) {
-          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED' ? 'You’ve used your 3 free offline-download trials for today. Upgrade to PRIME CBT Pro or Elite for continued downloads.' : 'Offline-download access could not be verified.');
+          toast(usage.code === 'PREMIUM_USAGE_LIMIT_REACHED' ? 'You’ve used your 3 free offline-download trials for today. Your allowance resets tomorrow.' : 'Offline-download access could not be verified.');
           return;
         }
       } catch (_) {

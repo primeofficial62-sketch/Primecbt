@@ -45,8 +45,10 @@ test('Setup verifies plan before displaying question choices and visibly explain
 test('Basic cannot open Mock Exams or Weak Topics from the setup screen', () => {
   assert.match(setup, /state\.kind === 'weak' && premium\?\.feature_flags\?\.advanced_practice_modes !== true/);
   assert.match(setup, /state\.kind === 'mock' && premium\?\.feature_flags\?\.full_mock_exams !== true/);
-  assert.match(setup, /Weak Topics is a Premium feature/);
-  assert.match(setup, /Full Mock Exams are a Premium feature/);
+  assert.match(setup, /Weak Topics is not available/);
+  assert.doesNotMatch(setup, /Upgrade to|View Plans|premium\\.html/);
+  assert.match(setup, /Full Mock Exams are not available/);
+  assert.doesNotMatch(setup, /Upgrade to|View Plans|premium\\.html/);
   assert.match(practice, /m\.route !== 'Mock Exam' \|\| premiumFeatureFlags\.full_mock_exams === true/);
 });
 
