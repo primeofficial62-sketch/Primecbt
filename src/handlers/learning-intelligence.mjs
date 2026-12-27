@@ -1,14 +1,46 @@
 import { groqText } from "../lib/ai-provider.mjs";
 
+const learningProviderCache = new Map();
+
+async function learningProviderKeys(env, url, provider) {
+  const keys = [], seen = new Set();
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (serviceKey) {
+    const cacheKey = url + "|" + provider;
+    const cached = learningProviderCache.get(cacheKey);
+    if (cached && cached.until > Date.now()) return cached.keys;
+    try {
+      const response = await fetch(url + "/rest/v1/api_keys?select=id,key,uses,exhausted_until&provider=eq." + encodeURIComponent(provider) + "&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst&limit=12", {
+        headers: { apikey: serviceKey, ...(serviceKey.startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}) },
+        signal: AbortSignal.timeout(7000)
+      });
+      if (response.ok) {
+        for (const item of await response.json()) {
+          if (item.key && (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now()) && !seen.has(item.key)) {
+            keys.push({ key: item.key, id: item.id }); seen.add(item.key);
+          }
+        }
+      }
+    } catch (error) {
+      console.warn("Learning Intelligence " + provider + " key-pool lookup failed:", error?.message || String(error));
+    }
+    learningProviderCache.set(cacheKey, { keys, until: Date.now() + 20000 });
+  }
+  const fallback = provider === "openai" ? env.OPENAI_API_KEY : env.GEMINI_API_KEY || env.GOOGLE_API_KEY;
+  if (fallback && !seen.has(fallback)) keys.push({ key: fallback, id: null });
+  return keys;
+}
+
 export async function learningText(env, url, system, prompt, options = {}) {
-  const groq = await learningText(env, url, system, prompt, options);
+  const groq = await groqText(env, url, system, prompt, options);
   if (groq) return groq;
   const messages = [{ role: "system", content: system }, { role: "user", content: prompt }];
-  if (env.OPENAI_API_KEY) {
+  const openAiKeys = await learningProviderKeys(env, url, "openai");
+  for (const item of openAiKeys) {
     try {
       const response = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
-        headers: { Authorization: "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+        headers: { Authorization: "Bearer " + item.key, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: env.OPENAI_STUDY_MODEL || env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini",
           messages, max_tokens: options.maxTokens || 1800,
@@ -25,13 +57,13 @@ export async function learningText(env, url, system, prompt, options = {}) {
       console.warn("Learning Intelligence OpenAI fallback unavailable:", error?.message || String(error));
     }
   }
-  const geminiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "";
-  if (geminiKey) {
+  const geminiKeys = await learningProviderKeys(env, url, "gemini");
+  for (const item of geminiKeys) {
     try {
       const model = env.GEMINI_MODEL || "gemini-2.5-flash";
       const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
         method: "POST",
-        headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+        headers: { "x-goog-api-key": item.key, "Content-Type": "application/json" },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -64,7 +96,6 @@ export async function learningText(env, url, system, prompt, options = {}) {
   }
   return "";
 }
-
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
 });
