@@ -73,5 +73,7 @@ jobs:
           deno check supabase/functions/paystack-init/index.ts
           deno check supabase/functions/paystack-verify/index.ts
           deno check supabase/functions/paystack-webhook/index.ts
+          deno check supabase/functions/paystack-verify/index.ts
+          deno check supabase/functions/paystack-webhook/index.ts
       - name: Run backend and security regression tests
         run: node --test tests/*.test.mjs
