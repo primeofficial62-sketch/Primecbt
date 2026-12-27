@@ -3822,6 +3822,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<label class="fld">Reward value<input type="number" min="1" max="10000" id="growthRewardValue" value="'+esc(String(rc.value||7))+'"></label>'+
       '<label class="fld">Reward description<input type="text" maxlength="180" id="growthRewardDescription" value="'+esc(rc.description||'7 days of PRIME CBT Pro')+'"></label></div>'+
       '<button class="btn primary" id="growthRewardSave">Save referral reward settings</button></section>'+
+      '<section class="card stack" style="margin-top:14px"><div class="h3">Issued referral links</div><div class="count">Every registered account has a unique server-mapped referral code. Search by student name, ID, email or code.</div><input class="input" id="growthCodeSearch" type="search" placeholder="Search issued referral links"><div class="rows" id="growthCodeRows"></div></section>'+
       '<section class="card stack" style="margin-top:14px"><div class="h3">Referral activity & reward approvals</div><div class="bar"><input class="input" id="growthReferralSearch" type="search" placeholder="Search name, student ID, email or referral code"><select id="growthReferralFilter"><option value="">All referral statuses</option><option value="registered">Registered</option><option value="verified">Verified</option><option value="converted">Converted</option><option value="rewarded">Rewarded</option><option value="reversed">Reversed</option></select></div><div class="rows" id="growthReferralRows"></div></section>'+
       '<section class="card stack" style="margin-top:14px"><div class="h3">Daily Check-in overview</div><div class="summary">'+
       '<div class="stat"><span>Total check-ins</span><b>'+num(cs.total_checkins)+'</b></div><div class="stat"><span>Points issued</span><b>'+num(cs.total_points)+'</b></div><div class="stat"><span>All-time participants</span><b>'+num(cs.active_users)+'</b></div><div class="stat"><span>Check-ins · 30 days</span><b>'+num(cs.checkins_30_days)+'</b></div><div class="stat"><span>Active students · 30 days</span><b>'+num(cs.active_users_30_days)+'</b></div></div>'+
@@ -3859,6 +3860,19 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     }
     renderReferralRows();
     $('growthReferralSearch').oninput=renderReferralRows;
+    function renderIssuedCodes(){
+      var q=String($('growthCodeSearch').value||'').toLowerCase();
+      var rows=(referrals.codes||[]).filter(function(r){return [r.name,r.student_id,r.email,r.code].join(' ').toLowerCase().indexOf(q)>=0;});
+      $('growthCodeRows').innerHTML=rows.length?rows.slice(0,200).map(function(r){
+        return '<article class="row"><div class="row-main"><div class="row-title">'+esc(r.name)+' · '+esc(r.student_id||'No student ID')+'</div><div class="row-sub">'+esc(r.email)+' · Code '+esc(r.code)+' · '+num(r.clicks)+' tracked clicks</div></div><button class="btn small" type="button" data-copy-ref-code="'+esc(r.code)+'">Copy link</button></article>';
+      }).join(''):'<div class="count">No issued referral links match this search.</div>';
+      $('growthCodeRows').querySelectorAll('[data-copy-ref-code]').forEach(function(btn){btn.onclick=async function(){
+        var url='https://prime-cbt.name.ng/signup?ref='+encodeURIComponent(btn.getAttribute('data-copy-ref-code'));
+        try{await navigator.clipboard.writeText(url);toast('Referral link copied.');}catch(e){toast(url);}
+      };});
+    }
+    renderIssuedCodes();
+    $('growthCodeSearch').oninput=renderIssuedCodes;
     $('growthReferralFilter').onchange=renderReferralRows;
     $('growthRewardSave').onclick=async function(){
       var btn=this;btn.disabled=true;
