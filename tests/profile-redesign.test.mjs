@@ -6,7 +6,7 @@ test('student profile matches the approved compact profile layout and preserves 
  const html=await read('../profile.html');
  const styles=await Promise.all([read('../assets/phase4-profile-inline-1.css'),read('../assets/phase4-profile-inline-2.css')]);
  const source=html+'\n'+styles.join('\n');
- for(const token of ['PRIME CBT','academic-eyebrow','academicUniversity','academicDeptLevel','courseCount','My Learning','Progress and history','My Plan','Subscription and access','Personal information','Notifications','Privacy and security','Help and support','About PRIME CBT','signOutButton','pn-bottom','Verified student']) assert.ok(html.includes(token),`missing ${token}`);
+ for(const token of ['PRIME CBT','academic-eyebrow','academicUniversity','academicDeptLevel','courseCount','My Learning','Progress and history','Personal information','Notifications','Privacy and security','Help and support','About PRIME CBT','signOutButton','pn-bottom','Verified student']) assert.ok(html.includes(token),`missing ${token}`);
  assert.match(source,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(source,/height:116px!important;min-height:116px!important;max-height:116px!important/);
  assert.match(html,/student_department_courses/);

@@ -37,7 +37,6 @@
 </section>
 <section class="profile-shortcuts full" aria-label="Learning and subscription">
 <a class="profile-shortcut" href="practice-history.html"><svg class="shortcut-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M8.5 6H16M8.5 10H16"/></svg><strong>My Learning</strong><small>Progress and history</small><span class="shortcut-arrow" aria-hidden="true">›</span></a>
-<button type="button" class="profile-shortcut plan-shortcut" id="planShortcut" aria-label="View or manage your PRIME CBT plan"><svg class="shortcut-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><strong>My Plan</strong><small id="planSummary">Subscription and access</small><span class="shortcut-arrow" aria-hidden="true">›</span><span id="proBanner" class="plan-status" hidden></span></button>
 </section>
 <nav class="profile-menu full" aria-label="Profile options">
 <a class="profile-menu-item" href="refer-a-friend.html"><svg class="profile-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg><span>Refer a Friend</span><b>›</b></a>
@@ -55,7 +54,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="pro-ui.js?v=20261225-plan-entitlements-1"></script>
   <script>
     /* ====== CONFIG: use the SAME URL and anon key as auth.html ====== */
     const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
@@ -283,28 +281,6 @@
         await loadAll();
         subscribeRealtime();
 
-        // Render the same database-driven PRIME Pro/Elite subscription card used on Home.
-        // Keep the intro sheet disabled here so the profile page never opens a surprise modal.
-        if (window.PrimePro) {
-          PrimePro.init(sb, { intro: false }).then(function () {
-            const plan = PrimePro.status() || {};
-            const summary = plan.is_unlimited ? 'Unlimited access' :
-              (plan.is_pro ? ((plan.plan_name || 'Pro') + ' plan active') :
-              ((plan.plan_name || plan.plan || 'Basic') + ' plan • View access'));
-            $('planSummary').textContent = summary;
-          }).catch(function (error) {
-            console.warn('[profile] plan status unavailable:', error);
-            $('planSummary').textContent = 'View your plan and access';
-          });
-          document.addEventListener('prime:pro-changed', function () {
-          });
-        }
-
-        // The Profile plan shortcut and Home dropdown share one destination:
-        // the standalone authenticated PRIME CBT Premium page.
-        $('planShortcut').addEventListener('click', function () {
-          window.location.assign('/premium.html');
-        });
         $('signOutButton').addEventListener('click', async function () {
           this.disabled = true;
           try {

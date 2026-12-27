@@ -70,7 +70,11 @@
           var roleResult=await client.rpc('role_system_access_status');
           if(roleResult.error) throw roleResult.error;
           var role=String(roleResult.data&&roleResult.data.primary_role||'student').toLowerCase();
-          if(role!=='student'){
+          if(role==='student'){
+            window.location.replace('home.html');
+            return;
+          }
+          if(role!=='admin'&&role!=='super_admin'&&role!=='owner'){
             window.location.replace('staff-profile.html');
             return;
           }

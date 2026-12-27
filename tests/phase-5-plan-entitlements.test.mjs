@@ -86,8 +86,8 @@ test('AI and other Premium APIs continue to use the central server-side feature 
   assert.match(migration, /l\.feature in \(''general'',''quick'',''topic'',''timed'',''past''\)/);
   assert.doesNotMatch(proUi, /mock: 'Mock exams'/);
   assert.doesNotMatch(proUi, /alwaysFreeFeatures = \['unlimited_practice'/);
-  assert.match(home, /pro-ui\.js\?v=20261225-plan-entitlements-1/);
-  assert.match(profile, /pro-ui\.js\?v=20261225-plan-entitlements-1/);
+  assert.doesNotMatch(home, /pro-ui\\.js|prime-pro-popup\\.js|primeGoProEntry/);
+  assert.doesNotMatch(profile, /pro-ui\\.js|planShortcut|My Plan/);
   assert.match(premiumPage, /pro-ui\.js\?v=20261227-plan-switching-v1/);
 });
 

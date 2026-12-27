@@ -59,8 +59,7 @@ test('profile shortcuts, profile rows and five-tab navigation remain actionable'
     assert.ok(profile.includes(href), `missing profile destination: ${href}`);
   }
   assert.match(profile, /height:116px!important;min-height:116px!important;max-height:116px!important/);
-  assert.match(profile, /id="planShortcut"/);
-  assert.match(profile, /planShortcut'\)\.addEventListener\('click'/);
+  assert.doesNotMatch(profileHtml, /planShortcut|My Plan/);
   assert.match(nav, /\['home\.html', 'Home'/);
   assert.match(nav, /\['practice\.html', 'Practice'/);
   assert.match(nav, /\['materials\.html', 'Learn'/);
