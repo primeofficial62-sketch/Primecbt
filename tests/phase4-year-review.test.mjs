@@ -52,13 +52,13 @@ test("Phase 4 database stores immutable year-specific award and review snapshots
 test("Phase 4 student and admin pages are routed and the admin page requires main-admin verification",()=>{
  const index=read("../src/index.mjs"),admin=read("../src/handlers/year-review-admin.mjs");
  const student=read("../src/handlers/year-review.mjs"),prompt=read("../year-review-prompt.js");
- const studentPage=read("../year-in-review.html"),adminPage=read("../admin/year-review.html");
+ const studentPage=read("../year-in-review.html"),adminPage=read("../admin/year-review.html"),profile=read("../profile.html");
  assert.match(index,/\/api\/year-in-review/);assert.match(index,/\/api\/year-review-admin/);
  assert.match(index,/year-review-prompt\.js/);assert.match(index,/Student Awards &amp; Year Review/);
  assert.match(admin,/action:"subadmin_list"/);assert.match(admin,/handleAdmin/);
  assert.match(admin,/SUPABASE_SERVICE_ROLE_KEY/);
  assert.match(student,/prime_get_my_year_review/);assert.match(student,/prime_dismiss_my_year_review/);assert.match(student,/prime_get_public_student_year_award/);
- assert.match(prompt,/prime-year-review-dismissed-/);assert.match(prompt,/dismissed_at/);assert.match(prompt,/mark_dismissed/);assert.match(prompt,/My Year in Review/);
+ assert.match(prompt,/prime-year-review-dismissed-/);assert.match(prompt,/dismissed_at/);assert.match(prompt,/mark_dismissed/);assert.match(profile,/My Year in Review/);
  assert.match(studentPage,/year-in-review\.js/);assert.match(adminPage,/year-review-admin\.js/);
  assert.doesNotThrow(()=>new vm.Script(prompt));
  assert.doesNotThrow(()=>new vm.Script(read("../year-in-review.js")));
