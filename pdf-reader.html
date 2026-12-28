@@ -152,12 +152,12 @@
     </div>
 
 
-    <button type="button" class="explain-fab pdf-practice-fab" id="pdfPracticeFab" hidden disabled title="Practise with this PDF" aria-label="Practise with this PDF">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h8M8 9h8M8 13h5"/><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="m15 17 2 2 4-4"/></svg><span>Practise PDF</span>
+    <button type="button" class="explain-fab pdf-practice-fab" id="pdfPracticeFab" hidden disabled title="Practice with this PDF" aria-label="Practice with this PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h8M8 9h8M8 13h5"/><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="m15 17 2 2 4-4"/></svg><span>Practice PDF</span>
     </button>
-    <section class="pdf-practice-overlay" id="pdfPracticeOverlay" hidden role="dialog" aria-modal="true" aria-label="Practise with this PDF">
+    <section class="pdf-practice-overlay" id="pdfPracticeOverlay" hidden role="dialog" aria-modal="true" aria-label="Practice with this PDF">
       <div class="pdf-practice-card">
-        <div class="pdf-practice-head"><div><h2 id="pdfPracticeTitle">Practise with this PDF</h2><p class="pdf-practice-muted" id="pdfPracticeSubtitle">Questions are prepared specifically for this document.</p></div><button type="button" class="icon-btn" id="pdfPracticeClose" aria-label="Close practice">×</button></div>
+        <div class="pdf-practice-head"><div><h2 id="pdfPracticeTitle">Practice with this PDF</h2><p class="pdf-practice-muted" id="pdfPracticeSubtitle">Questions are prepared specifically for this document.</p></div><button type="button" class="icon-btn" id="pdfPracticeClose" aria-label="Close practice">×</button></div>
         <div id="pdfPracticeSetup">
           <div class="pdf-practice-fields">
             <div class="pdf-practice-field"><label for="pdfPracticeCount">Number of questions</label><select id="pdfPracticeCount"><option value="5">5 questions</option><option value="10" selected>10 questions</option><option value="15">15 questions</option><option value="20">20 questions</option><option value="25">25 questions</option><option value="30">30 questions</option></select></div>
@@ -1974,7 +1974,15 @@
     function syncExplainFab() {
       const fab = $('explainFab');
       const ready = (!!pdfDoc && totalPages > 0) || officeMode;
-      const practiceReady = !!pdfDoc && totalPages > 0 && !!material && !!material.id && /\.pdf(\?|#|$)/i.test(material.file_url || '');
+      const practiceFileType = String(material && (material.file_type || material.mime_type) || '').toLowerCase();
+      const practiceUrlPath = String(material && material.file_url || '').split(/[?#]/)[0].toLowerCase();
+      // The reader only reaches this state after PDF.js has successfully opened a PDF.
+      // R2/CDN signed URLs may not end in .pdf, so use declared metadata when available
+      // and otherwise trust the successfully parsed document (excluding known Office/text files).
+      const knownNonPdf = /\.(pptx?|docx?|txt|jpe?g|png|webp)$/i.test(practiceUrlPath) ||
+        /powerpoint|wordprocessingml|text\//i.test(practiceFileType);
+      const practiceReady = !!pdfDoc && totalPages > 0 && !!material && !!material.id &&
+        !knownNonPdf && (!practiceFileType || practiceFileType.includes('pdf') || !/\.(pptx?|docx?|txt)$/i.test(practiceUrlPath));
       const practiceOpen = !$('pdfPracticeOverlay').hidden;
       fab.disabled = !ready;
       fab.hidden = !$('explainSheet').hidden || practiceOpen;
