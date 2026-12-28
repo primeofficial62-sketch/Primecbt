@@ -68,7 +68,7 @@ begin
   -- The tester allowlist is the sole source of student Premium authorization.
   unlimited_access:=exists(select 1 from public.premium_unlimited_users u where u.user_id=uid);
   has_access:=case
-    when launch_mode='live' then (paid_access or unlimited_access)
+    when launch_mode='live' then true
     when launch_mode='test' then tester
     else false
   end;
