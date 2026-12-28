@@ -9,7 +9,7 @@ const tutorChat = await readFile(new URL('../ai-assistant-chat.js', import.meta.
 const tutorPage = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
 
 test('PDF reader exposes the four separate document explanation actions', () => {
-  for (const label of ['Explain PDF', 'Explain Page', 'Simplify Concept', 'Ask a Question']) {
+  for (const label of ['Explain entire PDF', 'Explain this page', 'Simplify concept', 'Ask a question']) {
     assert.ok(reader.includes(label), 'Missing PDF action: ' + label);
   }
   assert.ok(reader.includes('id="exQuestionTools" hidden'), 'Question composer must be hidden until requested');
