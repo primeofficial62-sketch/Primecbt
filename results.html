@@ -1394,7 +1394,7 @@ html body .app:not(#_):not(#__) .score-ring {
     $('viewReviewBtn').addEventListener('click', () => {
       const section = $('reviewSection');
       section.hidden = !section.hidden;
-      if (!section.hidden) { reviewFilter = 'all'; renderReview(); }
+      if (!section.hidden) { reviewFilter = 'wrong'; renderReview(); }
       $('viewReviewBtn').textContent = section.hidden ? 'View answer review' : 'Hide answer review';
       if (!section.hidden) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
