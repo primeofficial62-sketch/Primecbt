@@ -21,8 +21,10 @@ test('PDF explanation opens as a full-screen reading view with collapsible optio
   assert.match(reader, /id="exOptionsToggle"[^>]*aria-expanded="false"/);
   assert.match(reader, /id="explanationOptions"[^>]*hidden/);
   assert.match(reader, /Explore Explanation Options/);
-  assert.match(readerCss, /\.app\.explain-open \.viewer[^}]*visibility:hidden/s);
-  assert.match(readerCss, /\.app\.explain-open \.explain-sheet:not\(\.explain-chat-mode\)[^{]*\{[^}]*inset:0/s);
+  assert.match(readerCss, /\.app\.explain-open \.viewer[^}]*visibility:visible/s);
+  assert.match(readerCss, /\.app\.explain-open \.explain-sheet:not\(\.explain-chat-mode\)[^{]*\{[^}]*height:min\(72dvh/s);
+  assert.match(readerCss, /#explanationOptions\.explain-actions\.is-expanded[^}]*max-height:min\(42dvh/s);
+  assert.match(reader, /classList\.toggle\('is-expanded', opening\)/);
   assert.match(readerCss, /overscroll-behavior:contain/);
 });
 
