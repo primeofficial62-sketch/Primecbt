@@ -1140,7 +1140,7 @@ test('AI Tutor course material lookup is scoped to the selected course', async (
 });
 
 
-test('PRIME AI Tutor Phase 1 scripts use fresh cache-busting URLs', async () => {
+test('PRIME AI Tutor scripts use fresh cache-busting URLs', async () => {
   const page = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
   assert.match(page, /ai-assistant-chat\.js\?v=20261228-phase5-shared-client-diagnostics-v1/);
   assert.match(page, /ai-tutor\.js\?v=20261228-phase5-shared-client-v1/);
