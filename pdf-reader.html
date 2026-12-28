@@ -2298,7 +2298,7 @@
           if (resp.status === 401) throw new Error('Your session expired. Please log in again.');
           if (resp.status === 429 && data && data.code === 'AI_LIMIT') {
             setQuotaLine({ limit: data.limit, remaining: 0 });
-            if (window.PrimeQuota) PrimeQuota.showAiLimit(data.limit);
+            if (window.PrimeQuota) PrimeQuota.showAiLimit(data.limit, 'PDF Reader AI');
             throw new Error(data.error);
           }
           if (data && data.answer) return data.answer;
@@ -2385,7 +2385,7 @@
         if (resp.status === 429 && data && data.code === 'AI_LIMIT') {
           setQuotaLine({ limit: data.limit, remaining: 0 });
           if (myReq === exReq) showExError(data.error);
-          if (window.PrimeQuota) PrimeQuota.showAiLimit(data.limit);
+          if (window.PrimeQuota) PrimeQuota.showAiLimit(data.limit, 'PDF Reader AI');
           return;
         }
         if (!resp.ok || !data || !data.explanation) {
