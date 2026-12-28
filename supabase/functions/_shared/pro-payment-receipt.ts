@@ -9,6 +9,7 @@ const naira = (kobo: number) => "₦" + (Number(kobo || 0) / 100).toLocaleString
 });
 
 function receiptHtml(payment: any, customer: any, site: string) {
+  const isTest = payment.raw?.gateway_environment === "test" || payment.raw?.verify?.domain === "test";
   const paid = payment.paid_at ? new Date(payment.paid_at) : new Date();
   const paidText = paid.toLocaleString("en-NG", {
     dateStyle: "long", timeStyle: "short", timeZone: "Africa/Lagos",
@@ -30,6 +31,7 @@ function receiptHtml(payment: any, customer: any, site: string) {
     ["Transaction reference", payment.reference],
     ["Receipt number", payment.receipt_no],
     ["Payment status", "PAID · CONFIRMED"],
+    ["Environment", isTest ? "TEST MODE · No real money charged" : "LIVE"],
     ["Plan amount", naira(payment.amount_kobo)],
     ...(Number(payment.charged_amount_kobo || payment.amount_kobo) > Number(payment.amount_kobo) ? [["Gateway fee", naira(Number(payment.charged_amount_kobo) - Number(payment.amount_kobo))]] : []),
     ["Currency", payment.currency || "NGN"],
@@ -44,7 +46,7 @@ function receiptHtml(payment: any, customer: any, site: string) {
     <div style="padding:28px 24px;background:linear-gradient(135deg,#31d3a2,#18a981);color:#061b18">
       <div style="font-size:12px;font-weight:800;letter-spacing:3px">PRIME CBT</div>
       <div style="font-size:26px;font-weight:800;margin-top:16px">Payment receipt</div>
-      <div style="font-size:13px;margin-top:7px">Your premium upgrade is confirmed.</div>
+      <div style="font-size:13px;margin-top:7px">${isTest ? "TEST MODE · No real money was charged." : "Your premium upgrade is confirmed."}</div>
       <div style="font-size:12px;font-weight:700;margin-top:18px">RECEIPT · ${esc(payment.receipt_no)}</div>
     </div>
     <div style="padding:22px 24px">
@@ -134,7 +136,7 @@ export async function sendProPaymentReceipt(
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
         to: [{ email: customer.email, name: customer.full_name }],
-        subject: "Your PRIME CBT " + (payment.package_name || "Premium") + " payment receipt · " + payment.receipt_no,
+        subject: (isTest ? "[TEST] " : "") + "Your PRIME CBT " + (payment.package_name || "Premium") + " payment receipt · " + payment.receipt_no,
         htmlContent: receiptHtml(payment, customer, (env.SITE_URL || "https://prime-cbt.name.ng").replace(/\/$/, "")),
         tags: ["prime-cbt", "payment-receipt"],
       }),
