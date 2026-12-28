@@ -50,6 +50,39 @@ test("referral dashboard RPC keeps the authenticated student identity", async ()
   } finally { globalThis.fetch = original; }
 });
 
+test("authenticated referral dashboard and attribution do not require service-role configuration", async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  try {
+    globalThis.fetch = async (url, options = {}) => {
+      calls.push(String(url));
+      if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "33333333-3333-4333-8333-333333333333" }), { status: 200 });
+      assert.equal(options.headers.Authorization, "Bearer student-session");
+      assert.notEqual(options.headers.apikey, "service-role-test");
+      return new Response(JSON.stringify(String(url).endsWith("prime_get_referral_dashboard") ? { code: "b".repeat(32) } : { ok: true, status: "verified" }), { status: 200 });
+    };
+    const env = {};
+    const get = await handleReferrals(new Request("https://prime-cbt.name.ng/api/referrals", { headers: { authorization: "Bearer student-session" } }), env);
+    assert.equal(get.status, 200);
+    assert.match((await get.json()).referral_url, /signup\\?ref=/);
+    const post = await handleReferrals(new Request("https://prime-cbt.name.ng/api/referrals", {
+      method: "POST", headers: { authorization: "Bearer student-session", "content-type": "application/json" },
+      body: JSON.stringify({ action: "attribute", code: "b".repeat(32) })
+    }), env);
+    assert.equal(post.status, 200);
+    assert.equal((await post.json()).status, "verified");
+    assert.equal(calls.filter(url => url.endsWith("/auth/v1/user")).length, 2);
+  } finally { globalThis.fetch = original; }
+});
+
+test("anonymous referral click tracking still requires the service-role secret", async () => {
+  const response = await handleReferrals(new Request("https://prime-cbt.name.ng/api/referrals", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "click", code: "c".repeat(32), visitor_key: "a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6" })
+  }), {});
+  assert.equal(response.status, 503);
+});
+
 test("check-in GET and POST use the signed-in user's JWT for auth.uid RPCs", async () => {
   const original = globalThis.fetch;
   const called = [];
