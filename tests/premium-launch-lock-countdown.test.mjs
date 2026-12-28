@@ -1,20 +1,22 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import vm from "node:vm";
 const migration = readFileSync(new URL("../supabase/migrations/20261228230000_premium_launch_lock_and_countdown.sql", import.meta.url), "utf8");
 const adminApi = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 const adminHtml = readFileSync(new URL("../admin/admin.html", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
 const ui = readFileSync(new URL("../premium-launch-ui.js", import.meta.url), "utf8");
-test("Premium launch is closed by default and only LIVE grants verified paid entitlements", () => {
-  assert.match(migration, /when launch_mode='live' then \(paid_access or unlimited_access\)/);
+test("Premium launch is closed by default and LIVE restores the Basic/Pro/Elite entitlement matrix", () => {
+  assert.match(migration, /when launch_mode='live' then true/);
   assert.match(migration, /when launch_mode='test' then tester/);
   assert.match(migration, /else false/);
-  assert.match(migration, /and has_access/);
+  assert.match(migration, /basic_free_keys text\[\] := array\['learn_full_lessons'\]/);
   assert.match(migration, /'premium_launch_mode','"off"'/);
   assert.match(migration, /'pro_mode','"off"'/);
+  assert.match(migration, /premium_access_status\(\)->>''launch_mode'' in \(''test'',''live''\)/);
 });
-test("Practice and Mock Practice stay free and untouched by the Premium lock", () => {
+test("Practice and Mock Practice remain free and untouched by the Premium lock", () => {
   assert.match(migration, /free_keys text\[\] := array\['unlimited_practice','full_mock_exams','advanced_practice_modes'\]/);
   assert.match(migration, /feature_enabled:=true/);
 });
@@ -24,11 +26,17 @@ test("Admin Premium control supports OFF, TEST and LIVE through the central mast
   assert.match(adminHtml, /value="live"/);
   assert.match(adminHtml, /Premium LIVE/);
 });
-test("Countdown is injected across student pages and explicitly excludes Practice and admin", () => {
+test("Countdown is injected across student pages, uses WAT launch time and excludes Practice", () => {
   assert.match(worker, /premium-launch-ui\.js/);
   assert.match(ui, /2026-12-29T21:00:00\+01:00/);
-  assert.match(ui, /practice|cbt|mock-exam/);
+  assert.match(ui, /practice|cbt|mock/);
   assert.match(ui, /Coming Soon/);
-  assert.match(migration, /when launch_mode='live' then true/);
-  assert.match(migration, /premium_access_status\(\)->>''launch_mode'' in \(''test'',''live''\)/);
+  assert.doesNotThrow(() => new vm.Script(ui));
+});
+test("LIVE plan management is connected to the central launch mode", () => {
+  assert.match(migration, /paid_access:=public\.is_pro\(uid\);/);
+  assert.match(migration, /unlimited_override:=exists/);
+  assert.match(migration, /premium_mode=''live''/);
+  assert.match(migration, /can_subscribe/);
+  assert.match(migration, /plans/);
 });
