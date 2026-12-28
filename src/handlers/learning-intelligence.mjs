@@ -33,89 +33,14 @@ async function learningProviderKeys(env, url, provider) {
 
 export async function learningText(env, url, system, prompt, options = {}) {
   const requestId = String(options.requestId || (globalThis.crypto?.randomUUID?.() || "learning-" + Date.now().toString(36)));
-  const trace = (provider, outcome, details = {}) => {
-    console.info("[PRIME AI provider]", JSON.stringify({
-      request_id: requestId, feature: "learning_intelligence", provider, outcome,
-      status: details.status || null, code: details.code || null
-    }));
-  };
-  const providerOptions = { ...options, requestId };
-  const groq = await groqText(env, url, system, prompt, providerOptions);
-  if (groq) { trace("groq", "success"); return groq; }
-  trace("groq", "fallback");
-  const messages = [{ role: "system", content: system }, { role: "user", content: prompt }];
-  const openAiKeys = await learningProviderKeys(env, url, "openai");
-  for (const item of openAiKeys) {
-    try {
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + item.key, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: env.OPENAI_STUDY_MODEL || env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini",
-          messages, max_tokens: options.maxTokens || 1800,
-          temperature: options.temperature ?? 0.2,
-          ...(options.responseFormat ? { response_format: options.responseFormat } : {})
-        }),
-        signal: AbortSignal.timeout(options.timeoutMs || 35000)
-      });
-      const data = await response.json().catch(() => ({}));
-      const answer = data?.choices?.[0]?.message?.content;
-      if (response.ok && typeof answer === "string" && answer.trim()) { trace("openai", "success", { status: response.status }); return answer.trim(); }
-      trace("openai", "fallback", { status: response.status, code: data?.error?.code || data?.error?.type });
-      console.warn("Learning Intelligence OpenAI fallback failed:", response.status);
-    } catch (error) {
-      trace("openai", "fallback", { code: error?.name || "network_error" });
-      console.warn("Learning Intelligence OpenAI fallback unavailable:", error?.message || String(error));
-    }
-  }
-  const geminiKeys = await learningProviderKeys(env, url, "gemini");
-  for (const item of geminiKeys) {
-    try {
-      const model = env.GEMINI_MODEL || "gemini-2.5-flash";
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-        method: "POST",
-        headers: { "x-goog-api-key": item.key, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: options.temperature ?? 0.2,
-            maxOutputTokens: options.maxTokens || 1800,
-            ...(options.responseFormat ? { responseMimeType: "application/json" } : {})
-          }
-        }),
-        signal: AbortSignal.timeout(options.timeoutMs || 35000)
-      });
-      const data = await response.json().catch(() => ({}));
-      const answer = (data?.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("");
-      if (response.ok && answer.trim()) { trace("gemini", "success", { status: response.status }); return answer.trim(); }
-      trace("gemini", "fallback", { status: response.status, code: data?.error?.status });
-      console.warn("Learning Intelligence Gemini fallback failed:", response.status);
-    } catch (error) {
-      trace("gemini", "fallback", { code: error?.name || "network_error" });
-      console.warn("Learning Intelligence Gemini fallback unavailable:", error?.message || String(error));
-    }
-  }
-  if (env.AI && typeof env.AI.run === "function") {
-    try {
-      const result = await env.AI.run(env.LEARNING_INTELLIGENCE_MODEL || "@cf/meta/llama-3.3-70b-instruct", {
-        messages, max_tokens: options.maxTokens || 1800, temperature: options.temperature ?? 0.2
-      });
-      const answer = result?.response || result?.output_text || result?.choices?.[0]?.message?.content;
-      if (typeof answer === "string" && answer.trim()) { trace("cloudflare_workers_ai", "success"); return answer.trim(); }
-      trace("cloudflare_workers_ai", "empty_response");
-    } catch (error) {
-      trace("cloudflare_workers_ai", "failed", { code: error?.name || "provider_error" });
-      console.warn("Learning Intelligence Workers AI fallback unavailable:", error?.message || String(error));
-    }
-  }
-  trace("none", "exhausted");
-  return "";
+  const answer = await groqText(env, url, system, prompt, options);
+  console.info("[PRIME AI provider]", JSON.stringify({
+    request_id: requestId, feature: "learning_intelligence",
+    provider: answer ? "provider_fallback_chain" : "none_available",
+    outcome: answer ? "success" : "failed"
+  }));
+  return answer;
 }
-const json = (data, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
-});
-const safeText = (value, max = 5000) => String(value || "").trim().slice(0, max);
 function parseObject(value) {
   const raw = String(value || "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
   const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
