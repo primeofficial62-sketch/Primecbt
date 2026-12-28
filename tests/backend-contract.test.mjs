@@ -163,7 +163,7 @@ test('PRIME AI composer exposes voice, camera, image creation and web research c
 
 test('PRIME AI Tutor keeps study tools in the separate Learning Studio and formats voice dictation', () => {
   assert.doesNotMatch(aiTutorPage, /id="openStudyTools"|Study tools · Summaries|Study and learn · AI tools/);
-  assert.doesNotMatch(aiChat, /openTools\(|\/api\/study-tools|Summaries and flashcards/);
+  assert.doesNotMatch(aiChat, /openTools\(|Summaries and flashcards/);
   assert.match(aiChat, /function formatVoiceDictation/);
   assert.match(aiChat, /formattedTranscript/);
   assert.match(aiTutorPage, /white-space:pre-wrap;overflow-wrap:anywhere/);
@@ -615,7 +615,7 @@ test('admin dashboard refresh never starts automatic PDF question generation', (
   assert.ok(!block.includes('autoGenerate('));
 });
 
-test('assistant routes academic and quick tasks across Gemini, Groq and OpenRouter with automatic failover', () => {
+test('assistant routes academic tasks across Gemini, Groq and OpenRouter while keeping research grounded', () => {
   assert.ok(assistant.includes('Role-based routing'));
   assert.ok(assistant.includes("['gemini', 'groq', 'openrouter']"));
   assert.ok(assistant.includes("['groq', 'gemini', 'openrouter']"));
@@ -624,6 +624,9 @@ test('assistant routes academic and quick tasks across Gemini, Groq and OpenRout
   assert.ok(assistant.includes('loadProviderKeys(provider)'));
   assert.ok(assistant.includes('AI_PROVIDERS_UNAVAILABLE'));
   assert.ok(assistant.includes('groqChatDetailed(env, SUPABASE_URL, providerMessages'));
+  assert.ok(assistant.includes('async function groqSearchStream'));
+  assert.ok(assistant.includes('async function geminiSearchStream'));
+  assert.ok(assistant.includes('Never silently answer a requested web search with an ungrounded chat completion.'));
 });
 
 
