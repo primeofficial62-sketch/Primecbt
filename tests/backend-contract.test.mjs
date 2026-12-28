@@ -1121,7 +1121,7 @@ test('All course PDFs remain visible to Basic, Pro and Elite students', async ()
 
 test('AI Tutor course material lookup is scoped to the selected course', async () => {
   const tutor = await readFile(new URL('../ai-tutor.js', import.meta.url), 'utf8');
-  assert.match(tutor, /materialQuery\.ilike\('course','%'+courseKey+'%'\)/);
+  assert.match(tutor, /materialQuery\.ilike\('course','%'\+courseKey\+'%'\)/);
   assert.match(tutor, /if\(topicResult\.error\)throw topicResult\.error/);
   assert.doesNotMatch(tutor, /offset>=5000/);
 });
