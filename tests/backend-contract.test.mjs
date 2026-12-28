@@ -1158,3 +1158,22 @@ test('PRIME AI document uploads support PPTX and clearly disclose extraction cov
   assert.match(chat, /Legacy DOC files are not supported; save them as DOCX/);
   assert.match(chat, /Do not assume the rest of the file was read/);
 });
+
+test('one Explain Course action shares a single AI usage reservation across all sections', async () => {
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  const worker = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
+  assert.match(chat, /var usageReservationId=crypto\.randomUUID\(\)/);
+  assert.match(chat, /usageReservationId:usageReservationId/g);
+  assert.match(chat, /payload\.course_explainer = true/);
+  assert.match(chat, /payload\.usage_reservation_id = lastEntry\.usageReservationId/);
+  assert.match(chat, /action:'finish_usage_reservation'/);
+  assert.match(worker, /if \(access\.deferSettlement && response\.ok\) return response/);
+  assert.match(worker, /finishAiUsageReservation/);
+  assert.match(worker, /actionBody\.action === "finish_usage_reservation"/);
+});
+test('PRIME AI browser timeout exceeds the backend 90-second generation timeout', async () => {
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
+  assert.match(chat, /controller\.abort\('timeout'\); \}, 100000\)/);
+  assert.match(assistant, /const timeoutMs = learningMode \|\| webSearchMode \? 90000 : 35000/);
+});
