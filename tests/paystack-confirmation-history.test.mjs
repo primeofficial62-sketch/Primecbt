@@ -24,6 +24,7 @@ test('payment verification can safely retry prior amount mismatch and retains te
 test('return verification uses short retries and does not discard a pending reference',()=>{
  assert.match(ui,/var tries = fromUrl \? 3 : 1/);
  assert.match(ui,/await wait\(1500\)/);
+ assert.match(ui,/var benefitsHtml = benefits\.length/);
  assert.match(ui,/Keep the reference locally while Paystack settles/);
 });
 test('user can view subscriptions, expiry, transactions and saved receipts',()=>{
