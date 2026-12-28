@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const profile = await readFile(new URL("../profile.html", import.meta.url), "utf8");
 const styles = await readFile(new URL("../assets/phase4-profile-inline-1.css", import.meta.url), "utf8");
+const homeStyles = await readFile(new URL("../assets/home-profile-plan-badge.css", import.meta.url), "utf8");
 
 test("profile renders a Basic badge by default and resolves paid tier from the active subscription", () => {
   assert.match(profile, /id="profilePlanBadge" data-plan="basic"[^>]*>Basic/);
@@ -29,10 +30,11 @@ test("profile badge updates when a subscription record changes and has distinct 
 const home = await readFile(new URL("../home.html", import.meta.url), "utf8");
 
 test("home profile icon shows the same active plan from the subscription ledger", () => {
-  assert.match(home, /home-profile-plan-badge-styles/);
+  assert.match(home, /home-profile-plan-badge\.css\?v=20261228-plan-badge-1/);
+  assert.match(homeStyles, /\.home-plan-badge/);
   assert.match(home, /className = 'home-plan-badge'/);
   assert.match(home, /table:'pro_subscriptions'/);
   assert.match(home, /sub\.plan_code === 'premium_3m' \? 'elite' : 'pro'/);
   assert.match(home, /table:'pro_subscriptions',filter:'user_id=eq\.' \+ currentUid/);
-  assert.match(home, /overflow:visible!important/);
+  assert.match(homeStyles, /overflow:visible!important/);
 });
