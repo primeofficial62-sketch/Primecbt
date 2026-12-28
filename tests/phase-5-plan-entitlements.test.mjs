@@ -13,7 +13,7 @@ const [migration, setup, exam, quota, worker, premiumAccess, proUi, home, profil
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
   readFile(new URL('../profile.html', import.meta.url), 'utf8'),
   readFile(new URL('../premium.html', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261228150000_basic_mock_exam_ten_question_cap.sql', import.meta.url), 'utf8')
+  readFile(new URL('../supabase/migrations/20261228152740_fix_basic_mock_quota_entitlement.sql', import.meta.url), 'utf8')
 ]);
 
 test('Basic retains its practice limits while Mock Exams receive a separate 10-question allowance', () => {
