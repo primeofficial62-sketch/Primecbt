@@ -207,7 +207,7 @@
       var access = status || st;
       // Student-facing Premium entry points are strictly test-account only.
       // Paid, Unlimited, LIVE-mode or legacy flags never bypass the tester allowlist.
-      popupAllowed = !!(access && access.is_tester === true && access.is_preview === true && (access.can_manage === true || access.is_pro === true));
+      popupAllowed = !!(access && access.is_tester === true && access.is_preview === true && access.can_manage === true);
       return popupAllowed;
     }).catch(function (err) {
       popupAllowed = false;
