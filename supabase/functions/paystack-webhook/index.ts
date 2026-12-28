@@ -76,6 +76,8 @@ Deno.serve(async (req) => {
     const { data: payment } = await admin.from("pro_payments").select("raw").eq("reference", ref).maybeSingle();
     if (payment?.raw?.gateway_environment === "test" || payment?.raw?.gateway_environment === "live") {
       paymentMode = payment.raw.gateway_environment;
+    } else if (payment?.raw?.verify?.domain === "test") {
+      paymentMode = "test";
     }
   }
   const PSK = paymentMode === "test" ? Deno.env.get("PAYSTACK_TEST_SECRET_KEY") ?? ""
