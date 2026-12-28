@@ -86,3 +86,22 @@ test("Year in Review dismissal writes a server-side per-user edition marker",asy
   assert.equal(response.status,200);assert.equal(data.dismissed,true);assert.equal(calls.length,2);
  }finally{globalThis.fetch=original;}
 });
+
+
+test("Christmas greeting and seasonal Home slides are removed outside the holiday season",()=>{
+ const home=read("../home.html");
+ const homeCss=read("../assets/phase4-home-inline-3.css");
+ const profileCss=read("../assets/phase4-profile-inline-1.css");
+ assert.doesNotMatch(home,/primeChristmasNotice|Merry Christmas|christmas-greetings|christmas-community/);
+ assert.doesNotMatch(homeCss,/prime-christmas-notice|premium-hero-christmas|Santa caps/);
+ assert.doesNotMatch(profileCss,/Santa caps|profile-trigger-avatar::before/);
+});
+
+test("Year in Review popup card uses a fully opaque solid navy surface",()=>{
+ const prompt=read("../year-review-prompt.js");
+ assert.match(prompt,/background-color:#10192B!important/);
+ assert.match(prompt,/background-image:none!important/);
+ assert.match(prompt,/opacity:1!important/);
+ assert.match(prompt,/backdrop-filter:none!important/);
+ assert.match(prompt,/background:rgba\(3,8,18,\.96\)/);
+});
