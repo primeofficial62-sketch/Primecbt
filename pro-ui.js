@@ -836,6 +836,7 @@
     function finishReceipt() {
       o.remove();
       receiptPending = false;
+      document.dispatchEvent(new CustomEvent('prime:receipt-closed'));
       if (document.body.hasAttribute('data-prime-premium-page')) {
         refresh().then(function () { openPlans(); });
       }
