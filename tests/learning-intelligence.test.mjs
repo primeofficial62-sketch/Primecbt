@@ -145,3 +145,21 @@ test("AI Intelligence workspace exposes semantic search, memory, tasks and safe 
   assert.ok(start >= 0 && end > start, "new Intelligence workspace script should exist");
   assert.doesNotThrow(() => new vm.Script(page.slice(start + 8, end)), "new Intelligence workspace script must parse");
 });
+
+
+test("AI Tutor carries selected course identity into semantic retrieval and learning memory", async () => {
+  const chat = await read("ai-assistant-chat.js");
+  const tutor = await read("ai-tutor.js");
+  const assistant = await read("api/assistant.js");
+  const learning = await read("src/handlers/learning-intelligence.mjs");
+  assert.match(tutor, /courseId:chosenCourse\.id,courseCode:chosenCourse\.code/);
+  assert.match(tutor, /materialQuery\.ilike\('course','%'+courseKey+'%'\)/);
+  assert.match(tutor, /if\(topicResult\.error\)throw topicResult\.error/);
+  assert.match(chat, /payload\.course_id = activeCourseContext\.course_id/);
+  assert.match(chat, /payload\.course_code = activeCourseContext\.course_code/);
+  assert.match(chat, /course_code: activeCourseContext && activeCourseContext\.course_code/);
+  assert.match(assistant, /filter_course_code/);
+  assert.match(assistant, /excerpts\(last\.content, token, courseId\)/);
+  assert.match(assistant, /ACTIVE COURSE SCOPE/);
+  assert.match(learning, /const courseCode = safeText\(body\.course_code, 80\) \|\| null/);
+});
