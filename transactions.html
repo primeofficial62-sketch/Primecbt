@@ -58,7 +58,7 @@ async function boot(){
   $('currentPlan').textContent=(profile&&profile.plan==='pro'?'PRIME CBT '+(profile.plan_code==='premium_3m'?'Elite':'Pro'):'Basic');
   $('expiry').textContent=profile&&profile.plan_expires_at?date(profile.plan_expires_at):'No active expiry';
   const subscriptions=subs||[];
-  $('subscriptions').innerHTML=subscriptions.length?subscriptions.map(s=>'<div class="item"><div><strong>'+safe(s.plan_name||s.plan_code)+'</strong><small>'+date(s.starts_at)+' – '+date(s.ends_at)+' · '+safe(s.months)+' month(s)</small></div><span class="status">'+safe(s.status)+'</span></div>').join(''):'<div class="empty">No subscription history yet. A subscription will appear here after a verified payment.</div>';
+  $('subscriptions').innerHTML=subscriptions.length?subscriptions.map(s=>{const state=s.status==='active'&&s.ends_at&&new Date(s.ends_at).getTime()<=Date.now()?'expired':s.status;return '<div class="item"><div><strong>'+safe(s.plan_name||s.plan_code)+'</strong><small>'+date(s.starts_at)+' – '+date(s.ends_at)+' · '+safe(s.months)+' month(s)</small></div><span class="status">'+safe(state)+'</span></div>'}).join(''):'<div class="empty">No subscription history yet. A subscription will appear here after a verified payment.</div>';
   const payments=pays||[];
   $('payments').innerHTML=payments.length?payments.map((p,i)=>{
    const paid=p.status==='success', actual=p.charged_amount_kobo||p.raw&&p.raw.verify&&p.raw.verify.amount||p.amount_kobo;
