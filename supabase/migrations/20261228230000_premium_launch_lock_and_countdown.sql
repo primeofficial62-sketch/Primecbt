@@ -66,7 +66,7 @@ begin
   select coalesce(value,'{}'::jsonb) into activity_limits from public.admin_settings where key='premium_activity_limits';
   activity_limits:=coalesce(activity_limits,'{}'::jsonb);
 
-  -- The tester allowlist is the sole source of student Premium authorization.
+  -- TEST uses the approved tester allowlist; LIVE evaluates the saved plan and verified subscription.
   unlimited_access:=exists(select 1 from public.premium_unlimited_users u where u.user_id=uid);
   has_access:=case
     when launch_mode='live' then true
@@ -109,7 +109,8 @@ begin
   return jsonb_build_object(
     'launch_mode',launch_mode,'is_preview',(tester and launch_mode='test'),'is_test',(tester and launch_mode='test'),
     'is_paid',paid_access,'is_unlimited',unlimited_access,
-    'can_view_premium',launch_mode in ('test','live'),'has_premium_access',has_access,
+    'can_view_premium',launch_mode in ('test','live'),
+    'has_premium_access',(launch_mode in ('test','live') and (paid_access or unlimited_access or (launch_mode='test' and tester))),
     'free_access',false,'practice_free_access',true,'plan_tier',tier,
     'feature_flags',effective_flags
   );
