@@ -137,7 +137,8 @@
     if (activeConversationId) return activeConversationId;
     var created = await sb.from('ai_conversations').insert({
       user_id: userId,
-      title: conversationTitle(firstMessage)
+      title: conversationTitle(firstMessage),
+      metadata: activeCourseContext ? { course_context: activeCourseContext } : {}
     }).select('id').single();
     if (created.error) throw created.error;
     activeConversationId = created.data.id;
@@ -240,11 +241,12 @@
   }
   async function loadConversation(id) {
     if (!persist || !userId || !id) return false;
-    var selected = await sb.from('ai_conversations').select('id,title,is_archived')
+    var selected = await sb.from('ai_conversations').select('id,title,is_archived,metadata')
       .eq('id', id).eq('user_id', userId).maybeSingle();
     if (selected.error || !selected.data) return false;
-    // Course metadata is not yet persisted with conversation rows; never carry a prior chat's scope into this one.
-    activeCourseContext = null;
+    var savedCourseContext = selected.data.metadata && selected.data.metadata.course_context;
+    activeCourseContext = savedCourseContext && typeof savedCourseContext === 'object' && typeof savedCourseContext.course_code === 'string'
+      ? savedCourseContext : null;
     var result = await sb.from('ai_messages').select('id,role,content,created_at')
       .eq('user_id', userId).eq('conversation_id', id).order('created_at', { ascending: true }).limit(100);
     if (result.error) { persistFailed(result.error); return false; }
@@ -534,6 +536,7 @@
       // Persist evidence-based learning signals separately from chat history.
       // This runs after the reply is complete and never blocks the student's answer.
       var learnerEntry = history.slice().reverse().find(function (item) { return item.role === 'user'; });
+      var learnerCourseCode = activeCourseContext && activeCourseContext.course_code || null;
       if (learnerEntry && full.trim()) {
         getToken().then(function (learningToken) {
           if (!learningToken) return;
@@ -544,7 +547,7 @@
               action: 'record_turn',
               user_message: String(learnerEntry.content || '').slice(0, 5000),
               assistant_message: full.slice(0, 9000),
-              course_code: activeCourseContext && activeCourseContext.course_code || null,
+              course_code: learnerCourseCode,
               recent_context: history.slice(-8).map(function (item) { return { role: item.role, content: item.content }; })
             })
           });
