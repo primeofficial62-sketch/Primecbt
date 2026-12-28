@@ -110,7 +110,7 @@
     if (aiNotice) aiNotice.remove();
     document.querySelectorAll('a[href*="ai-tutor.html"],a[href*="ai-learning-tools.html"]').forEach(function (link) {
       if (/Coming Soon/i.test(link.textContent || "")) {
-        link.textContent = (link.textContent || "").replace(/^🔒\\s*/, "").replace(/\\s*[·—]\\s*Coming Soon$/i, "");
+        link.textContent = (link.textContent || "").replace(/^🔒\s*/, "").replace(/\s*[·—]\s*Coming Soon$/i, "");
         link.removeAttribute("aria-label");
         link.removeAttribute("title");
       }
