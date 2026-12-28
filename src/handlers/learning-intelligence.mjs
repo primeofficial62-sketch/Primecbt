@@ -1,7 +1,7 @@
 import { groqText } from "../lib/ai-provider.mjs";
 
 const learningProviderCache = new Map();
-const safeText = (value, max = 5000) => String(value ?? "").replace(/[\\u0000-\\u001F\\u007F]/g, " ").replace(/\\s+/g, " ").trim().slice(0, max);
+const safeText = (value, max = 5000) => String(value ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
 async function learningProviderKeys(env, url, provider) {
   const keys = [], seen = new Set();
