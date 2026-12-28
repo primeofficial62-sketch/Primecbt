@@ -45,6 +45,7 @@ const safe=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 async function boot(){
  try{
   const sb=window.supabase.createClient(URL,KEY);
+  document.addEventListener('prime:receipt-closed',()=>location.reload());
   const {data,error}=await sb.auth.getSession();if(error)throw error;
   if(!data.session){location.replace('auth.html');return}
   const user=data.session.user;
@@ -72,7 +73,10 @@ async function boot(){
     if(result.data&&result.data.status==='success'){
      const d=result.data;
      window.PrimePro.receipt({reference:d.reference,receipt_no:d.receipt_no,package_name:d.package_name,months:d.months,plan_code:d.plan_code,amount_kobo:d.amount_kobo,charged_amount_kobo:d.charged_amount_kobo||d.amount_kobo,currency:d.currency,channel:d.channel,paid_at:d.paid_at,email:d.email,customer_name:d.customer_name,expires_at_plan:d.expires_at_plan,receipt_email_status:d.receipt_email_status,gateway_environment:d.gateway_environment});
-     setTimeout(()=>location.reload(),900);
+     p.status='success';p.receipt_no=d.receipt_no;p.charged_amount_kobo=d.charged_amount_kobo||d.amount_kobo;
+     btn.parentElement.innerHTML='<span class="status">success · '+safe(d.receipt_no||'receipt ready')+'</span>';
+     $('currentPlan').textContent='PRIME CBT '+safe(d.package_name||'Pro');
+     $('expiry').textContent=date(d.expires_at_plan);
     }else{btn.disabled=false;btn.textContent='Not confirmed yet';}
    }catch(e){btn.disabled=false;btn.textContent='Try again';}
   }));
