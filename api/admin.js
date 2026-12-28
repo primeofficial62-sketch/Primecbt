@@ -6006,7 +6006,7 @@ const actions = {
     const counts = await Promise.all(roles.map(function (role) {
       return count('staff_role_applications', '&status=eq.pending&requested_role=eq.' + role);
     }));
-    return { total: counts.reduce(function (sum, value) { return sum + value; }, 0), by_role: { lecturer: counts[0], hoc: counts[1], ahoc: counts[2] } };
+    return { total: counts.reduce(function (sum, value) { return sum + value; }, 0), lecturer: counts[0], hoc: counts[1], ahoc: counts[2], by_role: { lecturer: counts[0], hoc: counts[1], ahoc: counts[2] } };
   },
 
   async staff_applications_list(req) {
