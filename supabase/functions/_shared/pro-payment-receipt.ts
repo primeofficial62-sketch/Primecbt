@@ -63,7 +63,7 @@ export async function sendProPaymentReceipt(
   env: Record<string, string | undefined>,
 ) {
   const { data: existing, error: readError } = await admin.from("pro_payments")
-    .select("reference,user_id,plan_code,package_name,months,amount_kobo,charged_amount_kobo,currency,channel,paid_at,receipt_no,status,receipt_email_status,receipt_email_sent_at")
+    .select("reference,user_id,plan_code,package_name,months,amount_kobo,charged_amount_kobo,currency,channel,paid_at,receipt_no,status,receipt_email_status,receipt_email_sent_at,verified_at,raw")
     .eq("reference", reference).maybeSingle();
   if (readError) throw readError;
   const verified = existing?.raw?.verify;
