@@ -136,7 +136,7 @@ export async function sendProPaymentReceipt(
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
         to: [{ email: customer.email, name: customer.full_name }],
-        subject: (isTest ? "[TEST] " : "") + "Your PRIME CBT " + (payment.package_name || "Premium") + " payment receipt · " + payment.receipt_no,
+        subject: ((existing.raw?.gateway_environment === "test" || existing.raw?.verify?.domain === "test") ? "[TEST] " : "") + "Your PRIME CBT " + (payment.package_name || "Premium") + " payment receipt · " + payment.receipt_no,
         htmlContent: receiptHtml(payment, customer, (env.SITE_URL || "https://prime-cbt.name.ng").replace(/\/$/, "")),
         tags: ["prime-cbt", "payment-receipt"],
       }),
