@@ -704,3 +704,17 @@ html,body{background:#070D1C!important;color:#F8FAFC!important;width:100%;max-wi
 
 
 
+
+
+/* Current subscription badge on the student profile. */
+.profile-plan-badge{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:max-content!important;max-width:100%;margin-top:5px!important;padding:4px 10px!important;
+ border:1px solid rgba(148,163,184,.28)!important;border-radius:999px!important;
+ background:#263449!important;color:#E2E8F0!important;
+ font:800 10px/1.2 Inter,system-ui,sans-serif!important;letter-spacing:.055em!important;
+ text-transform:uppercase!important;white-space:nowrap!important;opacity:1!important;
+}
+.profile-plan-badge.is-basic{background:rgba(148,163,184,.13)!important;border-color:rgba(148,163,184,.3)!important;color:#CBD5E1!important}
+.profile-plan-badge.is-pro{background:rgba(49,211,162,.13)!important;border-color:rgba(49,211,162,.42)!important;color:#31D3A2!important}
+.profile-plan-badge.is-elite{background:linear-gradient(135deg,rgba(49,211,162,.22),rgba(49,211,162,.09))!important;border-color:rgba(49,211,162,.72)!important;color:#6EF0C3!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important}
