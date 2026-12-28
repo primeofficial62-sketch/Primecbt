@@ -541,7 +541,7 @@
     var raf = 0;
     var timeoutId = null;
     controller = new AbortController();
-    timeoutId = setTimeout(function () { if (controller) { controller.abort('timeout'); } }, 65000);
+    timeoutId = setTimeout(function () { if (controller) { controller.abort('timeout'); } }, 100000);
 
     function paint() {
       raf = 0;
@@ -601,6 +601,10 @@
       if (lastEntry && lastEntry.role === 'user' && lastEntry.image) payload.image = lastEntry.image;
       else if (attachedContext && attachedContext.image) payload.image = attachedContext.image;
       if (lastEntry && lastEntry.role === 'user' && lastEntry.learningMode) payload.learning_mode = true;
+      if (lastEntry && lastEntry.role === 'user' && lastEntry.courseExplainer && lastEntry.usageReservationId) {
+        payload.course_explainer = true;
+        payload.usage_reservation_id = lastEntry.usageReservationId;
+      }
       if (lastEntry && lastEntry.role === 'user' && lastEntry.documentContext) payload.document_context = true;
       else if (attachedContext && attachedContext.documentContext) payload.document_context = true;
       if (lastEntry && lastEntry.role === 'user' && lastEntry.webSearchMode) payload.web_search_mode = lastEntry.webSearchMode;
@@ -701,6 +705,7 @@
     if (documentForSend || options.documentContext) entry.documentContext = true;
     if (options.learningMode) entry.learningMode = true;
     if (options.courseExplainer) entry.courseExplainer = true;
+    if (options.usageReservationId) entry.usageReservationId = options.usageReservationId;
     if (image) entry.image = image;
     if (documentForSend && documentForSend.data && documentForSend.mime === 'application/pdf') entry.document = documentForSend.data;
     if (image || documentForSend) {
@@ -1408,6 +1413,15 @@
     await newChat();
     activeCourseContext={course_id:courseId,course_code:courseCode,course_title:courseTitle,academic_level:levelName};
     showIntro(false);var completed=0;
+    var usageReservationId=crypto.randomUUID();
+    async function settleUsage(success){
+      var usageToken=await getToken();
+      if(!usageToken)throw new Error('Your session expired before the explanation could be completed.');
+      var settleResponse=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+usageToken},body:JSON.stringify({action:'finish_usage_reservation',usage_reservation_id:usageReservationId,success:success===true}),signal:AbortSignal.timeout(8000)});
+      var settleBody=await settleResponse.json().catch(function(){return {};});
+      if(!settleResponse.ok||settleBody.ok!==true)throw new Error(settleBody.error||'Could not finalise the AI usage reservation.');
+    }
+    try{
     for(var fileIndex=0;fileIndex<files.length;fileIndex++){
       var material=files[fileIndex];if(!material.file_url)throw new Error('The PDF "'+(material.title||'Untitled')+'" has no file link.');
       note('Opening PDF '+(fileIndex+1)+' of '+files.length+': '+(material.title||'Untitled')+'…');
@@ -1423,7 +1437,7 @@
       for(var part=0;part<chunks.length;part++){
         note('Explaining PDF '+(fileIndex+1)+' of '+files.length+' · section '+(part+1)+' of '+chunks.length+'…');
         var prompt='Teach me this course material in detail. Course: '+courseName+' ('+levelName+' Level). PDF '+(fileIndex+1)+' of '+files.length+': '+(material.title||'Untitled')+'. Section '+(part+1)+' of '+chunks.length+'. Explain every important idea step by step in clear university-student language. Define technical terms, unpack formulas and calculations, explain examples and diagrams when their text is available, show worked examples where useful, identify common misunderstandings, and cite the page numbers shown in the source. Use only the supplied source; do not invent missing details. If more sections follow, bridge to the next section.\n\nSOURCE TEXT:\n'+chunks[part];
-        if(!await submit(prompt,{learningMode:true,documentContext:true,courseExplainer:true}))throw new Error('The explanation stopped while processing "'+(material.title||'this PDF')+'". Retry to continue.');
+        if(!await submit(prompt,{learningMode:true,documentContext:true,courseExplainer:true,usageReservationId:usageReservationId}))throw new Error('The explanation stopped while processing "'+(material.title||'this PDF')+'". Retry to continue.');
       }
       // Scanned/image-only pages are rendered one at a time and sent through Groq vision.
       if(parsed.emptyPages&&parsed.emptyPages.length){
@@ -1446,14 +1460,19 @@
           if(pageImage.length>2450000)throw new Error('Scanned page '+pageNo+' in "'+(material.title||'this PDF')+'" is too large to send safely. Split the PDF or upload a lower-resolution copy.');
           note('Reading scanned page '+pageNo+' of '+(parsed.pageCount||'?')+' in PDF '+(fileIndex+1)+' of '+files.length+'…');
           var scanPrompt='This is scanned page '+pageNo+' of the course PDF "'+(material.title||'Untitled')+'" for '+courseName+' ('+levelName+' Level). Read all visible text, formulas, tables and diagrams carefully, then teach the page in detail. Explain concepts step by step, define terms, work through visible calculations, and state clearly if any part is unreadable. Do not invent missing content.';
-          if(!await submit(scanPrompt,{learningMode:true,documentContext:true,courseExplainer:true,image:pageImage}))throw new Error('Groq could not finish explaining scanned page '+pageNo+' of "'+(material.title||'this PDF')+'".');
+          if(!await submit(scanPrompt,{learningMode:true,documentContext:true,courseExplainer:true,usageReservationId:usageReservationId,image:pageImage}))throw new Error('Groq could not finish explaining scanned page '+pageNo+' of "'+(material.title||'this PDF')+'".');
         }
       }
       completed++;
     }
-    if(topicNames.length){note('Explaining '+topicNames.length+' selected topics…');var tp='Teach these selected topics for '+courseName+' ('+levelName+' Level), one at a time, with definitions, step-by-step explanations, relevant formulas, worked examples, applications and a recap. Topics: '+topicNames.join('; ')+'. Connect them to the PDFs explained earlier where relevant.';if(!await submit(tp,{learningMode:true,documentContext:true,courseExplainer:true}))throw new Error('The topic explanation did not finish. Please retry.');}
+    if(topicNames.length){note('Explaining '+topicNames.length+' selected topics…');var tp='Teach these selected topics for '+courseName+' ('+levelName+' Level), one at a time, with definitions, step-by-step explanations, relevant formulas, worked examples, applications and a recap. Topics: '+topicNames.join('; ')+'. Connect them to the PDFs explained earlier where relevant.';if(!await submit(tp,{learningMode:true,documentContext:true,courseExplainer:true,usageReservationId:usageReservationId}))throw new Error('The topic explanation did not finish. Please retry.');}
     note('Finished explaining '+completed+' PDF'+(completed===1?'':'s')+(topicNames.length?' and '+topicNames.length+' topic'+(topicNames.length===1?'':'s'):'')+'. Ask follow-up questions below.');
+    await settleUsage(true);
     return {completedPdfs:completed,completedTopics:topicNames.length};
+    }catch(explainerError){
+      try{await settleUsage(false);}catch(settleError){console.warn('PRIME course explanation reservation release skipped:',settleError&&settleError.message);}
+      throw explainerError;
+    }
   };
 
 })();
