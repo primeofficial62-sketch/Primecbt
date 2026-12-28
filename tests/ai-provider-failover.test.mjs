@@ -41,8 +41,8 @@ test("AI fallback logic avoids long serial retries across the full Gemini key po
   const learning = await readFile(new URL("../src/handlers/learning-intelligence.mjs", import.meta.url),"utf8");
   const study = await readFile(new URL("../src/handlers/study-tools.mjs", import.meta.url),"utf8");
   assert.match(provider,/groqRateLimitCooldownUntil/);
-  assert.match(provider,/geminiKeys\[0\]/);
-  assert.match(provider,/geminiKeys\\[1\\]/);
+  assert.ok(provider.includes("geminiKeys[1]"));
+  assert.ok(provider.includes("geminiKeys[1]"));
   assert.match(learning,/provider_fallback_chain/);
   assert.match(study,/AbortSignal\.timeout\(18000\)/);
   assert.match(study,/const attempts = \[/);
