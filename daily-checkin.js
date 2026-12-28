@@ -19,6 +19,8 @@
         var response=await fetch('/api/check-ins',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({action:'checkin'})});
         var result=await response.json().catch(function(){return{};});if(!response.ok)throw new Error(result.error||'Could not check in.');
         status.textContent=result.already_checked_in?'You have already checked in today.':'You earned '+Number(result.points_awarded||0)+' points. Your streak is now '+Number(result.current_streak||0)+' days!';
+        if (!result.already_checked_in && window.PrimeSound) window.PrimeSound.play('success');
+        window.dispatchEvent(new CustomEvent('prime:checkin-saved',{detail:result}));
         btn.textContent='Checked in ✓';try{sessionStorage.setItem(DISMISSED_KEY,today);}catch(e){}
         setTimeout(function(){overlay.remove();},1900);
       }catch(e){status.textContent=e.message||'Please try again.';btn.disabled=false;}
