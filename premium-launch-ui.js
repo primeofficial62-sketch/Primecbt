@@ -90,6 +90,7 @@
   function setLive() {
     launchChecked = true;
     launchIsLive = true;
+    window.__primePremiumLaunchLive = true;
     hideBanner();
     document.querySelectorAll(".prime-premium-coming-soon").forEach(function (el) {
       el.classList.remove("prime-premium-coming-soon");
