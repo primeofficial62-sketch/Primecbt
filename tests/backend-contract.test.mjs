@@ -116,7 +116,8 @@ test('PRIME AI conversations preserve existing messages and expose owner-scoped 
   assert.match(aiChat, /conversation_id: activeConversationId/);
   assert.match(aiChat, /async function loadConversation/);
   assert.match(aiChat, /async function restoreConversation/);
-  const freshChat = aiChat.match(/async function newChat\(\) \{[\s\S]*?\n  \}/)?.[0] || '';
+  const freshChat = aiChat.match(/async function newChat\(\) \{[\s\S]*?
+  \}/)?.[0] || '';
   assert.doesNotMatch(freshChat, /\.delete\(/);
   assert.match(aiTutorScript, /tutorConversationSearch/);
   assert.match(aiTutorScript, /Previous 30 days/);
@@ -127,7 +128,9 @@ test('PRIME AI conversations preserve existing messages and expose owner-scoped 
 });
 
 test('PRIME AI conversation restore loads the newest messages and restores recent attachments', () => {
-  const loader = aiChat.match(/async function loadConversation\(id\) \{[\s\S]*?\n  \}\n  async function renameConversation/)?.[0] || '';
+  const loader = aiChat.match(/async function loadConversation\(id\) \{[\s\S]*?
+  \}
+  async function renameConversation/)?.[0] || '';
   assert.match(loader, /order\('created_at', \{ ascending: false \}\)/);
   assert.match(loader, /limit\(100\)/);
   assert.match(loader, /slice\(\)\.reverse\(\)/);
@@ -333,7 +336,9 @@ test('assistant routes image uploads through Groq vision', () => {
 });
 
 test('assistant sends only the fields needed for recent test-result context', () => {
-  const block = assistant.match(/async function resultsBlock[\s\S]*?\n}\n/);
+  const block = assistant.match(/async function resultsBlock[\s\S]*?
+}
+/);
   assert.ok(block, 'resultsBlock should exist');
   assert.match(block[0], /select=score,total_questions,course_title,course_code,created_at/);
   assert.doesNotMatch(block[0], /select=\*/);
@@ -342,7 +347,8 @@ test('assistant sends only the fields needed for recent test-result context', ()
 
 test('PRIME COMMAND routes common admin requests instead of falling through to Gemini', () => {
   const start = admin.indexOf('async prime_command(req, res, b) {');
-  const end = admin.indexOf('\n  },', start);
+  const end = admin.indexOf('
+  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start, 'prime_command handler should exist');
   assert.match(block, /if \(\/\\b\(question bank/);
@@ -354,16 +360,19 @@ test('PRIME COMMAND routes common admin requests instead of falling through to G
 
 test('question generator topic loading survives optional lesson and count failures', () => {
   const start = admin.indexOf('async generation_sources(req, res, b) {');
-  const end = admin.indexOf('\n  },', start);
+  const end = admin.indexOf('
+  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start, 'generation_sources handler should exist');
   assert.match(block, /split\('\+'\)\.indexOf\('lessons'\)/);
   assert.match(block, /catch \(lessonError\)/);
   assert.match(block, /safeCount\('questions'/);
-  const topicHelper = admin.match(/async function getPracticeCourseTopics\(course\) \{[\s\S]*?\n\}/);
+  const topicHelper = admin.match(/async function getPracticeCourseTopics\(course\) \{[\s\S]*?
+\}/);
   assert.ok(topicHelper, 'Practice topic helper should exist');
   assert.doesNotMatch(topicHelper[0], /loadMaterialText|extractAndSaveMaterialTopics/, 'PDF extraction must not block topic-list requests');
-  const uncachedTopicHelper = admin.match(/async function getPracticeCourseTopicsUncached\(course\) \{[\s\S]*?\n\}/);
+  const uncachedTopicHelper = admin.match(/async function getPracticeCourseTopicsUncached\(course\) \{[\s\S]*?
+\}/);
   assert.ok(uncachedTopicHelper, 'Uncached Practice topic loader should exist');
   assert.match(uncachedTopicHelper[0], /\/rest\/v1\/rpc\/get_course_topics/, 'Already-indexed PDF topics should remain available');
   assert.match(uncachedTopicHelper[0], /could not load indexed PDF topics/, 'PDF topic lookup failures must remain optional');
@@ -376,7 +385,8 @@ test('Material and bulk topic workflows use exact course IDs and mirror topics t
   assert.match(adminHtml, /course_id: selected, text: source/);
   assert.match(adminHtml, /openBulkTopicImporter/);
   const start = admin.indexOf('async bulk_topic_import_selected(req,res,b){');
-  const end = admin.indexOf('\n  },', start);
+  const end = admin.indexOf('
+  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start, 'bulk_topic_import_selected handler should exist');
   assert.match(block, /courses\?id=eq\./);
@@ -387,7 +397,8 @@ test('Material and bulk topic workflows use exact course IDs and mirror topics t
 
 test('bulk topic preview parses PDF text into course-code groups', () => {
   const start = admin.indexOf('async bulk_topic_preview(req,res,b){');
-  const end = admin.indexOf('\n  },', start);
+  const end = admin.indexOf('
+  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start, 'bulk_topic_preview handler should exist');
   assert.match(block, /codeMatchers/);
@@ -404,7 +415,10 @@ test('admin Supabase requests have a bounded timeout', () => {
 });
 
 test('PRIME COMMAND approval decisions are pending-only and action-allowlisted', () => {
-  const block = admin.match(/async pc_decide_approval\([\s\S]*?\n  },\n\n  \/\/ Common commands/);
+  const block = admin.match(/async pc_decide_approval\([\s\S]*?
+  },
+
+  \/\/ Common commands/);
   assert.ok(block, 'approval decision handler should exist');
   assert.match(block[0], /status=eq\.pending/);
   assert.match(block[0], /approval\.action_type === 'queue_generation'/);
@@ -414,8 +428,10 @@ test('PRIME COMMAND approval decisions are pending-only and action-allowlisted',
 });
 
 test('maintenance settings are exposed only through the PIN-authenticated admin API', () => {
-  const getBlock = admin.match(/async maintenance_get\([\s\S]*?\n  },/);
-  const setBlock = admin.match(/async maintenance_set\([\s\S]*?\n  },/);
+  const getBlock = admin.match(/async maintenance_get\([\s\S]*?
+  },/);
+  const setBlock = admin.match(/async maintenance_set\([\s\S]*?
+  },/);
   assert.ok(getBlock, 'maintenance_get action should exist');
   assert.ok(setBlock, 'maintenance_set action should exist');
   assert.match(getBlock[0], /await requireAuth\(req\)/);
@@ -466,13 +482,15 @@ test('database migration pins function search paths and removes duplicate indexe
 test('course question-generation jobs resume through the durable worker', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async run_jobs(req)');
-  const end = admin.indexOf('\n  },', start);
+  const end = admin.indexOf('
+  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.ok(block.includes('processJobs('));
   assert.ok(!block.includes('actions.cancel_jobs'));
   const queueStart = admin.indexOf('async queue_generation(req, res, b)');
-  const queueEnd = admin.indexOf('\n  },', queueStart);
+  const queueEnd = admin.indexOf('
+  },', queueStart);
   const queue = admin.slice(queueStart, queueEnd);
   assert.match(queue, /question_jobs/);
   assert.match(queue, /background\(processJobs/);
@@ -514,7 +532,8 @@ test('admin question generation resumes persisted course jobs after a page reloa
 test('PDF question-generation queue creates a per-material 100-question job', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const start = admin.indexOf('async queue_pdf_generation(req');
-  const end = admin.indexOf('\n  },', start);
+  const end = admin.indexOf('
+  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(block, /const target = 100/);
@@ -562,14 +581,16 @@ test('course question generation uses bounded 50-question batches and structured
   assert.match(admin, /combineAbortSignals\(options && options\.signal, Math\.min\(timeoutMs \|\| 25000/);
   assert.match(admin, /for \(const candidate of candidates\.slice\(0, 2\)\)/);
   const writerStart = admin.indexOf('async function askQuestionBankWriter(prompt, customBody, options)');
-  const writerEnd = admin.indexOf('\n}', writerStart);
+  const writerEnd = admin.indexOf('
+}', writerStart);
   const writerBlock = admin.slice(writerStart, writerEnd);
   assert.ok(writerBlock.indexOf("['gemini', askGemini]") < writerBlock.indexOf("['groq', askGroq]"));
   assert.match(admin, /Gemini is the primary question writer because the configured Gemini pool is larger/);
   assert.match(admin, /response\.status === 429/);
   assert.match(admin, /retry-after/);
   const start = admin.indexOf('async generate_course_questions(req, res, b)');
-  const end = admin.indexOf('\n  },', start);
+  const end = admin.indexOf('
+  },', start);
   const generator = admin.slice(start, end);
   assert.match(generator, /materials\?course=eq\./);
   assert.match(generator, /Uploaded course PDF content:/);
@@ -608,7 +629,8 @@ test('admin exposes college creation and department-to-college assignment', () =
 
 test('admin dashboard refresh never starts automatic PDF question generation', () => {
   const start = admin.indexOf('async stats(req)');
-  const end = admin.indexOf('\n  },', start);
+  const end = admin.indexOf('
+  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start, 'stats handler should exist');
   assert.ok(!block.includes('background(sweep())'));
@@ -691,7 +713,9 @@ test('Gemini environment fallbacks cannot bypass persisted database cooldowns', 
 });
 
 test('text-based study tools try OpenAI and Cloudflare before loading Gemini keys', () => {
-  const block = studyTools.match(/async function generateStudyJson\([\s\S]*?\n}\n/);
+  const block = studyTools.match(/async function generateStudyJson\([\s\S]*?
+}
+/);
   assert.ok(block, 'generateStudyJson should exist');
   const openai = block[0].indexOf('env.OPENAI_API_KEY');
   const cloudflare = block[0].indexOf('env.CLOUDFLARE_API_TOKEN');
@@ -719,7 +743,9 @@ test('explain-details filters exhausted Gemini keys and persists daily cooldowns
 });
 
 test('PRIME COMMAND uses OpenAI and Cloudflare before its Gemini fallback', () => {
-  const block = admin.match(/async function primeCommandAiReply\([\s\S]*?\n}\n/);
+  const block = admin.match(/async function primeCommandAiReply\([\s\S]*?
+}
+/);
   assert.ok(block, 'primeCommandAiReply should exist');
   const openai = block[0].indexOf('OPENAI_API_KEY');
   const cloudflare = block[0].indexOf('CLOUDFLARE_API_TOKEN');
@@ -807,7 +833,8 @@ test('Bulk Topic Import is a separate tool with optional course selection and PD
 test('Material save distinguishes missing metadata columns from true duplicate PDFs and starts processing after save', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
   const saveStart = admin.indexOf('async save(req, res, b)');
-  const saveEnd = admin.indexOf('\n  async remove(', saveStart);
+  const saveEnd = admin.indexOf('
+  async remove(', saveStart);
   const saveBlock = admin.slice(saveStart, saveEnd);
   assert.ok(saveStart >= 0 && saveEnd > saveStart);
   assert.match(saveBlock, /schema cache\|column .* does not exist\|could not find .* column/i);
@@ -1061,7 +1088,8 @@ test('Student content and assessment records are read-only except validated topi
 
 test('PDF question inserts never drop course or source-material relationships', async () => {
   const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const insert = admin.match(/async function insertQuestions\(rows\) \{[\s\S]*?\n\}/)?.[0] || '';
+  const insert = admin.match(/async function insertQuestions\(rows\) \{[\s\S]*?
+\}/)?.[0] || '';
   assert.match(insert, /valid course link/);
   assert.match(insert, /isId\(String\(r\.course_id/);
   assert.match(insert, /r\.source_material_id != null/);
@@ -1239,4 +1267,14 @@ test('PRIME AI supports friendly general and personal conversations across Tutor
   assert.match(explainHandler, /personal, everyday, creative, technical or unrelated to the open PDF/);
   assert.match(explainHandler, /without pretending to be a qualified professional/);
 });
-\n\ntest('staff applications have role-filtered bulk approval, main-admin-only checks and a pending dashboard alert', () => {\n  assert.match(admin, /staff_application_bulk_approve/);\n  assert.match(admin, /requireMain\\(actor\\)/);\n  assert.match(admin, /p_assigned_course_ids: courseIds/);\n  assert.match(adminHtml, /id="bulkStaffRole"/);\n  assert.match(adminHtml, /Approve All Pending/);\n  assert.match(adminHtml, /staffPendingPanel/);\n  assert.match(adminHtml, /Review staff applications/);\n});\n
+
+
+test('staff applications have role-filtered bulk approval, main-admin-only checks and a pending dashboard alert', () => {
+  assert.match(admin, /staff_application_bulk_approve/);
+  assert.match(admin, /requireMain\(actor\)/);
+  assert.match(admin, /p_assigned_course_ids: courseIds/);
+  assert.match(adminHtml, /id="bulkStaffRole"/);
+  assert.match(adminHtml, /Approve All Pending/);
+  assert.match(adminHtml, /staffPendingPanel/);
+  assert.match(adminHtml, /Review staff applications/);
+});
