@@ -41,17 +41,21 @@ async function verifyModern(raw: Uint8Array<ArrayBuffer>, header: string, secret
 }
 
 Deno.serve(async (req) => {
-  const PSK = Deno.env.get("PAYSTACK_SECRET_KEY") ?? "";
-  const signingSecrets = [
-    Deno.env.get("PAYSTACK_WEBHOOK_SECRET") ?? "",
-    Deno.env.get("PAYSTACK_WEBHOOK_SECRET_OLD") ?? "",
-  ].filter(Boolean);
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: modeRow } = await admin.from("admin_settings").select("value").eq("key", "pro_mode").maybeSingle();
+  const modeValue = modeRow?.value;
+  const paymentMode = typeof modeValue === "string" ? modeValue : String(modeValue ?? "").replace(/^"|"$/g, "");
+  const PSK = paymentMode === "test" ? Deno.env.get("PAYSTACK_TEST_SECRET_KEY") ?? ""
+    : paymentMode === "live" ? Deno.env.get("PAYSTACK_SECRET_KEY") ?? "" : "";
+  const signingSecrets = (paymentMode === "test"
+    ? [Deno.env.get("PAYSTACK_TEST_WEBHOOK_SECRET") ?? "", Deno.env.get("PAYSTACK_TEST_WEBHOOK_SECRET_OLD") ?? ""]
+    : [Deno.env.get("PAYSTACK_WEBHOOK_SECRET") ?? "", Deno.env.get("PAYSTACK_WEBHOOK_SECRET_OLD") ?? ""]).filter(Boolean);
 
   if (req.method === "GET") {
     return json({
       ok: true,
       gateway: "paystack",
-      environment: PSK.startsWith("sk_live_") ? "live" : PSK.startsWith("sk_test_") ? "test" : "unconfigured",
+      environment: paymentMode === "test" && PSK.startsWith("sk_test_") ? "test" : paymentMode === "live" && PSK.startsWith("sk_live_") ? "live" : "unconfigured",
       api_key_configured: !!PSK,
       webhook_signing_secret_configured: signingSecrets.length > 0,
       legacy_signature_fallback: !!PSK,
@@ -59,7 +63,7 @@ Deno.serve(async (req) => {
   }
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
   if (!PSK) return new Response("not configured", { status: 503 });
-  if (!PSK.startsWith("sk_live_")) return new Response("live Paystack key required", { status: 503 });
+  if ((paymentMode === "test" && !PSK.startsWith("sk_test_")) || (paymentMode === "live" && !PSK.startsWith("sk_live_"))) return new Response("Paystack key does not match configured mode", { status: 503 });
 
   const raw = new Uint8Array(await req.arrayBuffer());
   const modernHeader = req.headers.get("paystack-signature");
@@ -82,7 +86,6 @@ Deno.serve(async (req) => {
   const digest = await crypto.subtle.digest("SHA-256", raw);
   const digestHex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
   const eventId = `${evt.event}:${stableId ?? digestHex}`;
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   const { error: insertError } = await admin.from("payment_webhook_events").insert({
     id: eventId, event: evt.event, reference: ref, payload: evt,
