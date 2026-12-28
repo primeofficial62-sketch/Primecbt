@@ -984,11 +984,11 @@
   var voiceFinalText = '';
   var voiceInterimText = '';
   function formatVoiceDictation(value) {
-    var text = String(value || '').replace(/[\\t ]+/g, ' ').replace(/\\s*\\n\\s*/g, '\\n').trim();
+    var text = String(value || '').replace(/[\t ]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
     if (!text) return '';
-    text = text.replace(/([.!?])\\s+([a-z])/g, function (_, punctuation, letter) { return punctuation + '\\n' + letter.toUpperCase(); });
-    text = text.replace(/(^|\\n)([a-z])/g, function (_, prefix, letter) { return prefix + letter.toUpperCase(); });
-    if (!/[.!?…][\\"'”’)]?$/.test(text)) text += '.';
+    text = text.replace(/([.!?])\s+([a-z])/g, function (_, punctuation, letter) { return punctuation + '\n' + letter.toUpperCase(); });
+    text = text.replace(/(^|\n)([a-z])/g, function (_, prefix, letter) { return prefix + letter.toUpperCase(); });
+    if (!/[.!?…]["'”’)]?$/.test(text)) text += '.';
     return text;
   }
   function updateVoiceComposer() {
@@ -1040,7 +1040,7 @@
         voiceButton.textContent = '🎙';
         if (voiceFinalText.trim()) {
           var formattedTranscript = formatVoiceDictation(voiceFinalText);
-          chatInput.value = (voiceBase ? voiceBase.replace(/\\s+$/, '') + '\\n\\n' : '') + formattedTranscript;
+          chatInput.value = (voiceBase ? voiceBase.replace(/\s+$/, '') + '\n\n' : '') + formattedTranscript;
           autosize();
           note('Recording stopped. Review your formatted transcript, then tap Send.');
         } else if (!voiceButton.dataset.failed) {
