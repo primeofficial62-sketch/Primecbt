@@ -1145,3 +1145,16 @@ test('PRIME AI Tutor Phase 1 scripts use fresh cache-busting URLs', async () => 
   assert.match(page, /ai-assistant-chat\.js\?v=20261228-pdf-tutor-handoff-v1-phase1-course-context/);
   assert.match(page, /ai-tutor\.js\?v=20261228-phase1-course-material-scope-v1/);
 });
+
+test('PRIME AI document uploads support PPTX and clearly disclose extraction coverage and omissions', async () => {
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  const tutorPage = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
+  assert.match(tutorPage, /accept="image\/\*,\.pdf,\.pptx,\.docx,\.txt,\.md,\.csv"/);
+  assert.match(chat, /ext==='pptx'/);
+  assert.match(chat, /ppt\\/slides\\/slide\\d\+\\.xml/);
+  assert.match(chat, /window\.JSZip\.loadAsync/);
+  assert.match(chat, /Only the first 60,000 characters were extracted/);
+  assert.match(chat, /image-only PDF page\(s\) were not extracted/);
+  assert.match(chat, /Legacy DOC files are not supported; save them as DOCX/);
+  assert.match(chat, /Do not assume the rest of the file was read/);
+});
