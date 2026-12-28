@@ -90,7 +90,7 @@ begin
     select p.plan_code into plan_code_value from public.profiles p where p.id=uid;
     tier:=case when plan_code_value='premium_3m' then 'elite' else 'pro' end;
   elsif grant_tier is not null then tier:=grant_tier;
-  else tier:='elite';
+  else tier:='basic';
   end if;
 
   foreach feature_key in array premium_keys loop
