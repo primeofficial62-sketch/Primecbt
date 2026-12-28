@@ -34,8 +34,8 @@ export async function handleCheckins(request, env) {
     if (request.method !== "GET" && request.method !== "POST") throw new HttpError(405, "Method not allowed.");
     const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
     const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-    const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-    if (!serviceKey) throw new HttpError(503, "Daily Check-in is not configured yet.");
+    // These RPCs are deliberately called with the student's JWT so auth.uid()
+    // is the student. A service-role secret is neither used nor required here.
     await authenticate(request, url, publicKey);
     const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (request.method === "GET") {
