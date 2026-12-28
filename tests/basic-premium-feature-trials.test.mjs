@@ -20,7 +20,7 @@ test("All Basic premium features draw from one three-use Lagos-day counter", () 
   assert.match(sharedMigration, /ai_tool_usage_reservations[\s\S]*status='reserved'/);
   assert.match(sharedMigration, /ai_quota_ledger[\s\S]*status in\('reserved','success'\)/);
   assert.match(sharedMigration, /:premium:basic:daily/);
-  assert.match(sharedMigration, /lim:=3; period:='day'; used:=public\.prime_basic_daily_usage_count\(uid\)/);
+  assert.match(sharedMigration, /lim:=3; period:=''day''; used:=public\\.prime_basic_daily_usage_count\\(uid\\)/);
   assert.match(sharedMigration, /used:=case when tier=''basic'' then public\.prime_basic_daily_usage_count\(uid\)/);
   assert.match(sharedMigration, /used:=public\.prime_basic_daily_usage_count\(uid\)/);
   assert.match(sharedMigration, /'limit',3,'period','day'/);
