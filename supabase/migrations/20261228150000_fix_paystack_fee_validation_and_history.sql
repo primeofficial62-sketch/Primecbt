@@ -100,3 +100,10 @@ begin
     'paid_at', now(), 'expires_at', exp, 'email', em);
 end;
 $function$;
+
+-- The finalizer is a privileged server-side operation. Only service_role callers
+-- (the verified Paystack Edge Functions) may activate a subscription.
+revoke all on function public.finalize_pro_payment(text, integer, text, text, text, jsonb)
+  from public, anon, authenticated;
+grant execute on function public.finalize_pro_payment(text, integer, text, text, text, jsonb)
+  to service_role;
