@@ -608,11 +608,15 @@
       if (lastEntry && lastEntry.role === 'user' && lastEntry.documentContext) payload.document_context = true;
       else if (attachedContext && attachedContext.documentContext) payload.document_context = true;
       if (lastEntry && lastEntry.role === 'user' && lastEntry.webSearchMode) payload.web_search_mode = lastEntry.webSearchMode;
+      var requestId = window.crypto && typeof window.crypto.randomUUID === 'function'
+        ? window.crypto.randomUUID()
+        : 'prime-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+      payload.request_id = requestId;
 
       var res = await fetch('/api/assistant', {
         method: 'POST',
         signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, 'X-Request-ID': requestId },
         body: JSON.stringify(payload)
       });
       if (lastEntry && lastEntry.courseExplainer) {
@@ -623,6 +627,7 @@
         var failure = {};
         try { failure = await res.json(); } catch (e) { /* not JSON */ }
         var err = new Error(failure.error || ('Something went wrong (' + res.status + ').'));
+        err.requestId = res.headers.get('X-Prime-AI-Request-ID') || failure.request_id || requestId;
         err.status = res.status;
         err.code = failure.code || '';
         throw err;
