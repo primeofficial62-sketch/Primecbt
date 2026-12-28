@@ -41,7 +41,7 @@ test("PDF AI reservations count outstanding reservations from every other AI too
 });
 
 test("course explanation sections reuse one owner-scoped reservation until explicit finalisation", async () => {
- const migration=await read("../supabase/migrations/20261228162000_prime_phase4_course_explainer_usage_reservation.sql");
+ const migration=await read("../supabase/migrations/20261228150017_prime_phase4_course_explainer_usage_reservation.sql");
  assert.ok(migration.includes("last_activity_at"));
  assert.ok(migration.includes("select * into existing"));
  assert.ok(migration.includes("existing.user_id <> uid or existing.feature_key <> p_feature_key"));
