@@ -14,7 +14,7 @@ async function enablePush(sb) {
   if ((await Notification.requestPermission()) !== 'granted')
     throw new Error('Permission not granted');
 
-  const reg = await navigator.serviceWorker.register('/sw.js');
+  const reg = await navigator.serviceWorker.register('/sw.js?v=v132-cbt-navigation-resilience-20261228', { updateViaCache: 'none' });
   await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {

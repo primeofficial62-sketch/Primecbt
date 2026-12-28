@@ -204,7 +204,7 @@ if ("serviceWorker" in navigator) {
   // Never clear every cache or reload the welcome page: that doubles the
   // first visit after an update and discards useful offline assets.
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" })
+    navigator.serviceWorker.register("/sw.js?v=v132-cbt-navigation-resilience-20261228", { updateViaCache: "none" })
       .catch(function (error) {
         console.error("Service worker registration failed:", error);
       });

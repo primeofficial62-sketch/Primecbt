@@ -163,7 +163,7 @@ jobs:
               print("AI_API_GUARD", code)
               assert code == 401, "Assistant API route is not reaching the Worker access guard"
 
-              code, body = get(base, "/sw.js")
+              code, body = get(base, "/sw.js?v=v132-cbt-navigation-resilience-20261228")
               print("SERVICE_WORKER", code, len(body))
               assert code == 200, "Service worker is not reachable"
               assert b"v132-cbt-navigation-resilience-20261228" in body, "Expected dashboard runtime service worker version is missing"

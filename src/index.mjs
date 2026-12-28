@@ -383,6 +383,20 @@ export default {
       });
     }
 
+    // The service worker script must never be served from a stale browser/edge cache.
+    // This is especially important after a deploy that fixes offline/navigation behavior.
+    if (incomingUrl.pathname === "/sw.js") {
+      const headers = new Headers(assetResponse.headers);
+      headers.set("cache-control", "no-store, no-cache, must-revalidate, max-age=0");
+      headers.set("pragma", "no-cache");
+      headers.set("expires", "0");
+      return new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers
+      });
+    }
+
     const contentType = assetResponse.headers.get("content-type") || "";
     // The public marketing landing page has its own intentional black/green design.
     // Do not inject the in-app theme over it; only app routes receive the app theme.
