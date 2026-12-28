@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
 
   const { data: pay } = await admin.from("pro_payments").select("*").eq("reference", reference).eq("user_id", user.id).maybeSingle();
   if (!pay) return json({ error: "not_found" }, 404);
-  const paymentMode = pay.raw?.gateway_environment === "test" ? "test" : "live";
+  const paymentMode = pay.raw?.gateway_environment === "test" || pay.raw?.verify?.domain === "test" ? "test" : "live";
   const PSK = paymentMode === "test" ? Deno.env.get("PAYSTACK_TEST_SECRET_KEY") : Deno.env.get("PAYSTACK_SECRET_KEY");
   if (!PSK) return json({ error: "payments_not_configured_for_payment" }, 503);
   if ((paymentMode === "test" && !PSK.startsWith("sk_test_")) ||
