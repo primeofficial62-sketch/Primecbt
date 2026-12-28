@@ -1151,7 +1151,7 @@ test('PRIME AI document uploads support PPTX and clearly disclose extraction cov
   const tutorPage = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
   assert.match(tutorPage, /accept="image\/\*,\.pdf,\.pptx,\.docx,\.txt,\.md,\.csv"/);
   assert.match(chat, /ext==='pptx'/);
-  assert.match(chat, /ppt\\/slides\\/slide\\d\+\\.xml/);
+  assert.ok(chat.includes('ppt\\/slides\\/slide\\d+\\.xml'));
   assert.match(chat, /window\.JSZip\.loadAsync/);
   assert.match(chat, /Only the first 60,000 characters were extracted/);
   assert.match(chat, /image-only PDF page\(s\) were not extracted/);
