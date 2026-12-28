@@ -132,6 +132,6 @@ test("Basic subscribers can select either paid tier and receive an explicit Subs
   const actions = proUi.slice(start, end);
   assert.match(actions, /continueBtn\.textContent = 'Subscribe Now'/);
   assert.doesNotMatch(actions, /Upgrade to Pro first/);
-  assert.doesNotMatch(actions, /continueBtn\.textContent = 'Continue'/);
+  assert.match(actions, /continueBtn\.disabled = false;[\s\S]*?continueBtn\.textContent = 'Subscribe Now'/);
   assert.match(actions, /else if \(!canStartCheckout\)/);
 });
