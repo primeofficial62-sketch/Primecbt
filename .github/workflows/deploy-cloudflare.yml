@@ -119,7 +119,7 @@ jobs:
                   code, body = get(base, path)
                   print("AI_LEARNING_TOOLS", code, path, len(body))
                   assert code == 200, "AI Learning Tools page failed: " + path
-                  assert b"AI Learning Tools" in body and b"Explore your AI tools" in body, "AI Learning Tools page content is incomplete: " + path
+                  assert b"PRIME AI Learning Studio" in body and b"Explore your AI tools" in body, "PRIME AI Learning Studio page content is incomplete: " + path
 
               status, results = get(base, "/results.html")
               print("RESULTS", base, status, len(results))
