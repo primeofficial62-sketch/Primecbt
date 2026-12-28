@@ -11,7 +11,7 @@ test("Formula Library replaces the old Quick Revision launcher with a course-bas
   assert.match(page, /id="formulaCourseGrid"/);
   assert.match(page, /data-studio-tool="formula-library"/);
   assert.doesNotMatch(page, /data-studio-tool="quick-revision"/);
-  assert.match(page, /studio-legacy-tools\\" hidden/);
+  assert.match(page, /class="studio-legacy-tools" hidden/);
   assert.match(page, /index_existing_material/);
   assert.match(page, /Formula Library · /);
   assert.match(page, /Do not fabricate formulas/);
