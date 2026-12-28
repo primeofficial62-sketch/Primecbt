@@ -179,7 +179,7 @@
         </div>
         <div id="pdfPracticeResults" hidden>
           <div class="pdf-practice-score" id="pdfPracticeScore">0%</div><p id="pdfPracticeSummary" class="pdf-practice-muted"></p>
-          <div class="pdf-practice-actions"><button type="button" class="pdf-practice-primary" id="pdfPracticeCorrections">View answer corrections</button><button type="button" class="pdf-practice-secondary" id="pdfPracticeRetake">Retake practice</button><button type="button" class="pdf-practice-secondary" id="pdfPracticeBack">Back to PDF</button></div>
+          <div class="pdf-practice-actions"><button type="button" class="pdf-practice-primary" id="pdfPracticeCorrections">Review answers &amp; explanations</button><button type="button" class="pdf-practice-secondary" id="pdfPracticeRetake">Retake practice</button><button type="button" class="pdf-practice-secondary" id="pdfPracticeBack">Back to PDF</button></div>
           <div id="pdfPracticeReview" hidden style="margin-top:14px"></div>
         </div>
         <div id="pdfPracticeLoading" hidden style="padding:26px 4px;text-align:center"><div class="progress indeterminate" style="margin:0 auto 14px"><div></div></div><p id="pdfPracticeLoadingText" class="pdf-practice-muted">Loading this PDF's question bank…</p></div>
@@ -2928,6 +2928,8 @@
       $('pdfPracticeReview').hidden=true;$('pdfPracticeReview').innerHTML='';pdfPracticeShow('Results');
     }
     function pdfPracticeShowCorrections(){
+      // Answer keys and explanations are available only after the session is submitted or timed out.
+      if(!pdfPractice.finished||!pdfPractice.questions.length)return;
       const wrap=$('pdfPracticeReview');wrap.innerHTML='';
       pdfPractice.questions.forEach((q,i)=>{const card=document.createElement('article');card.className='pdf-practice-review';const h=document.createElement('h4');h.textContent=(i+1)+'. '+q.question;card.appendChild(h);const selected=pdfPractice.answers[i];const y=document.createElement('p');y.className=selected===q.answer_index?'right':'wrong';y.textContent='Your answer: '+(selected===undefined?'Not answered':String.fromCharCode(65+selected)+'. '+q.options[selected]);card.appendChild(y);const c=document.createElement('p');c.className='right';c.textContent='Correct answer: '+String.fromCharCode(65+q.answer_index)+'. '+q.options[q.answer_index];card.appendChild(c);const e=document.createElement('p');e.textContent=q.explanation||'Review this point in the source PDF.';card.appendChild(e);wrap.appendChild(card);});
       wrap.hidden=false;
