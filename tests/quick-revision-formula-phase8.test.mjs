@@ -14,7 +14,8 @@ test("Formula Library replaces the old Quick Revision launcher with a course-bas
   assert.match(page, /class="studio-legacy-tools" hidden/);
   assert.match(page, /index_existing_material/);
   assert.match(page, /Formula Library · /);
-  assert.match(page, /Do not fabricate formulas/);
+  const handler = await read("src/handlers/ai-intelligence.mjs");
+  assert.match(handler, /Do not invent or silently correct equations/);
 });
 
 test("Formula Library indexes course materials and uses the existing source-grounded AI task pipeline", async () => {
