@@ -55,7 +55,7 @@
     name.textContent = title + " is being prepared for wider access.";
     name.style.cssText = "font-size:15px;color:#D5DFEE;margin:0 0 10px";
     var copy = document.createElement("p");
-    copy.textContent = "This learning tool is not currently available for this account.";
+    copy.textContent = "This premium feature unlocks at 9:00 p.m. WAT on 29 December 2026 when PRIME CBT Premium goes LIVE.";
     copy.style.cssText = "font-size:13px;line-height:1.7;color:#9AAAC2;margin:0 0 24px";
     var back = document.createElement("a");
     back.href = "/home.html";
@@ -70,32 +70,38 @@
     var toolsEnabled = ["ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","learn_mastery_tests","learn_exam_insights","learn_personalised_learning","smart_revision_planner"].some(function (key) { return flags[key] === true; });
     document.querySelectorAll('a[href*="ai-tutor.html"]').forEach(function (link) {
       if (flags.ai_tutor === true) return;
-      link.textContent = "AI Tutor · Coming Soon";
+      link.textContent = "🔒 AI Tutor · Coming Soon";
       link.setAttribute("aria-label", link.textContent);
       link.title = "Coming Soon — available when enabled for your PRIME CBT plan";
     });
     document.querySelectorAll('a[href*="ai-learning-tools.html"]').forEach(function (link) {
       if (toolsEnabled) return;
-      link.textContent = "AI Study Tools · Coming Soon";
+      link.textContent = "🔒 AI Study Tools · Coming Soon";
       link.setAttribute("aria-label", link.textContent);
       link.title = "Coming Soon — available when enabled for your PRIME CBT plan";
     });
   }
   function lockInlineTools() {
     if (readerPage) {
-      ["explainFab", "explainSheet"].forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el) el.hidden = true;
-      });
+      var explainFab = document.getElementById("explainFab");
+      if (explainFab) {
+        explainFab.hidden = false;
+        explainFab.disabled = true;
+        explainFab.textContent = "🔒 Coming Soon";
+        explainFab.setAttribute("aria-label", "PDF AI explanation — Coming Soon");
+        explainFab.title = "Unlocks at 9:00 p.m. WAT on 29 December 2026";
+      }
+      var explainSheet = document.getElementById("explainSheet");
+      if (explainSheet) explainSheet.hidden = true;
     }
     if (materialsPage) {
       var panel = document.querySelector(".learn-ai-panel");
       if (panel) {
         panel.innerHTML = "";
         var heading = document.createElement("h2");
-        heading.textContent = "AI Tutor — Coming Soon";
+        heading.textContent = "🔒 AI Tutor — Coming Soon";
         var copy = document.createElement("p");
-        copy.textContent = "AI-powered lesson assistance is not enabled for your current PRIME CBT plan.";
+        copy.textContent = "AI-powered lesson assistance unlocks at 9:00 p.m. WAT on 29 December 2026 when Premium goes LIVE.";
         panel.append(heading, copy);
       }
     }
