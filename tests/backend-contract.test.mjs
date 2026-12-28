@@ -890,7 +890,7 @@ test('AI Tutor exposes one Explain Course action and sequential Groq PDF/topic e
   assert.match(chat, /explainCourseMaterials/);
   assert.match(chat, /Explaining PDF/);
   assert.match(chat, /readUploadedDocument\(new File/);
-  assert.match(chat, /submit\(prompt,\{learningMode:true,documentContext:true,courseExplainer:true\}\)/);
+  assert.ok(chat.includes('submit(prompt,{learningMode:true,documentContext:true,courseExplainer:true,usageReservationId:usageReservationId}'));
   assert.match(chat, /payload.learning_mode = true/);
   assert.match(chat, /return await requestReply\(\)/);
 });
@@ -947,7 +947,7 @@ test('Course explainer sends scanned PDF pages to Groq vision one page at a time
   assert.match(chat, /allowScanned:true/);
   assert.match(chat, /parsed.emptyPages/);
   assert.match(chat, /scanPage.render/);
-  assert.match(chat, /submit\(scanPrompt,\{learningMode:true,documentContext:true,courseExplainer:true,image:pageImage\}\)/);
+  assert.ok(chat.includes('submit(scanPrompt,{learningMode:true,documentContext:true,courseExplainer:true,usageReservationId:usageReservationId,image:pageImage}'));
 });
 
 test('Scanned pages are rendered for Groq vision rather than rejected before processing', async () => {
@@ -1142,7 +1142,7 @@ test('AI Tutor course material lookup is scoped to the selected course', async (
 
 test('PRIME AI Tutor Phase 1 scripts use fresh cache-busting URLs', async () => {
   const page = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
-  assert.match(page, /ai-assistant-chat\.js\?v=20261228-pdf-tutor-handoff-v1-phase1-course-context-phase3-documents/);
+  assert.match(page, /ai-assistant-chat\.js\?v=20261228-phase4-usage-reservation-timeout-v1/);
   assert.match(page, /ai-tutor\.js\?v=20261228-phase1-course-material-scope-v1/);
 });
 
@@ -1157,4 +1157,24 @@ test('PRIME AI document uploads support PPTX and clearly disclose extraction cov
   assert.match(chat, /image-only PDF page\(s\) were not extracted/);
   assert.match(chat, /Legacy DOC files are not supported; save them as DOCX/);
   assert.match(chat, /Do not assume the rest of the file was read/);
+});
+
+test('one Explain Course action shares a single AI usage reservation across all sections', async () => {
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  const worker = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
+  assert.match(chat, /var usageReservationId=crypto\.randomUUID\(\)/);
+  assert.match(chat, /usageReservationId:usageReservationId/g);
+  assert.match(chat, /payload\.course_explainer = true/);
+  assert.match(chat, /payload\.usage_reservation_id = lastEntry\.usageReservationId/);
+  assert.match(chat, /action:'finish_usage_reservation'/);
+  assert.ok(worker.includes('if (access.deferSettlement && response.ok) {'));
+  assert.match(worker, /X-Prime-AI-Usage-Tracked/);
+  assert.match(worker, /finishAiUsageReservation/);
+  assert.match(worker, /actionBody\.action === "finish_usage_reservation"/);
+});
+test('PRIME AI browser timeout exceeds the backend 90-second generation timeout', async () => {
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
+  assert.ok(chat.includes("controller.abort('timeout'); } }, 100000);"));
+  assert.match(assistant, /const timeoutMs = learningMode \|\| webSearchMode \? 90000 : 35000/);
 });

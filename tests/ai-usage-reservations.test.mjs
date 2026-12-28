@@ -35,7 +35,24 @@ test("PDF AI reservations count outstanding reservations from every other AI too
  assert.match(migration,/pg_advisory_xact_lock\(hashtextextended\(uid::text \|\| ':ai_daily',0\)\)/);
  assert.match(migration,/from public\.ai_tool_usage_reservations[\s\S]*?status='reserved'/);
  assert.match(migration,/used := v_event_used \+ v_pdf_used \+ v_tool_reserved/);
- assert.match(migration,/created_at < now\(\) - interval '10 minutes'/);
+ assert.ok(migration.includes("created_at < now() - interval '10 minutes'"));
  assert.doesNotMatch(migration,/usage_date = \(now\(\) at time zone 'Africa\/Lagos'\)::date;\s*\$function\$/);
  assert.match(migration,/and explanation_key=p_key[\s\S]*?and status = 'reserved'/);
+});
+
+test("course explanation sections reuse one owner-scoped reservation until explicit finalisation", async () => {
+ const migration=await read("../supabase/migrations/20261228150017_prime_phase4_course_explainer_usage_reservation.sql");
+ assert.ok(migration.includes("last_activity_at"));
+ assert.ok(migration.includes("select * into existing"));
+ assert.ok(migration.includes("existing.user_id <> uid or existing.feature_key <> p_feature_key"));
+ assert.ok(migration.includes("set last_activity_at=now()"));
+ assert.ok(migration.includes("RESERVATION_ALREADY_FINISHED"));
+ assert.ok(migration.includes("last_activity_at < now() - interval '10 minutes'"));
+});
+
+test("PDF reader cleanup respects active course-explainer usage leases", async () => {
+ const migration=await read("../supabase/migrations/20261228150347_prime_phase4_pdf_usage_reservation_lease.sql");
+ assert.ok(migration.includes("last_activity_at<now()-interval '10 minutes'"));
+ assert.ok(migration.includes("public.ai_tool_usage_reservations"));
+ assert.ok(migration.includes("set search_path = ''"));
 });
