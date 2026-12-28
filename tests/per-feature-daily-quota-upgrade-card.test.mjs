@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("Basic AI allowances are independent per feature and use Lagos-day boundaries", async () => {
+  const sql = await read("../supabase/migrations/20261228190000_prime_per_feature_daily_ai_quotas.sql");
+  assert.match(sql, /prime_ai_feature_usage_count/);
+  assert.match(sql, /feature_key=pool/);
+  assert.match(sql, /ai_feature:'?\|\|pool/);
+  assert.match(sql, /Africa\/Lagos/);
+  assert.match(sql, /ai_tutor','learn_ai_tutor/);
+  assert.match(sql, /pool='ai_pdf_explanations'/);
+  assert.match(sql, /status='reserved'/);
+  assert.match(sql, /PREMIUM_USAGE_LIMIT_REACHED/);
+});
+
+test("AI exhaustion uses a PRIME CBT Pro and Elite upgrade display card", async () => {
+  const quota = await read("../quota.js");
+  assert.match(quota, /primeQuotaUpgrade/);
+  assert.match(quota, /Explore Pro & Elite/);
+  assert.match(quota, /premium\.html/);
+  assert.match(quota, /Continue with my free access/);
+  assert.match(quota, /PREMIUM_USAGE_LIMIT_REACHED/);
+});
+
+test("Basic users see a premium upgrade card after completing a 10-question session", async () => {
+  const results = await read("../results.html");
+  assert.match(results, /practiceUpgradeCard/);
+  assert.match(results, /m\.total >= 10/);
+  assert.match(results, /planStatus\.plan_tier === 'basic'/);
+  assert.match(results, /You’ve completed your 10-question session/);
+  assert.match(results, /Explore Pro & Elite plans/);
+});
+
+test("Tutor, Studio and Materials load the shared quota-card handler", async () => {
+  for (const path of ["../ai-tutor.html", "../ai-learning-tools.html", "../materials.html", "../lessons.html", "../material-details.html"]) {
+    const page = await read(path);
+    assert.match(page, /quota\.js\?v=20261228-per-feature-upgrade-card/);
+  }
+});
