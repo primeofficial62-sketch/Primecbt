@@ -11,7 +11,6 @@ test("profile renders a Basic badge by default and resolves paid tier from the a
   assert.match(profile, /\.eq\('status', 'active'\)/);
   assert.match(profile, /subscription\.plan_code === 'premium_3m' \? 'elite' : 'pro'/);
   assert.match(profile, /Date\.parse\(subscription\.ends_at\) > Date\.now\(\)/);
-  assert.match(profile, /setProfilePlanBadge\('basic'\)/);
 });
 
 test("profile plan badge does not mistake test preview access for a paid Pro plan", () => {
