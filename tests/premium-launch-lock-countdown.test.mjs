@@ -7,6 +7,7 @@ const adminApi = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8
 const adminHtml = readFileSync(new URL("../admin/admin.html", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
 const ui = readFileSync(new URL("../premium-launch-ui.js", import.meta.url), "utf8");
+const aiAccess = readFileSync(new URL("../prime-ai-access.js", import.meta.url), "utf8");
 test("Premium launch is closed by default and LIVE restores the Basic/Pro/Elite entitlement matrix", () => {
   assert.match(migration, /when launch_mode='live' then true/);
   assert.match(migration, /when launch_mode='test' then tester/);
@@ -37,6 +38,8 @@ test("Countdown is injected across student pages, uses WAT launch time and exclu
   assert.match(ui, /Coming Soon/);
   assert.match(ui, /primeAiAccessNotice/);
   assert.match(ui, /window\.location\.reload\(\)/);
+  assert.match(ui, /window\.__primePremiumLaunchLive = true/);
+  assert.match(aiAccess, /window\.__primePremiumLaunchLive === true/);
   assert.doesNotThrow(() => new vm.Script(ui));
 });
 test("LIVE plan management is connected to verified payment and Unlimited status", () => {
