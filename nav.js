@@ -22,6 +22,12 @@
     checkinScript.defer = true;
     document.body.appendChild(checkinScript);
   }
+  if (!document.querySelector('script[src*="/prime-sound.js"]')) {
+    const soundScript = document.createElement('script');
+    soundScript.src = '/prime-sound.js?v=phase1-sound-effects';
+    soundScript.defer = true;
+    document.body.appendChild(soundScript);
+  }
   b.dataset.sharedNavInitialized = 'true';
 
   const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
