@@ -64,7 +64,15 @@ export async function sendProPaymentReceipt(
     .select("reference,user_id,plan_code,package_name,months,amount_kobo,currency,channel,paid_at,receipt_no,status,receipt_email_status,receipt_email_sent_at")
     .eq("reference", reference).maybeSingle();
   if (readError) throw readError;
-  if (!existing || existing.status !== "success") return { sent: false, status: "not_paid" };
+  const verified = existing?.raw?.verify;
+  // A database status alone is not enough to authorize an emailed receipt.
+  // Require the saved Paystack verification evidence and matching requested plan amount.
+  if (!existing || existing.status !== "success" || !existing.verified_at || !existing.paid_at ||
+      !existing.receipt_no || verified?.status !== "success" || verified?.reference !== reference ||
+      Number(verified?.requested_amount ?? verified?.amount) !== Number(existing.amount_kobo) ||
+      String(verified?.currency || "").toUpperCase() !== String(existing.currency || "NGN").toUpperCase()) {
+    return { sent: false, status: "not_paid" };
+  }
 
   const customerFor = async () => {
     const [{ data: auth, error: authError }, { data: profile, error: profileError }] = await Promise.all([
