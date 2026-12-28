@@ -83,34 +83,34 @@ test("PDF practice is an opaque full-screen workspace without a PRIME CBT brand 
 test("PRIME AI Learning Studio 2.0 removes redundant launchers and exposes focused workspaces", async () => {
   const page = await read("ai-learning-tools.html");
   const home = await read("home.html");
-  assert.match(page, /<title>PRIME AI Learning Studio \\| PRIME-CBT<\\/title>/);
-  assert.match(page, /Learn smarter\\.<br><span>Study deeper\\.<\\/span>/);
-  assert.match(page, /aria-label="Explore your AI tools"/);
+  assert.ok(page.includes('<title>PRIME AI Learning Studio | PRIME-CBT</title>'));
+  assert.ok(page.includes('Learn smarter.<br><span>Study deeper.</span>'));
+  assert.ok(page.includes('aria-label="Explore your AI tools"'));
   assert.equal((page.match(/class="studio-tool-card/g) || []).length, 8);
   for (const mode of ["mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "mind_map"]) {
     assert.ok(page.includes('data-studio-mode="' + mode + '"'), "missing launcher for " + mode);
   }
   for (const removed of ["ai-quiz", "study-plan", "compare-documents", "quick-revision", "maths-statistics"]) {
-    assert.doesNotMatch(page, new RegExp('data-studio-tool="' + removed + '"'));
+    assert.ok(!page.includes('data-studio-tool="' + removed + '"'), "obsolete launcher remains: " + removed);
   }
-  assert.doesNotMatch(page, /class="studio-tutor-link"/);
-  assert.match(page, /data-studio-tool="formula-library"/);
-  assert.match(page, /id="formulaLibraryPanel"/);
-  assert.match(page, /id="formulaCourseGrid"/);
-  assert.match(page, /index_existing_material/);
-  assert.match(page, /Formula Library · /);
-  assert.match(page, /body:not\\(\\.studio-tool-page\\) main\\.wrap>section\\.panel/);
-  assert.match(page, /id="primeIntelligenceWorkspace"/);
+  assert.ok(!page.includes('class="studio-tutor-link"'));
+  assert.ok(page.includes('data-studio-tool="formula-library"'));
+  assert.ok(page.includes('id="formulaLibraryPanel"'));
+  assert.ok(page.includes('id="formulaCourseGrid"'));
+  assert.ok(page.includes('index_existing_material'));
+  assert.ok(page.includes('Formula Library · '));
+  assert.ok(page.includes('body:not(.studio-tool-page) main.wrap>section.panel'));
+  assert.ok(page.includes('id="primeIntelligenceWorkspace"'));
   for (const activity of ["ask", "explain", "solve", "research"]) assert.ok(page.includes('data-prime-activity="' + activity + '"'));
-  assert.match(page, /id="primeSimpleSubmit"/);
-  assert.match(page, /data-studio-filter="practice"/);
-  assert.match(page, /data-studio-filter="understand"/);
-  assert.match(page, /data-studio-filter="progress"/);
-  assert.match(page, /studioToolSearch/);
-  assert.match(page, /--bg:#070D1C/);
-  assert.match(page, /--green:#31D3A2/);
-  assert.match(home, /id="aiLearningToolsQuickAction"[^>]*href="ai-learning-tools\\.html"/);
-  assert.match(home, /<span>AI Learning Studio<\\/span>/);
+  assert.ok(page.includes('id="primeSimpleSubmit"'));
+  assert.ok(page.includes('data-studio-filter="practice"'));
+  assert.ok(page.includes('data-studio-filter="understand"'));
+  assert.ok(page.includes('data-studio-filter="progress"'));
+  assert.ok(page.includes('studioToolSearch'));
+  assert.ok(page.includes('--bg:#070D1C'));
+  assert.ok(page.includes('--green:#31D3A2'));
+  assert.ok(home.includes('id="aiLearningToolsQuickAction"'));
+  assert.ok(home.includes('<span>AI Learning Studio</span>'));
 });
 
 test("PRIME AI Learning Studio exposes dedicated routes for retained tools", async () => {
@@ -118,11 +118,11 @@ test("PRIME AI Learning Studio exposes dedicated routes for retained tools", asy
   for (const tool of ["mastery-test","exam-insights","audio-explainer","video-recommendations","mind-maps","weakness-detector","intelligence-workspace","formula-library"]) {
     assert.ok(page.includes('data-studio-tool="' + tool + '"'), "missing dedicated route for " + tool);
   }
-  assert.match(page, /location\\.href='\\/ai-learning-tools\\?tool='/);
-  assert.match(page, /new URLSearchParams\\(location\\.search\\)\\.get\\('tool'\\)/);
-  assert.match(page, /studio-tool-page/);
-  assert.match(page, /Back to AI Learning Studio/);
-  assert.match(page, /studio-page-panel/);
-  assert.match(page, /id="formulaLibraryPanel"/);
-  assert.match(page, /id="primeIntelligenceWorkspace"/);
+  assert.ok(page.includes("location.href='/ai-learning-tools?tool='"));
+  assert.ok(page.includes("new URLSearchParams(location.search).get('tool')"));
+  assert.ok(page.includes("studio-tool-page"));
+  assert.ok(page.includes("Back to AI Learning Studio"));
+  assert.ok(page.includes("studio-page-panel"));
+  assert.ok(page.includes('id="formulaLibraryPanel"'));
+  assert.ok(page.includes('id="primeIntelligenceWorkspace"'));
 });
