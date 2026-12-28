@@ -108,3 +108,16 @@ test("PDF practice button remains visible for parsed PDFs served from extensionl
   assert.ok(reader.includes("!knownNonPdf"));
   assert.ok(reader.includes("<span>Practice PDF</span>"));
 });
+
+
+test("PDF Practice question navigator can be hidden and restored accessibly", () => {
+  assert.match(readerHtml, /id="pdfPracticeNavigatorToggle" aria-expanded="true" aria-controls="pdfPracticeNavigator">Hide navigator/);
+  assert.match(readerHtml, /pdfPracticeNavigatorToggle').addEventListener\('click',[\s\S]*?grid\.hidden=!willShow[\s\S]*?aria-expanded/);
+  assert.match(readerCss, /\.pdf-practice-nav-grid\[hidden\]\{display:none!important\}/);
+});
+
+test("PDF Practice answer options use deep navy by default and mint when selected", () => {
+  assert.match(readerCss, /\.pdf-practice-question-card \.opt\{background:#10192B!important/);
+  assert.match(readerCss, /\.pdf-practice-question-card \.opt\.sel\{background:#31D3A2!important/);
+  assert.match(readerCss, /\.pdf-practice-question-card \.opt\.sel \.l\{background:#06271F!important/);
+});
