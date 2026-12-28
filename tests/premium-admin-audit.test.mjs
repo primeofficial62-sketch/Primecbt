@@ -88,7 +88,7 @@ test("Premium plan page supports direct Basic subscriptions to Pro or Elite and 
   assert.ok(ui.includes('var canStartCheckout = !!st.can_subscribe || (!!st.is_pro && !st.is_unlimited && !st.is_preview);'));
   assert.match(ui, /continueBtn\.textContent = 'Subscribe Now'/);
   assert.doesNotMatch(ui, /Upgrade to Pro first/);
-  assert.match(ui, /Basic is the free plan\\. Select Pro or Elite to subscribe/);
+  assert.ok(ui.includes('Basic is the free plan. Select Pro or Elite to subscribe.'));
   assert.match(checkout, /currentCode === "pro_1m" \? \["premium_3m"\]/);
   assert.match(checkout, /currentCode === "premium_3m" \? \["pro_1m"\]/);
   assert.match(checkout, /\["pro_1m", "premium_3m"\]/);
