@@ -34,12 +34,17 @@ async function learningProviderKeys(env, url, provider) {
 
 export async function learningText(env, url, system, prompt, options = {}) {
   const requestId = String(options.requestId || (globalThis.crypto?.randomUUID?.() || "learning-" + Date.now().toString(36)));
-  const answer = await groqText(env, url, system, prompt, options);
-  console.info("[PRIME AI provider]", JSON.stringify({
-    request_id: requestId, feature: "learning_intelligence",
-    provider: answer ? "provider_fallback_chain" : "none_available",
-    outcome: answer ? "success" : "failed"
-  }));
+  const trace = (provider, outcome, details = {}) => {
+    console.info("[PRIME AI provider]", JSON.stringify({
+      request_id: requestId, feature: "learning_intelligence", provider, outcome,
+      status: details.status || null, code: details.code || null
+    }));
+  };
+  const answer = await groqText(env, url, system, prompt, {
+    ...options,
+    onProvider: (provider, outcome, details) => trace(provider, outcome, details)
+  });
+  if (!answer) trace("none", "failed");
   return answer;
 }
 function parseObject(value) {
