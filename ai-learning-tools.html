@@ -248,7 +248,9 @@ $("generateFormulaSheet").addEventListener("click",async function(){
  };
  var item=config[tool];if(!item){location.replace('/ai-learning-tools');return}
  var target=document.getElementById(item.target);if(!target){location.replace('/ai-learning-tools');return}
- document.body.classList.add('studio-tool-page');target.classList.add('studio-page-panel');
+ var visibleTarget=target.closest('section.panel')||target;
+ document.body.classList.add('studio-tool-page');visibleTarget.classList.add('studio-page-panel');
+ if(visibleTarget!==target){visibleTarget.querySelectorAll(':scope > .branch').forEach(function(branch){if(branch!==target)branch.style.display='none'});target.style.display='block'}
  var output=document.getElementById('output');if(item.mode&&output)output.classList.add('studio-page-output');
  var back=document.querySelector('.studio-back');if(back){back.href='/ai-learning-tools';back.setAttribute('aria-label','Back to AI Learning Studio')}
  var brand=document.querySelector('.studio-brand');if(brand){brand.querySelector('strong').textContent=item.title;brand.querySelector('small').textContent='LEARNING WORKSPACE'}
