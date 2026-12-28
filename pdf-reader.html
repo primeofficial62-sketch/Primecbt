@@ -2765,7 +2765,17 @@
         $('exOptionsToggle').querySelector('.ex-options-chevron').textContent = '⌄';
       }
     });
-    $('exPracticeBtn').addEventListener('click', () => $('pdfPracticeFab').click());
+    function openPdfPractice() {
+      // Practice is a separate reader mode, never a layer inside the AI explanation/chat.
+      if (!$('explainSheet').hidden || explainChatOpen) closeExplain();
+      $('pdfPracticeOverlay').hidden = false;
+      $('pdfPracticeTitle').textContent = 'Practise with this PDF';
+      $('pdfPracticeSubtitle').textContent = (material && material.title || 'This PDF') + ' · 100 questions from this document only';
+      pdfPracticeShow('Setup');
+      $('pdfPracticeError').hidden = true;
+      syncExplainFab();
+    }
+    $('exPracticeBtn').addEventListener('click', openPdfPractice);
     $('exPdfSummary').addEventListener('click', () => runMaterialStudyTool('summary'));
     $('exPdfFlashcards').addEventListener('click', () => runMaterialStudyTool('flashcards'));
     $('exAll').addEventListener('click', runExplainAll);
@@ -2881,7 +2891,7 @@
       pdfPractice.questions.forEach((q,i)=>{const card=document.createElement('article');card.className='pdf-practice-review';const h=document.createElement('h4');h.textContent=(i+1)+'. '+q.question;card.appendChild(h);const selected=pdfPractice.answers[i];const y=document.createElement('p');y.className=selected===q.answer_index?'right':'wrong';y.textContent='Your answer: '+(selected===undefined?'Not answered':String.fromCharCode(65+selected)+'. '+q.options[selected]);card.appendChild(y);const c=document.createElement('p');c.className='right';c.textContent='Correct answer: '+String.fromCharCode(65+q.answer_index)+'. '+q.options[q.answer_index];card.appendChild(c);const e=document.createElement('p');e.textContent=q.explanation||'Review this point in the source PDF.';card.appendChild(e);wrap.appendChild(card);});
       wrap.hidden=false;
     }
-    $('pdfPracticeFab').addEventListener('click',()=>{$('pdfPracticeOverlay').hidden=false;$('pdfPracticeTitle').textContent='Practise with this PDF';$('pdfPracticeSubtitle').textContent=(material&&material.title||'This PDF')+' · 100 questions from this document only';pdfPracticeShow('Setup');$('pdfPracticeError').hidden=true;syncExplainFab();});
+    $('pdfPracticeFab').addEventListener('click', openPdfPractice);
     $('pdfPracticeClose').addEventListener('click',pdfPracticeClose);
     $('pdfPracticeOverlay').addEventListener('click',e=>{if(e.target===$('pdfPracticeOverlay'))pdfPracticeClose();});
     $('pdfPracticeStart').addEventListener('click',()=>pdfPracticeStart(false));

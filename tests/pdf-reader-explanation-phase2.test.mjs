@@ -43,3 +43,11 @@ test('worked-question handoff opens the existing PRIME AI Tutor with PDF context
   assert.match(tutorChat, /submit\(contextPrompt, \{ documentContext: true/);
   assert.match(tutorPage, /phase5-shared-client-provider-diagnostics-v1/);
 });
+
+
+test('Practice with this PDF switches out of the AI explanation and chat modes', () => {
+  assert.match(reader, /function openPdfPractice\(\)\s*\{[\s\S]*?if \(!\$\('explainSheet'\)\.hidden \|\| explainChatOpen\) closeExplain\(\);[\s\S]*?\$\('pdfPracticeOverlay'\)\.hidden = false/);
+  assert.match(reader, /\$\('exPracticeBtn'\)\.addEventListener\('click', openPdfPractice\)/);
+  assert.match(reader, /\$\('pdfPracticeFab'\)\.addEventListener\('click', openPdfPractice\)/);
+  assert.match(readerCss, /\.pdf-practice-overlay\{position:fixed;inset:0;z-index:1300;/);
+});
