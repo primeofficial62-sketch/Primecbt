@@ -1979,10 +1979,10 @@
       // The reader only reaches this state after PDF.js has successfully opened a PDF.
       // R2/CDN signed URLs may not end in .pdf, so use declared metadata when available
       // and otherwise trust the successfully parsed document (excluding known Office/text files).
-      const knownNonPdf = /\\.(pptx?|docx?|txt|jpe?g|png|webp)$/i.test(practiceUrlPath) ||
-        /powerpoint|wordprocessingml|text\\//i.test(practiceFileType);
+      const knownNonPdf = /\.(pptx?|docx?|txt|jpe?g|png|webp)$/i.test(practiceUrlPath) ||
+        /powerpoint|wordprocessingml|text\//i.test(practiceFileType);
       const practiceReady = !!pdfDoc && totalPages > 0 && !!material && !!material.id &&
-        !knownNonPdf && (!practiceFileType || practiceFileType.includes('pdf') || !/\\.(pptx?|docx?|txt)$/i.test(practiceUrlPath));
+        !knownNonPdf && (!practiceFileType || practiceFileType.includes('pdf') || !/\.(pptx?|docx?|txt)$/i.test(practiceUrlPath));
       const practiceOpen = !$('pdfPracticeOverlay').hidden;
       fab.disabled = !ready;
       fab.hidden = !$('explainSheet').hidden || practiceOpen;
