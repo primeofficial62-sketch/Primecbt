@@ -52,7 +52,7 @@ async function boot(){
   const [{data:profile},{data:subs,error:se},{data:pays,error:pe}]=await Promise.all([
    sb.from('profiles').select('plan,plan_code,plan_expires_at').eq('id',user.id).maybeSingle(),
    sb.from('pro_subscriptions').select('reference,plan_code,plan_name,months,amount_kobo,currency,status,starts_at,ends_at,created_at').eq('user_id',user.id).order('created_at',{ascending:false}),
-   sb.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,charged_amount_kobo,currency,channel,status,paid_at,created_at,receipt_email_status,receipt_email_sent_at,gateway_environment,raw').eq('user_id',user.id).order('created_at',{ascending:false})
+   sb.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,charged_amount_kobo,currency,channel,status,paid_at,created_at,receipt_email_status,receipt_email_sent_at,gateway_environment,gateway_response,raw').eq('user_id',user.id).order('created_at',{ascending:false})
   ]);
   if(se)throw se;if(pe)throw pe;
   $('currentPlan').textContent=(profile&&profile.plan==='pro'?'PRIME CBT '+(profile.plan_code==='premium_3m'?'Elite':'Pro'):'Basic');
@@ -62,8 +62,20 @@ async function boot(){
   const payments=pays||[];
   $('payments').innerHTML=payments.length?payments.map((p,i)=>{
    const paid=p.status==='success', actual=p.charged_amount_kobo||p.raw&&p.raw.verify&&p.raw.verify.amount||p.amount_kobo;
-   return '<div class="item"><div><strong>'+safe('PRIME CBT '+(p.package_name||'Premium'))+' · '+money(actual)+'</strong><small>'+date(p.paid_at||p.created_at)+' · Ref: '+safe(p.reference)+'<br>'+(paid?'Receipt '+safe(p.receipt_no||'available')+' · '+safe(p.receipt_email_status||'pending'):'Payment '+safe(p.status))+'</small></div><div class="right">'+(paid?'<button class="action" data-receipt="'+i+'">View receipt</button>':'<span class="status">'+safe(p.status)+'</span>')+'</div></div>';
+   return '<div class="item"><div><strong>'+safe('PRIME CBT '+(p.package_name||'Premium'))+' · '+money(actual)+'</strong><small>'+date(p.paid_at||p.created_at)+' · Ref: '+safe(p.reference)+'<br>'+(paid?'Receipt '+safe(p.receipt_no||'available')+' · '+safe(p.receipt_email_status||'pending'):'Payment '+safe(p.status))+'</small></div><div class="right">'+(paid?'<button class="action" data-receipt="'+i+'">View receipt</button>':(p.status==='failed'&&p.gateway_response==='amount_or_currency_mismatch'?'<button class="action" data-verify="'+i+'">Recheck payment</button>':'<span class="status">'+safe(p.status)+'</span>'))+'</div></div>';
   }).join(''):'<div class="empty">No transactions yet. Your successful payments and receipts will appear here.</div>';
+  $('payments').querySelectorAll('[data-verify]').forEach(btn=>btn.addEventListener('click',async()=>{
+   const p=payments[Number(btn.dataset.verify)];btn.disabled=true;btn.textContent='Checking…';
+   try{
+    const result=await sb.functions.invoke('paystack-verify',{body:{reference:p.reference}});
+    if(result.error)throw result.error;
+    if(result.data&&result.data.status==='success'){
+     const d=result.data;
+     window.PrimePro.receipt({reference:d.reference,receipt_no:d.receipt_no,package_name:d.package_name,months:d.months,plan_code:d.plan_code,amount_kobo:d.amount_kobo,charged_amount_kobo:d.charged_amount_kobo||d.amount_kobo,currency:d.currency,channel:d.channel,paid_at:d.paid_at,email:d.email,customer_name:d.customer_name,expires_at_plan:d.expires_at_plan,receipt_email_status:d.receipt_email_status,gateway_environment:d.gateway_environment});
+     setTimeout(()=>location.reload(),900);
+    }else{btn.disabled=false;btn.textContent='Not confirmed yet';}
+   }catch(e){btn.disabled=false;btn.textContent='Try again';}
+  }));
   $('payments').querySelectorAll('[data-receipt]').forEach(btn=>btn.addEventListener('click',()=>{
    const p=payments[Number(btn.dataset.receipt)];
    window.PrimePro.receipt({reference:p.reference,receipt_no:p.receipt_no,package_name:p.package_name,months:p.months,plan_code:p.plan_code,amount_kobo:p.amount_kobo,charged_amount_kobo:p.charged_amount_kobo||p.raw&&p.raw.verify&&p.raw.verify.amount||p.amount_kobo,currency:p.currency,channel:p.channel,paid_at:p.paid_at,email:user.email,customer_name:user.user_metadata&& (user.user_metadata.full_name||user.user_metadata.name)||user.email,expires_at_plan:profile&&profile.plan_expires_at,receipt_email_status:p.receipt_email_status,gateway_environment:p.gateway_environment||p.raw&&p.raw.gateway_environment});
