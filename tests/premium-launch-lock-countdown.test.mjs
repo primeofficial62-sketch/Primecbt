@@ -35,6 +35,8 @@ test("Countdown is injected across student pages, uses WAT launch time and exclu
   assert.match(ui, /2026-12-29T21:00:00\+01:00/);
   assert.match(ui, /practice|cbt|mock/);
   assert.match(ui, /Coming Soon/);
+  assert.match(ui, /primeAiAccessNotice/);
+  assert.match(ui, /window\.location\.reload\(\)/);
   assert.doesNotThrow(() => new vm.Script(ui));
 });
 test("LIVE plan management is connected to verified payment and Unlimited status", () => {
