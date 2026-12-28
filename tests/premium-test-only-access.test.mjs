@@ -64,3 +64,12 @@ test("tester status alone never marks a student as Pro", () => {
   assert.match(basicTierMigration, /replace\(v_new, 'when is_tester and not paid_access then ''Premium Test Access'''/);
   assert.match(basicTierMigration, /replace\(v_new, 'and not paid_access and not unlimited_override,'/);
 });
+
+
+const testerSwitchMigration = readFileSync(new URL("../supabase/migrations/20261228115000_premium_testers_can_switch_paid_plans.sql", import.meta.url), "utf8");
+
+test("approved test accounts can switch from Pro to Elite and Elite to Pro while Unlimited stays non-purchasable", () => {
+  assert.match(testerSwitchMigration, /can_subscribe.*is_tester and m=''test'' and premium_mode=''test'' and not unlimited_override/);
+  assert.match(testerSwitchMigration, /Could not safely locate the Premium tester checkout eligibility expression/);
+  assert.match(adminApi, /Premium access can only be OFF or TEST/);
+});
