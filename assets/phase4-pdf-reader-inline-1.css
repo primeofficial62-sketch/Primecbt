@@ -862,3 +862,63 @@ body.pdf-practice-active{overflow:hidden!important}
 body.pdf-practice-active #app{visibility:hidden!important;pointer-events:none!important}
 body.pdf-practice-active #pdfPracticeOverlay{visibility:visible!important;pointer-events:auto!important}
 @media(max-width:600px){.pdf-practice-overlay{align-items:stretch!important;padding:0!important}.pdf-practice-card{width:100%!important;max-height:100dvh!important;min-height:100dvh!important;border:0!important;border-radius:0!important;padding:18px 16px calc(22px + env(safe-area-inset-bottom))!important}}
+
+
+/* Final PDF explanation overlay corrections: keep the live document visible behind
+   the floating explainer, and keep the options truly collapsed until requested. */
+.app.explain-open .topbar,
+.app.explain-open .bottom-bar,
+.app.explain-open .voice-panel,
+.app.explain-open .viewer {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+.app.explain-open .viewer {
+  position: relative !important;
+  z-index: 0 !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  background: #070D1C !important;
+}
+.app.explain-open .explain-sheet:not(.explain-chat-mode) {
+  z-index: 1100 !important;
+  background: rgba(7, 13, 28, .90) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+#explanationOptions.explain-actions[hidden] {
+  display: none !important;
+}
+#explanationOptions.explain-actions {
+  display: block !important;
+  max-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  overflow: hidden !important;
+  opacity: 0;
+  transition: max-height .32s ease, opacity .22s ease, padding .32s ease;
+}
+#explanationOptions.explain-actions.is-expanded {
+  max-height: min(42dvh, 360px) !important;
+  padding: 14px 2px 4px !important;
+  overflow-y: auto !important;
+  opacity: 1;
+}
+#exOptionsToggle .ex-options-chevron {
+  transition: transform .25s ease;
+}
+#exOptionsToggle.is-expanded .ex-options-chevron {
+  transform: rotate(180deg);
+}
+@media (max-width: 899px) {
+  .app.explain-open .explain-sheet:not(.explain-chat-mode) {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 8px !important;
+    width: auto !important;
+    height: min(66dvh, 620px) !important;
+    max-height: min(66dvh, 620px) !important;
+  }
+}
