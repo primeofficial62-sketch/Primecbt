@@ -1,12 +1,12 @@
 // PRIME CBT performance worker: public static assets may be revalidated in the background;
 // HTML navigations and every API/authenticated response always go to the network.
 // Rotate only public scripts and styles; preserve image and offline-download caches.
-const VERSION = "v131-department-course-sharing-20261226";
-const STATIC_CACHE = "prime-static-v132-phase3-global-checkin";
+const VERSION = "v132-cbt-navigation-resilience-20261228";
+const STATIC_CACHE = "prime-static-v133-cbt-navigation-resilience";
 const IMAGE_CACHE = `prime-images-${VERSION}`;
 const OFFLINE_CACHE = `prime-offline-${VERSION}`;
 const OFFLINE_URL = "/offline";
-const NAV_TIMEOUT_MS = 15000;
+const NAV_TIMEOUT_MS = 30000;
 const MAX_IMAGES = 80;
 const MAX_STATIC_ASSETS = 240;
 const assetRequests = new Map();
@@ -117,7 +117,7 @@ async function offlineResponse() {
     if (cached) return cached;
   } catch (_) {}
   return new Response(
-    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PRIME CBT — Offline</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#070D1C;color:#fff;font:16px system-ui,sans-serif"><main style="max-width:420px;padding:28px;text-align:center"><h1>You are offline</h1><p style="color:#b8c4d6;line-height:1.6">Connect to the internet and try again. Your account and progress remain safe.</p><button onclick="location.reload()" style="border:0;border-radius:10px;padding:12px 20px;background:#31D3A2;color:#070D1C;font-weight:700">Try again</button></main></body></html>',
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PRIME CBT — Offline</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#070D1C;color:#fff;font:16px system-ui,sans-serif"><main style="max-width:420px;padding:28px;text-align:center"><h1>Connection interrupted</h1><p style="color:#b8c4d6;line-height:1.6">We could not reach PRIME CBT just now. This may be a temporary network delay. Your saved answers and progress remain safe — please try again.</p><button onclick="location.reload()" style="border:0;border-radius:10px;padding:12px 20px;background:#31D3A2;color:#070D1C;font-weight:700">Try again</button></main></body></html>',
     { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "retry-after": "5" } }
   );
 }
@@ -126,25 +126,37 @@ async function offlineResponse() {
 // page cache. If fetch follows a redirect, surface the final URL as a browser
 // redirect so OAuth/reset/result navigation is handled by the browser itself.
 async function networkFirstNavigation(request) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), NAV_TIMEOUT_MS);
-  try {
-    const response = await fetch(request, {
-      cache: "no-store",
-      redirect: "follow",
-      signal: controller.signal
-    });
-    if (response && response.type === "opaqueredirect") return offlineResponse();
-    if (response && response.redirected) return Response.redirect(response.url);
-    if (response) return response;
-  } catch (_) {
-    // Network unavailable or timed out: show the offline page below.
-  } finally {
-    clearTimeout(timeout);
+  // A slow mobile connection should not be mistaken for a total outage.
+  // Give the origin 30 seconds, then retry once before showing the offline page.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0 && self.navigator && self.navigator.onLine === false) break;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), NAV_TIMEOUT_MS);
+    let retry = false;
+    try {
+      const response = await fetch(request, {
+        cache: "no-store",
+        redirect: "follow",
+        signal: controller.signal
+      });
+      if (response && response.type === "opaqueredirect") return offlineResponse();
+      if (response && response.redirected) return Response.redirect(response.url);
+      if (response && [502, 503, 504].includes(response.status) && attempt === 0) {
+        retry = true;
+      } else if (response) {
+        return response;
+      }
+    } catch (_) {
+      // Retry one timeout/network failure while the device still reports online.
+      retry = attempt === 0 && !(self.navigator && self.navigator.onLine === false);
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (!retry) break;
+    await new Promise(resolve => setTimeout(resolve, 700));
   }
   return offlineResponse();
 }
-
 function safeNotificationUrl(value) {
   try {
     const url = new URL(typeof value === "string" ? value : "/", self.location.origin);
