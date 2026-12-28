@@ -15,7 +15,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = 'v11-test-only', db = null, st = null, loading = null, popupAllowed = false, popupAccessLoading = null, resumed = false, receiptPending = false, mounts = [], introOn = true;
+  var VERSION = 'v12-confirmation-history', db = null, st = null, loading = null, popupAllowed = false, popupAccessLoading = null, resumed = false, receiptPending = false, mounts = [], introOn = true;
   var REF_KEY = 'prime_pay_ref', INTRO_KEY = 'prime_pro_intro', REF_RE = /^PCBT_[A-Za-z0-9]{10,40}$/;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -742,20 +742,22 @@
     o.querySelector('#ppWaitCancel').onclick = function () { cancelled = true; dropRef(); cleanUrl(); o.remove(); };
 
     var d = null, gone = false;
-    var tries = fromUrl ? 8 : 1;
+    // Verify immediately, then use short retries. A bank-transfer/card callback
+    // should not leave students waiting through eight four-second intervals.
+    var tries = fromUrl ? 3 : 1;
     for (var i = 0; i < tries; i++) {
       if (cancelled) return;
       var r = await db.functions.invoke('paystack-verify', { body: { reference: ref } });
       if (cancelled) return;
       if (r.error) {
         var status = r.error.context && r.error.context.status;
-        if (status === 404 || status === 400) { gone = true; break; }   // not this user's payment, or a bad reference
+        if (status === 404 || status === 400) { gone = true; break; }
         d = null;
       } else {
         d = r.data || null;
         if (d && d.status !== 'initiated' && d.status !== 'pending') break;
       }
-      if (i < tries - 1) await wait(4000);
+      if (i < tries - 1) await wait(1500);
     }
 
     if (cancelled) return;
@@ -768,13 +770,22 @@
       try { var q = await db.from('pro_payments').select('months,plan_code').eq('reference', ref).maybeSingle(); months = q && q.data && q.data.months; var planCode = q && q.data && q.data.plan_code; } catch (e) { /* receipt shows a dash */ }
       await refresh();
       if (window.PrimeQuota && window.PrimeQuota.usage) { try { window.PrimeQuota.usage(db, true); } catch (e) { /* ignore */ } }
-      receiptPending = true;
-      receipt({
+      dropRef(); receiptPending = true;
+      var confirmedReceipt = {
         reference: d.reference, receipt_no: d.receipt_no, package_name: d.package_name, months: d.months || months, plan_code: planCode || d.plan_code,
-        amount_kobo: d.amount_kobo, currency: d.currency || 'NGN', channel: d.channel || 'Paystack',
+        amount_kobo: d.amount_kobo, charged_amount_kobo: d.charged_amount_kobo || d.amount_kobo,
+        currency: d.currency || 'NGN', channel: d.channel || 'Paystack', gateway_environment: d.gateway_environment,
         paid_at: d.paid_at, expires_at_plan: d.expires_at_plan || d.expires_at || (st && st.expires_at),
         email: d.email, customer_name: d.customer_name, receipt_email_status: d.receipt_email_status || 'pending'
-      });
+      };
+      // Show the upgrade confirmation first, then the official receipt. The plan
+      // page remains underneath; dismissing the receipt returns to the refreshed plan view.
+      splash(confirmedReceipt);
+      setTimeout(function () {
+        var success = document.getElementById('pp-splash');
+        if (success) success.remove();
+        receipt(confirmedReceipt);
+      }, 1400);
       return true;
     }
 
@@ -784,8 +795,9 @@
       return false;
     }
 
-    // still waiting: stop re-checking on every page load, the Paystack webhook activates the plan by itself
-    dropRef(); cleanUrl();
+    // Keep the reference locally while Paystack settles. The webhook is authoritative;
+    // the next Premium visit can safely re-check this same transaction.
+    cleanUrl();
     if (!fromUrl) return false;
     o.innerHTML = '<div class="pp-sheet" role="dialog" aria-modal="true" aria-label="Payment pending"><div class="pp-h"><h2>Payment still pending</h2></div>' +
       '<div class="pp-note" style="font-size:.88rem;color:#cbd5e1">We have not received confirmation from Paystack yet. If you already paid, your plan switches on automatically within a few minutes. You can close this page.</div>' +
@@ -821,7 +833,7 @@
         refresh().then(function () { openPlans(); });
       }
     }
-    var test = String(r.reference || '').indexOf('TEST-') === 0;
+    var test = r.gateway_environment === 'test' || String(r.reference || '').indexOf('TEST-') === 0;
     var row = function (k, v) { return '<div class="pp-row"><span>' + esc(k) + '</span><span>' + esc(v || '-') + '</span></div>'; };
     var paidAt = dateTxt(r.paid_at) + (r.paid_at ? ', ' + timeTxt(r.paid_at) + ' WAT' : '');
     var emailStatus = r.receipt_email_status === 'sent'
@@ -840,9 +852,10 @@
       row('Payment method', r.channel || 'Paystack') +
       row('Payment provider', 'Paystack') +
       row('Currency', r.currency || 'NGN') +
+      (Number(r.charged_amount_kobo || r.amount_kobo) > Number(r.amount_kobo || 0) ? row('Gateway fee', nairaK(Number(r.charged_amount_kobo) - Number(r.amount_kobo))) : '') +
       row('Transaction reference', r.reference) +
       row('Receipt number', r.receipt_no || '-') +
-      '<div class="pp-total"><span>Total paid</span><span>' + nairaK(r.amount_kobo) + '</span></div>' +
+      '<div class="pp-total"><span>Total paid</span><span>' + nairaK(r.charged_amount_kobo || r.amount_kobo) + '</span></div>' +
       (test ? '<div class="pp-test" style="margin-top:14px;margin-bottom:0">TEST payment. No money was charged.</div>' : '') +
       '<div style="margin-top:18px;padding-top:14px;border-top:1px solid #26364c;color:#94a3b8;font-size:.72rem;line-height:1.55">PRIME CBT · prime-cbt.name.ng<br>Keep this receipt as proof of payment. For assistance, use Support &amp; Review in your account.</div>' +
       '</div></div>' +
@@ -917,7 +930,7 @@
   async function viewLatestReceipt() {
     if (!db) return;
     try {
-      var q = await db.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,currency,channel,paid_at,receipt_email_status').eq('status', 'success').order('paid_at', { ascending: false }).limit(1);
+      var q = await db.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,charged_amount_kobo,currency,channel,paid_at,receipt_email_status,gateway_environment').eq('status', 'success').order('paid_at', { ascending: false }).limit(1);
       var p = q && q.data && q.data[0];
       if (!p) { toast('No payment found yet.'); return; }
       // The payment row's expires_at is the checkout-session expiry, not the Premium plan expiry.
@@ -928,6 +941,8 @@
         p.receipt_no = d.receipt_no || p.receipt_no;
         p.package_name = d.package_name || p.package_name;
         p.amount_kobo = d.amount_kobo || p.amount_kobo;
+        p.charged_amount_kobo = d.charged_amount_kobo || p.charged_amount_kobo || p.amount_kobo;
+        p.gateway_environment = d.gateway_environment || p.gateway_environment;
         p.currency = d.currency || p.currency;
         p.channel = d.channel || p.channel;
         p.paid_at = d.paid_at || p.paid_at;
