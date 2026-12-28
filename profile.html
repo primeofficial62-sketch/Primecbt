@@ -12,7 +12,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap"></noscript>
   <link rel="stylesheet" href="responsive.css?v=20261215-deep-navy">
   <link rel="stylesheet" href="nav.css?v=20261227-profile-desktop-hamburger-fix">
-<link rel="stylesheet" href="/assets/phase4-profile-inline-1.css?v=20261225-christmas-2026">
+<link rel="stylesheet" href="/assets/phase4-profile-inline-1.css?v=20261228-active-plan-badge">
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 
   <link rel="stylesheet" href="/assets/phase4-profile-inline-2.css?v=20261224-desktop-profile-1">
@@ -30,7 +30,7 @@
 <section class="academic-card full profile-academic" id="academicCard" aria-labelledby="academicHeading">
 <div class="profile-header user-row" id="profileHeader" aria-label="Student profile">
 <span class="avatar-wrap"><span class="avatar" id="avatar" aria-hidden="true"></span></span>
-<span class="profile-info"><strong class="profile-name" id="profileName">Loading…</strong><span class="profile-meta" id="profileMeta">Loading account…</span><span class="verified-badge" id="verifiedBadge" hidden>Verified student</span><span class="role-chip" id="roleChip" hidden>Student</span></span>
+<span class="profile-info"><strong class="profile-name" id="profileName">Loading…</strong><span class="profile-meta" id="profileMeta">Loading account…</span><span class="profile-plan-badge is-basic" id="profilePlanBadge" data-plan="basic" aria-label="Current plan: Basic">Basic</span><span class="verified-badge" id="verifiedBadge" hidden>Verified student</span><span class="role-chip" id="roleChip" hidden>Student</span></span>
 </div>
 <p class="academic-eyebrow" id="academicHeading">ACADEMIC INFORMATION</p><h2 class="academic-university" id="academicUniversity">Loading university…</h2><p class="academic-department" id="academicDeptLevel">Loading department and level…</p>
 <div class="academic-divider"></div><a class="academic-courses" href="my-courses.html"><span>My courses</span><strong id="courseCount">— courses</strong></a><p class="academic-empty" id="academicEmpty" hidden>Your academic details have not been added yet. Add them from Personal Information.</p>
@@ -158,6 +158,47 @@
       $('verifiedBadge').hidden = !verified;
     }
 
+    function setProfilePlanBadge(tier) {
+      const badge = $('profilePlanBadge');
+      if (!badge) return;
+      const normalized = tier === 'elite' || tier === 'pro' ? tier : 'basic';
+      const label = normalized.charAt(0).toUpperCase() + normalized.slice(1);
+      badge.dataset.plan = normalized;
+      badge.className = 'profile-plan-badge is-' + normalized;
+      badge.textContent = label;
+      badge.setAttribute('aria-label', 'Current plan: ' + label);
+    }
+
+    // The subscription ledger is the source of truth for paid plan labels.
+    // Do not use pro_status() or plan_tier() here: tester access can expose
+    // preview entitlements without an actual Pro/Elite subscription.
+    async function refreshProfilePlanBadge() {
+      if (!sb || !uid) return;
+      let tier = 'basic';
+      try {
+        const { data: subscription, error } = await sb.from('pro_subscriptions')
+          .select('plan_code,status,ends_at,created_at')
+          .eq('user_id', uid)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error) throw error;
+        const current = subscription &&
+          (!subscription.ends_at || Date.parse(subscription.ends_at) > Date.now());
+        if (current) {
+          tier = subscription.plan_code === 'premium_3m' ? 'elite' : 'pro';
+        } else {
+          // Preserve explicitly granted Unlimited access as the Elite badge.
+          const { data: access, error: accessError } = await sb.rpc('premium_access_status');
+          if (!accessError && access && access.is_unlimited === true) tier = 'elite';
+        }
+      } catch (error) {
+        console.warn('[profile] current plan badge could not be refreshed:', error);
+      }
+      setProfilePlanBadge(tier);
+    }
+
     function renderFromAuthOnly() {
       const meta = (authUser && authUser.user_metadata) || {};
       const name = meta.full_name || meta.name || ((authUser && authUser.email) || '').split('@')[0] || 'Student';
@@ -195,6 +236,7 @@
         setAvatar(name, pickAvatar(p, meta));
         $('profileName').textContent = name;
         $('profileMeta').textContent = (authUser && authUser.email) || '';
+        refreshProfilePlanBadge();
         renderAcademicInfo(p);
         try {
           const savedCourses = await sb.from('student_department_courses').select('course_id').eq('user_id', uid);
@@ -241,6 +283,8 @@
         channel = sb.channel('profile-' + uid)
           .on('postgres_changes',
             { event: '*', schema: 'public', table: T.profiles, filter: `id=eq.${uid}` }, scheduleRefresh)
+          .on('postgres_changes',
+            { event: '*', schema: 'public', table: 'pro_subscriptions', filter: `user_id=eq.${uid}` }, refreshProfilePlanBadge)
           .subscribe((status, err) => {
             if (status === 'CHANNEL_ERROR') console.error('[profile] realtime error:', err);
           });
