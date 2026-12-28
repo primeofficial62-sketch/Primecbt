@@ -65,7 +65,7 @@ test('Session creation, feedback and final submission are server-enforced and re
   assert.match(exam, /db\.rpc\('start_practice_session', \{ p_mode: qMode, p_attempt: S\.attemptId \}\)/);
   assert.match(exam, /db\.rpc\('check_practice_answer_feedback'/);
   assert.match(exam, /db\.rpc\('submit_practice_session_once'/);
-  assert.match(exam, /p_mode:\(kind \|\| 'general'\) \+ '\\|' \+ mode/);
+  assert.match(exam, /p_mode:\(qMode \|\| 'general'\) \+ '\\|' \+ mode/);
   assert.match(entitlements, /jsonb_array_length\(p_answers\) > 10/);
   assert.match(entitlements, /pg_advisory_xact_lock\(hashtextextended\(v_uid::text \|\| ':' \|\| p_attempt_id::text, 0\)\)/);
 });
