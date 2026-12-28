@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [migration, setup, exam, quota, worker, premiumAccess, proUi, home, profile, premiumPage] = await Promise.all([
+const [migration, setup, exam, quota, worker, premiumAccess, proUi, home, profile, premiumPage, mockMigration] = await Promise.all([
   readFile(new URL('../supabase/migrations/20261224231955_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8'),
   readFile(new URL('../practice-setup.html', import.meta.url), 'utf8'),
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
@@ -12,12 +12,16 @@ const [migration, setup, exam, quota, worker, premiumAccess, proUi, home, profil
   readFile(new URL('../pro-ui.js', import.meta.url), 'utf8'),
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
   readFile(new URL('../profile.html', import.meta.url), 'utf8'),
-  readFile(new URL('../premium.html', import.meta.url), 'utf8')
+  readFile(new URL('../premium.html', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261228150000_basic_mock_exam_ten_question_cap.sql', import.meta.url), 'utf8')
 ]);
 
-test('Basic no longer receives unlimited practice, full mock exams or advanced practice modes', () => {
+test('Basic retains its practice limits while Mock Exams receive a separate 10-question allowance', () => {
   assert.match(migration, /\{basic,unlimited_practice\}.*'false'/);
-  assert.match(migration, /\{basic,full_mock_exams\}.*'false'/);
+  assert.match(migration, /\{basic,full_mock_exams\}.*'false'/); // historical baseline
+  assert.match(mockMigration, /\{basic,full_mock_exams\}.*'true'/);
+  assert.match(mockMigration, /feature = 'mock'/);
+  assert.match(mockMigration, /max_questions = 10/);
   assert.match(migration, /\{basic,advanced_practice_modes\}.*'false'/);
   assert.match(migration, /\{basic,learn_full_lessons\}.*'false'/);
   assert.match(migration, /feature_enabled :=/);
@@ -52,18 +56,18 @@ test('Basic is capped at 10 questions in setup, CBT loading, answer feedback and
   assert.match(exam, /p_mode:\(kind \|\| 'general'\) \+ '\\|' \+ mode/);
 });
 
-test('Mock Exams and Weak Topics are protected by server-side Premium entitlements', () => {
-  assert.match(migration, /p_mode = 'mock'[\s\S]*?prime_premium_feature_allowed\('full_mock_exams'\)/);
+test('Basic Mock Exams are allowed while Weak Topics remain protected by server-side entitlements', () => {
+  assert.doesNotMatch(mockMigration, /p_mode = 'mock' and/);
   assert.match(migration, /p_mode = 'weak'[\s\S]*?prime_premium_feature_allowed\('advanced_practice_modes'\)/);
-  assert.match(migration, /v_kind = 'mock'[\s\S]*?prime_premium_feature_allowed\('full_mock_exams'\)/);
+  assert.doesNotMatch(mockMigration, /v_kind = 'mock' and/);
   assert.match(migration, /v_kind = 'weak'[\s\S]*?prime_premium_feature_allowed\('advanced_practice_modes'\)/);
   assert.match(migration, /get_weak_practice_question_ids\(uuid, integer\)/);
   assert.match(migration, /Weak Topics requires an active eligible plan/);
   assert.match(exam, /features\.advanced_practice_modes !== true/);
-  assert.match(exam, /features\.full_mock_exams !== true/);
+  assert.doesNotMatch(exam, /features\.full_mock_exams !== true/);
   assert.match(quota, /weak: 'weak'/);
   assert.match(setup, /state\.kind === 'weak' && premium\?\.feature_flags\?\.advanced_practice_modes !== true/);
-  assert.match(setup, /state\.kind === 'mock' && premium\?\.feature_flags\?\.full_mock_exams !== true/);
+  assert.doesNotMatch(setup, /state\.kind === 'mock' && premium\?\.feature_flags\?\.full_mock_exams !== true/);
 });
 
 test('Direct result submission cannot bypass the Basic cap or the idempotent receipt path', () => {
