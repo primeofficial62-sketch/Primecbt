@@ -100,10 +100,14 @@ test('Basic full lessons use the effective Basic feature flag without requiring 
   assert.match(premiumCentralMigration, /learn_full_lessons/);
 });
 
-test('PRIME AI web search and deep research use Groq browser search', () => {
+test('PRIME AI web search and deep research use grounded providers with a safe fallback', () => {
   assert.ok(assistant.includes('async function groqSearchStream'));
+  assert.ok(assistant.includes('async function geminiSearchStream'));
   assert.ok(assistant.includes("tools: [{ type: 'browser_search' }]"));
+  assert.ok(assistant.includes("tools: [{ googleSearch: {} }]"));
   assert.ok(assistant.includes("'openai/gpt-oss-120b'"));
+  assert.ok(assistant.includes('await geminiSearchStream(env, providerMessages, maxTokens, deepResearch)'));
+  assert.ok(assistant.includes('Never silently answer a requested web search with an ungrounded chat completion.'));
   assert.ok(assistant.includes("webSearchMode === 'deep'"));
 });
 
