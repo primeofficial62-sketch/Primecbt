@@ -2766,8 +2766,11 @@
       }
     });
     function openPdfPractice() {
-      // Practice is a separate reader mode, never a layer inside the AI explanation/chat.
+      // Switch fully out of AI explanation into a dedicated practice screen.
       if (!$('explainSheet').hidden || explainChatOpen) closeExplain();
+      if (pdfPractice.timer) clearInterval(pdfPractice.timer);
+      pdfPractice.timer = null;
+      document.body.classList.add('pdf-practice-active');
       $('pdfPracticeOverlay').hidden = false;
       $('pdfPracticeTitle').textContent = 'Practise with this PDF';
       $('pdfPracticeSubtitle').textContent = (material && material.title || 'This PDF') + ' · 100 questions from this document only';
@@ -2827,12 +2830,12 @@
     const pdfPractice={bankId:null,pool:[],questions:[],answers:{},index:0,seconds:0,timer:null,finished:false,count:10,minutes:15,loading:false};
     const pdfPracticeHistoryKey=()=>'primecbt_pdf_practice_seen_v2_'+String(material&&material.id||'');
     function pdfPracticeShow(view){['Setup','Exam','Results','Loading'].forEach(n=>{$('pdfPractice'+n).hidden=n.toLowerCase()!==view;});}
-    function pdfPracticeClose(){if(pdfPractice.timer)clearInterval(pdfPractice.timer);pdfPractice.timer=null;$('pdfPracticeOverlay').hidden=true;syncExplainFab();}
+    function pdfPracticeClose(){if(pdfPractice.timer)clearInterval(pdfPractice.timer);pdfPractice.timer=null;$('pdfPracticeOverlay').hidden=true;document.body.classList.remove('pdf-practice-active');syncExplainFab();}
     function pdfPracticeShuffle(list){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
     function pdfPracticeSeen(){try{const value=JSON.parse(localStorage.getItem(pdfPracticeHistoryKey())||'[]');return Array.isArray(value)?value.map(String):[];}catch{return [];}}
     function pdfPracticeRemember(qs){try{const old=pdfPracticeSeen();localStorage.setItem(pdfPracticeHistoryKey(),JSON.stringify([...old,...qs.map(q=>String(q.id))].slice(-100)));}catch{}}
     async function pdfPracticeLoadBank(){
-      if(!material||!material.id||!/\.pdf(\?|#|$)/i.test(material.file_url||''))throw new Error('Open a PDF course material from PRIME CBT Materials to practise its questions.');
+      if(!material||!material.id||!pdfDoc||totalPages<1)throw new Error('Open a fully loaded PDF course material from PRIME CBT Materials to practise its questions.');
       const sb=await getSb();
       const {data:sessionData}=await sb.auth.getSession();
       if(!sessionData?.session?.access_token)throw new Error('Please sign in to practise this PDF.');
