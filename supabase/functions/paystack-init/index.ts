@@ -36,11 +36,14 @@ Deno.serve(async (req) => {
   const canChangePlan = !!st?.can_subscribe || (!!st?.is_pro && !st?.is_unlimited && !st?.is_preview);
   if (!canChangePlan) return json({ error: "not_available" }, 403);
   const currentCode = st?.plan_code || null;
-  const allowedNextCode = currentCode === "pro_1m" ? "premium_3m"
-    : currentCode === "premium_3m" ? "pro_1m"
-    : currentCode === "unlimited" ? null : "pro_1m";
-  if (!allowedNextCode || code !== allowedNextCode) {
-    return json({ error: "invalid_plan_change", message: "Choose the next available plan for your current subscription." }, 403);
+  // A Basic account may subscribe directly to either paid tier. Existing paid
+  // subscribers can switch only between Pro and Elite; Unlimited is managed
+  // administratively and cannot initiate a checkout.
+  const allowedNextCodes = currentCode === "pro_1m" ? ["premium_3m"]
+    : currentCode === "premium_3m" ? ["pro_1m"]
+    : currentCode === "unlimited" ? [] : ["pro_1m", "premium_3m"];
+  if (!allowedNextCodes.includes(code)) {
+    return json({ error: "invalid_plan_change", message: "Choose an available plan for your current subscription." }, 403);
   }
   const { data: pk } = await admin.from("pro_packages").select("*").eq("code", code).eq("active", true).maybeSingle();
   if (!pk) return json({ error: "invalid_package" }, 400);
