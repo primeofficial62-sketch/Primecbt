@@ -77,3 +77,25 @@ test("PDF practice is an opaque full-screen workspace without a PRIME CBT brand 
   assert.match(css, /body\.pdf-practice-active #pdfPracticeOverlay[\s\S]*background:#070D1C!important/);
   assert.match(css, /height:100dvh!important;max-height:100dvh!important/);
 });
+
+
+test("PRIME AI Learning Studio replaces the old directory while preserving existing learning workspaces", async () => {
+  const page = await read("ai-learning-tools.html");
+  const home = await read("home.html");
+  assert.match(page, /<title>PRIME AI Learning Studio \| PRIME-CBT<\/title>/);
+  assert.match(page, /Learn smarter\.<br><span>Study deeper\.<\/span>/);
+  assert.match(page, /aria-label="Explore your AI tools"/);
+  assert.equal((page.match(/class="studio-tool-card/g) || []).length, 12);
+  for (const mode of ["quiz", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "mind_map"]) {
+    assert.ok(page.includes('data-studio-mode="' + mode + '"'), "missing launcher for " + mode);
+  }
+  for (const id of ["learningProfilePanel", "weaknessDetectorPanel", "documentComparePanel", "courseMaterialTools", "primeIntelligenceWorkspace", "quickRevisionFormulaPanel"]) {
+    assert.ok(page.includes('id="' + id + '"'), "existing workspace was removed: " + id);
+  }
+  assert.match(page, /data-studio-filter="practice"/);
+  assert.match(page, /data-studio-filter="understand"/);
+  assert.match(page, /data-studio-filter="progress"/);
+  assert.match(page, /studioToolSearch/);
+  assert.match(home, /id="aiLearningToolsQuickAction"[^>]*href="ai-learning-tools\.html"/);
+  assert.match(home, /<span>AI Learning Studio<\/span>/);
+});
