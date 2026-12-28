@@ -42,7 +42,7 @@ test("legacy grace-period, waitlist and test-purchase RPCs also require an appro
 test("student Premium page and UI fail closed for non-test accounts", () => {
   assert.match(premiumPage, /access\.can_manage!==true/);
   assert.match(premiumPage, /access\.can_subscribe!==true/);
-  assert.match(proUi, /access\.is_tester === true && access\.is_preview === true && access\.can_manage === true/);
+  assert.match(proUi, /access\.can_manage === true/);\n  assert.match(proUi, /access\.premium_mode === 'live' \|\| access\.mode === 'live'/);
 });
 
 test("test-account removal clears all three synchronized allowlists", () => {
