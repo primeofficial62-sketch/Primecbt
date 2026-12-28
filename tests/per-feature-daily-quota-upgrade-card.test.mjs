@@ -15,6 +15,7 @@ test("Basic AI allowances are independent per feature and use Lagos-day boundari
   assert.match(sql, /status='reserved'/);
   const worker = await read("../src/index.mjs");
   assert.match(worker, /course_explainer === true\) return "learn_ai_summaries"/);
+  assert.match(worker, /action === "formula_library"\) return "ai_summaries"/);
   assert.match(worker, /return "ai_summaries"/);
   assert.match(worker, /return body\.learning_mode === true \? "learn_ai_tutor" : "ai_tutor"/);
   assert.match(sql, /PREMIUM_USAGE_LIMIT_REACHED/);
