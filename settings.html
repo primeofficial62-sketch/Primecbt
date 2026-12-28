@@ -824,6 +824,8 @@
       renderSummary();
       $('toggle-daily-goal').checked = !!settings.daily_goal_reminder;
       $('toggle-sound-effects').checked = !!settings.sound_effects;
+      try { localStorage.setItem('prime_sound_effects_v1', settings.sound_effects ? 'on' : 'off'); } catch (_) {}
+      if (window.PrimeSound) window.PrimeSound.setEnabled(!!settings.sound_effects);
       $('toggle-daily-goal').disabled = false;
       $('toggle-sound-effects').disabled = false;
       $('current-practice-label').textContent = practiceLabel(settings.default_practice_mode);
