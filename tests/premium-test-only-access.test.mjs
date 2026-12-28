@@ -9,24 +9,24 @@ const adminApi = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8
 const premiumPage = readFileSync(new URL("../premium.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
 
-test("Premium database authorization uses the tester allowlists as the sole access source", () => {
+test("Premium database authorization keeps TEST restricted and opens Basic plan entitlements only in LIVE", () => {
   assert.match(freePracticeMigration, /when launch_mode='test' then tester/);
   assert.match(freePracticeMigration, /'can_view_premium',launch_mode in \('test','live'\)/);
   assert.match(freePracticeMigration, /'is_preview',\(tester and launch_mode='test'\)/);
-  assert.match(migration, /'can_manage',is_tester/);
-  assert.match(migration, /'plans',case when is_tester then/);
+  assert.match(freePracticeMigration, /'can_manage',(is_tester or premium_mode=''live'')/);
+  assert.match(freePracticeMigration, /'plans',case when (is_tester or premium_mode=''live'') then/);
   assert.match(migration, /public\.premium_access_status\(\)->>'is_preview'='true'/);
 });
 
-test("paid, Unlimited and legacy LIVE access cannot bypass the tester allowlist", () => {
+test("verified LIVE subscriptions and Unlimited grants are recognized only after the global launch switch is LIVE", () => {
   assert.match(freePracticeMigration, /unlimited_access:=exists/);
-  assert.match(migration, /if tester and exists/);
-  assert.match(migration, /paid_access:=true/);
+  assert.match(freePracticeMigration, /paid_access:=public\.is_pro\(uid\);/);
+  assert.match(freePracticeMigration, /'can_subscribe',\(\(is_tester and m=''test'' and premium_mode=''test''\) or premium_mode=''live''\)/);
   assert.match(freePracticeMigration, /and has_access/);
   assert.match(adminApi, /Premium access can only be OFF, TEST or LIVE/);
 });
 
-test("core practice remains free for normal students while Premium features stay tester-only", () => {
+test("core Practice and Mock Practice remain free while all other features follow the launch mode and plan matrix", () => {
   assert.match(freePracticeMigration, /if feature_key=any\(free_keys\) then/);
   assert.match(freePracticeMigration, /feature_enabled:=true/);
   assert.match(freePracticeMigration, /and has_access/);
@@ -40,8 +40,8 @@ test("legacy grace-period, waitlist and test-purchase RPCs also require an appro
 });
 
 test("student Premium page and UI fail closed for non-test accounts", () => {
-  assert.match(premiumPage, /access\.is_tester!==true/);
-  assert.match(premiumPage, /access\.is_preview!==true/);
+  assert.match(premiumPage, /access\.can_manage!==true/);
+  assert.match(premiumPage, /access\.can_subscribe!==true/);
   assert.match(proUi, /access\.is_tester === true && access\.is_preview === true && access\.can_manage === true/);
 });
 
