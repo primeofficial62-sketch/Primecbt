@@ -24,6 +24,8 @@ test("All Basic premium features draw from one three-use Lagos-day counter", () 
   assert.match(sharedMigration, /lim:=3; period:=''day''; used:=public\.prime_basic_daily_usage_count\(uid\)/);
   assert.match(sharedMigration, /used:=case when tier=''basic'' then public\.prime_basic_daily_usage_count\(uid\)/);
   assert.match(sharedMigration, /used:=public\.prime_basic_daily_usage_count\(uid\)/);
+  assert.match(sharedMigration, /tier<>''basic'' and public\\.prime_premium_unlimited_access/);
+  assert.match(sharedMigration, /coalesce\(st->>''plan_tier'',''basic''\)<>''basic'' and public\\.prime_premium_unlimited_access/);
   assert.match(sharedMigration, /'limit',3,'period','day'/);
   assert.doesNotMatch(sharedMigration, /v_basic_limits:=jsonb_set\(v_basic_limits,array\[v_feature\]/);
 });
