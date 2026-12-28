@@ -1,0 +1,34 @@
+name: PRIME CBT University auth tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "auth.html"
+      - "login.html"
+      - "signup.html"
+      - "tests/auth-session-routing.test.mjs"
+      - ".github/workflows/auth-division-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "tests/auth-session-routing.test.mjs"
+      - ".github/workflows/auth-division-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  auth-division:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run authentication routing regression tests
+        run: node --test tests/auth-session-routing.test.mjs

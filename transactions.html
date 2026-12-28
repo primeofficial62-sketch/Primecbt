@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070D1C"><title>Payments & receipts · PRIME CBT</title>
+<link rel="stylesheet" href="/responsive.css?v=20261215-deep-navy">
+<link rel="stylesheet" href="/nav.css?v=20261225-uniform-nav-v1">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070D1C;--panel:#10192B;--border:#20304E;--mint:#31D3A2;--muted:#9FB0C5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#F4F8FC;font-family:Inter,system-ui,sans-serif}
+main{width:min(100% - 28px,900px);margin:0 auto;padding:28px 0 110px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:24px}header a{color:var(--mint);text-decoration:none;font-size:1.4rem}
+h1{font-size:1.45rem;margin:0}header p{margin:5px 0 0;color:var(--muted);font-size:.85rem}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:18px;margin:14px 0}
+.panel h2{font-size:1rem;margin:0 0 14px}.summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.metric{background:#0B1530;border:1px solid var(--border);border-radius:14px;padding:14px}.metric small{color:var(--muted);display:block}.metric strong{display:block;font-size:1.05rem;margin-top:7px}
+.item{padding:14px 0;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:14px}.item:first-of-type{border-top:0}
+.item strong{display:block;font-size:.9rem}.item small{display:block;color:var(--muted);font-size:.76rem;margin-top:4px;line-height:1.5}
+.status{font-size:.72rem;font-weight:700;border:1px solid var(--border);padding:5px 9px;border-radius:999px;white-space:nowrap}
+.action{border:1px solid #238c70;background:#0d2b2a;color:#75e6c3;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer}
+.empty{color:var(--muted);font-size:.86rem;line-height:1.6;padding:8px 0}.error{color:#fca5a5}
+@media(max-width:520px){.item{align-items:flex-start;flex-wrap:wrap}.item .right{width:100%;display:flex;justify-content:flex-end}.summary{grid-template-columns:1fr 1fr}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/pro-ui.js?v=20261228-payment-history-v1" defer></script>
+</head>
+<body data-bottom-nav="off">
+<main>
+<header><a href="profile.html" aria-label="Back to profile">←</a><div><h1>Payments & receipts</h1><p>Your PRIME CBT transactions and subscription history</p></div></header>
+<section class="summary" aria-label="Subscription summary">
+<div class="metric"><small>Current plan</small><strong id="currentPlan">Loading…</strong></div>
+<div class="metric"><small>Valid until</small><strong id="expiry">—</strong></div>
+</section>
+<section class="panel"><h2>Subscription history</h2><div id="subscriptions" class="empty">Loading your subscriptions…</div></section>
+<section class="panel"><h2>Transactions & saved receipts</h2><div id="payments" class="empty">Loading your transactions…</div></section>
+</main>
+<script>
+(function(){
+'use strict';
+const URL='https://ibuqvaqlkpcqqreybiec.supabase.co', KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+const $=id=>document.getElementById(id), money=k=>'₦'+(Number(k||0)/100).toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2});
+const date=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Lagos'}):'—';
+const safe=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function boot(){
+ try{
+  const sb=window.supabase.createClient(URL,KEY);
+  document.addEventListener('prime:receipt-closed',()=>location.reload());
+  const {data,error}=await sb.auth.getSession();if(error)throw error;
+  if(!data.session){location.replace('auth.html');return}
+  const user=data.session.user;
+  await window.PrimePro.init(sb,{intro:false});
+  const [{data:profile},{data:subs,error:se},{data:pays,error:pe}]=await Promise.all([
+   sb.from('profiles').select('plan,plan_code,plan_expires_at').eq('id',user.id).maybeSingle(),
+   sb.from('pro_subscriptions').select('reference,plan_code,plan_name,months,amount_kobo,currency,status,starts_at,ends_at,created_at').eq('user_id',user.id).order('created_at',{ascending:false}),
+   sb.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,charged_amount_kobo,currency,channel,status,paid_at,created_at,receipt_email_status,receipt_email_sent_at,gateway_response,raw').eq('user_id',user.id).order('created_at',{ascending:false})
+  ]);
+  if(se)throw se;if(pe)throw pe;
+  $('currentPlan').textContent=(profile&&profile.plan==='pro'?'PRIME CBT '+(profile.plan_code==='premium_3m'?'Elite':'Pro'):'Basic');
+  $('expiry').textContent=profile&&profile.plan_expires_at?date(profile.plan_expires_at):'No active expiry';
+  const subscriptions=subs||[];
+  $('subscriptions').innerHTML=subscriptions.length?subscriptions.map(s=>{const state=s.status==='active'&&s.ends_at&&new Date(s.ends_at).getTime()<=Date.now()?'expired':s.status;return '<div class="item"><div><strong>'+safe(s.plan_name||s.plan_code)+'</strong><small>'+date(s.starts_at)+' – '+date(s.ends_at)+' · '+safe(s.months)+' month(s)</small></div><span class="status">'+safe(state)+'</span></div>'}).join(''):'<div class="empty">No subscription history yet. A subscription will appear here after a verified payment.</div>';
+  const payments=pays||[];
+  $('payments').innerHTML=payments.length?payments.map((p,i)=>{
+   const paid=p.status==='success', actual=p.charged_amount_kobo||p.raw&&p.raw.verify&&p.raw.verify.amount||p.amount_kobo;
+   return '<div class="item"><div><strong>'+safe('PRIME CBT '+(p.package_name||'Premium'))+' · '+money(actual)+'</strong><small>'+date(p.paid_at||p.created_at)+' · Ref: '+safe(p.reference)+'<br>'+(paid?'Receipt '+safe(p.receipt_no||'available')+' · '+safe(p.receipt_email_status||'pending'):'Payment '+safe(p.status))+'</small></div><div class="right">'+(paid?'<button class="action" data-receipt="'+i+'">View receipt</button>':(p.status==='failed'&&p.gateway_response==='amount_or_currency_mismatch'?'<button class="action" data-verify="'+i+'">Recheck payment</button>':'<span class="status">'+safe(p.status)+'</span>'))+'</div></div>';
+  }).join(''):'<div class="empty">No transactions yet. Your successful payments and receipts will appear here.</div>';
+  $('payments').querySelectorAll('[data-verify]').forEach(btn=>btn.addEventListener('click',async()=>{
+   const p=payments[Number(btn.dataset.verify)];btn.disabled=true;btn.textContent='Checking…';
+   try{
+    const result=await sb.functions.invoke('paystack-verify',{body:{reference:p.reference}});
+    if(result.error)throw result.error;
+    if(result.data&&result.data.status==='success'){
+     const d=result.data;
+     window.PrimePro.receipt({reference:d.reference,receipt_no:d.receipt_no,package_name:d.package_name,months:d.months,plan_code:d.plan_code,amount_kobo:d.amount_kobo,charged_amount_kobo:d.charged_amount_kobo||d.amount_kobo,currency:d.currency,channel:d.channel,paid_at:d.paid_at,email:d.email,customer_name:d.customer_name,expires_at_plan:d.expires_at_plan,receipt_email_status:d.receipt_email_status,gateway_environment:d.gateway_environment});
+     p.status='success';p.receipt_no=d.receipt_no;p.charged_amount_kobo=d.charged_amount_kobo||d.amount_kobo;
+     btn.parentElement.innerHTML='<span class="status">success · '+safe(d.receipt_no||'receipt ready')+'</span>';
+     $('currentPlan').textContent='PRIME CBT '+safe(d.package_name||'Pro');
+     $('expiry').textContent=date(d.expires_at_plan);
+    }else{btn.disabled=false;btn.textContent='Not confirmed yet';}
+   }catch(e){btn.disabled=false;btn.textContent='Try again';}
+  }));
+  $('payments').querySelectorAll('[data-receipt]').forEach(btn=>btn.addEventListener('click',()=>{
+   const p=payments[Number(btn.dataset.receipt)];
+   window.PrimePro.receipt({reference:p.reference,receipt_no:p.receipt_no,package_name:p.package_name,months:p.months,plan_code:p.plan_code,amount_kobo:p.amount_kobo,charged_amount_kobo:p.charged_amount_kobo||p.raw&&p.raw.verify&&p.raw.verify.amount||p.amount_kobo,currency:p.currency,channel:p.channel,paid_at:p.paid_at,email:user.email,customer_name:user.user_metadata&& (user.user_metadata.full_name||user.user_metadata.name)||user.email,expires_at_plan:profile&&profile.plan_expires_at,receipt_email_status:p.receipt_email_status,gateway_environment:p.gateway_environment||p.raw&&p.raw.gateway_environment});
+  }));
+ }catch(e){console.error('[transactions]',e);$('payments').innerHTML='<div class="empty error">We could not load your payment history. Please refresh and try again.</div>';$('subscriptions').textContent='Subscription history is temporarily unavailable.'}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
+<script src="/nav.js?v=20261225-uniform-nav-v1" defer></script>
+</body></html>

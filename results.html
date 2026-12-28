@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#10182B">
+  <title>PRIME-CBT — Results</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="responsive.css">
+  <style>
+    /* Lets the score ring animate when the number is set */
+    @property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+    :root {
+      /* PRIME-CBT palette (same as the home page) */
+      --bg: #070D1C;
+      --surface: #10192B;
+      --surface-2: #10192B;
+      --border: #273852;
+      --text: #F1F5FF;
+      --muted: #97A6CF;
+      --muted-light: #C3CEEA;
+      --emerald: #31D3A2;
+      --emerald-bright: #31D3A2;
+      --em-soft: rgba(49, 211, 162, 0.14);
+      --on-em: #06101A;
+      --teal: #31D3A2;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --font-display: 'Lora', Georgia, serif;
+      --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --pad: clamp(1rem, 4vw, 2rem);
+      --glass: radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,.055), transparent 55%), linear-gradient(160deg, #121C32, #0F1729);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { font-size: clamp(14px, 13px + 0.35vw, 18px); -webkit-text-size-adjust: 100%; background: var(--bg); }
+    body {
+      font-family: var(--font-body); background: var(--bg); color: var(--text);
+      min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Soft ambient glow behind the page (fixed, so scrolling stays cheap) */
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(120% 40% at 100% 0%, rgba(70,110,210,.18), transparent 60%), radial-gradient(80% 35% at 0% 40%, rgba(49,211,162,.09), transparent 70%);
+    }
+    .app { width: 100%; max-width: 48rem; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+    @media (min-width: 52rem) { .app { border-left: 1px solid rgba(255,255,255,.07); border-right: 1px solid rgba(255,255,255,.07); } }
+
+    .content {
+      flex: 1; display: flex; flex-direction: column; gap: clamp(1rem, 3vw, 1.5rem);
+      padding: max(var(--pad), env(safe-area-inset-top)) var(--pad) var(--pad);
+      padding-left: max(var(--pad), env(safe-area-inset-left));
+      padding-right: max(var(--pad), env(safe-area-inset-right));
+    }
+    .content > * { min-width: 0; }
+    [hidden] { display: none !important; }
+
+    /* ---------- Status / loading / empty ---------- */
+    .status {
+      background: rgba(248,113,113,.12); border: 1px solid rgba(248,113,113,.35);
+      color: var(--muted-light); border-radius: .75rem; padding: .75rem 1rem;
+      font-size: .88rem; line-height: 1.45; display: flex; align-items: flex-start;
+      justify-content: space-between; gap: .75rem; overflow-wrap: anywhere;
+    }
+    .status strong { color: var(--red); }
+    .status button {
+      flex-shrink: 0; background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: .5rem; padding: .35rem .7rem; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer;
+    }
+    .center-state {
+      background: var(--glass); border: 1px dashed var(--border); border-radius: 1rem;
+      padding: 2.5rem 1.25rem; text-align: center; color: var(--muted); font-size: .95rem; line-height: 1.55;
+    }
+    .center-state a { color: var(--emerald-bright); font-weight: 600; text-decoration: none; }
+    .spinner {
+      width: 2rem; height: 2rem; border-radius: 50%; margin: 0 auto .75rem;
+      border: 3px solid var(--border); border-top-color: var(--emerald); animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- Hero: score ring ---------- */
+    .hero {
+      text-align: center; padding: clamp(1.1rem, 4vw, 1.6rem) 1rem;
+      background: radial-gradient(90% 120% at 50% 0%, rgba(49,211,162,.12), transparent 65%), var(--glass);
+      border: 1px solid #2A4058; border-radius: 1.3rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 18px 40px -22px rgba(49,211,162,.3);
+    }
+    .hero-emoji { font-size: clamp(1.8rem, 6vw, 2.4rem); margin-bottom: .35rem; display: inline-block; }
+    .ring {
+      --p: 0; --c: #31D3A2; transition: --p 1s ease;
+      position: relative; width: clamp(9rem, 38vw, 11.5rem); aspect-ratio: 1; margin: .4rem auto 1rem;
+      border-radius: 50%; display: grid; place-items: center;
+      background: conic-gradient(var(--c) calc(var(--p) * 1%), #1E2B47 0);
+      box-shadow: 0 0 32px -8px var(--c);
+    }
+    .ring::before { content: ""; position: absolute; inset: .8rem; border-radius: 50%; background: #0F1729; }
+    .hero-title { font-family: var(--font-display); font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 700; margin-bottom: .3rem; }
+    .hero-score {
+      position: relative; font-family: var(--font-display); font-size: clamp(2.4rem, 10vw, 3.4rem); font-weight: 700;
+      color: var(--text); line-height: 1; letter-spacing: -.02em;
+    }
+    .hero-meta { font-size: 1rem; color: var(--muted); }
+    .hero-meta strong { color: var(--emerald-bright); font-weight: 600; }
+    .hero-sub { font-size: .85rem; color: var(--muted); margin-top: .25rem; overflow-wrap: anywhere; }
+    .badge-pill {
+      display: inline-flex; align-items: center; background: var(--em-soft); color: var(--emerald-bright);
+      border: 1px solid rgba(49,211,162,.28);
+      font-size: .8rem; font-weight: 600; padding: .3rem .8rem; border-radius: 999px; margin-top: .85rem;
+    }
+
+    /* ---------- Stats ---------- */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .75rem; }
+    .stat-card {
+      background: var(--glass); border: 1px solid var(--border); border-radius: 1rem;
+      padding: 1rem .75rem; text-align: center; min-width: 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 12px 26px -16px rgba(0,0,0,.7);
+    }
+    .stat-value { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; margin-bottom: .15rem; }
+    .stat-value.green { color: var(--emerald-bright); }
+    .stat-value.red { color: var(--red); }
+    .stat-value.amber { color: var(--amber); }
+    .stat-value.blue { color: #8FA6E8; }
+    .stat-label { font-size: .8rem; color: var(--muted); }
+
+    /* ---------- Sections ---------- */
+    .section-title { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; margin-bottom: .75rem; color: var(--text); }
+    .topic-item {
+      background: var(--glass); border: 1px solid var(--border); border-radius: 1rem;
+      padding: .85rem 1rem; margin-bottom: .55rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 12px 26px -16px rgba(0,0,0,.7);
+    }
+    .topic-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+    .topic-name { font-size: .95rem; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+    .topic-score { font-size: .88rem; font-weight: 600; flex-shrink: 0; }
+    .topic-bar { height: .45rem; background: rgba(5,10,22,.55); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+    .topic-fill { height: 100%; width: 0; border-radius: 999px; transition: width .9s cubic-bezier(.22,1,.36,1); }
+    .topic-fill.emerald { background: linear-gradient(90deg, #27B58A, #31D3A2); box-shadow: 0 0 10px rgba(49,211,162,.4); }
+    .topic-fill.amber { background: var(--amber); }
+    .topic-fill.red { background: var(--red); }
+    .topic-score.emerald { color: var(--emerald-bright); }
+    .topic-score.amber { color: var(--amber); }
+    .topic-score.red { color: var(--red); }
+
+    .recommend-card {
+      background: radial-gradient(90% 120% at 100% 0%, rgba(49,211,162,.12), transparent 60%), var(--glass);
+      border: 1px solid rgba(49,211,162,.3); border-radius: 1.1rem; padding: 1rem;
+      display: flex; align-items: center; gap: .85rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+    }
+    .recommend-icon {
+      width: 2.9rem; height: 2.9rem; border-radius: .9rem; background: var(--em-soft); border: 1px solid rgba(49,211,162,.28);
+      display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;
+    }
+    .recommend-body { min-width: 0; }
+    .recommend-body h3 { font-size: .98rem; font-weight: 600; margin-bottom: .15rem; overflow-wrap: anywhere; }
+    .recommend-body p { font-size: .85rem; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+
+    /* ---------- Correction section ---------- */
+    .tabs { display: flex; gap: .5rem; margin-bottom: .85rem; flex-wrap: wrap; }
+    .tab {
+      min-height: 2.5rem; padding: 0 1.1rem; border-radius: 999px; font: inherit; font-size: .85rem; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer;
+      transition: background .2s, color .2s, border-color .2s;
+    }
+    .tab[aria-pressed="true"] { border-color: var(--emerald); color: var(--on-em); background: var(--emerald); }
+
+    .rev-item {
+      background: var(--glass); border: 1px solid var(--border); border-radius: 1.1rem;
+      padding: 1rem; margin-bottom: .75rem;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 12px 26px -16px rgba(0,0,0,.7);
+    }
+    .rev-item.bad { border-color: rgba(248,113,113,.4); }
+    .rev-item.good { border-color: rgba(49,211,162,.35); }
+    .rev-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .6rem; }
+    .rev-num { font-size: .8rem; font-weight: 700; color: var(--muted); }
+    .tag { font-size: .72rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; }
+    .tag.bad { background: rgba(248,113,113,.15); color: var(--red); }
+    .tag.good { background: var(--em-soft); color: var(--emerald-bright); }
+    .tag.skip { background: rgba(251,191,36,.15); color: var(--amber); }
+    .rev-q { font-size: .98rem; font-weight: 600; line-height: 1.5; margin-bottom: .75rem; overflow-wrap: anywhere; white-space: pre-line; }
+    .rev-ans {
+      border-radius: .75rem; padding: .6rem .8rem; font-size: .88rem; line-height: 1.45;
+      margin-bottom: .5rem; overflow-wrap: anywhere; border: 1px solid transparent;
+    }
+    .rev-ans small { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; margin-bottom: .15rem; opacity: .85; }
+    .rev-ans.you-bad { background: rgba(248,113,113,.1); border-color: rgba(248,113,113,.4); color: var(--red); }
+    .rev-ans.you-skip { background: rgba(251,191,36,.08); border-color: rgba(251,191,36,.35); color: var(--amber); }
+    .rev-ans.correct { background: var(--em-soft); border-color: rgba(49,211,162,.4); color: var(--emerald-bright); }
+    .rev-exp { font-size: .85rem; color: var(--muted-light); line-height: 1.55; margin-top: .6rem; overflow-wrap: anywhere; white-space: pre-line; }
+
+    .review-tools { display:flex; flex-direction:column; gap:.7rem; margin-bottom:.85rem; }
+    .review-search { width:100%; min-height:2.8rem; padding:.65rem .85rem; border-radius:.8rem; border:1px solid var(--border); background:var(--surface); color:var(--text); font:inherit; font-size:.9rem; }
+    .review-search::placeholder { color:var(--muted); }
+    .review-search:focus-visible { outline:2px solid var(--emerald); outline-offset:2px; }
+    .review-count { color:var(--muted); font-size:.8rem; line-height:1.4; }
+    .review-options { display:grid; gap:.45rem; margin-top:.75rem; }
+    .review-option { display:flex; gap:.65rem; align-items:flex-start; padding:.65rem .75rem; border:1px solid var(--border); border-radius:.7rem; color:var(--muted-light); font-size:.86rem; line-height:1.45; overflow-wrap:anywhere; }
+    .review-option .option-letter { flex:0 0 1.55rem; width:1.55rem; height:1.55rem; display:grid; place-items:center; border-radius:.45rem; background:rgba(148,163,184,.12); color:var(--muted); font-size:.72rem; font-weight:800; }
+    .review-option.is-correct { border-color:rgba(49,211,162,.45); background:rgba(49,211,162,.08); color:var(--emerald-bright); }
+    .review-option.is-correct .option-letter { background:var(--emerald); color:var(--on-em); }
+    .review-option.is-selected-wrong { border-color:rgba(248,113,113,.45); background:rgba(248,113,113,.08); color:var(--red); }
+    .review-option .option-state { margin-left:auto; flex-shrink:0; font-size:.68rem; font-weight:800; text-transform:uppercase; }.review-option-body{display:flex;flex:1;min-width:0;flex-direction:column;gap:.45rem}.review-option-explanation{display:block;padding-top:.5rem;border-top:1px solid rgba(49,211,162,.28);font-size:.82rem;line-height:1.5;white-space:pre-line;color:var(--text);overflow-wrap:anywhere}.review-option-explanation b{display:block;margin-bottom:.2rem;color:var(--emerald-bright);font-size:.7rem;text-transform:uppercase;letter-spacing:.04em}
+    .review-details { margin-top:.75rem; border-top:1px solid var(--border); padding-top:.65rem; }
+    .review-details summary { cursor:pointer; color:var(--emerald-bright); font-size:.82rem; font-weight:700; min-height:2rem; display:flex; align-items:center; }
+    .review-topic { display:inline-flex; margin-bottom:.45rem; color:var(--muted); font-size:.74rem; }
+    .review-empty { padding:1rem; border:1px dashed var(--border); border-radius:.9rem; color:var(--muted); text-align:center; font-size:.88rem; line-height:1.5; }
+    @media(min-width:40rem){ .review-tools { flex-direction:row; align-items:center; } .review-search { flex:1; } }
+    .rev-exp b { color: var(--muted); font-weight: 700; }
+
+    /* ---------- Bottom actions ---------- */
+    .bottom-actions {
+      position: sticky; bottom: 0; z-index: 40; display: flex; flex-direction: column; gap: .5rem;
+      padding: 1rem var(--pad); padding-bottom: max(1rem, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, var(--bg) 75%, rgba(7,13,29,0));
+    }
+    .btn {
+      min-height: 3rem; border-radius: .95rem; font: inherit; font-size: .95rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none;
+      padding: .5rem 1.25rem; cursor: pointer; border: none; transition: transform .15s ease;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .btn:focus-visible, .tab:focus-visible, .status button:focus-visible { outline: 2px solid var(--emerald-bright); outline-offset: 2px; }
+    .btn-primary { background: linear-gradient(135deg, #31D3A2, #27B58A); color: var(--on-em); box-shadow: 0 6px 20px rgba(49,211,162,.28); }
+    .btn-secondary { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    /* Retake Practice: outlined in the brand colour. */
+    .btn-retake { background: var(--em-soft); border: 1px solid rgba(49,211,162,.5); color: var(--emerald-bright); }
+    @media (min-width: 40rem) {
+      .bottom-actions { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+      .bottom-actions .btn { flex: 0 1 14rem; }
+    }
+    @media (max-height: 480px) and (orientation: landscape) { .bottom-actions { position: static; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  
+/* PRIME CBT results — consistent deep-navy and emerald theme in every mode. */
+:root{color-scheme:dark;--bg:#070D1C;--surface:#10192B;--surface-2:#10192B;--border:#20304E;--text:#FFFFFF;--muted:#CBD5E1;--emerald:#31D3A2;--emerald-bright:#31D3A2;--em-soft:rgba(49,211,162,.12);--on-em:#04121A}
+html,body,.app{background:#10182B!important;color:#FFFFFF!important;color-scheme:dark!important}.content,.bottom-actions{color:#FFFFFF!important}
+.card,.stat-card,.review-card,.tab,.status{background:#10192B!important;border-color:#20304E!important;color:#FFFFFF!important}
+.btn-primary{background:#31D3A2!important;background-image:none!important;color:#04121A!important;border:1px solid #31D3A2!important;box-shadow:none!important}
+.btn-secondary{background:#142038!important;color:#FFFFFF!important;border:1px solid #20304E!important}
+.btn-retake{background:rgba(49,211,162,.12)!important;color:#31D3A2!important;border:1px solid #31D3A2!important}
+.tab{background:#142038!important;color:#FFFFFF!important;border:1px solid #20304E!important}.tab[aria-pressed="true"]{background:#31D3A2!important;color:#04121A!important;border-color:#31D3A2!important;font-weight:700!important}
+.status button{background:#31D3A2!important;color:#04121A!important;border:1px solid #31D3A2!important}.stat-value.blue{color:#31D3A2!important}
+.btn:focus-visible,.tab:focus-visible,.status button:focus-visible{outline:2px solid #31D3A2!important;outline-offset:2px}.bottom-actions{background:#10182B}
+
+    /* Result page rebuild: restrained PRIME CBT navy and mint only. */
+    :root{color-scheme:dark;--bg:#070D1C;--surface:#10192B;--surface-2:#10192B;--border:#263651;--text:#F7FAFF;--muted:#B9C7D9;--muted-light:#D6E0EC;--emerald:#31D3A2;--emerald-bright:#31D3A2;--em-soft:rgba(49,211,162,.10);--on-em:#070D1C;--font-display:var(--font-body)}
+    body{background:#10182B!important;color:#F7FAFF!important;align-items:center;padding:clamp(12px,3vw,28px)}
+    body::before{display:none!important}.app{max-width:620px;min-height:0;width:100%;border:0!important}
+    .content{padding:0;gap:0}.hero{background:#10192B!important;border:1px solid #263651!important;border-radius:28px 28px 0 0;box-shadow:none!important;padding:clamp(24px,6vw,42px) clamp(18px,5vw,36px) 22px}
+    .trophy-icon{width:42px;height:42px;display:block;margin:0 auto 18px;fill:none;stroke:#31D3A2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .hero-title{font-family:var(--font-body)!important;font-size:clamp(1.55rem,5.8vw,2.25rem);font-weight:800;line-height:1.2;margin:0 0 10px;color:#F7FAFF}
+    .hero-sub{font-size:.94rem;color:#B9C7D9;margin:0 0 22px}.hero-score{font-family:var(--font-body)!important;font-size:clamp(3rem,12vw,4.4rem);font-weight:850;letter-spacing:-.055em;line-height:1.05;color:#F7FAFF}
+    .hero-percentage{font-size:clamp(1.6rem,6vw,2rem);font-weight:800;color:#31D3A2;margin-top:8px}.badge-pill{margin-top:14px;background:rgba(49,211,162,.1);border:1px solid #31D3A2;color:#31D3A2;padding:7px 16px;font-size:.82rem;font-weight:750}
+    .hero-divider{border:0;border-top:1px solid #263651;margin:24px 0 0}.stats-grid{background:#10192B;border:1px solid #263651;border-top:0;border-radius:0 0 28px 28px;padding:0 clamp(16px,4vw,28px) 26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .stat-card{background:#10182B!important;border:1px solid #263651!important;border-radius:16px;padding:16px!important;text-align:left!important;box-shadow:none!important;min-height:94px}
+    .stat-value,.stat-value.green,.stat-value.red,.stat-value.amber,.stat-value.blue{font-family:var(--font-body)!important;font-size:clamp(1.55rem,6vw,2rem);font-weight:800;color:#31D3A2!important;margin:0 0 5px}.stat-label{font-size:.78rem;color:#B9C7D9;text-align:left}
+    .bottom-actions{position:static!important;background:#10192B!important;border:1px solid #263651;border-top:0;border-radius:0 0 28px 28px;padding:0 clamp(16px,4vw,28px) 26px!important;display:flex;flex-direction:column;gap:11px}
+    .btn{width:100%;min-height:52px;border-radius:999px!important;font-size:.92rem;font-weight:750;gap:9px;box-shadow:none!important}
+    .btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .btn-primary{background:#31D3A2!important;color:#070D1C!important;border:1px solid #31D3A2!important}.btn-secondary{background:transparent!important;color:#31D3A2!important;border:1px solid #31D3A2!important}
+    #reviewSection{margin-top:18px;background:#10192B;border:1px solid #263651;border-radius:22px;padding:18px}
+    #reviewSection .section-title{font-family:var(--font-body);font-size:1.1rem;font-weight:800;color:#F7FAFF}
+    #reviewSection .tab,#reviewSection .review-search{background:#10182B!important;color:#F7FAFF!important;border:1px solid #263651!important}
+    #reviewSection .tab[aria-pressed=true]{background:#31D3A2!important;color:#070D1C!important;border-color:#31D3A2!important}
+    #reviewSection .rev-item,#reviewSection .topic-item{background:#10182B!important;border:1px solid #263651!important;border-radius:14px;box-shadow:none!important}
+    #reviewSection .tag,#reviewSection .tag.bad,#reviewSection .tag.skip{background:rgba(49,211,162,.1)!important;color:#31D3A2!important}
+    #reviewSection .rev-ans,#reviewSection .rev-ans.you-bad,#reviewSection .rev-ans.you-skip,#reviewSection .rev-ans.correct{background:rgba(49,211,162,.07)!important;border:1px solid #263651!important;color:#D6E0EC!important}
+    #reviewSection .review-option,#reviewSection .review-option.is-selected-wrong{background:#10192B!important;border-color:#263651!important;color:#D6E0EC!important}
+    #reviewSection .review-option.is-correct{background:rgba(49,211,162,.1)!important;border-color:#31D3A2!important;color:#31D3A2!important}
+    #reviewSection .review-option .option-letter{background:#10192B!important;color:#31D3A2!important}
+    #reviewSection .review-option-explanation{border-color:#263651!important;color:#D6E0EC!important}#reviewSection .review-option-explanation b,#reviewSection .review-details summary{color:#31D3A2!important}
+    #reviewSection .rev-exp,#reviewSection .review-count,#reviewSection .review-topic{color:#B9C7D9!important}
+    #reviewSection .review-empty{border-color:#263651!important;color:#B9C7D9!important}
+    #reviewSection .rev-item.bad,#reviewSection .rev-item.good{border-color:#263651!important}
+    #reviewSection img{background:#10192B!important}
+    .status{background:#10192B!important;border:1px solid #263651!important;color:#D6E0EC!important}.status strong{color:#31D3A2!important}.status button{background:#31D3A2!important;color:#070D1C!important;border-color:#31D3A2!important}
+    .center-state{background:#10192B!important;border-color:#263651!important;color:#B9C7D9!important}.center-state a{color:#31D3A2!important}.spinner{border-color:#263651!important;border-top-color:#31D3A2!important}
+    @media(min-width:560px){.stats-grid{gap:14px}.stat-card{min-height:104px}}
+    @media(prefers-reduced-motion:reduce){.btn{transition:none!important}}
+
+    /* Results layout correction: use the site's page canvas, not nested panels. */
+    body{background:var(--bg)!important}
+    .hero{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    .stats-grid{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;gap:12px!important}
+    .stat-card{background:transparent!important;border:1px solid #263651!important;border-radius:16px!important;box-shadow:none!important}
+    /* Each result statistic is its own distinct card; the grid stays on the page canvas. */
+    .stats-grid{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;gap:12px!important}
+    .stat-card{background:#10192B!important;border:1px solid #263651!important;border-radius:16px!important;box-shadow:none!important;min-height:94px!important}
+    .bottom-actions{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important}
+    .btn-secondary,.btn-retake{background:transparent!important;background-image:none!important;box-shadow:none!important}
+    .btn-primary{background:#31D3A2!important;background-image:none!important;color:#070D1C!important;border:1px solid #31D3A2!important;box-shadow:none!important}
+    #reviewSection{background:transparent!important;border:0!important;padding:0!important}
+
+    /* Compact results page: preserve the site's original canvas and reduce visual scale. */
+    body{align-items:flex-start;padding:12px!important;background:#10182B!important}
+    body::before{display:none!important}
+    .app{max-width:520px!important;min-height:0!important}
+    .content{padding:0!important;gap:0!important}
+    #resultWrap{gap:12px!important}
+    .hero{padding:14px 12px 10px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    .trophy-icon{width:28px!important;height:28px!important;margin:0 auto 8px!important}
+    .hero-title{font-size:1.15rem!important;line-height:1.25!important;margin-bottom:5px!important}
+    .hero-sub{font-size:.78rem!important;margin:0 0 10px!important}
+    .hero-score{font-size:2.45rem!important;line-height:1!important}
+    .hero-percentage{font-size:1.2rem!important;margin-top:4px!important}
+    .badge-pill{font-size:.7rem!important;padding:4px 11px!important;margin-top:8px!important}
+    .hero-divider{margin:12px 0 0!important}
+    .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:0!important;background:transparent!important;border:0!important}
+    .stat-card{min-height:68px!important;padding:10px 11px!important;border-radius:12px!important;background:#10192B!important;text-align:left!important}
+    .stat-value,.stat-value.green,.stat-value.red,.stat-value.amber,.stat-value.blue{font-size:1.35rem!important;margin:0 0 2px!important}
+    .stat-label{font-size:.68rem!important;line-height:1.25!important}
+    .bottom-actions{position:static!important;gap:7px!important;padding:2px 0 10px!important;background:transparent!important;border:0!important;border-radius:0!important}
+    .btn{min-height:40px!important;padding:7px 12px!important;font-size:.8rem!important;border-radius:999px!important}
+    .btn svg{width:16px!important;height:16px!important}
+    #reviewSection{margin:8px 0 0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important}
+    #reviewSection .section-title{font-size:.95rem!important;margin-bottom:8px!important}
+    #reviewSection .review-tools,#reviewSection .review-count{display:none!important}
+    #reviewSection .rev-item{padding:10px 0!important;margin:0 0 10px!important;background:transparent!important;border:0!important;border-bottom:1px solid #263651!important;border-radius:0!important;box-shadow:none!important}
+    #reviewSection .rev-head{margin-bottom:5px!important}
+    #reviewSection .rev-q{font-size:.84rem!important;line-height:1.4!important;margin-bottom:7px!important}
+    #reviewSection .rev-ans{padding:7px 9px!important;margin:0 0 7px!important;font-size:.78rem!important;line-height:1.4!important;border-radius:8px!important}
+    #reviewSection .rev-ans small{font-size:.64rem!important;margin-bottom:2px!important}
+    #reviewSection .rev-exp{font-size:.78rem!important;line-height:1.45!important;margin-top:0!important;padding:7px 9px!important;border-left:2px solid #31D3A2!important}
+    #reviewSection .review-options,#reviewSection .review-details,#reviewSection .rev-topic,#reviewSection .tag{display:none!important}
+    @media(min-width:560px){.stats-grid{gap:8px!important}.stat-card{min-height:72px!important}}
+
+
+    /* Final results card refinement: one fitted card with four distinct stat tiles. */
+    #resultWrap{gap:16px!important}
+    #resultWrap>.hero{
+      background:#10192B!important;
+      border:1px solid #263651!important;
+      border-bottom:0!important;
+      border-radius:24px 24px 0 0!important;
+      padding:20px 18px 14px!important;
+      margin:0!important;
+    }
+    #resultWrap>.stats-grid{
+      background:#10192B!important;
+      border:1px solid #263651!important;
+      border-top:0!important;
+      border-radius:0 0 24px 24px!important;
+      padding:0 18px 20px!important;
+      margin:0!important;
+      grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      gap:9px!important;
+    }
+    #resultWrap>.stats-grid .stat-card{
+      min-width:0!important;
+      min-height:76px!important;
+      padding:11px 12px!important;
+      border:1px solid #2A3D5B!important;
+      border-radius:14px!important;
+      background:#1A2540!important;
+      display:flex!important;
+      flex-direction:column!important;
+      align-items:flex-start!important;
+      justify-content:flex-start!important;
+      text-align:left!important;
+    }
+    #resultWrap>.stats-grid .stat-value{
+      font-family:var(--font-body)!important;
+      font-size:1.45rem!important;
+      line-height:1.1!important;
+      font-weight:800!important;
+      margin:0 0 5px!important;
+      color:#F7FAFF!important;
+      text-align:left!important;
+    }
+    #resultWrap>.stats-grid .stat-card:nth-child(1) .stat-value{color:#31D3A2!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(2) .stat-value{color:#F87171!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(3) .stat-value,
+    #resultWrap>.stats-grid .stat-card:nth-child(4) .stat-value{color:#F7FAFF!important}
+    #resultWrap>.stats-grid .stat-label{
+      font-size:.72rem!important;
+      line-height:1.25!important;
+      color:#B9C7D9!important;
+      text-align:left!important;
+    }
+    #bottomActions{margin-top:2px!important;gap:8px!important}
+    @media(min-width:560px){
+      #resultWrap>.hero{padding:22px 22px 16px!important}
+      #resultWrap>.stats-grid{padding:0 22px 22px!important;gap:10px!important}
+      #resultWrap>.stats-grid .stat-card{min-height:80px!important}
+    }
+
+
+    /* Final layout correction: remove the shared wrapper panel and anchor actions to the viewport bottom. */
+    html, body { min-height:100%; }
+    body { min-height:100dvh!important; align-items:stretch!important; padding:0!important; background:#10182B!important; }
+    .app { min-height:100dvh!important; width:100%; max-width:620px!important; display:flex!important; flex-direction:column!important; border:0!important; }
+    .content { flex:1 0 auto!important; padding:max(16px,env(safe-area-inset-top)) var(--pad) 12px!important; background:transparent!important; gap:0!important; }
+    #resultWrap { width:100%; gap:12px!important; background:transparent!important; border:0!important; box-shadow:none!important; padding:0!important; margin:0!important; }
+    #resultWrap>.hero { background:#10192B!important; border:1px solid #263651!important; border-radius:24px!important; box-shadow:none!important; margin:0!important; }
+    #resultWrap>.stats-grid { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:9px!important; padding:0!important; margin:0!important; background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; }
+    #resultWrap>.stats-grid .stat-card { min-width:0!important; min-height:76px!important; padding:11px 12px!important; display:flex!important; flex-direction:column!important; align-items:flex-start!important; justify-content:flex-start!important; text-align:left!important; background:#10192B!important; border:1px solid #263651!important; border-radius:14px!important; box-shadow:none!important; }
+    #resultWrap>.stats-grid .stat-value { font-family:var(--font-body)!important; font-size:1.45rem!important; line-height:1.1!important; font-weight:800!important; margin:0 0 5px!important; text-align:left!important; }
+    #resultWrap>.stats-grid .stat-card:nth-child(1) .stat-value {color:#31D3A2!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(2) .stat-value {color:#F87171!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(3) .stat-value,
+    #resultWrap>.stats-grid .stat-card:nth-child(4) .stat-value {color:#F7FAFF!important}
+    #resultWrap>.stats-grid .stat-label { font-size:.72rem!important; line-height:1.25!important; color:#B9C7D9!important; text-align:left!important; }
+    #bottomActions { position:static!important; flex:0 0 auto!important; margin-top:auto!important; width:100%; padding:12px max(var(--pad),env(safe-area-inset-left)) max(12px,env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-right))!important; gap:8px!important; background:transparent!important; border:0!important; border-radius:0!important; box-shadow:none!important; }
+    @media(min-width:560px) { #resultWrap>.hero {padding:22px!important} #resultWrap>.stats-grid {gap:10px!important} #resultWrap>.stats-grid .stat-card {min-height:80px!important} }
+
+
+
+    /* PRIME CBT approved results redesign — complete score layout and liquid-glass actions. */
+    :root{--bg:#070D1C;--surface:#10192B;--border:#263852;--emerald:#31D3A2;--text:#F4F7FF;--muted:#91A1BA}
+    body{background:#10182B!important;align-items:stretch!important;padding:0!important}
+    body::before{display:none!important}
+    .app{width:100%!important;max-width:620px!important;min-height:100dvh!important;margin:0 auto!important}
+    .content{flex:1 0 auto!important;padding:max(22px,env(safe-area-inset-top)) clamp(16px,4vw,24px) 12px!important;gap:0!important}
+    #resultWrap{gap:20px!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+    #resultWrap>.hero{padding:0!important;margin:0!important;text-align:left!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    .result-eyebrow{font-size:.65rem;letter-spacing:1.8px;text-transform:uppercase;color:#91A1BA;font-weight:750}
+    #heroTitle{font-family:var(--font-body)!important;font-size:clamp(1.45rem,5.8vw,1.8rem)!important;font-weight:850!important;letter-spacing:-.7px!important;line-height:1.2!important;margin:8px 0 5px!important;color:#F4F7FF!important}
+    #heroSub{font-size:.75rem!important;color:#91A1BA!important;margin:0!important}
+    .score-panel{margin-top:20px;padding:18px 16px 19px;background:#10192B;border:1px solid #263852;border-radius:22px}
+    .score-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .completed-pill{font-size:.62rem;color:#31D3A2;background:rgba(49,211,162,.1);border:1px solid rgba(49,211,162,.35);padding:6px 9px;border-radius:30px;white-space:nowrap}
+    .score-panel-body{display:flex;align-items:center;gap:17px;margin-top:19px}
+    .score-ring{--score-progress:0%;width:clamp(94px,29vw,112px);aspect-ratio:1;flex:none;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#31D3A2 var(--score-progress),#27364C 0);box-shadow:0 0 24px -10px rgba(49,211,162,.45)}
+    .score-ring:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#10192B}
+    .score-ring-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:transparent!important;border:0!important;box-shadow:none!important}
+    .score-ring-inner .hero-percentage{font-size:1.65rem!important;font-weight:850!important;color:#F4F7FF!important;line-height:1.1!important;margin:0!important}
+    .score-ring-inner span{font-size:.55rem;color:#9CABC0;margin-top:3px;letter-spacing:.5px}
+    .score-copy{min-width:0}
+    .score-copy .hero-score{font-family:var(--font-body)!important;font-size:clamp(1.8rem,8vw,2.1rem)!important;font-weight:850!important;line-height:1.1!important;letter-spacing:-1px!important;color:#F4F7FF!important}
+    .score-caption{font-size:.7rem;color:#91A1BA;margin-top:5px}
+    .score-copy .badge-pill{display:inline-flex;margin-top:10px;background:rgba(49,211,162,.1)!important;border:1px solid rgba(49,211,162,.35)!important;color:#55E0B4!important;padding:6px 10px!important;font-size:.65rem!important;font-weight:750!important}
+    .hero-divider{display:none!important}
+    #resultWrap>.stats-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    #resultWrap>.stats-grid .stat-card{min-width:0!important;min-height:82px!important;padding:13px 14px!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;text-align:left!important;background:#10192B!important;border:1px solid #263852!important;border-radius:15px!important;box-shadow:none!important}
+    #resultWrap>.stats-grid .stat-value{font-family:var(--font-body)!important;font-size:1.55rem!important;line-height:1.15!important;font-weight:850!important;margin:0 0 5px!important;color:#F4F7FF!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(1) .stat-value{color:#31D3A2!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(2) .stat-value{color:#FF777E!important}
+    #resultWrap>.stats-grid .stat-card:nth-child(3) .stat-value,#resultWrap>.stats-grid .stat-card:nth-child(4) .stat-value{color:#F4F7FF!important}
+    #resultWrap>.stats-grid .stat-label{font-size:.68rem!important;line-height:1.3!important;color:#A1B0C5!important;text-align:left!important}
+    #bottomActions{position:static!important;display:flex!important;flex-direction:column!important;gap:10px!important;flex:0 0 auto!important;width:100%!important;margin-top:auto!important;padding:16px clamp(16px,4vw,24px) max(14px,env(safe-area-inset-bottom))!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    #bottomActions .btn{position:relative!important;isolation:isolate!important;overflow:hidden!important;width:100%!important;min-height:49px!important;border-radius:15px!important;padding:13px 15px!important;font-family:var(--font-body)!important;font-size:.78rem!important;font-weight:750!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;backdrop-filter:blur(18px) saturate(155%)!important;-webkit-backdrop-filter:blur(18px) saturate(155%)!important;transition:transform .18s ease,border-color .18s ease,background .18s ease!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)!important}
+    #bottomActions .btn:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.025) 48%,rgba(255,255,255,.075))}
+    #bottomActions .btn:after{content:"";position:absolute;left:13%;right:13%;top:1px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);pointer-events:none}
+    #bottomActions .btn:active{transform:scale(.985)}
+    #bottomActions .btn-primary{color:#DFFFF5!important;border:1px solid rgba(49,211,162,.65)!important;background:rgba(49,211,162,.19)!important}
+    #bottomActions .btn-secondary{color:#F0F5FF!important;border:1px solid rgba(175,196,225,.28)!important;background:rgba(125,151,190,.11)!important}
+    #bottomActions .btn-retake{color:#DFFFF5!important;border:1px solid rgba(49,211,162,.65)!important;background:rgba(49,211,162,.19)!important}
+    #bottomActions .btn svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important}
+    @media(min-width:560px){#bottomActions{max-width:620px;margin-left:auto;margin-right:auto;padding-left:24px!important;padding-right:24px!important}}
+    @media(prefers-reduced-motion:reduce){#bottomActions .btn{transition:none!important}}
+
+  
+    .result-summary{margin-top:0;padding:0 1px}
+    .result-summary strong{font-size:.82rem;color:#F4F7FF}
+    .result-summary p{font-size:.7rem;line-height:1.65;color:#9AAAC0;margin-top:6px}
+
+    /* FINAL RESULTS LAYOUT — single navy canvas, separate stat tiles, compact actions. */
+    :root {
+      color-scheme: dark;
+      --bg: #070D1C;
+      --surface: #10192B;
+      --surface-2: #10192B;
+      --border: #263852;
+      --text: #F4F7FF;
+      --muted: #B9C7D9;
+      --muted-light: #D6E0EC;
+      --emerald: #31D3A2;
+      --emerald-bright: #31D3A2;
+      --on-em: #070D1C;
+    }
+    html, body, .app, .content, #resultWrap, #resultWrap > .hero,
+    #resultWrap > .result-summary, #bottomActions {
+      background: #10182B !important;
+      background-image: none !important;
+      color-scheme: dark !important;
+    }
+    html, body { min-height: 100%; background: #10182B !important; }
+    body {
+      align-items: flex-start !important;
+      padding: max(12px, env(safe-area-inset-top)) 0 0 !important;
+      color: #F4F7FF !important;
+    }
+    .app {
+      width: 100%;
+      max-width: 620px;
+      min-height: 100dvh !important;
+      margin: 0 auto;
+      border: 0 !important;
+    }
+    .content {
+      flex: 0 0 auto !important;
+      padding: 0 clamp(16px, 4vw, 24px) 0 !important;
+      gap: 0 !important;
+    }
+    #resultWrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px !important;
+    }
+    #resultWrap > .hero {
+      padding: 0 !important;
+      margin: 0 !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    .score-panel, .score-panel-head, .score-panel-body,
+    .score-copy, .score-ring-inner, .result-summary {
+      background: #10182B !important;
+      background-image: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    .score-panel {
+      margin: 8px 0 0 !important;
+      padding: 8px 0 0 !important;
+    }
+    .score-panel-body { padding: 8px 0 !important; }
+    .score-ring-inner { background: #10182B !important; }
+    .score-summary, .result-summary {
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    #resultWrap > .stats-grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #10182B !important;
+      background-image: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    #resultWrap > .stats-grid > .stat-card {
+      min-height: 82px !important;
+      padding: 13px 14px !important;
+      background: #10182B !important;
+      background-image: none !important;
+      border: 1px solid #263852 !important;
+      border-radius: 15px !important;
+      box-shadow: none !important;
+      text-align: left !important;
+    }
+    .stat-value, .stat-value.green, .stat-value.red,
+    .stat-value.amber, .stat-value.blue {
+      color: #31D3A2 !important;
+    }
+    .stat-label { color: #B9C7D9 !important; text-align: left !important; }
+    #bottomActions {
+      position: static !important;
+      display: flex !important;
+      flex: 0 0 auto !important;
+      flex-direction: column !important;
+      gap: 8px !important;
+      margin: 0 auto !important;
+      padding: 8px clamp(16px, 4vw, 24px) max(14px, env(safe-area-inset-bottom)) !important;
+      width: 100%;
+      max-width: 620px;
+      background: #10182B !important;
+      background-image: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    #bottomActions .btn {
+      min-height: 2.85rem;
+      background: transparent !important;
+      background-image: none !important;
+      color: #F4F7FF !important;
+      border: 1px solid #263852 !important;
+      border-radius: 14px !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    #bottomActions .btn::before, #bottomActions .btn::after { display: none !important; }
+    #bottomActions .btn-primary, #bottomActions .btn-retake {
+      color: #31D3A2 !important;
+      border-color: #31D3A2 !important;
+    }
+    #bottomActions .btn-secondary {
+      color: #F4F7FF !important;
+      border-color: #263852 !important;
+    }
+    @media (min-width: 40rem) {
+      #bottomActions { flex-direction: row !important; flex-wrap: wrap; justify-content: center; }
+      #bottomActions .btn { flex: 0 1 14rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #bottomActions .btn { transition: none !important; }
+    }
+
+/* ===== Approved results redesign: liquid-glass actions ===== */
+html,body{background:#10182B!important}
+body{display:flex!important;align-items:stretch!important;justify-content:center!important;padding:0!important;min-height:100dvh!important}
+.app{width:100%!important;max-width:620px!important;min-height:100dvh!important;display:flex!important;flex-direction:column!important;border:0!important}
+.content{flex:1 0 auto!important;padding: max(18px,env(safe-area-inset-top)) clamp(16px,4vw,24px) 12px!important;gap:16px!important}
+#resultWrap{gap:16px!important}
+#resultWrap>.hero{background:#10192B!important;background-image:none!important;border:1px solid #263651!important;border-radius:24px!important;padding:22px 18px!important;box-shadow:none!important}
+.hero-title{font-family:var(--font-body)!important;font-size:clamp(1.45rem,5vw,1.9rem)!important;font-weight:800!important}
+.hero-sub{font-size:.86rem!important;margin-bottom:17px!important}
+.score-panel,.score-panel-head,.score-panel-body{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important}
+.score-panel{padding:0!important;margin:0!important}
+.score-panel-body{display:flex!important;align-items:center!important;gap:16px!important;padding:10px 0 0!important}
+.score-ring{background:conic-gradient(#31D3A2 var(--score-progress,0%),#263651 0)!important;box-shadow:none!important}
+.score-ring-inner{background:#10192B!important;border:0!important;box-shadow:none!important}
+.stats-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.stat-card{min-height:82px!important;padding:13px 14px!important;background:#10192B!important;border:1px solid #263651!important;border-radius:15px!important;text-align:left!important;box-shadow:none!important}
+.stat-value{font-family:var(--font-body)!important;font-size:1.55rem!important;font-weight:800!important;text-align:left!important}
+.stat-label{text-align:left!important;font-size:.76rem!important}
+.result-summary{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+#bottomActions{position:static!important;display:flex!important;flex:0 0 auto!important;flex-direction:column!important;gap:10px!important;width:100%!important;max-width:620px!important;margin:auto auto 0!important;padding:14px clamp(16px,4vw,24px) max(18px,env(safe-area-inset-bottom))!important;background:#10182B!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#bottomActions .btn{position:relative!important;isolation:isolate!important;overflow:hidden!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:49px!important;padding:13px 16px!important;border-radius:999px!important;font:600 .9rem var(--font-body)!important;text-decoration:none!important;backdrop-filter:blur(18px) saturate(155%)!important;-webkit-backdrop-filter:blur(18px) saturate(155%)!important;transition:transform .18s ease,border-color .18s ease!important}
+#bottomActions .btn:before{content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;border-radius:inherit!important;background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.025) 48%,rgba(255,255,255,.075))!important;pointer-events:none!important}
+#bottomActions .btn:after{content:""!important;position:absolute!important;left:13%!important;right:13%!important;top:1px!important;height:1px!important;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent)!important;pointer-events:none!important}
+#bottomActions .btn:active{transform:scale(.985)!important}
+#bottomActions .btn-primary{background:rgba(49,211,162,.19)!important;color:#DFFFF5!important;border:1px solid rgba(49,211,162,.68)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 5px 20px rgba(49,211,162,.09)!important}
+#bottomActions .btn-secondary{background:rgba(125,151,190,.11)!important;color:#F0F5FF!important;border:1px solid rgba(175,196,225,.3)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}
+#bottomActions .btn-retake{background:rgba(49,211,162,.15)!important;color:#DFFFF5!important;border:1px solid rgba(49,211,162,.55)!important}
+#bottomActions .btn svg{width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;margin-right:8px!important}
+@media(min-width:40rem){#bottomActions{flex-direction:column!important}#bottomActions .btn{width:100%!important;flex:0 0 auto!important}}
+@media(prefers-reduced-motion:reduce){#bottomActions .btn{transition:none!important}}
+
+
+/* Follow-up surface cleanup: keep the page canvas clear and isolate the stats. */
+.hero,
+.result-summary,
+.rev-exp,
+.review-option-explanation,
+.rev-ans.correct,
+.review-option.is-correct {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+.hero { border-color: transparent !important; }
+.rev-exp,
+.review-option-explanation,
+.rev-ans.correct,
+.review-option.is-correct { border-color: transparent !important; }
+.stats-grid {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.stat-card {
+  background: #10192B !important;
+  background-image: none !important;
+  border: 1px solid #263651 !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+}
+#bottomActions {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#bottomActions .btn {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+#bottomActions .btn::before,
+#bottomActions .btn::after { display: none !important; }
+#bottomActions .btn-primary,
+#bottomActions .btn-secondary,
+#bottomActions .btn-retake {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+
+    
+    /* FINAL RESULT-PAGE PALETTE: remove navy completely; use neutral charcoal. */
+    :root {
+      color-scheme: dark;
+      --bg: #070D1C;
+      --surface: #10192B;
+      --surface-2: #10192B;
+      --border: #353535;
+      --text: #F7F7F7;
+      --muted: #B8B8B8;
+      --muted-light: #D5D5D5;
+      --emerald: #31D3A2;
+      --emerald-bright: #31D3A2;
+      --em-soft: rgba(49,211,162,.10);
+      --on-em: #07110E;
+    }
+    html, body, .app { background: #0B0B0B !important; color: #F7F7F7 !important; }
+    body::before { display: none !important; }
+    .content, #resultWrap, .hero, .result-summary, .stats-grid, .bottom-actions {
+      background: transparent !important;
+      background-image: none !important;
+      box-shadow: none !important;
+    }
+    .hero { border: 0 !important; }
+    .score-panel, .center-state, .rev-item, .topic-item, .recommend-card,
+    .review-search, .tab, .review-option, .status, .status button {
+      background-color: #171717 !important;
+      background-image: none !important;
+    }
+    .ring { background: conic-gradient(var(--c) calc(var(--p) * 1%), #3A3A3A 0) !important; }
+    .ring::before, .score-ring-inner { background: #0B0B0B !important; }
+    .stat-card {
+      background: #171717 !important;
+      background-image: none !important;
+      border: 1px solid #353535 !important;
+      box-shadow: none !important;
+    }
+    .tab[aria-pressed="true"], .status button {
+      background: #31D3A2 !important;
+      color: #07110E !important;
+      border-color: #31D3A2 !important;
+    }
+    #bottomActions, #bottomActions .btn,
+    #bottomActions .btn-primary, #bottomActions .btn-secondary,
+    #bottomActions .btn-retake {
+      background: transparent !important;
+      background-image: none !important;
+      box-shadow: none !important;
+    }
+    #bottomActions .btn::before, #bottomActions .btn::after { display: none !important; }
+    .btn-primary, .btn-secondary, .btn-retake {
+      background: transparent !important;
+      color: #F7F7F7 !important;
+      border: 1px solid #555555 !important;
+      box-shadow: none !important;
+    }
+    .btn-primary { color: #31D3A2 !important; border-color: #31D3A2 !important; }
+    .btn-retake { color: #31D3A2 !important; border-color: rgba(49,211,162,.6) !important; }
+    .stat-value, .stat-value.green, .stat-value.red, .stat-value.amber,
+    .stat-value.blue { color: #31D3A2 !important; }
+    .review-option .option-letter { background: #292929 !important; }
+    .topic-bar { background: #292929 !important; border-color: #444444 !important; }
+
+
+    /* Match every result-page surface to the exact dashboard canvas colour. */
+    :root {
+      color-scheme: dark;
+      --bg: #070D1C;
+      --surface: #10192B;
+      --surface-2: #10192B;
+      --border: #263651;
+      --text: #F7FAFF;
+      --muted: #B9C7D9;
+      --muted-light: #D6E0EC;
+      --emerald: #31D3A2;
+      --emerald-bright: #31D3A2;
+      --em-soft: #070D1C;
+      --on-em: #070D1C;
+    }
+    html, body, .app, .content, #resultWrap, .hero, .result-summary,
+    .score-panel, .stats-grid, .stat-card, .bottom-actions, #bottomActions,
+    #reviewSection, .review-card, .rev-item, .topic-item, .recommend-card,
+    .center-state, .status, .review-option, .review-search, .tab,
+    .btn, .btn-primary, .btn-secondary, .btn-retake {
+      background-color: #10182B !important;
+      background-image: none !important;
+      color: #F7FAFF;
+      box-shadow: none !important;
+    }
+    html, body, .app { background: #10182B !important; }
+    body::before, .content::before, .content::after { display: none !important; }
+    .hero, .result-summary, .stats-grid, .bottom-actions, #bottomActions,
+    #reviewSection { border-color: #263651 !important; }
+    .stat-card {
+      background: #10182B !important;
+      border: 1px solid #263651 !important;
+      border-radius: 16px !important;
+    }
+    .ring { background: conic-gradient(var(--c) calc(var(--p) * 1%), #263651 0) !important; }
+    .ring::before, .score-ring-inner { background: #10182B !important; }
+    .rev-ans, .rev-ans.correct, .rev-ans.you-bad, .rev-ans.you-skip,
+    .review-option, .review-option.is-correct, .review-option.is-selected-wrong,
+    .review-option-explanation, .review-option .option-letter,
+    .tag, .tag.good, .tag.bad, .tag.skip {
+      background: #10182B !important;
+      background-image: none !important;
+    }
+    .tab[aria-pressed="true"], .status button {
+      background: #31D3A2 !important;
+      color: #070D1C !important;
+      border-color: #31D3A2 !important;
+    }
+    #bottomActions .btn, .btn-primary, .btn-secondary, .btn-retake {
+      background: #10182B !important;
+      background-image: none !important;
+      color: #31D3A2 !important;
+      border: 1px solid #31D3A2 !important;
+      box-shadow: none !important;
+    }
+    .stat-value.green, .stat-value.red, .stat-value.amber, .stat-value.blue {
+      color: #31D3A2 !important;
+    }
+
+
+    
+    /* FINAL OVERRIDE — every result-page surface uses the dashboard canvas. */
+    html body .app,
+    html body .app .content,
+    html body .app #resultWrap,
+    html body .app #resultWrap > .hero,
+    html body .app #resultWrap > .hero .score-panel,
+    html body .app #resultWrap > .hero .score-panel-head,
+    html body .app #resultWrap > .hero .score-panel-body,
+    html body .app #resultWrap > .hero .score-copy,
+    html body .app #resultWrap > .hero .score-ring-inner,
+    html body .app #resultWrap > .stats-grid,
+    html body .app #resultWrap > .stats-grid > .stat-card,
+    html body .app #bottomActions,
+    html body .app #bottomActions > .btn,
+    html body .app #bottomActions > .btn-primary,
+    html body .app #bottomActions > .btn-secondary,
+    html body .app #bottomActions > .btn-retake {
+      background-color: #10182B !important;
+      background-image: none !important;
+      color-scheme: dark !important;
+      box-shadow: none !important;
+    }
+    html body .app #resultWrap > .hero {
+      border: 0 !important;
+      border-radius: 0 !important;
+    }
+    html body .app #resultWrap .score-ring {
+      background: conic-gradient(#31D3A2 var(--score-progress, 0%), #10182B 0) !important;
+      box-shadow: none !important;
+    }
+    html body .app #resultWrap .ring {
+      background: conic-gradient(var(--c) calc(var(--p) * 1%), #10182B 0) !important;
+      box-shadow: none !important;
+    }
+    html body .app #resultWrap .score-ring::before,
+    html body .app #resultWrap .ring::before,
+    html body .app #resultWrap .score-ring-inner {
+      background: #10182B !important;
+      background-image: none !important;
+      box-shadow: none !important;
+    }
+    html body .app #resultWrap > .stats-grid > .stat-card {
+      border: 1px solid #263651 !important;
+      border-radius: 15px !important;
+    }
+    html body .app #bottomActions > .btn {
+      border: 1px solid #31D3A2 !important;
+      border-radius: 999px !important;
+      color: #31D3A2 !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    html body .app #bottomActions > .btn::before,
+    html body .app #bottomActions > .btn::after {
+      content: none !important;
+      display: none !important;
+      background: none !important;
+    }
+    html body .app #bottomActions > .btn-secondary {
+      border-color: #263651 !important;
+      color: #F7FAFF !important;
+    }
+
+
+    /* Restore the result dashboard card without reintroducing darker nested panels. */
+    html body .app #resultWrap > .hero {
+      display:block !important;
+      padding:20px 18px !important;
+      margin:0 !important;
+      background:#10182B !important;
+      background-image:none !important;
+      border:1px solid #263852 !important;
+      border-radius:22px !important;
+      box-shadow:none !important;
+    }
+    html body .app #resultWrap > .hero .score-panel {
+      margin-top:18px !important;
+      padding:0 !important;
+      background:#10182B !important;
+      background-image:none !important;
+      border:0 !important;
+      border-radius:0 !important;
+      box-shadow:none !important;
+    }
+    html body .app #resultWrap > .hero .score-ring::before,
+    html body .app #resultWrap > .hero .score-ring-inner {
+      background:#10182B !important;
+    }
+    html body .app #resultWrap > .stats-grid > .stat-card {
+      background:#10182B !important;
+      border:1px solid #263852 !important;
+      border-radius:14px !important;
+    }
+    html body .app #bottomActions > .btn {
+      background:#10182B !important;
+      border:1px solid #31D3A2 !important;
+      border-radius:14px !important;
+      color:#31D3A2 !important;
+    }
+
+
+    /* One background colour across the entire result dashboard: match home.html canvas. */
+    html,body,.app,.content,#resultWrap,
+    #resultWrap>.hero,#resultWrap>.score-panel,.score-panel,
+    #resultWrap>.stats-grid,.stats-grid,
+    #resultWrap>.stats-grid>.stat-card,.stats-grid>.stat-card,.stat-card,
+    #bottomActions,#bottomActions .btn,
+    .score-ring-inner,.score-ring:before {
+      background-color:#10182B!important;
+      background-image:none!important;
+      box-shadow:none!important;
+    }
+    #resultWrap>.hero,
+    #resultWrap>.score-panel,
+    #resultWrap>.stats-grid,
+    #resultWrap>.stats-grid>.stat-card,
+    #bottomActions,
+    #bottomActions .btn {
+      border-color:#263852!important;
+    }
+    #bottomActions .btn { color:#31D3A2!important; }
+    #bottomActions .btn-primary,
+    #bottomActions .btn-secondary,
+    #bottomActions .btn-retake {
+      background:#10182B!important;
+      background-image:none!important;
+      color:#31D3A2!important;
+      border:1px solid #31D3A2!important;
+    }
+    #bottomActions .btn:before,
+    #bottomActions .btn:after { content:none!important; display:none!important; }
+
+
+    /* Restore the animated score treatment on the single dashboard canvas. */
+    @property --score-progress {
+      syntax: '<percentage>';
+      inherits: false;
+      initial-value: 0%;
+    }
+    html body .app #resultWrap .score-ring {
+      background: conic-gradient(#31D3A2 var(--score-progress, 0%), #10182B 0) !important;
+      box-shadow: 0 0 0 1px rgba(49,211,162,.24), 0 0 18px rgba(49,211,162,.22) !important;
+      transition: --score-progress 1.35s cubic-bezier(.2,.75,.25,1), box-shadow .45s ease !important;
+      animation: score-ring-arrive .75s ease-out both, score-ring-breathe 2.8s ease-in-out 1s infinite !important;
+    }
+    html body .app #resultWrap .score-ring::before,
+    html body .app #resultWrap .score-ring-inner {
+      background: #10182B !important;
+    }
+    html body .app #resultWrap .score-ring::before { inset: 8px; border-radius: 50%; }
+    html body .app #resultWrap .score-ring-inner .hero-percentage {
+      animation: score-number-arrive .7s cubic-bezier(.2,.8,.2,1) both;
+    }
+    @keyframes score-ring-arrive {
+      from { transform: scale(.86) rotate(-24deg); opacity: .35; }
+      to { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    @keyframes score-ring-breathe {
+      0%,100% { box-shadow: 0 0 0 1px rgba(49,211,162,.2), 0 0 14px rgba(49,211,162,.16); }
+      50% { box-shadow: 0 0 0 1px rgba(49,211,162,.42), 0 0 24px rgba(49,211,162,.3); }
+    }
+    @keyframes score-number-arrive {
+      from { opacity: 0; transform: translateY(5px) scale(.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html body .app #resultWrap .score-ring,
+      html body .app #resultWrap .score-ring-inner .hero-percentage {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+
+    /* FINAL RESULT PAGE SURFACE RULE: use the home dashboard canvas everywhere. */
+    html, body, body .app, body .app .content,
+    body .app #resultWrap, body .app #resultWrap > *,
+    body .app #resultWrap .hero, body .app #resultWrap .score-panel,
+    body .app #resultWrap .stats-grid,
+    body .app #resultWrap .stat-card,
+    body .app #resultWrap .score-panel-head,
+    body .app #resultWrap .score-panel-body,
+    body .app #resultWrap .score-copy,
+    body .app #bottomActions,
+    body .app #bottomActions .btn,
+    body .app #reviewSection,
+    body .app #reviewSection .tab,
+    body .app #reviewSection .review-search,
+    body .app #reviewSection .rev-item,
+    body .app #reviewSection .topic-item,
+    body .app #reviewSection .review-option,
+    body .app #reviewSection .option-letter,
+    body .app .status,
+    body .app .center-state {
+      background-color: #10182B !important;
+      background-image: none !important;
+      box-shadow: none !important;
+    }
+    /* Keep card boundaries and score layout; remove only the competing fill. */
+    body .app #resultWrap > .hero,
+    body .app #resultWrap .score-panel,
+    body .app #resultWrap .stat-card,
+    body .app #bottomActions .btn,
+    body .app #reviewSection,
+    body .app #reviewSection .rev-item,
+    body .app #reviewSection .topic-item {
+      border-color: #263852 !important;
+    }
+    body .app #bottomActions .btn {
+      color: #31D3A2 !important;
+      border: 1px solid #31D3A2 !important;
+    }
+    body .app #resultWrap .score-ring {
+      background: conic-gradient(#31D3A2 var(--score-progress, 0%), #10182B 0) !important;
+    }
+    body .app #resultWrap .score-ring::before,
+    body .app #resultWrap .score-ring-inner {
+      background: #10182B !important;
+    }
+
+    /* Results page: remove only the full-page ambient background overlays. */
+    html, body { background-image: none !important; }
+    body::before { display: none !important; }
+/* Single page colour: no darker blocks behind the results */
+html:not(#_):not(#__),
+html:not(#_):not(#__) body,
+html body .app:not(#_):not(#__) {
+  background: #10182B !important;
+}
+
+html body .app:not(#_):not(#__) :is(
+  .content, #resultWrap, #resultWrap > *,
+  .score-panel, .score-panel-head, .score-panel-body, .score-copy,
+  .stat-card, #bottomActions, #bottomActions .btn,
+  #reviewSection, #reviewSection .rev-item
+) {
+  background: #10182B !important;
+}
+
+/* Answer review: give every question its own clearly separated frame. */
+#reviewList {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+#reviewList > .rev-item {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  border: 1px solid #263852 !important;
+  border-radius: 16px !important;
+  background: #10182B !important;
+  box-shadow: none !important;
+}
+#reviewList > .rev-item.bad {
+  border-color: rgba(248,113,113,.5) !important;
+}
+#reviewList > .rev-item + .rev-item {
+  margin-top: 0 !important;
+}
+
+/* Keep the ring centre solid, matched to the page */
+html body .app:not(#_):not(#__) .score-ring::before,
+html body .app:not(#_):not(#__) .score-ring-inner {
+  background: #10182B !important;
+}
+
+html body .app:not(#_):not(#__) .score-ring {
+  background: conic-gradient(#31D3A2 var(--score-progress, 0%), #263852 0) !important;
+}
+</style>
+<link rel="stylesheet" href="prime-motion.css?v=1">
+  <link rel="stylesheet" href="/nav.css?v=20261225-uniform-nav-v1">
+</head>
+<body data-bottom-nav="off">
+  <div class="app">
+    <main class="content">
+      <div class="status" id="statusBanner" role="alert" hidden>
+        <span id="statusText"></span>
+        <button type="button" id="statusRetry">Retry</button>
+      </div>
+
+      <div class="center-state" id="loadingState">
+        <div class="spinner" aria-hidden="true"></div>
+        Calculating your result…
+      </div>
+
+      <div class="center-state" id="emptyState" hidden></div>
+
+      <div id="resultWrap" hidden style="display:flex;flex-direction:column;gap:clamp(1rem,3vw,1.5rem)">
+        <div class="hero">
+          <div class="result-eyebrow">YOUR PERFORMANCE</div>
+          <h1 class="hero-title" id="heroTitle">Examination completed.</h1>
+          <p class="hero-sub" id="heroSub"></p>
+          <div class="score-panel">
+            <div class="score-panel-head"><span class="result-eyebrow">YOUR FINAL SCORE</span><span class="completed-pill">✓ Completed</span></div>
+            <div class="score-panel-body">
+              <div class="score-ring" id="scoreRing" style="--score-progress:0%">
+                <div class="score-ring-inner"><div class="hero-percentage" id="heroPercentage">0%</div><span>SCORE</span></div>
+              </div>
+              <div class="score-copy"><div class="hero-score" id="heroScore"></div><div class="score-caption">Correct answers</div><div class="badge-pill" id="heroBadge"></div></div>
+            </div>
+          </div>
+          <div id="heroMeta" hidden></div><div id="heroEmoji" hidden></div>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="result-summary"><strong>Keep building on this result.</strong><p>Review the questions you missed, strengthen those topics, and keep practising.</p></div>
+
+        <div class="section" id="reviewSection" hidden>
+          <h2 class="section-title">Answer review</h2>
+          <div class="review-tools">
+            <div class="tabs" role="group" aria-label="Filter questions">
+              <button type="button" class="tab" id="tabWrong" aria-pressed="true">Incorrect</button>
+              <button type="button" class="tab" id="tabUnanswered" aria-pressed="false">Unanswered</button>
+              <button type="button" class="tab" id="tabCorrect" aria-pressed="false">Correct</button>
+              <button type="button" class="tab" id="tabAll" aria-pressed="false">All</button>
+            </div>
+            <input class="review-search" id="reviewSearch" type="search" placeholder="Search questions…" aria-label="Search questions in your review">
+          </div>
+          <p class="review-count" id="reviewCount" aria-live="polite"></p>
+          <div id="reviewList"></div>
+        </div>
+      </div>
+    </main>
+
+    <div class="bottom-actions" id="bottomActions" hidden>
+      <button type="button" class="btn btn-primary" id="viewReviewBtn"><span aria-hidden="true">⌕</span> View answer review</button>
+      <button type="button" class="btn btn-secondary" id="retakeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg> Retake examination</button>
+      <a class="btn btn-secondary" href="practice-setup.html">← Back to practice</a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    /* ====== CONFIG ======
+       The quiz page sends the user here as results.html?result=<id>.
+       The page loads that saved attempt from Supabase through get_practice_result(),
+       then RE-CALCULATES the score from the stored answers and the correct answers.
+       Nothing is read from the URL except the id, so the score cannot be faked or go stale. */
+    const CONFIG = {
+      SUPABASE_URL: 'https://ibuqvaqlkpcqqreybiec.supabase.co',
+      SUPABASE_ANON_KEY: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
+      RPC_NAME: 'get_practice_result',
+      loginPage: 'auth.html',
+      setupPage: 'practice-setup.html',
+      homePage: 'home.html',
+      /* RETAKE: the page where users actually answer questions (the CBT session page).
+         CHANGE THIS to its exact file name. It is opened as
+         <quizPage>?retake=<result id>&course=<course id>&mode=<mode> */
+      quizPage: 'cbt.html'
+    };
+    /* ==================== */
+
+    const $ = (id) => document.getElementById(id);
+    const LETTERS = 'ABCDEFGHIJ';
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const tier = (p) => (p >= 70 ? 'emerald' : p >= 50 ? 'amber' : 'red');
+    const optText = (o) => (o && typeof o === 'object') ? (o.text ?? o.label ?? '') : String(o ?? '');
+    const toIdx = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+
+    const resultId = (new URLSearchParams(location.search).get('result') || '').trim();
+    let db = null;
+    let reviewFilter = 'wrong';
+    let reviewQuery = '';
+    let model = null;
+
+    function showStatus(msg) {
+      $('statusText').innerHTML = '<strong>Problem:</strong> ' + esc(msg);
+      $('statusBanner').hidden = false;
+    }
+    function showEmpty(msg, linkText, href) {
+      $('loadingState').hidden = true;
+      $('resultWrap').style.display = 'none';
+      $('bottomActions').hidden = true;
+      const box = $('emptyState');
+      box.hidden = false;
+      box.innerHTML = esc(msg) + (href ? '<br><a href="' + esc(href) + '">' + esc(linkText) + '</a>' : '');
+    }
+    function formatDuration(sec) {
+      if (sec == null || !isFinite(sec) || sec <= 0) return '–';
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+      if (h > 0) return h + 'h ' + String(m).padStart(2, '0') + 'm';
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    /* ---------- Strict scoring ----------
+       A question is correct ONLY when an answer was given AND it equals the correct option.
+       Unanswered questions are never correct and are counted separately.
+       Percentage = correct / total questions in the attempt (unanswered count against you). */
+    function buildModel(raw) {
+      const rawItems = Array.isArray(raw.items) ? raw.items : [];
+      const items = rawItems.map((it, i) => {
+        const options = Array.isArray(it.options) ? it.options : [];
+        const correctIdx = toIdx(it.correct_index);
+        const selectedIdx = toIdx(it.selected_index);
+        const valid = correctIdx !== null && correctIdx >= 0 && correctIdx < options.length;
+        const answered = selectedIdx !== null;
+        return {
+          pos: it.position != null ? Number(it.position) : i,
+          question: it.question || '',
+          options, correctIdx, selectedIdx, valid, answered,
+          isCorrect: valid && answered && selectedIdx === correctIdx,
+          explanation: (it.explanation || '').trim(),
+          topic: (it.topic || '').trim(),
+          imageUrl: typeof it.image_url === 'string' && /^https:\/\//i.test(it.image_url.trim()) ? it.image_url.trim() : ''
+        };
+      }).sort((a, b) => a.pos - b.pos);
+
+      const total = items.length;
+      const correct = items.filter((x) => x.isCorrect).length;
+      const unanswered = items.filter((x) => !x.answered).length;
+      const wrong = total - correct - unanswered;
+      const percentage = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+      if (raw.correct != null && Number(raw.correct) !== correct) {
+        console.warn('[results] server score', raw.correct, 'differs from recalculated', correct, '- using recalculated.');
+      }
+
+      const byTopic = new Map();
+      items.forEach((x) => {
+        if (!x.topic) return;
+        if (!byTopic.has(x.topic)) byTopic.set(x.topic, { name: x.topic, c: 0, t: 0 });
+        const g = byTopic.get(x.topic); g.t++; if (x.isCorrect) g.c++;
+      });
+      const topics = [...byTopic.values()]
+        .map((g) => ({ ...g, p: g.t ? Math.round((g.c / g.t) * 100) : 0 }))
+        .sort((a, b) => a.p - b.p);
+
+      return {
+        items, total, correct, wrong, unanswered, percentage, topics,
+        mode: raw.mode === 'timed' ? 'timed' : 'practice',
+        title: raw.course_title || '', code: raw.course_code || '', courseId: raw.course_id || '',
+        duration: raw.duration_seconds != null ? Number(raw.duration_seconds) : null,
+        invalid: items.filter((x) => !x.valid).length
+      };
+    }
+
+    /* ---------- Render ---------- */
+    function render(m) {
+      const p = m.percentage;
+      const remark = p >= 90 ? 'Excellent' : p >= 80 ? 'Very good' : p >= 70 ? 'Good' : p >= 50 ? 'Fair' : 'Needs improvement';
+      $('heroTitle').textContent = 'Examination completed!';
+      $('heroSub').textContent = (m.code || m.title || 'Course') + ' CBT Results';
+      $('heroScore').textContent = m.correct + '/' + m.total;
+      $('heroPercentage').textContent = p + '%';
+      $('scoreRing').style.setProperty('--score-progress', p + '%');
+      $('heroBadge').textContent = remark;
+      const cards = [
+        { v: m.correct, l: 'Correct answers' },
+        { v: m.wrong, l: 'Wrong answers' },
+        { v: m.total - m.unanswered, l: 'Questions attempted' },
+        { v: m.unanswered, l: 'Unanswered' }
+      ];
+      $('statsGrid').innerHTML = cards.map((x) =>
+        `<div class="stat-card"><div class="stat-value">${esc(x.v)}</div><div class="stat-label">${esc(x.l)}</div></div>`).join('');
+
+      const q = m.courseId ? `?course=${encodeURIComponent(m.courseId)}` : '';
+
+
+      $('reviewSection').hidden = true;
+      $('viewReviewBtn').textContent = 'View answer review';
+      renderReview();
+
+      $('loadingState').hidden = true;
+      $('emptyState').hidden = true;
+      $('resultWrap').hidden = false;
+      $('resultWrap').style.display = 'flex';
+      $('bottomActions').hidden = false;
+    }
+
+    function renderReview() {
+      const m = model;
+      const matchesFilter = (x) => {
+        if (reviewFilter === 'wrong') return x.answered && !x.isCorrect;
+        if (reviewFilter === 'unanswered') return !x.answered;
+        if (reviewFilter === 'correct') return x.answered && x.isCorrect;
+        return true;
+      };
+      const query = reviewQuery.trim().toLowerCase();
+      const filtered = m.items.filter(x => {
+        if (!matchesFilter(x)) return false;
+        if (!query) return true;
+        return [x.question, x.topic, x.explanation, ...x.options].some(value => String(value || '').toLowerCase().includes(query));
+      });
+      const labels = { wrong:'Incorrect', unanswered:'Unanswered', correct:'Correct', all:'All' };
+      ['wrong','unanswered','correct','all'].forEach(key => {
+        const button = $('tab' + key.charAt(0).toUpperCase() + key.slice(1));
+        if (button) button.setAttribute('aria-pressed', String(reviewFilter === key));
+      });
+      $('reviewCount').textContent = query
+        ? filtered.length + ' matching ' + (filtered.length === 1 ? 'question' : 'questions')
+        : filtered.length + ' ' + (filtered.length === 1 ? 'question' : 'questions') + ' · ' + labels[reviewFilter];
+      if (!filtered.length) {
+        $('reviewList').innerHTML = '<div class="review-empty">No questions match this filter.</div>';
+        return;
+      }
+      $('reviewList').innerHTML = filtered.map(x => {
+        const selectedLabel = x.answered && x.selectedIdx >= 0 && x.selectedIdx < x.options.length
+          ? (LETTERS[x.selectedIdx] || (x.selectedIdx + 1)) + '. ' + optText(x.options[x.selectedIdx])
+          : 'Not answered';
+        const correctLabel = x.valid && x.correctIdx >= 0 && x.correctIdx < x.options.length
+          ? (LETTERS[x.correctIdx] || (x.correctIdx + 1)) + '. ' + optText(x.options[x.correctIdx])
+          : 'Answer unavailable';
+        const state = !x.answered ? 'unanswered' : x.isCorrect ? 'good' : 'bad';
+        const explanation = x.explanation || 'Explanation not available for this question yet.';
+        return '<article class="rev-item ' + state + '">' +
+          '<div class="rev-head"><span class="rev-num">Question ' + (x.pos + 1) + '</span><span class="rev-status">' + (x.isCorrect ? 'Correct' : x.answered ? 'Incorrect' : 'Unanswered') + '</span></div>' +
+          '<div class="rev-q">' + esc(x.question) + '</div>' +
+          '<div class="rev-ans ' + (x.isCorrect ? 'you-good' : 'you-bad') + '"><small>Your answer</small>' + esc(selectedLabel) + '</div>' +
+          '<div class="rev-ans"><small>Correct answer</small>' + esc(correctLabel) + '</div>' +
+          '<div class="rev-exp"><b>Explanation</b><br>' + esc(explanation) + '</div>' +
+          '</article>';
+      }).join('');
+    }
+
+    /* ---------- Retake Practice ----------
+       Sends the user back to the quiz page with the id of the attempt they just finished.
+       The quiz page then loads the SAME questions through get_retake_questions(), already
+       shuffled into a new order, and skips the normal "new questions" picker. */
+    function retake() {
+      if (!model || !resultId) return;
+      const params = new URLSearchParams({ retake: resultId, mode: model.mode, kind: 'retake' });
+      if (model.courseId) params.set('course', model.courseId);
+      location.href = CONFIG.quizPage + '?' + params.toString();
+    }
+
+    /* ---------- Load ---------- */
+    async function load() {
+      $('statusBanner').hidden = true;
+      $('loadingState').hidden = false;
+      $('emptyState').hidden = true;
+
+      if (!resultId) return showEmpty('No result selected.', 'Start a practice session', CONFIG.setupPage);
+      if (!window.supabase || !window.supabase.createClient) {
+        $('loadingState').hidden = true;
+        return showStatus('The app did not load. Check your connection and retry.');
+      }
+      if (!db) db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+
+      try {
+        const { data: { session }, error: sErr } = await db.auth.getSession();
+        if (sErr) throw sErr;
+        if (!session) {
+          const next = location.pathname.split('/').pop() + location.search;
+          return location.replace(`${CONFIG.loginPage}?next=${encodeURIComponent(next)}`);
+        }
+
+        const { data, error } = await db.rpc(CONFIG.RPC_NAME, { p_result_id: resultId });
+        if (error) throw error;
+        if (!data) return showEmpty('We couldn’t find that result. It may belong to another account.', 'Start a practice session', CONFIG.setupPage);
+
+        const raw = typeof data === 'string' ? JSON.parse(data) : data;
+        model = buildModel(raw);
+        if (!model.total) return showEmpty('This session has no questions, so there is nothing to score.', 'Start a practice session', CONFIG.setupPage);
+
+        render(model);
+        if (model.invalid > 0) {
+          showStatus(`${model.invalid} question(s) have no valid answer key and were counted as not correct.`);
+        }
+      } catch (e) {
+        console.error('[results] load failed:', e);
+        $('loadingState').hidden = true;
+        showStatus('Could not load your result: ' + ((e && e.message) || e));
+      }
+    }
+
+    $('statusRetry').addEventListener('click', load);
+    $('retakeBtn').addEventListener('click', retake);
+    const reviewTabs = { tabWrong:'wrong', tabUnanswered:'unanswered', tabCorrect:'correct', tabAll:'all' };
+    Object.entries(reviewTabs).forEach(([id, filter]) => {
+      $(id).addEventListener('click', () => {
+        reviewFilter = filter;
+        renderReview();
+      });
+    });
+    $('reviewSearch').addEventListener('input', event => {
+      reviewQuery = event.target.value || '';
+      renderReview();
+    });
+    $('viewReviewBtn').addEventListener('click', () => {
+      const section = $('reviewSection');
+      section.hidden = !section.hidden;
+      if (!section.hidden) { reviewFilter = 'wrong'; renderReview(); }
+      $('viewReviewBtn').textContent = section.hidden ? 'View answer review' : 'Hide answer review';
+      if (!section.hidden) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    document.addEventListener('DOMContentLoaded', load);
+  })();
+  </script>
+
+  <!-- Fills and colours the score ring from the score the page already shows (separate from the page script above) -->
+  <script>
+    (function () {
+      var percentage = document.getElementById('heroPercentage');
+      var ring = document.getElementById('scoreRing');
+      if (!percentage || !ring) return;
+      function sync() {
+        var n = parseInt(percentage.textContent, 10);
+        if (isNaN(n)) n = 0;
+        n = Math.max(0, Math.min(100, n));
+        ring.style.setProperty('--score-progress', n + '%');
+      }
+      new MutationObserver(sync).observe(percentage, { childList: true, characterData: true, subtree: true });
+      sync();
+    })();
+  </script>
+<script src="prime-motion.js?v=1" defer></script>
+
+
+  <script src="/nav.js?v=20261225-uniform-nav-v1" defer></script>
+</body>
+</html>

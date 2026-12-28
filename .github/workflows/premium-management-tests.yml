@@ -1,0 +1,60 @@
+name: PRIME Premium Management Tests
+
+on:
+  pull_request:
+    paths:
+      - "admin/admin.html"
+      - "api/admin.js"
+      - "src/index.mjs"
+      - "pro-ui.js"
+      - "learn.js"
+      - "material-details.html"
+      - "quota.js"
+      - "ai-assistant-chat.js"
+      - "gpa-cgpa-planner.html"
+      - "prime-ai-access.js"
+      - "practice-setup.html"
+      - "src/handlers/explain.mjs"
+      - "index.ts"
+      - "pdf-reader.html"
+      - "cbt.html"
+      - "supabase/migrations/**"
+      - "tests/premium-usage-management.test.mjs"
+      - "tests/premium-package-management.test.mjs"
+      - "tests/premium-subscriber-management.test.mjs"
+      - "tests/premium-admin-audit.test.mjs"
+      - "tests/premium-dedicated-page.test.mjs"
+      - "tests/premium-test-account-admin.test.mjs"
+      - "tests/pro-popup-test-account-only.test.mjs"
+      - "tests/pro-access.test.mjs"
+      - "tests/premium-admin-restoration.test.mjs"
+      - "tests/premium-test-only-access.test.mjs"
+      - "tests/basic-premium-feature-trials.test.mjs"
+      - "tests/topic-pdf-daily-limit.test.mjs"
+      - "tests/premium-no-student-upsells.test.mjs"
+      - ".github/workflows/premium-management-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  premium-management:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check Worker and browser JavaScript syntax
+        run: |
+          node --check src/index.mjs
+          node --check src/handlers/explain.mjs
+          node --check quota.js
+          node --check ai-assistant-chat.js
+          node --input-type=module --check < api/admin.js
+          node --check pro-ui.js
+          node --check prime-pro-popup.js
+          node --check learn.js
+      - name: Run Premium management regression tests
+        run: |
+          node --test tests/premium-usage-management.test.mjs tests/premium-package-management.test.mjs tests/premium-subscriber-management.test.mjs tests/premium-admin-audit.test.mjs tests/premium-dedicated-page.test.mjs tests/premium-test-account-admin.test.mjs tests/pro-popup-test-account-only.test.mjs tests/pro-access.test.mjs tests/premium-admin-restoration.test.mjs tests/premium-test-only-access.test.mjs tests/basic-premium-feature-trials.test.mjs tests/topic-pdf-daily-limit.test.mjs tests/premium-no-student-upsells.test.mjs

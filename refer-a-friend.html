@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070D1C"><title>Refer a Friend | PRIME CBT</title>
+<link rel="stylesheet" href="responsive.css?v=20261215-deep-navy"><link rel="stylesheet" href="nav.css?v=20261225-uniform-nav-v1">
+<style>
+:root{--bg:#070D1C;--card:#10192B;--line:#273852;--text:#F1F5FF;--muted:#9BAAC0;--mint:#31D3A2}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+.growth-wrap{width:min(100%,900px);margin:0 auto;padding:22px 16px 110px;display:grid;gap:16px}
+.growth-head{display:flex;align-items:center;gap:12px}.back{color:var(--mint);text-decoration:none;font-size:24px}.growth-head h1{font-size:24px;margin:0}.muted{color:var(--muted);line-height:1.55}
+.growth-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.growth-card h2{font-size:17px;margin:0 0 10px}.link-row{display:flex;gap:8px;flex-wrap:wrap}.link-row input{flex:1;min-width:0;background:#070D1C;border:1px solid var(--line);border-radius:11px;padding:13px;color:var(--text);font-size:13px}
+.btn{border:0;border-radius:11px;padding:12px 16px;background:var(--mint);color:#070D1C;font-weight:800}.btn.secondary{background:#1A2941;color:var(--text);border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.stat{background:#0B1426;border:1px solid var(--line);border-radius:13px;padding:12px}.stat b{display:block;font-size:23px}.stat span{font-size:11px;color:var(--muted)}
+.list{display:grid;gap:10px}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item b{display:block}.item small{color:var(--muted)}
+.status{color:var(--mint);font-size:13px;min-height:18px}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.growth-head h1{font-size:21px}}
+</style>
+</head>
+<body class="pn-has-bottom pn-shared-nav-ready" data-nav="bottom-only">
+<main class="growth-wrap">
+<header class="growth-head"><a class="back" href="profile.html" aria-label="Back to profile">‹</a><div><h1>Refer a Friend</h1><div class="muted">Grow the PRIME CBT learning community.</div></div></header>
+<section class="growth-card">
+<h2>Your personal referral link</h2><p class="muted">Share this link with a friend. Their registration will be linked to you when they sign up using it. A referral reward becomes eligible after their first successful premium payment and admin approval.</p>
+<div class="link-row"><input id="referralLink" readonly value="Loading your referral link…"><button class="btn" id="copyReferral">Copy link</button><button class="btn secondary" id="shareReferral">Share</button></div>
+<p class="status" id="referralStatus" aria-live="polite"></p>
+</section>
+<section class="stats" id="referralStats"><div class="stat"><b>—</b><span>Link clicks</span></div><div class="stat"><b>—</b><span>Registrations</span></div><div class="stat"><b>—</b><span>Verified students</span></div><div class="stat"><b>—</b><span>Paid conversions</span></div><div class="stat"><b>—</b><span>Pending rewards</span></div><div class="stat"><b>—</b><span>Delivered rewards</span></div></section>
+<section class="growth-card"><h2>Your referrals</h2><div class="list" id="referralList"><p class="muted">Loading referrals…</p></div></section>
+</main>
+<nav class="pn-bottom" aria-label="Main navigation">
+<a href="home.html" class="pn-item"><span>Home</span></a><a href="practice.html" class="pn-item"><span>Practice</span></a><a href="materials.html" class="pn-item"><span>Materials</span></a><a href="community.html" class="pn-item"><span>Community</span></a><a href="profile.html" class="pn-item is-active"><span>Profile</span></a>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/prime-auth.js?v=20261221-shared-auth"></script><script src="/referral-attribution.js?v=20261227-phase3"></script>
+<script>
+(function(){
+ const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString();
+ async function init(){
+  const ready=await window.PrimeAuth.waitForInitialSession(),session=ready&&ready.session;
+  if(!session){location.replace('/login.html?mode=login&next=refer-a-friend.html');return;}
+  try{
+   const response=await fetch('/api/referrals',{headers:{authorization:'Bearer '+session.access_token},cache:'no-store'});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not load your referral link.');
+   $('referralLink').value=data.referral_url||'';
+   const s=data;
+   const metrics=[['clicks','Link clicks'],['registrations','Registrations'],['verified','Verified students'],['conversions','Paid conversions'],['pending_rewards','Pending rewards'],['rewards_delivered','Delivered rewards'],['reward_points','Referral reward points']];
+   $('referralStats').innerHTML=metrics.map(([key,label])=>'<div class="stat"><b>'+fmt(s[key])+'</b><span>'+label+'</span></div>').join('');
+   const rows=Array.isArray(s.referrals)?s.referrals:[];
+   $('referralList').innerHTML=rows.length?rows.map(r=>'<div class="item"><b>'+String(r.name||'PRIME CBT student').replace(/[&<>]/g,'')+'</b><small>'+String(r.status||'registered').replace(/_/g,' ')+' · Reward: '+String(r.reward_status||'not eligible').replace(/_/g,' ')+(r.reward_type?' · '+String(r.reward_type).replace(/_/g,' ')+' '+fmt(r.reward_value):'')+'</small></div>').join(''):'<p class="muted">No referrals yet. Share your link to invite your friends.</p>';
+  }catch(e){$('referralStatus').textContent=e.message||'Unable to load referrals.';}
+ }
+ $('copyReferral').onclick=async()=>{try{await navigator.clipboard.writeText($('referralLink').value);$('referralStatus').textContent='Referral link copied.';}catch(e){$('referralLink').select();document.execCommand('copy');$('referralStatus').textContent='Referral link copied.';}};
+ $('shareReferral').onclick=async()=>{const url=$('referralLink').value;if(!url)return;if(navigator.share){try{await navigator.share({title:'Join me on PRIME CBT',text:'Study smarter with PRIME CBT. Sign up using my referral link:',url});}catch(e){}}else{$('copyReferral').click();}};
+ init();
+})();
+</script>
+<script src="nav.js?v=20261225-uniform-nav-v1" defer></script>
+</body></html>
