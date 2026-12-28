@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [practice, setup, exam, results, entitlements] = await Promise.all([
+const [practice, setup, exam, results, entitlements, mockEntitlements] = await Promise.all([
   readFile(new URL('../practice.html', import.meta.url), 'utf8'),
   readFile(new URL('../practice-setup.html', import.meta.url), 'utf8'),
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
   readFile(new URL('../results.html', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261224231955_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8')
+  readFile(new URL('../supabase/migrations/20261224231955_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261228150000_basic_mock_exam_ten_question_cap.sql', import.meta.url), 'utf8')
 ]);
 
 test('Practice starts with exactly six academic levels and renders their course counts', () => {
@@ -42,14 +43,14 @@ test('Setup verifies plan before displaying question choices and visibly explain
   assert.match(setup, /Unlimited per session/);
 });
 
-test('Basic cannot open Mock Exams or Weak Topics from the setup screen', () => {
+test('Basic can open Mock Exams while Weak Topics remains restricted', () => {
   assert.match(setup, /state\.kind === 'weak' && premium\?\.feature_flags\?\.advanced_practice_modes !== true/);
-  assert.match(setup, /state\.kind === 'mock' && premium\?\.feature_flags\?\.full_mock_exams !== true/);
+  assert.doesNotMatch(setup, /state\.kind === 'mock' && premium\?\.feature_flags\?\.full_mock_exams !== true/);
   assert.match(setup, /Weak Topics is not available/);
   assert.doesNotMatch(setup, /Upgrade to|View Plans|premium\\.html/);
-  assert.match(setup, /Full Mock Exams are not available/);
+  assert.doesNotMatch(setup, /Full Mock Exams are not available/);
   assert.doesNotMatch(setup, /Upgrade to|View Plans|premium\\.html/);
-  assert.match(practice, /m\.route !== 'Mock Exam' \|\| premiumFeatureFlags\.full_mock_exams === true/);
+  assert.doesNotMatch(practice, /m\.route !== 'Mock Exam' \|\| premiumFeatureFlags\.full_mock_exams === true/);
 });
 
 test('CBT direct links re-check entitlements and cap Basic question loading', () => {
@@ -59,6 +60,8 @@ test('CBT direct links re-check entitlements and cap Basic question loading', ()
   assert.match(exam, /kind === 'mock' \|\| P\.get\('exam'\) === '1'/);
   assert.match(exam, /await ensureSession\(\)/);
   assert.match(entitlements, /Basic practice sessions are limited to 10 questions/);
+  assert.match(mockEntitlements, /full_mock_exams}', 'true'/);
+  assert.match(mockEntitlements, /max_questions = 10/);
 });
 
 test('Session creation, feedback and final submission are server-enforced and retry-safe', () => {
