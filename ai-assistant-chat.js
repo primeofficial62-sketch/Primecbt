@@ -1,5 +1,5 @@
-// PRIME-CBT AI Study Assistant - browser chat script (loaded by ai-assistant.html)
-// Talks to /api/assistant (chat) and /api/study-tools (summaries, flashcards)
+// PRIME AI Tutor browser chat script (loaded by ai-tutor.html)
+// Talks to /api/assistant for conversational AI
 
 (function () {
   // ========== SUPABASE CLIENT (same project as the rest of the app) ==========
