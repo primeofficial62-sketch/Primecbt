@@ -647,10 +647,10 @@
         continueBtn.disabled = true;
         continueBtn.textContent = 'Continue';
         statusLine.textContent = 'Plan changes are not currently enabled for this account.';
-      } else if (isBasic) {
+      } else if (plan.id === 'basic') {
         continueBtn.disabled = true;
         continueBtn.textContent = 'Basic is free';
-        statusLine.textContent = 'Basic is the free plan. Your current paid access remains active until its expiry; it will not renew automatically.';
+        statusLine.textContent = 'Basic is the free plan. Select Pro or Elite to subscribe.';
       } else {
         continueBtn.disabled = false;
         continueBtn.textContent = 'Subscribe Now';
