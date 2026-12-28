@@ -1,5 +1,5 @@
-// PRIME-CBT AI Study Assistant - browser chat script (loaded by ai-assistant.html)
-// Talks to /api/assistant (chat) and /api/study-tools (summaries, flashcards)
+// PRIME AI Tutor browser chat script (loaded by ai-tutor.html)
+// Talks to /api/assistant for conversational AI
 
 (function () {
   // ========== SUPABASE CLIENT (same project as the rest of the app) ==========
@@ -826,7 +826,6 @@
     }catch(error){imageStatus.textContent=error.message||'Image generation failed.';}
     finally{imageGenerate.disabled=false;}
   });
-  $('openStudyTools').addEventListener('click', function () { menuClose(); openTools(); });
   // Document uploads: extract readable text locally before sending it with the prompt.
   var uploadInput = $('fileUploadInput');
   function loadExternalScript(src) {
@@ -984,6 +983,14 @@
   var voiceButton = $('voiceInput');
   var voiceFinalText = '';
   var voiceInterimText = '';
+  function formatVoiceDictation(value) {
+    var text = String(value || '').replace(/[\t ]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+    if (!text) return '';
+    text = text.replace(/([.!?])\s+([a-z])/g, function (_, punctuation, letter) { return punctuation + '\n' + letter.toUpperCase(); });
+    text = text.replace(/(^|\n)([a-z])/g, function (_, prefix, letter) { return prefix + letter.toUpperCase(); });
+    if (!/[.!?…]["'”’)]?$/.test(text)) text += '.';
+    return text;
+  }
   function updateVoiceComposer() {
     var prefix = voiceBase ? voiceBase + (voiceFinalText || voiceInterimText ? ' ' : '') : '';
     chatInput.value = prefix + voiceFinalText + voiceInterimText;
@@ -1032,9 +1039,10 @@
         voiceButton.title = 'Record voice message';
         voiceButton.textContent = '🎙';
         if (voiceFinalText.trim()) {
-          chatInput.value = (voiceBase ? voiceBase + ' ' : '') + voiceFinalText.trim();
+          var formattedTranscript = formatVoiceDictation(voiceFinalText);
+          chatInput.value = (voiceBase ? voiceBase.replace(/\s+$/, '') + '\n\n' : '') + formattedTranscript;
           autosize();
-          note('Recording stopped. Review your text, then tap Send.');
+          note('Recording stopped. Review your formatted transcript, then tap Send.');
         } else if (!voiceButton.dataset.failed) {
           note('No speech was captured. Tap the microphone and try again.');
         }
@@ -1216,137 +1224,7 @@
     else listenVoiceTurn();
   });
 
-  // ---------- study tools: summaries and flashcards ----------
-  var modal = el('div', 'aix-modal');
-  modal.hidden = true;
-  modal.innerHTML =
-    '<div class="aix-panel" role="dialog" aria-label="Summaries and flashcards">' +
-    '<div class="aix-ph"><strong>Summaries and flashcards</strong><button type="button" class="aix-x" aria-label="Close">&times;</button></div>' +
-    '<input class="aix-search" type="search" placeholder="Search your materials">' +
-    '<select class="aix-select" size="6" aria-label="Choose a material"></select>' +
-    '<div class="aix-row"><button type="button" class="aix-go" data-a="summary">Summarise</button><button type="button" class="aix-go" data-a="flashcards">Flashcards</button></div>' +
-    '<div class="aix-out" aria-live="polite"></div></div>';
-  document.body.appendChild(modal);
-
-  var mSearch = modal.querySelector('.aix-search');
-  var mSelect = modal.querySelector('.aix-select');
-  var mOut = modal.querySelector('.aix-out');
-  var mGo = modal.querySelectorAll('.aix-go');
-  var materials = [], materialsLoaded = false;
-
-  function closeTools() { modal.hidden = true; }
-  modal.querySelector('.aix-x').addEventListener('click', closeTools);
-  modal.addEventListener('click', function (e) { if (e.target === modal) closeTools(); });
-
-  function fillOptions() {
-    var q = mSearch.value.trim().toLowerCase();
-    mSelect.innerHTML = '';
-    materials.filter(function (m) {
-      return !q || ((m.title || '') + ' ' + (m.course || '') + ' ' + (m.topic || '')).toLowerCase().indexOf(q) > -1;
-    }).slice(0, 200).forEach(function (m) {
-      var o = document.createElement('option');
-      o.value = m.id;
-      o.textContent = (m.course ? m.course + ' - ' : '') + (m.title || 'Untitled');
-      mSelect.appendChild(o);
-    });
-  }
-  mSearch.addEventListener('input', fillOptions);
-
-  async function openTools() {
-    modal.hidden = false;
-    if (materialsLoaded) return;
-    mOut.textContent = 'Loading your materials...';
-    try {
-      var r = await sb.from('materials').select('id,title,course,topic,file_url,file_type,material_type').order('created_at', { ascending: false }).limit(300);
-      if (r.error) throw r.error;
-      materials = (r.data || []).filter(function (m) { return /\.(pdf|pptx|docx|txt)(\?|#|$)/i.test(m.file_url || '') || /^(pdf|pptx|docx|txt)$/i.test(m.file_type || m.material_type || ''); });
-      materialsLoaded = true;
-      mOut.textContent = materials.length ? 'Pick a material, then choose Summarise or Flashcards.' : 'No materials are available yet.';
-    } catch (e) {
-      mOut.textContent = "Couldn't load materials. Check your connection and try again.";
-    }
-    fillOptions();
-  }
-
-  function setGo(disabled) { mGo.forEach(function (b) { b.disabled = disabled; }); }
-
-  mGo.forEach(function (b) {
-    b.addEventListener('click', async function () {
-      var id = mSelect.value;
-      var action = b.getAttribute('data-a');
-      if (!id) { mOut.textContent = 'Choose a material first.'; return; }
-      var title = mSelect.options[mSelect.selectedIndex].textContent;
-      mOut.textContent = 'Working on it. This can take up to a minute...';
-      setGo(true);
-      try {
-        var token = await getToken();
-        if (!token) { window.location.replace('/auth.html?mode=login'); return; }
-        var res = await fetch('/api/study-tools', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-          body: JSON.stringify({ action: action, material_id: id })
-        });
-        var data = await res.json().catch(function () { return {}; });
-        if (!res.ok) throw new Error(data.error || 'Something went wrong (' + res.status + ').');
-        if (action === 'summary') showSummary(data, title); else showCards(data.cards, data.clipped);
-      } catch (e) {
-        mOut.textContent = e.message || 'Something went wrong. Please try again.';
-      } finally { setGo(false); }
-    });
-  });
-
-  function showSummary(d, title) {
-    var md = d.summary;
-    if (d.key_points && d.key_points.length) md += '\n\n#### Key points\n' + d.key_points.map(function (p) { return '- ' + p; }).join('\n');
-    if (d.likely_questions && d.likely_questions.length) md += '\n\n#### Likely exam questions\n' + d.likely_questions.map(function (q, i) { return (i + 1) + '. ' + q; }).join('\n');
-    mOut.innerHTML = renderMarkdown(md);
-    if (d.clipped) mOut.appendChild(el('p', 'aix-hint', 'This PDF is long, so only the first part was used.'));
-    var ask = el('button', 'aix-go', 'Ask the assistant about this');
-    ask.type = 'button';
-    ask.style.marginTop = '12px';
-    ask.addEventListener('click', function () {
-      closeTools();
-      chatInput.value = 'I just read the summary of "' + title + '". Quiz me on it, one question at a time.';
-      autosize();
-      chatInput.focus();
-    });
-    mOut.appendChild(ask);
-  }
-
-  function showCards(cards, clipped) {
-    var deck = cards.slice(), i = 0, flipped = false;
-    mOut.innerHTML = '';
-    var card = el('div', 'aix-card');
-    card.setAttribute('role', 'button');
-    card.tabIndex = 0;
-    var counter = el('span');
-    var prev = el('button', null, 'Back');
-    var next = el('button', null, 'Next');
-    var shuffle = el('button', null, 'Shuffle');
-    [prev, next, shuffle].forEach(function (b) { b.type = 'button'; });
-    var ctl = el('div', 'aix-cc');
-    ctl.appendChild(prev); ctl.appendChild(counter); ctl.appendChild(shuffle); ctl.appendChild(next);
-    mOut.appendChild(card);
-    mOut.appendChild(ctl);
-    mOut.appendChild(el('p', 'aix-hint', 'Tap the card to flip it.' + (clipped ? ' Only the first part of this long PDF was used.' : '')));
-    function draw() {
-      card.classList.toggle('back', flipped);
-      card.innerHTML = renderMarkdown(flipped ? deck[i].back : deck[i].front);
-      counter.textContent = (i + 1) + ' / ' + deck.length;
-    }
-    function flip() { flipped = !flipped; draw(); }
-    card.addEventListener('click', flip);
-    card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
-    prev.addEventListener('click', function () { i = (i - 1 + deck.length) % deck.length; flipped = false; draw(); });
-    next.addEventListener('click', function () { i = (i + 1) % deck.length; flipped = false; draw(); });
-    shuffle.addEventListener('click', function () {
-      for (var k = deck.length - 1; k > 0; k--) {
-        var j = Math.floor(Math.random() * (k + 1)), t = deck[k]; deck[k] = deck[j]; deck[j] = t;
-      }
-      i = 0; flipped = false; draw();
-    });
-    draw();
-  }
+  // Study summaries and flashcards live in the separate Learning Studio, not in PRIME AI Tutor.
 
   // ---------- events ----------
   chatForm.addEventListener('submit', function (e) { e.preventDefault(); submit(chatInput.value); });

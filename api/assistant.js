@@ -921,12 +921,13 @@ return async function handler(request) {
   // Role-based routing: Groq handles fast conversational turns; Gemini handles academic depth,
   // maths, statistics and document-grounded explanations. OpenRouter is the cross-provider backup.
   if (webSearchMode) {
-    const searchResponse = await groqSearchStream(env, providerMessages, maxTokens, webSearchMode === 'deep');
+    const deepResearch = webSearchMode === 'deep';
+    const searchResponse = await groqSearchStream(env, providerMessages, maxTokens, deepResearch)
+      || await geminiSearchStream(env, providerMessages, maxTokens, deepResearch);
     if (searchResponse) return withRequestId(searchResponse);
-    console.warn('PRIME AI search provider fallback:', { requestId, failedProvider: 'groq-browser-search', nextProviders: ['gemini', 'openrouter'] });
-    const searchFallback = await providerChatStream('gemini', providerMessages, maxTokens, requestId) || await providerChatStream('openrouter', providerMessages, maxTokens, requestId);
-    if (searchFallback) return withRequestId(searchFallback);
-    return withRequestId(json({ error: 'Web research is temporarily unavailable across the active AI providers.', code: 'AI_SEARCH_PROVIDERS_UNAVAILABLE', request_id: requestId }, 503));
+    console.warn('PRIME AI grounded search unavailable:', { requestId, providersTried: ['groq-browser-search', 'gemini-google-search'] });
+    // Never silently answer a requested web search with an ungrounded chat completion.
+    return withRequestId(json({ error: 'Grounded web research is temporarily unavailable. No unverified answer was generated; please try again shortly.', code: 'AI_SEARCH_PROVIDERS_UNAVAILABLE', request_id: requestId }, 503));
   }
 
   const academicTask = learningMode || !!body.document_context || !!image ||
