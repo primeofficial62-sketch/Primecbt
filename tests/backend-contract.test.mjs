@@ -890,7 +890,7 @@ test('AI Tutor exposes one Explain Course action and sequential Groq PDF/topic e
   assert.match(chat, /explainCourseMaterials/);
   assert.match(chat, /Explaining PDF/);
   assert.match(chat, /readUploadedDocument\(new File/);
-  assert.match(chat, /submit\(prompt,\{learningMode:true,documentContext:true,courseExplainer:true\}\)/);
+  assert.ok(chat.includes('submit(prompt,{learningMode:true,documentContext:true,courseExplainer:true,usageReservationId:usageReservationId}'));
   assert.match(chat, /payload.learning_mode = true/);
   assert.match(chat, /return await requestReply\(\)/);
 });
@@ -947,7 +947,7 @@ test('Course explainer sends scanned PDF pages to Groq vision one page at a time
   assert.match(chat, /allowScanned:true/);
   assert.match(chat, /parsed.emptyPages/);
   assert.match(chat, /scanPage.render/);
-  assert.match(chat, /submit\(scanPrompt,\{learningMode:true,documentContext:true,courseExplainer:true,image:pageImage\}\)/);
+  assert.ok(chat.includes('submit(scanPrompt,{learningMode:true,documentContext:true,courseExplainer:true,usageReservationId:usageReservationId,image:pageImage}'));
 });
 
 test('Scanned pages are rendered for Groq vision rather than rejected before processing', async () => {
