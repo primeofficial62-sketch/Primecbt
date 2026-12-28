@@ -5579,7 +5579,7 @@ const actions = {
 
   async premium_get(req) {
     await requireAuth(req);
-    const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,paystack_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
+    const keys = 'premium_launch_mode,pro_mode,premium_preview_emails,pro_test_emails,paystack_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {};
     rows.forEach(function (r) { values[r.key] = r.value; });
@@ -5590,6 +5590,7 @@ const actions = {
       .concat(Array.isArray(values.paystack_test_emails) ? values.paystack_test_emails : []);
     return {
       launch_mode: launchMode,
+      payment_mode: values.pro_mode === 'test' ? 'test' : values.pro_mode === 'live' ? 'live' : 'off',
       preview_emails: Array.from(new Set(previewEmails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean))),
       feature_flags: values.premium_feature_flags && typeof values.premium_feature_flags === 'object' ? values.premium_feature_flags : {},
       plan_features: values.premium_plan_features && typeof values.premium_plan_features === 'object' ? values.premium_plan_features : defaultPremiumPlanFeatures(),

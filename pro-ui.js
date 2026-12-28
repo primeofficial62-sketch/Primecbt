@@ -651,16 +651,10 @@
         continueBtn.disabled = true;
         continueBtn.textContent = 'Basic is free';
         statusLine.textContent = 'Basic is the free plan. Your current paid access remains active until its expiry; it will not renew automatically.';
-      } else if (currentId === 'basic' && plan.id !== 'pro') {
-        continueBtn.disabled = true;
-        continueBtn.textContent = 'Upgrade to Pro first';
-        statusLine.textContent = 'Move from Basic to Pro first, then you can upgrade to Elite.';
       } else {
         continueBtn.disabled = false;
-        continueBtn.textContent = currentId === 'elite' && plan.id === 'pro' ? 'Move to Pro' : 'Continue';
-        statusLine.textContent = currentId === 'elite' && plan.id === 'pro'
-          ? 'Choose Pro instead of Elite. Your plan changes only after successful payment confirmation.'
-          : 'Selected plan: ' + plan.name + '. Your plan changes only after server confirmation.';
+        continueBtn.textContent = 'Subscribe Now';
+        statusLine.textContent = 'Selected plan: ' + plan.name + '. Your subscription changes only after Paystack confirms successful payment.';
       }
     }
 
