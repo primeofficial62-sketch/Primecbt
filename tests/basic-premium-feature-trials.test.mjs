@@ -4,6 +4,7 @@ import test from "node:test";
 
 const sharedMigration = readFileSync(new URL("../supabase/migrations/20261228210000_restore_basic_ai_tutor_and_feature_quotas.sql", import.meta.url), "utf8");
 const perFeatureMigration = readFileSync(new URL("../supabase/migrations/20261228190000_prime_per_feature_daily_ai_quotas.sql", import.meta.url), "utf8");
+const reservationMigration = readFileSync(new URL("../supabase/migrations/20261227155031_gpa_cgpa_cloud_sync_and_ai_usage_reservations.sql", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("../src/handlers/explain.mjs", import.meta.url), "utf8");
 
