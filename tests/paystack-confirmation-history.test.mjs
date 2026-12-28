@@ -35,3 +35,9 @@ test('user can view subscriptions, expiry, transactions and saved receipts',()=>
  assert.match(history,/PrimePro\.receipt/);
  assert.match(profile,/href="transactions\.html"/);
 });
+
+test('recovered payment receipt stays open until the user closes or saves it',()=>{
+ assert.match(ui,/prime:receipt-closed/);
+ assert.match(readFileSync(new URL('../transactions.html',import.meta.url),'utf8'),/prime:receipt-closed/);
+ assert.doesNotMatch(readFileSync(new URL('../transactions.html',import.meta.url),'utf8'),/setTimeout\(\(\)=>location\.reload\(\),900\)/);
+});
