@@ -1174,6 +1174,6 @@ test('one Explain Course action shares a single AI usage reservation across all 
 test('PRIME AI browser timeout exceeds the backend 90-second generation timeout', async () => {
   const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
   const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
-  assert.match(chat, /controller\.abort\('timeout'\); \}, 100000\)/);
+  assert.match(chat, /controller\\.abort\\('timeout'\\); \\} \\}, 100000\\)/);
   assert.match(assistant, /const timeoutMs = learningMode \|\| webSearchMode \? 90000 : 35000/);
 });
