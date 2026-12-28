@@ -49,3 +49,10 @@ test("course explanation sections reuse one owner-scoped reservation until expli
  assert.ok(migration.includes("RESERVATION_ALREADY_FINISHED"));
  assert.ok(migration.includes("last_activity_at < now() - interval '10 minutes'"));
 });
+
+test("PDF reader cleanup respects active course-explainer usage leases", async () => {
+ const migration=await read("../supabase/migrations/20261228150347_prime_phase4_pdf_usage_reservation_lease.sql");
+ assert.ok(migration.includes("last_activity_at<now()-interval '10 minutes'"));
+ assert.ok(migration.includes("public.ai_tool_usage_reservations"));
+ assert.ok(migration.includes("set search_path = ''"));
+});
