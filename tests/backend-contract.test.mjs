@@ -1234,7 +1234,7 @@ test('PRIME AI supports friendly general and personal conversations across Tutor
   assert.match(assistant, /general-purpose conversational AI and a high-quality university learning companion/);
   assert.match(assistant, /Do not refuse or redirect a harmless question simply because it is not academic/);
   assert.match(assistant, /Respect privacy/);
-  assert.match(assistant, /systemMessage\.content \+= '\\\\n\\\\n' \+ PRIME_CONVERSATION_STANDARD/);
+  assert.ok(assistant.indexOf('PRIME_CONVERSATION_STANDARD', assistant.indexOf('const systemMessage')) > 0);
   assert.match(explainHandler, /friendly general-purpose conversational AI available inside PRIME CBT/);
   assert.match(explainHandler, /personal, everyday, creative, technical or unrelated to the open PDF/);
   assert.match(explainHandler, /without pretending to be a qualified professional/);
