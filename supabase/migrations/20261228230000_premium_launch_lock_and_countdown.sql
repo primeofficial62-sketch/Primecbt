@@ -147,9 +147,48 @@ begin
   if v_new = v_def then
     raise exception 'Could not safely connect LIVE plan access to pro_status.';
   end if;
-  if position('' 'can_manage',(is_tester or premium_mode=''live'')' in v_new) = 0
-    or position('' 'can_subscribe',((is_tester and m=''test'' and premium_mode=''test'') or premium_mode=''live'')' in v_new) = 0
-    or position('' 'plans'',case when (is_tester or premium_mode=''live'')' in v_new) = 0 then
+  if position($needle
+  execute v_new;
+
+  v_def := pg_get_functiondef('public.premium_plan_catalog()'::regprocedure);
+  v_new := replace(v_def,
+    'public.premium_access_status()->>''is_preview''=''true''',
+    'public.premium_access_status()->>''launch_mode'' in (''test'',''live'')');
+  if v_new = v_def then
+    raise exception 'Could not safely expose the Premium plan catalog in LIVE mode.';
+  end if;
+  execute v_new;
+end;
+$migration$;
+can_manage',(is_tester or premium_mode='live')$needle$ in v_new) = 0
+    or position($needle
+  execute v_new;
+
+  v_def := pg_get_functiondef('public.premium_plan_catalog()'::regprocedure);
+  v_new := replace(v_def,
+    'public.premium_access_status()->>''is_preview''=''true''',
+    'public.premium_access_status()->>''launch_mode'' in (''test'',''live'')');
+  if v_new = v_def then
+    raise exception 'Could not safely expose the Premium plan catalog in LIVE mode.';
+  end if;
+  execute v_new;
+end;
+$migration$;
+can_subscribe',((is_tester and m='test' and premium_mode='test') or premium_mode='live')$needle$ in v_new) = 0
+    or position($needle
+  execute v_new;
+
+  v_def := pg_get_functiondef('public.premium_plan_catalog()'::regprocedure);
+  v_new := replace(v_def,
+    'public.premium_access_status()->>''is_preview''=''true''',
+    'public.premium_access_status()->>''launch_mode'' in (''test'',''live'')');
+  if v_new = v_def then
+    raise exception 'Could not safely expose the Premium plan catalog in LIVE mode.';
+  end if;
+  execute v_new;
+end;
+$migration$;
+plans',case when (is_tester or premium_mode='live')$needle$ in v_new) = 0 then
     raise exception 'LIVE plan access update was incomplete.';
   end if;
   execute v_new;
