@@ -86,7 +86,7 @@ async function premiumFeatureForRequest(request) {
   }
   if (path === "/api/ai-intelligence") {
     // A Formula Library course scan is one bounded, student-initiated AI action.
-    if (action === "formula_library") return "ai_tutor";
+    if (action === "formula_library") return "ai_summaries";
     // Calculator output and task-status polling do not start a new AI generation.
     if (action === "calculate" || action === "get_task") return null;
     if (action === "extract_visual") return "ai_image_understanding";
@@ -94,7 +94,7 @@ async function premiumFeatureForRequest(request) {
       if (body.task_type === "study_plan" || body.task_type === "revision_pack") return "smart_revision_planner";
       if (body.task_type === "academic_review") return "advanced_performance_insights";
     }
-    return "ai_tutor";
+    return "ai_summaries";
   }
   // File upload/download is preparation for Tutor, not a separate AI inference.
   if (path.startsWith("/api/ai-attachments")) return null;
