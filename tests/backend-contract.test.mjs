@@ -1178,3 +1178,36 @@ test('PRIME AI browser timeout exceeds the backend 90-second generation timeout'
   assert.ok(chat.includes("controller.abort('timeout'); } }, 100000);"));
   assert.match(assistant, /const timeoutMs = learningMode \|\| webSearchMode \? 90000 : 35000/);
 });
+
+
+test('PRIME AI Tutor chat and course setup share the single PRIME Auth Supabase client', async () => {
+  const primeAuth = await readFile(new URL('../prime-auth.js', import.meta.url), 'utf8');
+  const tutorHtml = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  const tutor = await readFile(new URL('../ai-tutor.js', import.meta.url), 'utf8');
+  assert.match(primeAuth, /window\.PrimeAuth\s*=\s*\{/);
+  assert.match(primeAuth, /window\.supabaseClient\s*=\s*client/);
+  assert.match(tutorHtml, /@supabase\/supabase-js@2[\s\S]*?prime-auth\.js[\s\S]*?ai-assistant-chat\.js/);
+  assert.match(chat, /window\.PrimeAuth\s*&&\s*window\.PrimeAuth\.client\s*\|\|\s*window\.supabaseClient/);
+  assert.match(tutor, /window\.PrimeAuth&&window\.PrimeAuth\.client\|\|window\.supabaseClient/);
+  assert.doesNotMatch(chat, /window\.supabase\.createClient/);
+  assert.doesNotMatch(tutor, /window\.supabase\.createClient/);
+});
+
+test('PRIME AI Tutor branding uses the PRIME navy and mint palette', async () => {
+  const tutorHtml = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
+  assert.match(tutorHtml, /--bg:#070D1C/);
+  assert.match(tutorHtml, /--panel:#10192B/);
+  assert.match(tutorHtml, /#31D3A2/);
+  assert.doesNotMatch(tutorHtml, /#C75B12|#F29A55|#1A130F|#15100D/);
+});
+
+test('PRIME AI provider routing returns request correlation IDs and records fallback diagnostics', async () => {
+  const handler = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
+  const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
+  assert.match(handler, /const requestId =/);
+  assert.match(handler, /X-Prime-AI-Request-ID/);
+  assert.match(handler, /fallbackOrder: providerOrder/);
+  assert.match(handler, /AI_PROVIDERS_UNAVAILABLE/);
+  assert.match(chat, /request_id/);
+});
