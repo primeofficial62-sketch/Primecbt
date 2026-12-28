@@ -112,7 +112,9 @@ test("PDF practice button remains visible for parsed PDFs served from extensionl
 
 test("PDF Practice question navigator can be hidden and restored accessibly", () => {
   assert.match(readerHtml, /id="pdfPracticeNavigatorToggle" aria-expanded="true" aria-controls="pdfPracticeNavigator">Hide navigator/);
-  assert.match(readerHtml, /pdfPracticeNavigatorToggle').addEventListener\('click',[\s\S]*?grid\.hidden=!willShow[\s\S]*?aria-expanded/);
+  assert.ok(readerHtml.includes("$('pdfPracticeNavigatorToggle').addEventListener('click'"));
+  assert.ok(readerHtml.includes('grid.hidden=!willShow'));
+  assert.ok(readerHtml.includes("setAttribute('aria-expanded',String(willShow))"));
   assert.match(readerCss, /\.pdf-practice-nav-grid\[hidden\]\{display:none!important\}/);
 });
 
