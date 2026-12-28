@@ -31,6 +31,7 @@ declare
     'learn_audio_learning','learn_exam_insights','learn_personalised_learning'
   ];
   free_keys text[] := array['unlimited_practice','full_mock_exams','advanced_practice_modes'];
+  basic_free_keys text[] := array['learn_full_lessons'];
 begin
   if uid is null then
     return jsonb_build_object('launch_mode','off','is_preview',false,'is_test',false,
@@ -100,7 +101,7 @@ begin
       feature_enabled:=coalesce((global_flags->>feature_key)::boolean,false)
         and coalesce((plan_features->tier->>feature_key)::boolean,false)
         and coalesce(((activity_limits->feature_key)->>'enabled')::boolean,true)
-        and has_access;
+        and (has_access or (tier='basic' and feature_key=any(basic_free_keys)));
     end if;
     effective_flags:=effective_flags||jsonb_build_object(feature_key,feature_enabled);
   end loop;
