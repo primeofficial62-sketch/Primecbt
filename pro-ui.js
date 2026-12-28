@@ -111,6 +111,10 @@
       '@media(prefers-reduced-motion:reduce){.pp-check,.pp-check svg,.pp-splash h1,.pp-splash p,.pp-splash .pp-acts,.pp-isheet,.pp-sc{animation:none;opacity:1;stroke-dashoffset:0}.pp-conf{display:none}.pp-spin{animation:none}}' +
       /* receipt */
       '.pp-rc{background:#0f172a;border:1px solid #334155;border-radius:18px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.pp-ov#pp-receipt-ov{background:rgba(7,13,28,.18)!important;-webkit-backdrop-filter:blur(10px) saturate(118%)!important;backdrop-filter:blur(10px) saturate(118%)!important}' +
+      '#pp-receipt-ov .pp-sheet{background:linear-gradient(135deg,#142B3A 0%,#10192B 58%,#142B3A 100%)!important;background-color:#10192B!important;background-image:linear-gradient(135deg,#142B3A 0%,#10192B 58%,#142B3A 100%)!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid rgba(49,211,162,.38)!important;box-shadow:0 26px 90px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.07)!important}' +
+      '#ppReceiptCard{position:relative;background:linear-gradient(135deg,#142B3A 0%,#10192B 58%,#142B3A 100%)!important;background-color:#10192B!important;background-image:linear-gradient(135deg,#142B3A 0%,#10192B 58%,#142B3A 100%)!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid rgba(49,211,162,.38)!important;border-radius:22px!important;box-shadow:0 18px 48px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.07)!important;color:#F5F8FF!important}' +
+      '#ppReceiptCard .pp-rc-b{background:transparent!important;color:#F5F8FF!important}' +
       '.pp-rc-top{background:linear-gradient(135deg,#10b981,#2dd4bf);padding:18px 18px;color:#022c22}' +
       '.pp-rc-top small{letter-spacing:2px;font-weight:800;font-size:.7rem}.pp-rc-top b{display:block;font-size:1.25rem;margin-top:4px}.pp-rc-top span{font-size:.78rem;color:#064e3b}' +
       '.pp-rc-b{padding:6px 18px 18px}.pp-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #1e293b;font-size:.85rem}' +
