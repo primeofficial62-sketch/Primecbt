@@ -11,7 +11,7 @@ test("Premium launch is closed by default and LIVE restores the Basic/Pro/Elite 
   assert.match(migration, /when launch_mode='live' then true/);
   assert.match(migration, /when launch_mode='test' then tester/);
   assert.match(migration, /else false/);
-  assert.match(migration, /basic_free_keys text\[\] := array\['learn_full_lessons'\]/);
+  assert.match(migration, /basic_free_keys text\[\] := array\['learn_full_lessons'\]/);\n  assert.match(migration, /else tier:='basic';/);
   assert.match(migration, /'premium_launch_mode','"off"'/);
   assert.match(migration, /'pro_mode','"off"'/);
   assert.match(migration, /premium_access_status\(\)->>''launch_mode'' in \(''test'',''live''\)/);
