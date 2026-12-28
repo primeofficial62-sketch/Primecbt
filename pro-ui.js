@@ -810,6 +810,12 @@
   function splash(r) {
     var o = overlay('pp-splash', 'pp-splash');
     var colors = ['#10b981', '#2dd4bf', '#f59e0b', '#a78bfa', '#f472b6', '#38bdf8'], conf = '';
+    var plan = (st && st.plans || []).filter(function (p) { return p.code === r.plan_code; })[0];
+    var benefits = plan && Array.isArray(plan.benefits) ? plan.benefits : [];
+    var benefitsHtml = benefits.length
+      ? '<ul style="text-align:left;color:#d1fae5;font-size:.82rem;line-height:1.55;margin:14px auto 0;padding-left:20px">' +
+        benefits.map(function (b) { return '<li style="margin:4px 0">' + esc(typeof b === 'string' ? b : (b.label || b.name || 'Premium benefit')) + '</li>'; }).join('') + '</ul>'
+      : '<p style="font-size:.82rem;color:#a7f3d0">Your purchased plan benefits are now active.</p>';
     for (var i = 0; i < 34; i++) {
       conf += '<i class="pp-conf" style="left:' + Math.round(Math.random() * 100) + '%;background:' + colors[i % colors.length] + ';animation-duration:' + (2.6 + Math.random() * 2.4).toFixed(2) + 's;animation-delay:' + (Math.random() * 1.8).toFixed(2) + 's;border-radius:' + (i % 3 ? '2px' : '50%') + '"></i>';
     }
@@ -817,7 +823,8 @@
       '<div class="pp-check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
       '<h1>Congratulations!</h1>' +
       '<p>You are now on <b style="color:#34d399">Prime ' + esc(r.package_name) + '</b>.<br>All your benefits are active right now.</p>' +
-      '<p style="font-size:.85rem;color:#94a3b8">' + (r.emailed ? 'Your receipt was sent to ' + esc(r.email || 'your email') + '.' : 'You can view your receipt any time from your profile.') + '</p>' +
+      '<p style="font-size:.85rem;color:#94a3b8">' + (r.emailed ? 'Your receipt was sent to ' + esc(r.email || 'your email') + '.' : 'Your official payment receipt is ready next.') + '</p>' +
+      benefitsHtml +
       '<div class="pp-acts"><button type="button" class="pp-btn pp-full" id="ppGo">Start using Pro</button><button type="button" class="pp-btn pp-ghost pp-full" id="ppRc">View receipt</button></div></div>';
     o.querySelector('#ppGo').onclick = function () { o.remove(); document.dispatchEvent(new CustomEvent('prime:pro-changed', { detail: st })); };
     o.querySelector('#ppRc').onclick = function () { receipt(r); };
