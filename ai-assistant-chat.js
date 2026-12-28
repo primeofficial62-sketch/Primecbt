@@ -247,43 +247,67 @@
     var savedCourseContext = selected.data.metadata && selected.data.metadata.course_context;
     activeCourseContext = savedCourseContext && typeof savedCourseContext === 'object' && typeof savedCourseContext.course_code === 'string'
       ? savedCourseContext : null;
+
+    // Fetch the newest 100 messages first, then restore their chronological display order.
+    // Ascending + limit(100) silently returned the oldest messages in long conversations.
     var result = await sb.from('ai_messages').select('id,role,content,created_at')
-      .eq('user_id', userId).eq('conversation_id', id).order('created_at', { ascending: true }).limit(100);
+      .eq('user_id', userId).eq('conversation_id', id)
+      .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100);
     if (result.error) { persistFailed(result.error); return false; }
-    var attachmentResult = await sb.from('ai_message_attachments')
-      .select('id,message_id,file_name,mime_type,size_bytes')
-      .eq('user_id', userId).eq('conversation_id', id).order('created_at', { ascending: true });
-    var attachmentMap = {};
-    (attachmentResult.data || []).forEach(function (a) {
-      if (!attachmentMap[a.message_id]) attachmentMap[a.message_id] = [];
-      attachmentMap[a.message_id].push(a);
-    });
-    var entries = (result.data || []).map(function (m) {
-      var attachments = attachmentMap[m.id] || [];
-      return { id: m.id, role: m.role, content: m.content, attachments: attachments, hasAttachment: attachments.length > 0 };
-    });
-    var latestUserAttachment = entries.slice().reverse().find(function (entry) { return entry.role === 'user' && entry.attachments && entry.attachments.length; });
-    var latestAssistantImage = entries.slice().reverse().find(function (entry) {
-      return entry.role === 'assistant' && entry.attachments && entry.attachments.some(function (a) { return a.mime_type.indexOf('image/') === 0; });
-    });
-    async function restoreAttachment(entry, target) {
-      if (!entry) return;
-      var file = target === 'generatedImage'
-        ? entry.attachments.slice().reverse().find(function (a) { return a.mime_type.indexOf('image/') === 0; })
-        : entry.attachments[entry.attachments.length - 1];
-      if (!file) return;
-      try {
-        var token = await getToken();
-        var response = await fetch('/api/ai-attachments/' + encodeURIComponent(file.id), { headers: { Authorization: 'Bearer ' + token } });
-        if (!response.ok) return;
-        var dataUrl = await blobToDataUrl(await response.blob());
-        if (target === 'generatedImage') entry.generatedImage = dataUrl;
-        else if (file.mime_type.indexOf('image/') === 0) entry.image = dataUrl;
-        else if (file.mime_type === 'application/pdf') entry.document = dataUrl;
-      } catch (error) { console.warn('Could not restore a saved chat attachment:', error); }
+    var messages = (result.data || []).slice().reverse();
+    var messageIds = messages.map(function (message) { return message.id; });
+    var attachmentRows = [];
+    if (messageIds.length) {
+      var attachmentResult = await sb.from('ai_message_attachments')
+        .select('id,message_id,file_name,mime_type,size_bytes')
+        .eq('user_id', userId).eq('conversation_id', id).in('message_id', messageIds)
+        .order('created_at', { ascending: true });
+      if (attachmentResult.error) {
+        console.warn('Could not load PRIME AI attachment metadata:', attachmentResult.error);
+      } else attachmentRows = attachmentResult.data || [];
     }
-    await restoreAttachment(latestUserAttachment, 'user');
-    await restoreAttachment(latestAssistantImage, 'generatedImage');
+    var attachmentMap = {};
+    attachmentRows.forEach(function (attachment) {
+      if (!attachmentMap[attachment.message_id]) attachmentMap[attachment.message_id] = [];
+      attachmentMap[attachment.message_id].push(attachment);
+    });
+    var entries = messages.map(function (message) {
+      var attachments = attachmentMap[message.id] || [];
+      return { id: message.id, role: message.role, content: message.content, attachments: attachments, hasAttachment: attachments.length > 0 };
+    });
+
+    // Restore every attachment in the recent model context, not only the newest
+    // student file and newest generated image. Older file text is already kept in
+    // the saved user message; restoring its binary keeps images/PDF references usable.
+    var restoreWindow = entries.slice(-20);
+    var restoreFailures = 0;
+    var token = await getToken();
+    for (var entryIndex = 0; entryIndex < restoreWindow.length; entryIndex++) {
+      var entry = restoreWindow[entryIndex];
+      for (var attachmentIndex = 0; attachmentIndex < entry.attachments.length; attachmentIndex++) {
+        var file = entry.attachments[attachmentIndex];
+        try {
+          if (!token) throw new Error('Session unavailable');
+          var response = await fetch('/api/ai-attachments/' + encodeURIComponent(file.id), {
+            headers: { Authorization: 'Bearer ' + token }
+          });
+          if (!response.ok) throw new Error('Attachment fetch failed (' + response.status + ')');
+          var dataUrl = await blobToDataUrl(await response.blob());
+          if (entry.role === 'assistant' && file.mime_type.indexOf('image/') === 0) {
+            entry.generatedImage = dataUrl;
+          } else if (entry.role === 'user' && file.mime_type.indexOf('image/') === 0) {
+            entry.image = dataUrl;
+          } else if (entry.role === 'user') {
+            entry.documentContext = true;
+            if (file.mime_type === 'application/pdf') entry.document = dataUrl;
+          }
+        } catch (error) {
+          restoreFailures++;
+          console.warn('Could not restore a saved chat attachment:', error);
+        }
+      }
+    }
+
     if (controller) controller.abort();
     activeConversationId = id;
     var setupPanel = $('tutorSetup'); if (setupPanel) setupPanel.hidden = true;
@@ -306,6 +330,7 @@
     });
     refreshActions();
     scrollToBottom();
+    if (restoreFailures) note(restoreFailures + ' previous attachment' + (restoreFailures === 1 ? ' could' : 's could') + ' not be restored. The saved message text is still available.');
     return true;
   }
   async function renameConversation(id, title) {

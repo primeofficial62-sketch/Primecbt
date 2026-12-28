@@ -122,6 +122,19 @@ test('PRIME AI conversations preserve existing messages and expose owner-scoped 
   assert.match(aiConversationMigration, /auth\.uid\(\)/);
 });
 
+test('PRIME AI conversation restore loads the newest messages and restores recent attachments', () => {
+  const loader = aiChat.match(/async function loadConversation\(id\) \{[\s\S]*?\n  \}\n  async function renameConversation/)?.[0] || '';
+  assert.match(loader, /order\('created_at', \{ ascending: false \}\)/);
+  assert.match(loader, /limit\(100\)/);
+  assert.match(loader, /slice\(\)\.reverse\(\)/);
+  assert.match(loader, /in\('message_id', messageIds\)/);
+  assert.match(loader, /var restoreWindow = entries\.slice\(-20\)/);
+  assert.match(loader, /for \(var attachmentIndex = 0; attachmentIndex < entry\.attachments\.length; attachmentIndex\+\+\)/);
+  assert.match(loader, /entry\.image = dataUrl/);
+  assert.match(loader, /entry\.document = dataUrl/);
+  assert.match(loader, /entry\.generatedImage = dataUrl/);
+});
+
 test('PRIME AI composer exposes voice, camera, image creation and web research controls', () => {
   assert.match(aiTutorPage, /id="voiceInput"/);
   assert.match(aiTutorPage, /id="voiceModeBtn"/);
