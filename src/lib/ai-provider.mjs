@@ -184,10 +184,12 @@ async function fallbackText(env, url, messages, options = {}) {
       const answer = data?.choices?.[0]?.message?.content;
       if (response.ok && typeof answer === "string" && answer.trim()) {
         await updateKey(env, url, key, { last_used: new Date().toISOString(), last_error: null });
+        options.onProvider?.("openrouter", "success", { status: response.status });
         return answer.trim();
       }
       const detail = data?.error?.message || data?.message || "Provider rejected the request";
       await coolFallbackKey(env, url, "openrouter", key, response, detail);
+      options.onProvider?.("openrouter", "fallback", { status: response.status });
       console.warn("PRIME OpenRouter fallback failed:", response.status, String(detail).slice(0, 180));
     } catch (error) {
       console.warn("PRIME OpenRouter fallback unavailable:", error?.message || String(error));
@@ -211,10 +213,12 @@ async function fallbackText(env, url, messages, options = {}) {
       const answer = data?.choices?.[0]?.message?.content;
       if (response.ok && typeof answer === "string" && answer.trim()) {
         await updateKey(env, url, key, { last_used: new Date().toISOString(), last_error: null });
+        options.onProvider?.("openai", "success", { status: response.status });
         return answer.trim();
       }
       const detail = data?.error?.message || data?.message || "Provider rejected the request";
       await coolFallbackKey(env, url, "openai", key, response, detail);
+      options.onProvider?.("openai", "fallback", { status: response.status });
       console.warn("PRIME OpenAI fallback failed:", response.status, String(detail).slice(0, 180));
     } catch (error) {
       console.warn("PRIME OpenAI fallback unavailable:", error?.message || String(error));
@@ -246,10 +250,12 @@ async function fallbackText(env, url, messages, options = {}) {
       const answer = (data?.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("");
       if (response.ok && answer.trim()) {
         await updateKey(env, url, item.key, { last_used: new Date().toISOString(), last_error: null });
+        options.onProvider?.("gemini", "success", { status: response.status, model: item.model });
         return answer.trim();
       }
       const detail = data?.error?.message || data?.error?.status || "Provider rejected the request";
       await coolFallbackKey(env, url, "gemini", item.key, response, detail);
+      options.onProvider?.("gemini", "fallback", { status: response.status, model: item.model });
       console.warn("PRIME Gemini fallback failed:", response.status, String(detail).slice(0, 180));
     } catch (error) {
       console.warn("PRIME Gemini fallback unavailable:", error?.message || String(error));
@@ -265,7 +271,7 @@ async function fallbackText(env, url, messages, options = {}) {
         max_tokens: maxTokens, temperature
       });
       const answer = result?.response || result?.output_text || result?.choices?.[0]?.message?.content;
-      if (typeof answer === "string" && answer.trim()) return answer.trim();
+      if (typeof answer === "string" && answer.trim()) { options.onProvider?.("cloudflare_workers_ai", "success"); return answer.trim(); }
     } catch (error) {
       console.warn("PRIME Workers AI fallback unavailable:", error?.message || String(error));
     }
@@ -278,8 +284,9 @@ export async function groqText(env, url, system, prompt, options = {}) {
   if (primary.response) {
     const data = await primary.response.json().catch(() => ({}));
     const content = data?.choices?.[0]?.message?.content;
-    if (typeof content === "string" && content.trim()) return content.trim();
+    if (typeof content === "string" && content.trim()) { options.onProvider?.("groq", "success", { status: primary.response.status }); return content.trim(); }
   }
+  options.onProvider?.("groq", "fallback", { code: primary.error?.code || "empty_response", status: primary.error?.status || null });
   console.warn("PRIME Groq primary unavailable; trying configured fallback providers:", primary.error?.code || "empty_response");
   return fallbackText(env, url, messages, options);
 }
