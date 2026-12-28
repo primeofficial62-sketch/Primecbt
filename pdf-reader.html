@@ -117,15 +117,13 @@
 
     <div class="explain-sheet" id="explainSheet" hidden role="dialog" aria-label="PDF explanation">
       <div class="explain-head">
-        <div class="explain-title" id="explainTitle">Page 1 — Explanation</div>
-        <input type="number" id="exSlide" min="1" value="1" hidden inputmode="numeric" aria-label="Slide number" title="Slide number"
-               style="width:64px;height:36px;margin-left:auto;text-align:center;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:10px;font:inherit;font-size:16px">
+        <div class="explain-heading-group"><div class="explain-title" id="explainTitle">Page 1 — Explanation</div><div class="explain-subtitle">PRIME CBT · AI-powered page explanation</div></div>
+        <input type="number" id="exSlide" min="1" value="1" hidden inputmode="numeric" aria-label="Slide number" title="Slide number">
         <div class="explain-head-actions">
+          <button type="button" class="ex-practice-btn" id="exPracticeBtn" hidden>Practice with this PDF</button>
           <button class="icon-btn" id="explainChatBack" aria-label="Back to explanation" title="Back to explanation" hidden>‹</button>
-          <button class="icon-btn" id="explainMinimize" aria-label="Minimise explanation panel" title="Minimise">−</button>
-          <button class="icon-btn" id="explainClose" aria-label="Close explanation panel" title="Close">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-          </button>
+          <button class="icon-btn" id="explainMinimize" aria-label="Minimise explanation" title="Minimise">−</button>
+          <button class="icon-btn" id="explainClose" aria-label="Close explanation" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
         </div>
       </div>
       <div class="ex-question-tools" id="exQuestionTools" hidden>
@@ -137,17 +135,18 @@
       </div>
       <div id="exQuota" hidden style="padding:0 18px 10px;font-size:12px;color:var(--muted)"></div>
       <div class="explain-body" id="explainBody"></div>
-      <div class="explain-actions" role="group" aria-label="AI assistant actions">
-        <button type="button" id="exAll" class="primary">Explain PDF</button>
-        <button type="button" id="exExplainPage">Explain Page</button>
-        <button type="button" id="exSimpler">Simplify Concept</button>
-        <button type="button" id="exAsk">Ask a Question</button>
-        <button type="button" id="exPdfSummary">Revision summary</button>
-        <button type="button" id="exPdfFlashcards">Flashcards</button>
-        <button type="button" id="exMore">More details</button>
-        <button type="button" id="exExample">Give an example</button>
-        <button type="button" id="exNextPage" class="primary">Next page →</button>
-        <button type="button" id="exRetry">Retry</button>
+      <div class="explanation-options">
+        <button type="button" class="ex-options-toggle" id="exOptionsToggle" aria-expanded="false" aria-controls="explanationOptions"><span><strong>Explore Explanation Options</strong><small>Choose another way to learn this material</small></span><span class="ex-options-chevron" aria-hidden="true">⌄</span></button>
+        <div class="explain-actions" id="explanationOptions" role="group" aria-label="Explanation options" hidden>
+          <div class="ex-options-group-label">EXPLANATION</div>
+          <div class="ex-options-grid">
+            <button type="button" id="exExplainPage">Explain this page</button><button type="button" id="exAll" class="primary">Explain entire PDF</button><button type="button" id="exSimpler">Simplify concept</button><button type="button" id="exAsk">Ask a question</button>
+          </div>
+          <div class="ex-options-group-label">MORE STUDY OPTIONS</div>
+          <div class="ex-options-grid ex-options-secondary">
+            <button type="button" id="exPdfSummary">Revision summary</button><button type="button" id="exPdfFlashcards">Flashcards</button><button type="button" id="exMore">More details</button><button type="button" id="exExample">Give an example</button><button type="button" id="exNextPage" class="primary">Next page →</button><button type="button" id="exRetry">Retry explanation</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1300,6 +1299,9 @@
       $('explainSheet').hidden = true;
       $('app').classList.remove('explain-open');
       $('exQuestionTools').hidden = true;
+      $('explanationOptions').hidden = true;
+      $('exOptionsToggle').setAttribute('aria-expanded', 'false');
+      $('exOptionsToggle').querySelector('.ex-options-chevron').textContent = '⌄';
       $('exQuestion').value = '';
       explainQuestionHistory = [];
       explainQuestionMaterialKey = '';
@@ -1990,6 +1992,7 @@
       const practiceFab = $('pdfPracticeFab');
       practiceFab.disabled = !practiceReady;
       practiceFab.hidden = !practiceReady || !$('explainSheet').hidden || practiceOpen;
+      $('exPracticeBtn').hidden = !practiceReady || practiceOpen;
       const studyReady = !!pdfDoc && totalPages > 0 && !!material && !!material.id;
       $('exPdfSummary').hidden = !studyReady;
       $('exPdfFlashcards').hidden = !studyReady;
@@ -2672,6 +2675,9 @@
       $('explainSheet').hidden = true;
       $('app').classList.remove('explain-open');
       $('exQuestionTools').hidden = true;
+      $('explanationOptions').hidden = true;
+      $('exOptionsToggle').setAttribute('aria-expanded', 'false');
+      $('exOptionsToggle').querySelector('.ex-options-chevron').textContent = '⌄';
       $('explainChatBack').hidden = true;
       $('explainMinimize').hidden = false;
       $('explainSheet').classList.remove('explain-chat-mode');
@@ -2742,6 +2748,20 @@
         $('exAskSend').click();
       }
     });
+    $('exOptionsToggle').addEventListener('click', () => {
+      const panel = $('explanationOptions'), opening = panel.hidden;
+      panel.hidden = !opening;
+      $('exOptionsToggle').setAttribute('aria-expanded', String(opening));
+      $('exOptionsToggle').querySelector('.ex-options-chevron').textContent = opening ? '⌃' : '⌄';
+    });
+    $('explanationOptions').addEventListener('click', event => {
+      if (event.target.closest('button')) {
+        $('explanationOptions').hidden = true;
+        $('exOptionsToggle').setAttribute('aria-expanded', 'false');
+        $('exOptionsToggle').querySelector('.ex-options-chevron').textContent = '⌄';
+      }
+    });
+    $('exPracticeBtn').addEventListener('click', () => $('pdfPracticeFab').click());
     $('exPdfSummary').addEventListener('click', () => runMaterialStudyTool('summary'));
     $('exPdfFlashcards').addEventListener('click', () => runMaterialStudyTool('flashcards'));
     $('exAll').addEventListener('click', runExplainAll);
