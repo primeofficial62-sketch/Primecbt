@@ -4315,7 +4315,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         stats: stats, students: rest[0],
         results: rest[1] ? { rows: rest[1].rows.slice().sort(byNew), total: rest[1].total } : null,
         tickets: rest[2] ? { rows: rest[2].rows.slice().sort(byNew), total: rest[2].total } : null,
-        posts: rest[3] ? { rows: rest[3].rows.slice().sort(byNew), total: rest[3].total } : null
+        posts: rest[3] ? { rows: rest[3].rows.slice().sort(byNew), total: rest[3].total } : null,
+        staffPendingSummary: rest[4] || null
       };
       paintDash();
     }
@@ -4506,7 +4507,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     };
     var attention=[];
     if(openTickets&&openTickets.length) attention.push({label:'Support tickets awaiting attention',count:openTickets.length,go:'support',tone:'warn'});
-    if(Number(s.reviews||0)>0) attention.push({label:'New reviews to review',count:Number(s.reviews),go:'reviews',tone:'warn'});\n    if(D.staffPendingSummary && Number(D.staffPendingSummary.total||0)>0) attention.push({label:'Staff applications awaiting approval',count:Number(D.staffPendingSummary.total),go:'staffroles',tone:'warn'});
+    if(Number(s.reviews||0)>0) attention.push({label:'New reviews to review',count:Number(s.reviews),go:'reviews',tone:'warn'});
+    if(D.staffPendingSummary && Number(D.staffPendingSummary.total||0)>0) attention.push({label:'Staff applications awaiting approval',count:Number(D.staffPendingSummary.total),go:'staffroles',tone:'warn'});
     if(!D.results) attention.push({label:'Examination activity data unavailable',count:'Check',go:'results',tone:'muted'});
     if(!D.students) attention.push({label:'Student activity data unavailable',count:'Check',go:'students',tone:'muted'});
     var attentionHtml=attention.length?attention.map(function(x){
@@ -7077,7 +7079,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         } catch (e) { feedback.textContent = e.message || 'Could not save rollout settings.'; }
         finally { button.disabled = false; }
       };
-      $('refreshStaffApps').onclick = function () { renderStaffRoles(); };\n      $('approveAllStaffPending').onclick = async function () {\n        var button=this, role=$('bulkStaffRole').value, counts=results[1].pending_counts||{}, expected=Number(counts[role]||0), feedback=$('bulkStaffFeedback');\n        if(!expected){feedback.textContent='No pending '+role.toUpperCase()+' applications.';return;}\n        if(!confirm('Approve all '+expected+' pending '+role.toUpperCase()+' application(s)? Only applications passing the existing course and academic checks will be activated. Ineligible applications will remain pending.'))return;\n        button.disabled=true;feedback.textContent='Approving '+expected+' application(s)…';\n        try{var outcome=await api('staff_application_bulk_approve',{role:role,expected_count:expected});feedback.textContent=outcome.approved+' approved · '+outcome.skipped+' left pending.';toast(outcome.approved+' '+role.toUpperCase()+' application(s) approved'+(outcome.skipped?' · '+outcome.skipped+' require manual review.':'.'));renderStaffRoles();}\n        catch(e){feedback.textContent=e.message||'Bulk approval failed.';toast(feedback.textContent,true);button.disabled=false;}\n      };
+      $('refreshStaffApps').onclick = function () { renderStaffRoles(); };
+      $('approveAllStaffPending').onclick = async function () {\n        var button=this, role=$('bulkStaffRole').value, counts=results[1].pending_counts||{}, expected=Number(counts[role]||0), feedback=$('bulkStaffFeedback');\n        if(!expected){feedback.textContent='No pending '+role.toUpperCase()+' applications.';return;}\n        if(!confirm('Approve all '+expected+' pending '+role.toUpperCase()+' application(s)? Only applications passing the existing course and academic checks will be activated. Ineligible applications will remain pending.'))return;\n        button.disabled=true;feedback.textContent='Approving '+expected+' application(s)…';\n        try{var outcome=await api('staff_application_bulk_approve',{role:role,expected_count:expected});feedback.textContent=outcome.approved+' approved · '+outcome.skipped+' left pending.';toast(outcome.approved+' '+role.toUpperCase()+' application(s) approved'+(outcome.skipped?' · '+outcome.skipped+' require manual review.':'.'));renderStaffRoles();}\n        catch(e){feedback.textContent=e.message||'Bulk approval failed.';toast(feedback.textContent,true);button.disabled=false;}\n      };
       view.querySelectorAll('[data-staff-college]').forEach(function (collegeSelect) {
         collegeSelect.addEventListener('change', function () {
           var controls = this.closest('[data-review-id]');
