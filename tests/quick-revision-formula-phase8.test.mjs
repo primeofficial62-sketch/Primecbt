@@ -5,37 +5,34 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../", import.meta.url);
 const read = (path) => readFile(new URL(path, root), "utf8");
 
-test("Phase 8 adds a dedicated quick revision queue backed by spaced-repetition cards", async () => {
+test("Formula Library replaces the old Quick Revision launcher with a course-based catalogue", async () => {
   const page = await read("ai-learning-tools.html");
-  const handler = await read("src/handlers/learning-intelligence.mjs");
-  assert.match(page, /quickRevisionFormulaPanel/);
-  assert.match(page, /quickRevisionQueue/);
-  assert.match(page, /quickRevisionRefresh/);
-  assert.match(page, /refreshQuickRevision/);
-  assert.match(page, /Again.*1/);
-  assert.match(page, /Good.*4/);
-  assert.match(handler, /action === "review_card"/);
-  assert.match(handler, /ease_factor/);
-  assert.match(handler, /interval_days/);
+  assert.match(page, /id="formulaLibraryPanel"/);
+  assert.match(page, /id="formulaCourseGrid"/);
+  assert.match(page, /data-studio-tool="formula-library"/);
+  assert.doesNotMatch(page, /data-studio-tool="quick-revision"/);
+  assert.match(page, /class="studio-legacy-tools" hidden/);
+  assert.match(page, /index_existing_material/);
+  assert.match(page, /Formula Library · /);
+  assert.match(page, /Do not fabricate formulas/);
 });
 
-test("Phase 8 formula sheets use indexed course sources and preserve the Premium gate", async () => {
+test("Formula Library indexes course materials and uses the existing source-grounded AI task pipeline", async () => {
   const page = await read("ai-learning-tools.html");
   const worker = await read("src/index.mjs");
   const handler = await read("src/handlers/ai-intelligence.mjs");
-  assert.match(page, /generateFormulaSheet/);
+  assert.match(page, /action:"index_existing_material"/);
   assert.match(page, /task_type:"revision_pack"/);
-  assert.match(page, /Extract ONLY equations and formulas explicitly supported/);
-  assert.match(page, /do not use outside knowledge or fabricate equations/);
+  assert.match(page, /course_code:group\.course/);
   assert.match(handler, /semanticSearch\(env,url,key,token,userId,goal/);
   assert.match(handler, /course_material/);
   assert.match(worker, /smart_revision_planner/);
   assert.match(worker, /task_type === "revision_pack"/);
 });
 
-test("Phase 8 AI Learning Tools inline browser script parses", async () => {
+test("AI Learning Studio inline browser scripts parse", async () => {
   const page = await read("ai-learning-tools.html");
-  const match = page.match(/<\/main>\s*<script>\s*([\s\S]*?)<\/script>/);
-  assert.ok(match, "AI Learning Tools inline script should exist");
-  assert.doesNotThrow(() => new vm.Script(match[1]));
+  const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
+  assert.ok(scripts.length >= 3, "Studio should include its interactive scripts");
+  for (const script of scripts) assert.doesNotThrow(() => new vm.Script(script));
 });
