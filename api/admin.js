@@ -434,7 +434,7 @@ async function authorizeSubadmin(actor, b) {
   const action = String(b.action || '');
   if (action === 'pro_payments_list') throw new HttpError(403,'Payment records are available to the main administrator only.');
   if (['status','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin','subadmin_activity_mine'].includes(action)) return;
-  if (['subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','subadmin_activity_list','setup','change_pin','upgrade_pin','storage_usage_snapshot'].includes(action)) throw new HttpError(403,'This action is available to the main administrator only.');
+  if (['staff_pending_summary','staff_application_review','staff_application_bulk_approve','subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','subadmin_activity_list','setup','change_pin','upgrade_pin','storage_usage_snapshot'].includes(action)) throw new HttpError(403,'This action is available to the main administrator only.');
   const allowed = actor.permissions || [];
   const has = (key) => allowed.includes(key) || allowed.includes(key.replace(/_(view|add|edit|delete)$/,'_manage')) || (key === 'pro_view' && allowed.includes('pro_unlimited_grant'));
   const tableSections = {support_tickets:'support',reviews:'reviews',courses:'courses',materials:'materials',material_topics:'topics',questions:'questions',achievements:'achievements',discussion_posts:'posts',discussion_replies:'posts',connect_live_classes:'connect-classes',connect_campus_posts:'campus-feed',connect_campus_events:'campus-events',community_categories:'community-categories',community_opportunity_sources:'announcement-sources',community_news_sync_runs:'announcement-logs',community_rejected_items:'announcement-review',connect_groups:'connectgroups',connect_message_reports:'connectreports',test_results:'results',schools:'schools',colleges:'colleges',departments:'departments',faculties:'universities',levels:'levels',app_settings:'security',material_levels:'levels',api_keys:'apikeys',pro_packages:'pro',learning_topics:'learningstudio',learning_lessons:'learningstudio',learning_question_drafts:'learningstudio'};
@@ -455,7 +455,7 @@ async function authorizeSubadmin(actor, b) {
     return;
   }
   if (action === 'upload_url' && ['campus-feed_add','campus-feed_edit','campus-events_add','campus-events_edit','materials_add'].some(has)) return;
-  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_analytics:'pro_view',premium_admin_audit_list:'pro_view',premium_subscribers_list:'pro_view',premium_subscription_update:'pro_manage',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',premium_test_account_add:'pro_manage',premium_test_account_remove:'pro_manage',referral_admin_get:'students_view',referral_admin_config_set:'pro_manage',referral_admin_reward_update:'pro_manage',checkin_admin_get:'students_view',checkin_admin_config_set:'pro_manage',checkin_admin_award:'pro_manage',checkin_admin_award_delivered:'pro_manage',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_application_review:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
+  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_analytics:'pro_view',premium_admin_audit_list:'pro_view',premium_subscribers_list:'pro_view',premium_subscription_update:'pro_manage',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',premium_test_account_add:'pro_manage',premium_test_account_remove:'pro_manage',referral_admin_get:'students_view',referral_admin_config_set:'pro_manage',referral_admin_reward_update:'pro_manage',checkin_admin_get:'students_view',checkin_admin_config_set:'pro_manage',checkin_admin_award:'pro_manage',checkin_admin_award_delivered:'pro_manage',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_pending_summary:'staffroles_view',staff_application_review:'staffroles_manage',staff_application_bulk_approve:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_test_accounts_set:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
   permission=actionMap[action]||null;
   if(action==='job_status' && (has('materials_processing_queue')||has('materials_add')||has('questions_generate'))) return;
   if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to use this feature.');
@@ -5999,23 +5999,32 @@ const actions = {
     return { ok: true, role_system_mode: roleMode, connect_mode: connectMode, updated_at: now };
   },
 
+  async staff_pending_summary(req) {
+    const actor = await requireAuth(req);
+    requireMain(actor);
+    const roles = ['lecturer','hoc','ahoc'];
+    const counts = await Promise.all(roles.map(function (role) {
+      return count('staff_role_applications', '&status=eq.pending&requested_role=eq.' + role);
+    }));
+    return { total: counts.reduce(function (sum, value) { return sum + value; }, 0), lecturer: counts[0], hoc: counts[1], ahoc: counts[2], by_role: { lecturer: counts[0], hoc: counts[1], ahoc: counts[2] } };
+  },
+
   async staff_applications_list(req) {
     await requireAuth(req);
     const applications = (await sb('/rest/v1/staff_role_applications?select=*&order=created_at.desc&limit=100')).data || [];
     const ids = Array.from(new Set(applications.map(function (x) { return x.user_id; }).filter(Boolean)));
     const collegeIds = Array.from(new Set(applications.map(function (x) { return x.college_id; }).filter(Boolean)));
     const courseIds = Array.from(new Set(applications.flatMap(function (x) { return Array.isArray(x.requested_course_ids) ? x.requested_course_ids : []; })));
-    const profiles = ids.length
-      ? ((await sb('/rest/v1/profiles?select=id,full_name,institution,department,school_id,student_id,staff_id,college,phone,whatsapp&id=in.(' + ids.map(enc).join(',') + ')')).data || [])
-      : [];
-    const colleges = collegeIds.length
-      ? ((await sb('/rest/v1/colleges?select=id,name,code&id=in.(' + collegeIds.map(enc).join(',') + ')')).data || [])
-      : [];
-    const courses = courseIds.length
-      ? ((await sb('/rest/v1/department_courses?select=id,course_code,course_title,level,semester&id=in.(' + courseIds.map(enc).join(',') + ')')).data || [])
-      : [];
-    const allColleges = (await sb('/rest/v1/colleges?select=id,name,school_id&is_active=eq.true&order=name.asc')).data || [];
-    const allDepartments = (await sb('/rest/v1/departments?select=id,name,college_id,school_id&is_active=eq.true&order=name.asc')).data || [];
+    const requests = await Promise.all([
+      ids.length ? sb('/rest/v1/profiles?select=id,full_name,institution,department,school_id,student_id,staff_id,college,phone,whatsapp&id=in.(' + ids.map(enc).join(',') + ')') : Promise.resolve({data:[]}),
+      collegeIds.length ? sb('/rest/v1/colleges?select=id,name,code&id=in.(' + collegeIds.map(enc).join(',') + ')') : Promise.resolve({data:[]}),
+      courseIds.length ? sb('/rest/v1/department_courses?select=id,course_code,course_title,level,semester&id=in.(' + courseIds.map(enc).join(',') + ')') : Promise.resolve({data:[]}),
+      sb('/rest/v1/colleges?select=id,name,school_id&is_active=eq.true&order=name.asc'),
+      sb('/rest/v1/departments?select=id,name,college_id,school_id&is_active=eq.true&order=name.asc'),
+      Promise.all(['lecturer','hoc','ahoc'].map(function (role) { return count('staff_role_applications', '&status=eq.pending&requested_role=eq.' + role); }))
+    ]);
+    const profiles = requests[0].data || [], colleges = requests[1].data || [], courses = requests[2].data || [];
+    const allColleges = requests[3].data || [], allDepartments = requests[4].data || [], roleCounts = requests[5];
     const byId = {}, collegeById = {}, courseById = {};
     profiles.forEach(function (p) { byId[String(p.id)] = p; });
     colleges.forEach(function (x) { collegeById[String(x.id)] = x; });
@@ -6028,13 +6037,68 @@ const actions = {
           requested_courses: (Array.isArray(a.requested_course_ids) ? a.requested_course_ids : []).map(function (id) { return courseById[String(id)] || { id:id }; })
         });
       }),
+      pending_counts: { total: roleCounts.reduce(function (sum, value) { return sum + value; }, 0), lecturer: roleCounts[0], hoc: roleCounts[1], ahoc: roleCounts[2] },
       colleges: allColleges,
       departments: allDepartments
     };
   },
 
+  async staff_application_bulk_approve(req, res, b) {
+    const actor = await requireAuth(req);
+    requireMain(actor);
+    const role = String(b.role || '').toLowerCase();
+    if (!['lecturer','hoc','ahoc'].includes(role)) throw new HttpError(400, 'Choose Lecturer, HOC or AHOC.');
+    const expected = Number(b.expected_count);
+    if (!Number.isInteger(expected) || expected < 1) throw new HttpError(400, 'There are no pending applications for the selected role.');
+    const actual = await count('staff_role_applications', '&status=eq.pending&requested_role=eq.' + role);
+    if (actual !== expected) throw new HttpError(409, 'The pending queue changed. Refresh the applications and confirm the current count.');
+    if (actual > 1000) throw new HttpError(409, 'This role has more than 1,000 pending applications. Process a smaller reviewed batch first.');
+    const applications = (await sb('/rest/v1/staff_role_applications?select=*&status=eq.pending&requested_role=eq.' + role + '&order=created_at.asc&limit=1000')).data || [];
+    const userIds = Array.from(new Set(applications.map(function (x) { return x.user_id; }).filter(Boolean)));
+    const profileRows = userIds.length ? ((await sb('/rest/v1/profiles?select=id,department,college&id=in.(' + userIds.map(enc).join(',') + ')')).data || []) : [];
+    const profiles = {};
+    profileRows.forEach(function (p) { profiles[String(p.id)] = p; });
+    const colleges = (await sb('/rest/v1/colleges?select=id,name&is_active=eq.true')).data || [];
+    const approved = [], skipped = [];
+    for (let offset = 0; offset < applications.length; offset += 4) {
+      const batch = applications.slice(offset, offset + 4);
+      const results = await Promise.all(batch.map(async function (application) {
+        const profile = profiles[String(application.user_id)] || {};
+        const courseIds = Array.from(new Set(Array.isArray(application.requested_course_ids) ? application.requested_course_ids.filter(Boolean) : []));
+        let collegeId = application.college_id || null;
+        let department = String(application.department || '').trim();
+        if (role === 'lecturer') {
+          if (!collegeId && profile.college) {
+            const match = colleges.find(function (c) { return String(c.name || '').trim().toLowerCase() === String(profile.college).trim().toLowerCase(); });
+            collegeId = match ? match.id : null;
+          }
+          if (!department) department = String(profile.department || '').trim();
+          if (!collegeId || !department) return { skipped: { application_id: application.id, reason: 'Lecturer needs a confirmed college and department before approval.' } };
+        }
+        if (!courseIds.length || (role !== 'lecturer' && courseIds.length !== 1)) {
+          return { skipped: { application_id: application.id, reason: role === 'lecturer' ? 'No catalogue course assignment was submitted.' : 'HOC/AHOC must have exactly one catalogue course.' } };
+        }
+        try {
+          const reviewed = await sb('/rest/v1/rpc/approve_staff_role_application', { method: 'POST', body: {
+            p_application_id: application.id,
+            p_assigned_course_ids: courseIds,
+            p_review_note: 'Bulk approved by main administrator for role ' + role.toUpperCase(),
+            p_college_id: collegeId,
+            p_department: department || null
+          }});
+          return { approved: { application_id: application.id, staff_id: reviewed.data && reviewed.data.staff_id || null } };
+        } catch (error) {
+          return { skipped: { application_id: application.id, reason: String(error && error.message || 'Approval validation failed.').slice(0,240) } };
+        }
+      }));
+      results.forEach(function (result) { if (result.approved) approved.push(result.approved); else skipped.push(result.skipped); });
+    }
+    return { ok: true, role: role, matched: applications.length, approved: approved.length, skipped: skipped.length, approved_applications: approved, skipped_applications: skipped };
+  },
+
   async staff_application_review(req, res, b) {
-    await requireAuth(req);
+    const actor = await requireAuth(req);
+    requireMain(actor);
     const id = String(b.application_id || '');
     const decision = String(b.decision || '').toLowerCase();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new HttpError(400, 'Application ID is invalid.');
