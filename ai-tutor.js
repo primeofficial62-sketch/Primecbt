@@ -1,4 +1,4 @@
-(function(){'use strict';var $=function(id){return document.getElementById(id)},db=window.supabase.createClient('https://ibuqvaqlkpcqqreybiec.supabase.co','sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV');var courses=[],materials=[],topics=[],chosenCourse=null;
+(function(){'use strict';var $=function(id){return document.getElementById(id)},db=window.PrimeAuth&&window.PrimeAuth.client;if(!db){console.error('[PRIME AI Tutor] Shared Supabase client is unavailable.');return;}var courses=[],materials=[],topics=[],chosenCourse=null;
 var level=$('tutorLevel'),course=$('tutorCourse'),scopeStep=$('tutorScopeStep'),setup=$('tutorSetup');
 var pdfList=$('tutorPdfList'),topicList=$('tutorTopicList'),explainBtn=$('tutorExplainBtn'),selectionSummary=$('tutorSelectionSummary');
 var selectedPdfIds=new Set(),selectedTopics=new Set(),dropdowns=new Map();
