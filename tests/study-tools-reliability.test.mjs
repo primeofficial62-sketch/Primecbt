@@ -100,3 +100,18 @@ test("PRIME AI Learning Studio replaces the old directory while preserving exist
   assert.match(home, /id="aiLearningToolsQuickAction"[^>]*href="ai-learning-tools\.html"/);
   assert.match(home, /<span>AI Learning Studio<\/span>/);
 });
+
+
+test("PRIME AI Learning Studio opens each tool in a dedicated workspace route", async () => {
+  const page = await read("ai-learning-tools.html");
+  for (const tool of ["ai-quiz","mastery-test","exam-insights","study-plan","audio-explainer","video-recommendations","mind-maps","weakness-detector","compare-documents","intelligence-workspace","quick-revision","maths-statistics"]) {
+    assert.ok(page.includes('data-studio-tool="' + tool + '"'), "missing dedicated route for " + tool);
+  }
+  assert.match(page, /location\.href='\/ai-learning-tools\?tool='/);
+  assert.match(page, /new URLSearchParams\(location\.search\)\.get\('tool'\)/);
+  assert.match(page, /studio-tool-page/);
+  assert.match(page, /Back to AI Learning Studio/);
+  assert.match(page, /studio-page-panel/);
+  assert.match(page, /id="primeMathsWorkspace"/);
+  assert.match(page, /visibleTarget\.querySelectorAll\(':scope > \.branch'\)/);
+});
