@@ -26,5 +26,5 @@ test('anonymous entry points remain intentionally available and are not revoked 
 
 test('practice authenticates the student before requesting course topics', () => {
   assert.match(practice, /if \(authError \|\| !currentUser\) throw new Error\('Please sign in again to load your practice courses\.'\)/);
-  assert.match(practice, /sb\.rpc\('get_course_topics', \{ p_code: code \}\)/);
+  assert.match(practice, /rpcWithRetry\('get_course_topics', \{ p_code: code \}\)/);
 });
