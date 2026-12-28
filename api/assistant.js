@@ -406,6 +406,8 @@ async function providerChatStream(provider, messages, maxTokens, requestId = '')
         return new Response(response.body, { headers: streamHeaders(provider) });
       }
       const detail = (await response.text()).slice(0, 240);
+      const failureCode = response.status === 401 ? 'provider_invalid_key' : response.status === 403 ? 'provider_access_denied' : response.status === 429 ? 'provider_rate_limited' : response.status >= 500 ? 'provider_server_error' : 'provider_http_error';
+      console.warn('PRIME AI provider rejected request:', { requestId: requestId || null, provider, model, status: response.status, code: failureCode, detail });
       if (key.id && SUPABASE_SERVICE_KEY) {
         const patch = response.status === 429
           ? { exhausted_until: new Date(Date.now() + 60000).toISOString(), last_error: '[' + provider + ' ' + response.status + '] ' + detail }
@@ -947,7 +949,7 @@ return async function handler(request) {
       else console.warn('Groq role unavailable; switching provider:', result.error?.code, result.error?.status);
     } else if (provider === 'gemini' && image) {
       response = await geminiVisionStream(env, providerMessages, maxTokens);
-      if (!response) response = await providerChatStream('gemini', providerMessages, maxTokens);
+      if (!response) response = await providerChatStream('gemini', providerMessages, maxTokens, requestId);
     } else {
       response = await providerChatStream(provider, providerMessages, maxTokens, requestId);
     }
