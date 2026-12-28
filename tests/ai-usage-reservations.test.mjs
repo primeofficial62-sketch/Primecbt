@@ -29,3 +29,13 @@ test("Groq reports a failed generation when every enabled key fails",async()=>{
   assert.equal(result.response,null);assert.equal(result.error.code,"invalid_groq_api_key");
  }finally{globalThis.fetch=original}
 });
+
+test("PDF AI reservations count outstanding reservations from every other AI tool", async () => {
+ const migration=await read("../supabase/migrations/20261228144000_prime_phase2_unified_pdf_ai_reservations.sql");
+ assert.match(migration,/pg_advisory_xact_lock\(hashtextextended\(uid::text \|\| ':ai_daily',0\)\)/);
+ assert.match(migration,/from public\.ai_tool_usage_reservations[\s\S]*?status='reserved'/);
+ assert.match(migration,/used := v_event_used \+ v_pdf_used \+ v_tool_reserved/);
+ assert.match(migration,/created_at < now\(\) - interval '10 minutes'/);
+ assert.doesNotMatch(migration,/usage_date = \(now\(\) at time zone 'Africa\/Lagos'\)::date;\s*\$function\$/);
+ assert.match(migration,/and explanation_key=p_key[\s\S]*?and status = 'reserved'/);
+});
