@@ -53,7 +53,7 @@ test('Practice with this PDF switches out of the AI explanation and chat modes',
 });
 
 
-test('PDF explainer stays over the visible PDF and explanation options start genuinely collapsed', () => {
+test('PDF practice setup view is selected case-insensitively so the overlay is never blank', () => {\n  assert.match(reader, /function pdfPracticeShow\\(view\\)\\s*\\{const activeView=String\\(view\\|\\|'setup'\\)\\.toLowerCase\\(\\)/);\n  assert.match(reader, /pdfPracticeShow\\('Setup'\\)/);\n});\n\ntest('PDF explainer stays over the visible PDF and explanation options start genuinely collapsed', () => {
   assert.match(readerCss, /\.app\.explain-open \.viewer\s*\{[^}]*display:\s*flex\s*!important[^}]*visibility:\s*visible\s*!important/s);
   assert.match(readerCss, /#explanationOptions\.explain-actions\[hidden\]\s*\{\s*display:\s*none\s*!important/s);
   assert.match(readerCss, /#explanationOptions\.explain-actions\.is-expanded\s*\{[^}]*max-height:\s*min\(42dvh,\s*360px\)/s);
