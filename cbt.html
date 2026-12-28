@@ -728,11 +728,6 @@ async function init() {
         'This mode is not currently available for this account. Regular practice remains available.',
         'Back to practice', null, 'practice.html');
     }
-    if ((kind === 'mock' || P.get('exam') === '1') && features.full_mock_exams !== true) {
-      return showMessage('Full Mock Exams are not available',
-        'This mode is not currently available for this account. Regular practice remains available.',
-        'Back to practice', null, 'practice.html');
-    }
     // Enforce the same Basic session ceiling in the browser before loading questions.
     if (features.unlimited_practice !== true) wantCount = Math.min(wantCount, 10);
     db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });

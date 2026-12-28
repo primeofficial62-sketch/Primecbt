@@ -413,10 +413,7 @@ const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
 function renderCourseDashboard(course, topicState) {
   $('courseIntroTitle').textContent = course.title || course.code || 'Course practice';
-  const hasFullMockAccess = premiumFeatureFlags.full_mock_exams === true;
-  const practiceIntro = hasFullMockAccess
-    ? 'Choose Practice Questions for learning or Mock Exam for a timed test.'
-    : 'Choose Practice Questions to practise course topics and build confidence.';
+  const practiceIntro = 'Choose Practice Questions for learning or Mock Exam for a timed test.';
   $('courseIntroDesc').textContent = course.description || (course.code ? course.code + ' · ' + practiceIntro : practiceIntro);
   $('courseQuestionStat').textContent = course.count == null ? '—' : Number(course.count).toLocaleString();
   $('courseTopicStat').textContent = topicState && topicState.state === 'ready' ? Number(topicState.rows.length).toLocaleString() : (topicState && topicState.state === 'error' ? '—' : '…');
@@ -499,8 +496,7 @@ function render() {
   $('title').textContent = course.title;
   $('sub').textContent = course.count != null ? plural(course.count, 'question') + ' · choose how to practice' : 'Choose how to practice';
   $('q').placeholder = 'Search topics...';
-  const availableModes = MODES.filter(m => m.route !== 'Mock Exam' || premiumFeatureFlags.full_mock_exams === true);
-  $('modes').innerHTML = availableModes.map(m => '<a class="card" href="' + link(course, m.route) + '"><div class="ico ' + m.color + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' + m.icon +
+  $('modes').innerHTML = MODES.map(m => '<a class="card" href="' + link(course, m.route) + '"><div class="ico ' + m.color + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' + m.icon +
     '</svg></div><div class="bd"><b>' + m.name + '</b><span>' + m.desc + '</span></div></a>').join('');
 
   const tc = topicCache[String(course.code || '').trim() || String((course.ids || []).join(','))] || { state: 'loading', rows: [] };
