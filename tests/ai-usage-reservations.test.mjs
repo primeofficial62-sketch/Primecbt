@@ -35,7 +35,7 @@ test("PDF AI reservations count outstanding reservations from every other AI too
  assert.match(migration,/pg_advisory_xact_lock\(hashtextextended\(uid::text \|\| ':ai_daily',0\)\)/);
  assert.match(migration,/from public\.ai_tool_usage_reservations[\s\S]*?status='reserved'/);
  assert.match(migration,/used := v_event_used \+ v_pdf_used \+ v_tool_reserved/);
- assert.match(migration,/created_at < now\(\) - interval '10 minutes'/);
+ assert.match(migration,/last_activity_at < now() - interval '10 minutes'/);
  assert.doesNotMatch(migration,/usage_date = \(now\(\) at time zone 'Africa\/Lagos'\)::date;\s*\$function\$/);
  assert.match(migration,/and explanation_key=p_key[\s\S]*?and status = 'reserved'/);
 });
@@ -47,5 +47,5 @@ test("course explanation sections reuse one owner-scoped reservation until expli
  assert.match(migration,/existing\.user_id<>uid or existing\.feature_key<>p_feature_key/);
  assert.match(migration,/status='reserved'[\s\S]*?last_activity_at=now\(\)/);
  assert.match(migration,/RESERVATION_ALREADY_FINISHED/);
- assert.match(migration,/created_at < now\(\) - interval '10 minutes'/);
+ assert.match(migration,/last_activity_at < now() - interval '10 minutes'/);
 });
