@@ -25,7 +25,7 @@ test("Manage Your Plan follows live plan status while automatic intro remains te
   assert.match(source, /window\.location\.assign\('\/premium\.html'\)/);
 });
 
-test("paid, Unlimited and LIVE-mode users cannot bypass the test-account gate", () => {
+test("LIVE unlocks plan management while the automatic intro remains test-account only", () => {
   assert.match(source, /popupAllowed = !!\(access && access\.is_tester === true && access\.is_preview === true && access\.can_manage === true\)/);
   assert.doesNotMatch(source, /access\.is_unlimited === true/);
 });
