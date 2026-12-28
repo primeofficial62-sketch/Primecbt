@@ -6224,7 +6224,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     $('premiumSave').onclick = async function () {
       var sel = document.querySelector('input[name=premiumLaunchMode]:checked');
       if (!sel) return;
-      if (sel.value === 'live' && !confirm('Turn Premium LIVE ON? This opens Premium features and subscription checkout to all eligible students. Paystack may process real charges if live keys are configured. Continue?')) return;
+      if (sel.value === 'live' && !confirm('Turn Premium LIVE ON? This opens Premium features and subscription checkout to all eligible students. Paystack may process real charges if live keys are configured. Continue?')) { renderPro(); return; }
       var emails = $('premiumPreviewEmails').value.split('\n').map(function (email) { return email.trim().toLowerCase(); }).filter(Boolean);
       var featureFlags = {};
       document.querySelectorAll('.premiumFeatureFlag').forEach(function (input) {
@@ -6252,8 +6252,17 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         await api('premium_set', { launch_mode: sel.value, preview_emails: emails, feature_flags: featureFlags, plan_features: planFeatures, popup_enabled: $('premiumPopupEnabled').checked, usage_limits: usageLimits });
         toast('Premium settings and usage limits saved. Popup ' + ($('premiumPopupEnabled').checked ? 'ON for approved test accounts only.' : 'OFF.'));
         renderPro();
-      } catch (e) { toast(e.message, true); }
+      } catch (e) { toast(e.message, true); renderPro(); }
     };
+    // Selecting Premium LIVE immediately saves the central launch switch after confirmation.
+    document.querySelectorAll('input[name="premiumLaunchMode"]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        if (input.checked && input.value === 'live') {
+          var saveButton = $('premiumSave');
+          if (saveButton) saveButton.click();
+        }
+      });
+    });
     var premiumTestAdd = $('premiumTestAccountAdd');
     if (premiumTestAdd) premiumTestAdd.onclick = async function () {
       var input = $('premiumTestAccountEmail');
