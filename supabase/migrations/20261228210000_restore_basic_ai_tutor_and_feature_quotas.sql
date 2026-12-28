@@ -128,8 +128,8 @@ begin
   execute replace(v_definition,v_old,v_new);
 
   v_definition:=pg_get_functiondef('public.prime_reserve_ai_usage(text,uuid)'::regprocedure);
-  v_old:='if public.prime_premium_unlimited_access(uid,auth.jwt()->>''email'') then return jsonb_build_object(''allowed'',true,''code'',''OK'',''plan_tier'',tier,''unlimited'',true,''reservation_id'',null); end if;';
-  v_new:='if tier<>''basic'' and public.prime_premium_unlimited_access(uid,auth.jwt()->>''email'') then return jsonb_build_object(''allowed'',true,''code'',''OK'',''plan_tier'',tier,''unlimited'',true,''reservation_id'',null); end if;';
+  v_old:='  if public.prime_premium_unlimited_access(uid,auth.jwt()->>''email'') then'||E'\n    return jsonb_build_object(''allowed'',true,''code'',''OK'',''plan_tier'',tier,''unlimited'',true,''reservation_id'',null);'||E'\n  end if;';
+  v_new:='  if tier<>''basic'' and public.prime_premium_unlimited_access(uid,auth.jwt()->>''email'') then'||E'\n    return jsonb_build_object(''allowed'',true,''code'',''OK'',''plan_tier'',tier,''unlimited'',true,''reservation_id'',null);'||E'\n  end if;';
   if position(v_old in v_definition)=0 then raise exception 'Could not locate unlimited bypass in prime_reserve_ai_usage'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
   v_old:='  tier:=case when st->>''plan_tier'' in (''basic'',''pro'',''elite'') then st->>''plan_tier'' else ''basic'' end;';
@@ -155,8 +155,8 @@ begin
     E'\n if not coalesce((st->''feature_flags''->>''ai_pdf_explanations'')::boolean,false) then return jsonb_build_object(''ok'',false,''reason'',''restricted''); end if;';
   if position(v_old in v_definition)=0 then raise exception 'Could not patch PDF feature access guard'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
-  v_old:='if public.prime_premium_unlimited_access(uid,auth.jwt()->>''email'') then return jsonb_build_object(''ok'',true,''charged'',false,''unlimited'',true,''limit'',null,''remaining'',null); end if;';
-  v_new:='if coalesce(st->>''plan_tier'',''basic'')<>''basic'' and public.prime_premium_unlimited_access(uid,auth.jwt()->>''email'') then return jsonb_build_object(''ok'',true,''charged'',false,''unlimited'',true,''limit'',null,''remaining'',null); end if;';
+  v_old:='  if public.prime_premium_unlimited_access(uid,auth.jwt()->>''email'') then'||E'\n    return jsonb_build_object(''ok'',true,''charged'',false,''unlimited'',true,''limit'',null,''remaining'',null);'||E'\n  end if;';
+  v_new:='  if coalesce(st->>''plan_tier'',''basic'')<>''basic'' and public.prime_premium_unlimited_access(uid,auth.jwt()->>''email'') then'||E'\n    return jsonb_build_object(''ok'',true,''charged'',false,''unlimited'',true,''limit'',null,''remaining'',null);'||E'\n  end if;';
   if position(v_old in v_definition)=0 then raise exception 'Could not locate unlimited bypass in reserve_ai_explanation'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
   v_old:='perform pg_advisory_xact_lock(hashtextextended(uid::text||'':ai_feature:ai_pdf_explanations'',0));';
