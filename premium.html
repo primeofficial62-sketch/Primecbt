@@ -29,7 +29,7 @@
     @media(prefers-reduced-motion:reduce){.premium-loader{animation:none}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/pro-ui.js?v=20261228-basic-upgrade-render-v1" defer></script>
+  <script src="/pro-ui.js?v=20261228-payment-return-subscriptions-v1" defer></script>
   <link rel="stylesheet" href="/nav.css?v=20261225-uniform-nav-v1">
 </head>
 <body data-prime-premium-page data-bottom-nav="off">
@@ -76,7 +76,8 @@
             var accessResult=await client.rpc('pro_status');
             if(accessResult.error) throw accessResult.error;
             var access=accessResult.data||{};
-            if(access.is_tester!==true || access.is_preview!==true || access.can_manage!==true){
+            var paymentReturn = new URLSearchParams(window.location.search).has('payment_ref');
+            if(access.is_tester!==true || access.is_preview!==true || (!paymentReturn && access.can_manage!==true)){
               window.location.replace('home.html');
               return;
             }
@@ -89,6 +90,12 @@
             return;
           }
           await window.PrimePro.init(client,{intro:false});
+          // A successful callback first presents the official PRIME CBT receipt.
+          // Closing, downloading or continuing from the receipt returns to the plan view.
+          if(window.PrimePro.hasPendingReceipt && window.PrimePro.hasPendingReceipt()){
+            loading.hidden=true;
+            return;
+          }
           var opened=await window.PrimePro.openPlans();
           if(!opened||!document.getElementById('pp-plans')){
             // Keep the Premium page clean when this account has no plan-management access.

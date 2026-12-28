@@ -68,7 +68,9 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       email: user.email, amount: pk.price_kobo, currency: "NGN", reference,
       channels: ["card", "bank_transfer", "ussd"],
-      callback_url: `${site}/?payment_ref=${reference}`,
+      // Return to the authenticated Premium route, not the public welcome page.
+      // The saved Supabase session remains available for server-side verification.
+      callback_url: `${site}/premium.html?payment_ref=${reference}`,
       metadata: { user_id: user.id, package_code: pk.code, app: "prime-cbt" },
     }),
   });
