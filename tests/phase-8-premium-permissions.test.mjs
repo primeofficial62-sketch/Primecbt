@@ -68,3 +68,16 @@ test('Premium and Unlimited admin actions require their dedicated sub-admin perm
   assert.match(authorization, /premium_unlimited_grant:'pro_unlimited_grant'/);
   assert.match(authorization, /premium_unlimited_revoke:'pro_unlimited_grant'/);
 });
+
+test('Paystack test and live credentials are selected only from the server-side premium mode', () => {
+  const paymentVerify = read('../supabase/functions/paystack-verify/index.ts');
+  const webhook = read('../supabase/functions/paystack-webhook/index.ts');
+  assert.match(paymentInit, /PAYSTACK_TEST_SECRET_KEY/);
+  assert.match(paymentInit, /paymentMode === "test"[\\s\\S]*?startsWith\\("sk_test_"\\)/);
+  assert.match(paymentInit, /gateway_environment: paymentMode/);
+  assert.match(paymentVerify, /pay\\.raw\\?\\.gateway_environment === "test"/);
+  assert.match(paymentVerify, /PAYSTACK_TEST_SECRET_KEY/);
+  assert.match(webhook, /PAYSTACK_TEST_SECRET_KEY/);
+  assert.match(webhook, /PAYSTACK_TEST_WEBHOOK_SECRET/);
+  assert.match(webhook, /paymentMode === "test"[\\s\\S]*?startsWith\\("sk_test_"\\)/);
+});
