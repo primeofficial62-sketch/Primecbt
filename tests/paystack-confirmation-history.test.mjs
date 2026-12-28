@@ -11,6 +11,8 @@ test('Paystack fee-inclusive amount is accepted only when requested plan amount 
  assert.match(migration,/requested_kobo <> pay\.amount_kobo/);
  assert.match(migration,/p_amount_kobo < requested_kobo/);
  assert.match(migration,/charged_amount_kobo = p_amount_kobo/);
+ assert.match(migration,/revoke all on function public\.finalize_pro_payment/);
+ assert.match(migration,/to service_role/);
 });
 test('payment email receipts require verified Paystack success evidence',()=>{
  assert.match(mail,/verified\?\.status !== "success"/);
