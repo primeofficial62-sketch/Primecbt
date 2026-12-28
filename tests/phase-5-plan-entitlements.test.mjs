@@ -49,7 +49,7 @@ test('Basic is capped at 10 questions in setup, CBT loading, answer feedback and
   assert.match(migration, /max_questions = 10/);
   assert.match(migration, /coalesce\(maxq, 10\)/);
   assert.match(migration, /Basic practice sessions are limited to 10 questions/);
-  assert.match(setup, /db\.rpc\('premium_access_status'/);
+  assert.match(setup, /rpcWithRetry\('premium_access_status'/);
   assert.match(setup, /state\.maxQ = premium\?\.feature_flags\?\.unlimited_practice === true \? null : 10/);
   assert.match(setup, /const capQ = \(\) => state\.maxQ === null \? Infinity/);
   assert.match(exam, /wantCount = Math\.min\(wantCount, 10\)/);
