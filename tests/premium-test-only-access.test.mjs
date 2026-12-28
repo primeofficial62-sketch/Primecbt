@@ -4,32 +4,32 @@ import test from "node:test";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261227200000_premium_test_accounts_only.sql", import.meta.url), "utf8");
 const rpcMigration = readFileSync(new URL("../supabase/migrations/20261227201000_premium_tester_rpc_hardening.sql", import.meta.url), "utf8");
-const freePracticeMigration = readFileSync(new URL("../supabase/migrations/20261227202000_preserve_free_practice_during_premium_lockdown.sql", import.meta.url), "utf8");
+const freePracticeMigration = readFileSync(new URL("../supabase/migrations/20261228230000_premium_launch_lock_and_countdown.sql", import.meta.url), "utf8");
 const adminApi = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 const premiumPage = readFileSync(new URL("../premium.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
 
 test("Premium database authorization uses the tester allowlists as the sole access source", () => {
-  assert.match(migration, /has_access:=tester/);
-  assert.match(migration, /'can_view_premium',tester/);
-  assert.match(migration, /'is_preview',tester/);
+  assert.match(freePracticeMigration, /when launch_mode='test' then tester/);
+  assert.match(freePracticeMigration, /'can_view_premium',launch_mode in \('test','live'\)/);
+  assert.match(freePracticeMigration, /'is_preview',\(tester and launch_mode='test'\)/);
   assert.match(migration, /'can_manage',is_tester/);
   assert.match(migration, /'plans',case when is_tester then/);
   assert.match(migration, /public\.premium_access_status\(\)->>'is_preview'='true'/);
 });
 
 test("paid, Unlimited and legacy LIVE access cannot bypass the tester allowlist", () => {
-  assert.match(migration, /unlimited_access:=tester and exists/);
+  assert.match(freePracticeMigration, /unlimited_access:=exists/);
   assert.match(migration, /if tester and exists/);
   assert.match(migration, /paid_access:=true/);
-  assert.match(migration, /feature_key=any\(free_keys\) or tester/);
+  assert.match(freePracticeMigration, /and has_access/);
   assert.match(adminApi, /Premium access can only be OFF, TEST or LIVE/);
 });
 
 test("core practice remains free for normal students while Premium features stay tester-only", () => {
   assert.match(freePracticeMigration, /if feature_key=any\(free_keys\) then/);
   assert.match(freePracticeMigration, /feature_enabled:=true/);
-  assert.match(freePracticeMigration, /and tester/);
+  assert.match(freePracticeMigration, /and has_access/);
 });
 
 test("legacy grace-period, waitlist and test-purchase RPCs also require an approved tester", () => {
@@ -71,5 +71,5 @@ const testerSwitchMigration = readFileSync(new URL("../supabase/migrations/20261
 test("approved test accounts can switch from Pro to Elite and Elite to Pro while Unlimited stays non-purchasable", () => {
   assert.match(testerSwitchMigration, /can_subscribe.*is_tester and m=''test'' and premium_mode=''test'' and not unlimited_override/);
   assert.match(testerSwitchMigration, /Could not safely locate the Premium tester checkout eligibility expression/);
-  assert.match(adminApi, /Premium access can only be OFF or TEST/);
+  assert.match(adminApi, /Premium access can only be OFF, TEST or LIVE/);
 });
