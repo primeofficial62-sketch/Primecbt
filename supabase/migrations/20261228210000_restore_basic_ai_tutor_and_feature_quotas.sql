@@ -75,6 +75,10 @@ declare
   ];
 begin
   if p_uid is null then return 0; end if;
+  update public.ai_tool_usage_reservations set status='failed',finished_at=now()
+    where user_id=p_uid and usage_date=v_today and status='reserved' and last_activity_at<now()-interval '10 minutes';
+  update public.ai_quota_ledger set status='failed'
+    where user_id=p_uid and usage_date=v_today and status='reserved' and created_at<now()-interval '10 minutes';
   select count(*)::integer into v_used from public.premium_usage_events
     where user_id=p_uid and feature_key=any(v_metered) and created_at>=v_day_start;
   select v_used+count(*)::integer into v_used from public.ai_tool_usage_reservations
