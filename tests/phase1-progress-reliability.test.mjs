@@ -20,7 +20,7 @@ test('CBT loads the quota helper before it calculates the session quota mode', (
 
 test('CBT submission catches network errors and keeps a retry path with answers intact', () => {
   const html = read('cbt.html');
-  assert.match(html, /try\s*\{\s*const result = await db\.rpc\('submit_practice_session_once'/);
+  assert.match(html, /try\s*\{\s*const result = await rpcWithRetry\('submit_practice_session_once'/);
   assert.match(html, /catch \(requestError\)/);
   assert.match(html, /S\.retry = \{ auto:!!auto \}/);
   assert.match(html, /Your answers are still here/);

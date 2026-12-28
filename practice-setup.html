@@ -751,6 +751,33 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     }
 
     const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+
+async function rpcWithRetry(name, args, options) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await db.rpc(name, args, options);
+      const error = response && response.error;
+      const status = Number(error && error.status);
+      const message = String(error && (error.message || error.details || error.hint) || '').toLowerCase();
+      const transient = error && (status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status)
+        || error instanceof TypeError
+        || /failed to fetch|fetch failed|network error|network request failed|connection reset|connection refused|timed out|timeout|load failed/.test(message));
+      if (!error || !transient || attempt === 2) return response;
+      lastError = error;
+    } catch (error) {
+      lastError = error;
+      const status = Number(error && error.status);
+      const message = String(error && (error.message || error.details || error.hint) || '').toLowerCase();
+      const transient = status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status)
+        || error instanceof TypeError
+        || /failed to fetch|fetch failed|network error|network request failed|connection reset|connection refused|timed out|timeout|load failed/.test(message);
+      if (!transient || attempt === 2) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 400 : 1100));
+  }
+  return { data: null, error: lastError || new Error('The server did not respond.') };
+}
     const { tables: T, cols: C } = CONFIG;
 
     /* ---------- Data helpers ---------- */
@@ -1004,12 +1031,12 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     };
     KIND_INFO.topic = ['Topic: ' + (topicNameParam || 'Topic Practice'), 'Questions from the study materials where this topic is covered. Questions written directly on the topic come first. Answers are shown instantly.'];
     const PACES = [{ s: 30, name: 'Fast' }, { s: 45, name: 'Steady' }, { s: 60, name: 'Standard' }, { s: 90, name: 'Relaxed' }];
-    const MOCK_SECS = 20; // 30 questions in 10 minutes.
+    const MOCK_DURATION_SECONDS = 10 * 60; // Both Basic and paid Mock Exams use a 10-minute timer.
     const STEPS = { quick: [5, 10, 15, 20], weak: [10, 20, 30, 50] };
     const stepsFor = () => STEPS[state.kind] || CONFIG.countSteps;
     const isTimed = () => state.kind === 'mock' || state.kind === 'timed' || state.mode === 'timed';
     const usesDifficulty = () => !!state.qDiffCol && (state.kind === 'timed' || state.kind === 'generic');
-    const secsPerQ = () => state.kind === 'mock' ? MOCK_SECS : state.pace;
+    const secsPerQ = () => state.kind === 'mock' ? Math.max(1, Math.floor(MOCK_DURATION_SECONDS / Math.max(1, Number(state.count) || 30))) : state.pace;
     const totalMinutes = () => state.kind === 'mock' ? 10 : Math.max(1, Math.min(300, Number(state.practiceMinutes) || 10));
     function poolSize() {
       if (state.kind === 'weak') return state.weakIds.length;
@@ -1035,7 +1062,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         const next = ['medium', 'easy', 'hard'].find((d) => availableFor(d) > 0);
         state.difficulty = next || 'mixed';
       }
-      if (state.kind === 'mock') { state.count = 30; return; }
+      if (state.kind === 'mock') { state.count = Math.min(state.maxQ === null ? 30 : 10, poolSize()); return; }
       if (state.kind === 'generic') {
         const available = Math.max(0, Math.min(poolSize(), capQ()));
         if (!Number.isFinite(Number(state.count)) || Number(state.count) < 1) state.count = Math.min(10, available) || null;
@@ -1064,7 +1091,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         const ul = document.createElement('ul');
         [
           (state.count || 0) + ' questions, all difficulties, shuffled',
-          totalMinutes() + ' minutes (' + MOCK_SECS + ' seconds per question)',
+          totalMinutes() + ' minutes (' + secsPerQ() + ' seconds per question)',
           'The timer cannot be paused',
           'No answers shown until you submit',
           'Submits automatically when time is up'
@@ -1083,7 +1110,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         ? 'Mixed'
         : (state.difficulty || 'mixed').replace(/^./, (c) => c.toUpperCase());
       const modeLabel = state.kind === 'mock' ? 'Mock Exam' : isTimed() ? 'Timed Practice' : 'Practice Questions';
-      text('previewCount', isMock ? '30 questions · fixed mock exam' : (n ? n + ' questions' : 'Choose a question count'));
+      text('previewCount', isMock ? n + ' questions · ' + (state.maxQ === null ? 'full mock exam' : 'Basic mock exam') : (n ? n + ' questions' : 'Choose a question count'));
       text('previewDifficulty', difficulty);
       text('previewFeedback', ['quick', 'topic', 'weak'].includes(state.kind) ? 'After each answer' : 'After you submit the session');
       text('previewOrder', (state.kind === 'quick' || isMock || state.kind === 'weak' || state.kind === 'topic' || state.randomize) ? 'Shuffled' : 'Course order');
@@ -1149,7 +1176,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         mock: 'Start Mock Exam · ' + mins + ' min'
       };
       el.startLabel.textContent = state.kind === 'mock' ? 'Start Mock Exam · 10 min' : state.kind === 'weak' ? 'Practise Weak Topics' : state.kind === 'quick' ? 'Start Quick Practice' : isTimed() ? 'Start Timed Practice · ' + totalMinutes() + ' min' : 'Start Practice Questions';
-      el.start.disabled = !(state.count > 0) || (state.kind === 'mock' && avail < 30);
+      el.start.disabled = !(state.count > 0) || (state.kind === 'mock' && avail < (state.maxQ === null ? 30 : 10));
     }
 
     function renderCourseHeader() {
@@ -1275,13 +1302,13 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     });
 
     el.start.addEventListener('click', async () => {
-      if (!state.course || !(state.count > 0) || (state.kind === 'mock' && poolSize() < 30)) return;
+      if (!state.course || !(state.count > 0) || (state.kind === 'mock' && poolSize() < (state.maxQ === null ? 30 : 10))) return;
       // Advanced Practice Modes require an active plan entitlement.
       if (state.kind === 'weak') {
         el.start.disabled = true;
         el.startLabel.textContent = 'Checking access…';
         try {
-          const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+          const { data: premium, error: premiumError } = await rpcWithRetry('premium_access_status');
           if (premiumError) throw premiumError;
           if (premium?.feature_flags?.advanced_practice_modes !== true) {
             showMessage('Weak Topics is not available',
@@ -1322,7 +1349,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         out.set('minutes', String(totalMinutes()));
         out.set('secsPerQ', String(secsPerQ()));
       }
-      if (state.kind === 'mock') { out.set('exam', '1'); out.set('count', '30'); out.set('minutes', '10'); }
+      if (state.kind === 'mock') { out.set('exam', '1'); out.set('count', String(state.count)); out.set('minutes', '10'); }
       if (state.kind === 'weak') {
         const ids = (state.randomize ? shuffle(state.weakIds) : state.weakIds).slice(0, state.count);
         out.set('weak', '1');
@@ -1346,7 +1373,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       show('loading');
       setLive('connecting');
       try {
-        const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+        const { data: premium, error: premiumError } = await rpcWithRetry('premium_access_status');
         if (premiumError || !premium) throw premiumError || new Error('Could not verify your practice plan.');
         state.maxQ = premium?.feature_flags?.unlimited_practice === true ? null : 10;
         if (state.kind === 'topic' && state.maxQ !== null && window.PrimeQuota) {

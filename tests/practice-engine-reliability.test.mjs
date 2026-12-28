@@ -25,7 +25,7 @@ test('answers and pending result IDs survive page lifecycle and a reload', () =>
 test('a saved result is not submitted twice when final session confirmation needs retry', () => {
   assert.match(exam, /if \(S\.resultId\) return finalizeSubmission\(auto\)/);
   assert.match(exam, /S\.resultId = String\(data\);\s*save\(\);\s*await finalizeSubmission\(auto\)/);
-  assert.match(exam, /rpc\('complete_practice_session'/);
+  assert.match(exam, /rpcWithRetry\('complete_practice_session'/);
   assert.match(exam, /Retry finalisation/);
   assert.match(exam, /your answers will not be submitted twice/i);
 });
@@ -63,6 +63,6 @@ test('500-question sessions are accepted by the database and submission retries 
   assert.match(migration, /pg_advisory_xact_lock/);
   assert.match(migration, /public\.submit_practice_session\(\s*p_course_id,\s*p_mode,\s*p_answers,\s*p_duration_seconds\s*\)/);
   assert.match(migration, /revoke all on table public\.cbt_submission_receipts from public, anon, authenticated/);
-  assert.ok(exam.includes("db.rpc('submit_practice_session_once', { p_attempt_id:S.attemptId"));
+  assert.ok(exam.includes("rpcWithRetry('submit_practice_session_once', { p_attempt_id:S.attemptId"));
   assert.doesNotMatch(exam, /rpc\('submit_practice_session',/);
 });

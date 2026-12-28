@@ -13,7 +13,7 @@ const [migration, setup, exam, quota, worker, premiumAccess, proUi, home, profil
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
   readFile(new URL('../profile.html', import.meta.url), 'utf8'),
   readFile(new URL('../premium.html', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261228150000_basic_mock_exam_ten_question_cap.sql', import.meta.url), 'utf8')
+  readFile(new URL('../supabase/migrations/20261228152740_fix_basic_mock_quota_entitlement.sql', import.meta.url), 'utf8')
 ]);
 
 test('Basic retains its practice limits while Mock Exams receive a separate 10-question allowance', () => {
@@ -49,7 +49,7 @@ test('Basic is capped at 10 questions in setup, CBT loading, answer feedback and
   assert.match(migration, /max_questions = 10/);
   assert.match(migration, /coalesce\(maxq, 10\)/);
   assert.match(migration, /Basic practice sessions are limited to 10 questions/);
-  assert.match(setup, /db\.rpc\('premium_access_status'/);
+  assert.match(setup, /rpcWithRetry\('premium_access_status'/);
   assert.match(setup, /state\.maxQ = premium\?\.feature_flags\?\.unlimited_practice === true \? null : 10/);
   assert.match(setup, /const capQ = \(\) => state\.maxQ === null \? Infinity/);
   assert.match(exam, /wantCount = Math\.min\(wantCount, 10\)/);

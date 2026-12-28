@@ -228,6 +228,32 @@ const answered = (q) => S.answers[q.id] !== undefined;
 if (!window.supabase) { el.sub.textContent = 'Not connected'; showMessage('Couldn’t load the app', 'Check your connection and refresh the page.', 'Refresh', () => location.reload()); return; }
 const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 
+// Retry only transient transport/server failures. These CBT RPCs are safe to retry:
+// question reads are read-only; session start, feedback, completion and submission
+// are keyed by the same attempt/session IDs and are idempotent on the server.
+const rpcRetryable = (error) => {
+  const status = Number(error && error.status);
+  const message = String(error && (error.message || error.details || error.hint) || '').toLowerCase();
+  return status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status)
+    || error instanceof TypeError
+    || /failed to fetch|fetch failed|network error|network request failed|connection reset|connection refused|timed out|timeout|load failed/.test(message);
+};
+async function rpcWithRetry(name, args, options) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await db.rpc(name, args, options);
+      if (!response || !response.error || !rpcRetryable(response.error) || attempt === 2) return response;
+      lastError = response.error;
+    } catch (error) {
+      lastError = error;
+      if (!rpcRetryable(error) || attempt === 2) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 400 : 1100));
+  }
+  return { data: null, error: lastError || new Error('The server did not respond.') };
+}
+
 /* ---- resume (per tab) ---- */
 const storeKey = () => `primecbt:session:${S.user.id}:${courseParam || topicParam}:${mode}:${difficulty}:${wantCount}:${randomize}:${idsParam.length}:${idsParam[0] || ''}:${nonce}:${retakeId}`;
 function save() { if (S.done || !S.qs.length) return; try { sessionStorage.setItem(storeKey(), JSON.stringify({ ids:S.qs.map(q => q.id), answers:S.answers, flags:[...S.flags], index:S.index, startedAt:S.startedAt, endAt:S.endAt, attemptId:S.attemptId, qid:S.qid, resultId:S.resultId })); } catch (_) {} }
@@ -250,7 +276,7 @@ const valid = (r) => Array.isArray(r.options) && r.options.length >= 2;
 async function fetchByIds(ids) {
   const rows = [];
   for (let i = 0; i < ids.length; i += 100) {
-    const { data, error } = await db.rpc('get_practice_questions', {
+    const { data, error } = await rpcWithRetry('get_practice_questions', {
       p_ids: ids.slice(i, i + 100), p_course_ids: [S.course.id], p_difficulty: 'mixed', p_limit: 100
     });
     if (error) throw error;
@@ -271,7 +297,7 @@ async function fetchQuestions(saved) {
 
   // A retake is available only from a completed session owned by this signed-in student.
   if (retakeId) {
-    const { data, error } = await db.rpc('get_retake_questions', { p_session_id: retakeId });
+    const { data, error } = await rpcWithRetry('get_retake_questions', { p_session_id: retakeId });
     if (error) throw error;
     const items = (data && Array.isArray(data.items)) ? data.items : [];
     const restored = items.map(it => ({
@@ -296,10 +322,10 @@ async function fetchQuestions(saved) {
   // courseIds may contain legacy grouped catalogue entries; never mix their banks.
   const cids = [S.course.id];
   const limit = Math.min(500, wantCount);
-  const callFast = async diff => db.rpc('get_fast_practice_questions', {
+  const callFast = async diff => rpcWithRetry('get_fast_practice_questions', {
     p_course_ids: cids, p_difficulty: diff, p_limit: limit
   });
-  const callDirect = async diff => db.rpc('get_practice_questions', {
+  const callDirect = async diff => rpcWithRetry('get_practice_questions', {
     p_ids: null, p_course_ids: cids, p_difficulty: diff, p_limit: limit
   });
 
@@ -348,7 +374,7 @@ async function restorePracticeFeedback() {
     && Object.prototype.hasOwnProperty.call(S.answers, q.id));
   await Promise.all(pending.map(async q => {
     try {
-      const { data, error } = await db.rpc('check_practice_answer_feedback', {
+      const { data, error } = await rpcWithRetry('check_practice_answer_feedback', {
         p_attempt_id: S.attemptId, p_question_id: q.id, p_selected_index: S.answers[q.id]
       });
       if (error) throw error;
@@ -451,7 +477,7 @@ function render(animate = true) {
       retry.addEventListener('click', async () => {
         retry.disabled = true; retry.textContent = 'Loading…';
         try {
-          const { data, error } = await db.rpc('check_practice_answer_feedback', {
+          const { data, error } = await rpcWithRetry('check_practice_answer_feedback', {
             p_attempt_id: S.attemptId, p_question_id: q.id, p_selected_index: S.answers[q.id]
           });
           if (error) throw error;
@@ -509,9 +535,21 @@ function render(animate = true) {
 async function ensureSession() {
   if (!qMode || S.qid) return true;
   if (!S.qp) S.qp = (async () => {
-    const { data, error } = await db.rpc('start_practice_session', { p_mode: qMode, p_attempt: S.attemptId });
-    S.qp = null;
-    if (error || !data) { toast('Couldn’t start the session. Check your connection and try again.'); return false; }
+    let data = null, error = null;
+    try {
+      ({ data, error } = await rpcWithRetry('start_practice_session', { p_mode: qMode, p_attempt: S.attemptId }));
+    } catch (requestError) {
+      error = requestError;
+    } finally {
+      S.qp = null;
+    }
+    if (error || !data) {
+      console.warn('[cbt] session start failed after safe retries:', error);
+      toast(!navigator.onLine
+        ? 'You are offline. Your answers remain saved on this device.'
+        : 'The server is temporarily unavailable. Your answers remain saved — please retry.');
+      return false;
+    }
     if (data.ok === false) {
       if (data.reason === 'limit') {
         if (qMode === 'topic') {
@@ -522,7 +560,21 @@ async function ensureSession() {
           PrimeQuota.showLimit(qMode, data.limit);
           showMessage('Daily limit reached', 'You’ve used today’s allowance for this practice mode. It resets at midnight (Lagos time). Your materials are still open.', 'Back to practice', null, 'practice.html');
         }
-      } else toast('Couldn’t start the session. Please try again.');
+      } else if (data.reason === 'premium_required') {
+        showMessage('This practice mode is not available',
+          'This account does not currently have access to this practice mode.',
+          'Back to practice', null, 'practice.html');
+      } else if (data.reason === 'auth') {
+        showMessage('Sign in required', 'Please sign in again before starting this session.', 'Sign in', null, 'login.html');
+      } else {
+        console.warn('[cbt] session rejected:', data);
+        toast('The server could not prepare this session. Please try again.');
+      }
+      return false;
+    }
+    if (!data.session_id) {
+      console.error('[cbt] session start returned no session id:', data);
+      toast('The server returned an incomplete session. Your answers remain saved.');
       return false;
     }
     S.qid = data.session_id; save(); return true;
@@ -553,7 +605,7 @@ async function choose(i) {
           render(false);
           return;
         }
-        const { data, error } = await db.rpc('check_practice_answer_feedback', {
+        const { data, error } = await rpcWithRetry('check_practice_answer_feedback', {
           p_attempt_id: S.attemptId, p_question_id: q.id, p_selected_index: i
         });
         if (error) throw error;
@@ -640,7 +692,7 @@ async function finalizeSubmission(auto) {
   if (S.qid) {
     let completionError = null;
     try {
-      const completion = await db.rpc('complete_practice_session', { p_session: S.qid });
+      const completion = await rpcWithRetry('complete_practice_session', { p_session: S.qid });
       completionError = completion.error || null;
     } catch (error) {
       completionError = error;
@@ -687,7 +739,7 @@ async function submit(auto) {
   const payload = S.qs.map((q, i) => ({ question_id:q.id, position:i, selected_index:S.answers[q.id] ?? null, flagged:S.flags.has(q.id) }));
   let data = null, error = null;
   try {
-    const result = await db.rpc('submit_practice_session_once', { p_attempt_id:S.attemptId, p_course_id:S.course.id, p_mode:(qMode || 'general') + '|' + mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
+    const result = await rpcWithRetry('submit_practice_session_once', { p_attempt_id:S.attemptId, p_course_id:S.course.id, p_mode:(qMode || 'general') + '|' + mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
     data = result && result.data; error = result && result.error;
   } catch (requestError) { error = requestError; }
   S.submitting = false;
@@ -720,7 +772,7 @@ async function init() {
     S.user = session.user;
     // Re-check the effective plan on every direct CBT entry. The server repeats
     // these checks when the session starts, feedback is requested and results submit.
-    const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
+    const { data: premium, error: premiumError } = await rpcWithRetry('premium_access_status');
     if (premiumError || !premium) throw premiumError || new Error('Could not verify your practice plan.');
     const features = premium.feature_flags || {};
     if (kind === 'weak' && features.advanced_practice_modes !== true) {
@@ -733,7 +785,7 @@ async function init() {
     db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
     // RETAKE: take the course from the finished session itself, so the link never needs to carry it
     if (retakeId && !courseParam) {
-      const { data: rt } = await db.rpc('get_retake_questions', { p_session_id: retakeId });
+      const { data: rt } = await rpcWithRetry('get_retake_questions', { p_session_id: retakeId });
       if (rt && rt.course_id) {
         courseParam = String(rt.course_id);
         el.back.href = CONFIG.setupPage + '?course=' + encodeURIComponent(courseParam) + '&mode=Practice';
