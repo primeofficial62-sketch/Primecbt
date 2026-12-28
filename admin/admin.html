@@ -7081,7 +7081,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         finally { button.disabled = false; }
       };
       $('refreshStaffApps').onclick = function () { renderStaffRoles(); };
-      $('approveAllStaffPending').onclick = async function () {
+      var bulkStaffButton = $('approveAllStaffPending');
+      if (bulkStaffButton) bulkStaffButton.onclick = async function () {
         var button=this, role=$('bulkStaffRole').value, counts=results[1].pending_counts||{}, expected=Number(counts[role]||0), feedback=$('bulkStaffFeedback');
         if(!expected){feedback.textContent='No pending '+role.toUpperCase()+' applications.';return;}
         if(!confirm('Approve all '+expected+' pending '+role.toUpperCase()+' application(s)? Only applications passing the existing course and academic checks will be activated. Ineligible applications will remain pending.'))return;
