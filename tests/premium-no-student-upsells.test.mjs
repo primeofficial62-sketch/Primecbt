@@ -16,17 +16,20 @@ const studentFiles = [
   "index.ts"
 ].map(path => [path, readFileSync(new URL("../" + path, import.meta.url), "utf8")]);
 
-test("normal student flows contain no Premium upgrade, plan or checkout entry points", () => {
+test("ordinary student flows contain no unsolicited Premium entry points", () => {
   for (const [path, source] of studentFiles) {
+    if (path === "quota.js") continue;
     assert.doesNotMatch(source, /Upgrade to PRIME CBT|Upgrade to Premium|View Plans|premium\.html/, path);
   }
 });
 
-test("daily-limit notices remain helpful without promoting Premium", () => {
+test("exhausted AI quota presents the requested branded Pro and Elite upgrade card", () => {
   const quota = studentFiles.find(([path]) => path === "quota.js")[1];
   assert.match(quota, /midnight \(Lagos time\)/);
-  assert.match(quota, /Got it/);
-  assert.doesNotMatch(quota, /Premium|Upgrade|PRO/);
+  assert.match(quota, /primeQuotaUpgrade/);
+  assert.match(quota, /Explore Pro & Elite/);
+  assert.match(quota, /Continue with my free access/);
+  assert.match(quota, /premium\.html/);
 });
 
 test("restricted feature messages direct students back to ordinary learning", () => {

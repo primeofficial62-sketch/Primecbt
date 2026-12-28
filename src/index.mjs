@@ -54,8 +54,8 @@ async function premiumFeatureForRequest(request) {
   if (path === "/api/assistant") {
     // Reservation finalisation only settles the student's own already-created action.
     if (body.action === "finish_usage_reservation") return null;
-    // Every section of one Explain Course run shares a single Tutor allowance.
-    if (body.course_explainer === true) return "learn_ai_tutor";
+    // Course explanations opened from Materials have their own daily feature allowance.
+    if (body.course_explainer === true) return "learn_ai_summaries";
     // Voice playback reads an already-metered Tutor answer; GET only checks access.
     if (request.method === "GET" || body.action === "speech") return null;
     return body.learning_mode === true ? "learn_ai_tutor" : "ai_tutor";
@@ -82,7 +82,7 @@ async function premiumFeatureForRequest(request) {
         ["record_practice", "record_exam_outcome", "review_card", "dashboard", "record_turn"].includes(action)) return null;
     if (action === "generate_plan") return "learn_personalised_learning";
     if (action === "multi_agent_review") return "advanced_performance_insights";
-    return "learn_ai_tutor";
+    return "ai_summaries";
   }
   if (path === "/api/ai-intelligence") {
     // A Formula Library course scan is one bounded, student-initiated AI action.
@@ -122,7 +122,7 @@ async function primeAiAccessResponse(request, env) {
     const usage = await response.json();
     if (!usage || usage.allowed !== true) {
       const limited = usage && usage.code === "PREMIUM_USAGE_LIMIT_REACHED";
-      return { denied: json({ error: limited ? "You've used all " + (usage.limit || 3) + " free AI uses across PRIME CBT today. Your allowance resets at midnight (Lagos time)." : "This feature is not currently available for this account.", code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED", feature: featureKey, used: usage && usage.used, limit: usage && usage.limit, remaining: usage && usage.remaining, period: usage && usage.period }, limited ? 429 : 403) };
+      return { denied: json({ error: limited ? "You've used all " + (usage.limit || 3) + " free uses for this AI feature today. Your allowance resets at midnight (Lagos time)." : "This feature is not currently available for this account.", code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED", feature: featureKey, used: usage && usage.used, limit: usage && usage.limit, remaining: usage && usage.remaining, period: usage && usage.period }, limited ? 429 : 403) };
     }
     return { denied: null, reservationId: usage.reservation_id || null, token, deferSettlement: courseExplainer };
   } catch (error) { console.error("PRIME shared AI usage reservation unavailable:", error?.message || String(error)); return { denied: json({ error: "AI access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503) }; }
