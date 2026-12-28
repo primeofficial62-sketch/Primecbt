@@ -19,7 +19,7 @@ async function dbRequest(url, key, path, init = {}) {
   return data;
 }
 async function authenticate(request, url, publicKey) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
   if (!token) throw new HttpError(401, "Sign in to use Daily Check-in.");
   const response = await fetch(url + "/auth/v1/user", {
     headers: { apikey: publicKey, Authorization: "Bearer " + token },
@@ -32,12 +32,12 @@ async function authenticate(request, url, publicKey) {
 export async function handleCheckins(request, env) {
   try {
     if (request.method !== "GET" && request.method !== "POST") throw new HttpError(405, "Method not allowed.");
-    const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
+    const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\\/$/, "");
     const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-    const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-    if (!serviceKey) throw new HttpError(503, "Daily Check-in is not configured yet.");
+    // These RPCs are deliberately called with the student's JWT so auth.uid()
+    // is the student. A service-role secret is neither used nor required here.
     await authenticate(request, url, publicKey);
-    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
     if (request.method === "GET") {
       const data = await dbRequest(url, publicKey, "/rest/v1/rpc/prime_get_checkin_dashboard", { method: "POST", body: {}, headers: { Authorization: "Bearer " + token } });
       return json(data || {});
