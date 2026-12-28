@@ -32,3 +32,12 @@ test('Premium admin UI exposes individual add and remove controls for test accou
   assert.match(adminUi, /api\('premium_test_account_add'/);
   assert.match(adminUi, /api\('premium_test_account_remove'/);
 });
+
+
+test('Premium admin reports the actual Paystack payment environment and does not claim test mode uses live charges', () => {
+  assert.match(adminApi, /premium_launch_mode,pro_mode,premium_preview_emails/);
+  assert.match(adminApi, /payment_mode: values\.pro_mode === 'test' \? 'test'/);
+  assert.match(adminUi, /id="premiumPaymentEnvironment"/);
+  assert.match(adminUi, /TEST PAYMENTS — test credentials only/);
+  assert.doesNotMatch(adminUi, /Paystack uses live charges/);
+});
