@@ -76,7 +76,8 @@
             var accessResult=await client.rpc('pro_status');
             if(accessResult.error) throw accessResult.error;
             var access=accessResult.data||{};
-            if(access.is_tester!==true || access.is_preview!==true || access.can_manage!==true){
+            var paymentReturn = new URLSearchParams(window.location.search).has('payment_ref');
+            if(access.is_tester!==true || access.is_preview!==true || (!paymentReturn && access.can_manage!==true)){
               window.location.replace('home.html');
               return;
             }
