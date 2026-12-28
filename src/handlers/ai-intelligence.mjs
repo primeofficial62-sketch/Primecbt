@@ -343,6 +343,63 @@ export async function handleAIIntelligence(request, env) {
       return json({saved:true,source_id:sourceId,title:material.title,chunks:saved.chunks,kind:"course_material",characters:extracted.length});
     }
 
+    if (action === "formula_library") {
+      const courseCode = text(body.course_code,80);
+      const materialIds = Array.isArray(body.material_ids)
+        ? [...new Set(body.material_ids.map(id => text(id,64)).filter(id => /^[0-9a-zA-Z_-]{1,64}$/.test(id)))].slice(0,8)
+        : [];
+      if (!courseCode || !materialIds.length) return json({error:"Choose a course with available materials first."},400);
+      const indexed = [], failures = [];
+      for (const materialId of materialIds) {
+        try {
+          const record = await supa(url,key,token,"/rest/v1/materials?select=id,title,course,topic,file_url&id=eq."+encodeURIComponent(materialId)+"&limit=1");
+          if (!record.ok) throw new Error(errorText(record,"Could not load this course material."));
+          const material = record.data?.[0];
+          if (!material?.file_url) throw new Error("This material has no downloadable file.");
+          if (String(material.course||"").trim().toLowerCase() !== courseCode.trim().toLowerCase()) throw new Error("This material does not belong to the selected course.");
+          const fileUrl = new URL(material.file_url);
+          const allowedHosts = new Set([new URL(url).hostname,"prime-cbt.name.ng"]);
+          if (fileUrl.protocol !== "https:" || !allowedHosts.has(fileUrl.hostname.toLowerCase())) throw new Error("This material is not stored on a trusted PRIME file host.");
+          const download = await fetch(fileUrl.toString(),{signal:AbortSignal.timeout(30000)});
+          if (!download.ok) throw new Error("Could not download "+(material.title||"this material")+".");
+          const bytes = new Uint8Array(await download.arrayBuffer());
+          if (bytes.byteLength > 8*1024*1024) throw new Error("The file exceeds the 8 MB scan limit.");
+          const extension = fileUrl.pathname.split(".").pop().toLowerCase();
+          const mime = (download.headers.get("content-type")||"").split(";")[0].toLowerCase();
+          let extracted = "";
+          if (["docx","pptx"].includes(extension)) extracted = await extractOfficeText(bytes);
+          else if (["txt","md","csv"].includes(extension)) extracted = new TextDecoder("utf-8",{fatal:false}).decode(bytes);
+          else {
+            const mimeByExtension = {pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",flac:"audio/flac",m4a:"audio/mp4",mp4:"video/mp4",webm:"video/webm"};
+            const supported = ["application/pdf","image/jpeg","image/png","image/webp","audio/mpeg","audio/mp3","audio/mp4","audio/wav","audio/x-wav","audio/ogg","audio/flac","video/mp4","video/webm"];
+            const contentType = supported.includes(mime) ? mime : mimeByExtension[extension];
+            if (!contentType || !supported.includes(contentType)) throw new Error("Use a supported PDF, Word, PowerPoint, TXT, Markdown, CSV, image, audio or video material.");
+            extracted = await extractVisualText(env,"data:"+contentType+";base64,"+bytesToBase64(bytes),"");
+          }
+          if (!extracted.trim()) throw new Error("No readable text could be extracted.");
+          const saved = await saveKnowledgeText(env,url,key,token,userId,{
+            kind:"course_material",source_id:"material-"+material.id,title:text(material.title,180)||"Course material",
+            content:text(extracted,25000),course_code:courseCode,topic:text(material.topic,160)||null,
+            metadata:{material_id:material.id,source:"formula_library_course_scan",file_extension:extension}
+          });
+          indexed.push({id:material.id,title:material.title||"Course material",chunks:saved.chunks});
+        } catch (error) {
+          failures.push({material_id:materialId,message:text(error?.message||"Could not scan this material.",240)});
+        }
+      }
+      if (!indexed.length) return json({error:"PRIME could not read any materials for "+courseCode+". "+failures.map(item=>item.message).join(" "),scanned:0,failures},422);
+      const query = "Extract all verifiable formulas, equations, numerical methods, statistics and calculation rules for "+courseCode+" from the course materials.";
+      const retrieved = await semanticSearch(env,url,key,token,userId,query,{kind:"course_material",course_code:courseCode,limit:20});
+      if (!retrieved.length) return json({error:"The materials were indexed, but PRIME could not retrieve formula evidence for "+courseCode+". Try again after checking the course materials.",scanned:indexed.length,failures},422);
+      const sourceContext = retrieved.map((item,index)=>"SOURCE "+(index+1)+": "+item.source_title+(item.page_number?" · page "+item.page_number:"")+(item.topic?" · "+item.topic:"")+"\n"+item.content).join("\n\n");
+      const deliverable = await groqText(env,url,
+        "You are PRIME CBT's careful academic formula librarian. Build a complete, well-organised formula reference for the selected university course using ONLY the supplied retrieved PRIME course-source excerpts. Do not use general knowledge to fill gaps. Do not invent or silently correct equations. If notation is ambiguous, flag it and quote the source context. For each verified formula provide: topic, formula in readable mathematical notation, definition of every variable, units when the source states them, assumptions/conditions, when to use it, and a worked example only when the source supplies enough information. Group related formulas and cite source titles and page numbers exactly as supplied. Clearly identify topics for which no verifiable formula was found. Return student-friendly Markdown.",
+        "COURSE: "+courseCode+"\n\nSOURCE EXCERPTS:\n"+sourceContext,
+        {maxTokens:4800,timeoutMs:60000,temperature:0.1});
+      if (!deliverable) return json({error:"The source scan completed, but the formula explanation service did not return a result. Please retry.",scanned:indexed.length,failures},502);
+      return json({deliverable,scanned:indexed.length,failures,sources:retrieved.map(item=>({title:item.source_title,page:item.page_number,topic:item.topic}))});
+    }
+
     if (action === "search_materials" || action === "recall") {
       const query = text(body.query,1500);
       if (!query) return json({error:"Enter what PRIME should search for."},400);

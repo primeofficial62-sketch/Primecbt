@@ -85,6 +85,8 @@ async function premiumFeatureForRequest(request) {
     return "learn_ai_tutor";
   }
   if (path === "/api/ai-intelligence") {
+    // A Formula Library course scan is one bounded, student-initiated AI action.
+    if (action === "formula_library") return "ai_tutor";
     // Calculator output and task-status polling do not start a new AI generation.
     if (action === "calculate" || action === "get_task") return null;
     if (action === "extract_visual") return "ai_image_understanding";
