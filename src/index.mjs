@@ -122,7 +122,7 @@ async function primeAiAccessResponse(request, env) {
     const usage = await response.json();
     if (!usage || usage.allowed !== true) {
       const limited = usage && usage.code === "PREMIUM_USAGE_LIMIT_REACHED";
-      return { denied: json({ error: limited ? "You've used all " + (usage.limit || 3) + " free uses for this AI feature today. Your allowance resets at midnight (Lagos time)." : "This feature is not currently available for this account.", code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED", feature: featureKey, used: usage && usage.used, limit: usage && usage.limit, remaining: usage && usage.remaining, period: usage && usage.period }, limited ? 429 : 403) };
+      return { denied: json({ error: limited ? "You've used all " + (usage.limit || 3) + " included uses today. Your shared daily allowance resets at midnight (Lagos time)." : "This feature is not currently available for this account.", code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED", feature: featureKey, used: usage && usage.used, limit: usage && usage.limit, remaining: usage && usage.remaining, period: usage && usage.period }, limited ? 429 : 403) };
     }
     return { denied: null, reservationId: usage.reservation_id || null, token, deferSettlement: courseExplainer };
   } catch (error) { console.error("PRIME shared AI usage reservation unavailable:", error?.message || String(error)); return { denied: json({ error: "AI access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503) }; }
