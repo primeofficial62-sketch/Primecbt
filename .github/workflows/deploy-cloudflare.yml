@@ -114,6 +114,13 @@ jobs:
               assert b"prime-unified-theme.css?v=11" in home, "Unified app theme was not injected on Home"
               assert b"year-review-prompt.js" in home, "Year in Review first-entry prompt was not injected on Home"
 
+              # AI Learning Tools must work via its .html and clean URLs.
+              for path in ["/ai-learning-tools.html", "/ai-learning-tools"]:
+                  code, body = get(base, path)
+                  print("AI_LEARNING_TOOLS", code, path, len(body))
+                  assert code == 200, "AI Learning Tools page failed: " + path
+                  assert b"AI Learning Tools" in body and b"Explore your AI tools" in body, "AI Learning Tools page content is incomplete: " + path
+
               status, results = get(base, "/results.html")
               print("RESULTS", base, status, len(results))
               assert status == 200, "Results page failed"
