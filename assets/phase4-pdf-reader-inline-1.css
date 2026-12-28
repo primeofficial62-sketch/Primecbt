@@ -850,3 +850,15 @@ html body > #explainSheet .ex-all-complete{
   #explanationOptions .ex-options-grid { gap:10px!important; }
   #explanationOptions .ex-options-grid button { min-height:46px!important;padding:10px!important; }
 }
+
+
+/* PDF practice is a true screen transition, not a modal behind the AI explanation. */
+.pdf-practice-overlay[hidden]{display:none!important}
+.pdf-practice-overlay{z-index:1300!important;position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vw,28px)!important;background:#070D1C!important;backdrop-filter:none!important}
+.pdf-practice-overlay[hidden]{display:none!important}
+.pdf-practice-card{width:min(760px,100%)!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;background:#10192B!important;color:#F4F6FC!important;border:1px solid #26364e!important;border-radius:18px!important}
+.pdf-practice-card .pdf-practice-muted{color:#A8B6C8!important}
+body.pdf-practice-active{overflow:hidden!important}
+body.pdf-practice-active #app{visibility:hidden!important;pointer-events:none!important}
+body.pdf-practice-active #pdfPracticeOverlay{visibility:visible!important;pointer-events:auto!important}
+@media(max-width:600px){.pdf-practice-overlay{align-items:stretch!important;padding:0!important}.pdf-practice-card{width:100%!important;max-height:100dvh!important;min-height:100dvh!important;border:0!important;border-radius:0!important;padding:18px 16px calc(22px + env(safe-area-inset-bottom))!important}}
