@@ -206,7 +206,7 @@ const secsPerQ = parseInt(P.get('secsPerQ'), 10) || CONFIG.defaultSecsPerQ;
 })();
 
 // Free Plan: which daily allowance this session counts against (null = not limited, e.g. retakes)
-const qMode = (window.PrimeQuota && !retakeId) ? PrimeQuota.modeFor(kind) : null;
+const qMode = (window.PrimeQuota && !retakeId) ? (PrimeQuota.modeFor(kind) || 'general') : null;
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 
 const S = { attemptId:null, qid:null, qp:null, user:null, course:null, qs:[], answers:{}, flags:new Set(), index:0, endAt:null, startedAt:Date.now(), submitting:false, checking:false, done:false, resultId:null, retry:null };
