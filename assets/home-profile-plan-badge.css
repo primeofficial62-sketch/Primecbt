@@ -1,0 +1,7 @@
+.profile-trigger,.site-menu-header .avatar{position:relative;overflow:visible!important}
+  .home-plan-badge{position:absolute;right:-10px;bottom:-5px;z-index:5;display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:17px;padding:3px 6px;border:2px solid #070D1C;border-radius:999px;background:#64748b;color:#fff;font:800 8px/1 Inter,system-ui,sans-serif;letter-spacing:.35px;text-transform:uppercase;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .home-plan-badge[data-plan="pro"]{background:#2563eb;color:#fff}
+  .home-plan-badge[data-plan="elite"]{background:#31D3A2;color:#061A18}
+  #topAvatar{overflow:visible!important}
+  #topAvatarPhoto{overflow:hidden}
+  @media(max-width:360px){.home-plan-badge{right:-8px;bottom:-4px;min-width:34px;padding:3px 5px;font-size:7px}}
