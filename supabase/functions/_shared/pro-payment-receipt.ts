@@ -30,6 +30,8 @@ function receiptHtml(payment: any, customer: any, site: string) {
     ["Transaction reference", payment.reference],
     ["Receipt number", payment.receipt_no],
     ["Payment status", "PAID · CONFIRMED"],
+    ["Plan amount", naira(payment.amount_kobo)],
+    ...(Number(payment.charged_amount_kobo || payment.amount_kobo) > Number(payment.amount_kobo) ? [["Gateway fee", naira(Number(payment.charged_amount_kobo) - Number(payment.amount_kobo))]] : []),
     ["Currency", payment.currency || "NGN"],
   ];
   const trs = rows.map(([k, v]) =>
@@ -48,7 +50,7 @@ function receiptHtml(payment: any, customer: any, site: string) {
     <div style="padding:22px 24px">
       <p style="margin:0 0 18px;color:#c5d1df;line-height:1.6">Hello ${esc(customer.full_name || customer.email)}, thank you for upgrading. Your PRIME CBT premium access has been activated.</p>
       <table role="presentation" style="width:100%;border-collapse:collapse">${trs}</table>
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 0 4px;font-weight:800"><span style="color:#b7c5d5">TOTAL PAID</span><span style="font-size:24px;color:#31d3a2">${naira(payment.amount_kobo)}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 0 4px;font-weight:800"><span style="color:#b7c5d5">TOTAL PAID</span><span style="font-size:24px;color:#31d3a2">${naira(payment.charged_amount_kobo || payment.amount_kobo)}</span></div>
       <a href="${esc(site)}" style="display:inline-block;margin-top:20px;padding:13px 20px;border-radius:10px;background:#31d3a2;color:#061b18;text-decoration:none;font-weight:800">Continue learning</a>
       <p style="margin:22px 0 0;color:#8494aa;font-size:12px;line-height:1.6">Keep this email as proof of payment. This receipt confirms a successful Paystack transaction. For help, visit PRIME CBT and contact Support &amp; Review.</p>
     </div>
@@ -61,7 +63,7 @@ export async function sendProPaymentReceipt(
   env: Record<string, string | undefined>,
 ) {
   const { data: existing, error: readError } = await admin.from("pro_payments")
-    .select("reference,user_id,plan_code,package_name,months,amount_kobo,currency,channel,paid_at,receipt_no,status,receipt_email_status,receipt_email_sent_at")
+    .select("reference,user_id,plan_code,package_name,months,amount_kobo,charged_amount_kobo,currency,channel,paid_at,receipt_no,status,receipt_email_status,receipt_email_sent_at")
     .eq("reference", reference).maybeSingle();
   if (readError) throw readError;
   const verified = existing?.raw?.verify;
