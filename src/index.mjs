@@ -126,10 +126,17 @@ async function primeAiAccessResponse(request, env) {
   } catch (error) { console.error("PRIME shared AI usage reservation unavailable:", error?.message || String(error)); return { denied: json({ error: "AI access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503) }; }
 }
 async function finishAiUsageResponse(response, access, env) {
-  if (!access || !access.reservationId) return response;
+  if (!access) return response;
   // Successful sections remain under one open reservation until the whole
   // multi-section explanation explicitly finishes. Failed sections are refunded.
-  if (access.deferSettlement && response.ok) return response;
+  // Pro/Elite unlimited access has no reservation; expose that fact to the client
+  // so it does not try to settle a reservation that was never created.
+  if (access.deferSettlement && response.ok) {
+    const headers = new Headers(response.headers);
+    headers.set("X-Prime-AI-Usage-Tracked", access.reservationId ? "true" : "false");
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
+  if (!access.reservationId) return response;
   const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   try {
