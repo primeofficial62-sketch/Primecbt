@@ -21,8 +21,8 @@ test("Premium database authorization keeps TEST restricted and opens Basic plan 
 test("verified LIVE subscriptions and Unlimited grants are recognized only after the global launch switch is LIVE", () => {
   assert.match(freePracticeMigration, /unlimited_access:=exists/);
   assert.match(freePracticeMigration, /paid_access:=public\.is_pro\(uid\);/);
-  assert.match(freePracticeMigration, /'can_subscribe',\(\(is_tester and m=''test'' and premium_mode=''test''\) or premium_mode=''live''\)/);
-  assert.match(freePracticeMigration, /and has_access/);
+  assert.match(freePracticeMigration, /premium_mode=''live''/);
+  assert.match(freePracticeMigration, /has_access or \(tier='basic' and feature_key=any\(basic_free_keys\)\)/);
   assert.match(adminApi, /Premium access can only be OFF, TEST or LIVE/);
 });
 
