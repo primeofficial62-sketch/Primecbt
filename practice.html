@@ -74,6 +74,33 @@
 const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function rpcWithRetry(name, args, options) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await sb.rpc(name, args, options);
+      const error = response && response.error;
+      const status = Number(error && error.status);
+      const message = String(error && (error.message || error.details || error.hint) || '').toLowerCase();
+      const transient = error && (status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status)
+        || error instanceof TypeError
+        || /failed to fetch|fetch failed|network error|network request failed|connection reset|connection refused|timed out|timeout|load failed/.test(message));
+      if (!error || !transient || attempt === 2) return response;
+      lastError = error;
+    } catch (error) {
+      lastError = error;
+      const status = Number(error && error.status);
+      const message = String(error && (error.message || error.details || error.hint) || '').toLowerCase();
+      const transient = status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status)
+        || error instanceof TypeError
+        || /failed to fetch|fetch failed|network error|network request failed|connection reset|connection refused|timed out|timeout|load failed/.test(message);
+      if (!transient || attempt === 2) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 400 : 1100));
+  }
+  return { data: null, error: lastError || new Error('The server did not respond.') };
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc = encodeURIComponent;
@@ -142,7 +169,7 @@ async function loadStudentCourseScope() {
   currentUser = authData && authData.session && authData.session.user;
   if (authError || !currentUser) throw new Error('Please sign in again to load your practice courses.');
   // Premium flags are independent of course discovery; never block the course list on them.
-  sb.rpc('premium_access_status').then(({ data: premium, error }) => {
+  rpcWithRetry('premium_access_status').then(({ data: premium, error }) => {
     premiumFeatureFlags = !error && premium ? (premium.feature_flags || {}) : {};
     if (loaded && selectedId()) render();
   }).catch(() => { premiumFeatureFlags = {}; });
@@ -217,7 +244,7 @@ async function loadCourses() {
     let lastError = null;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        const result = await sb.rpc('question_counts');
+        const result = await rpcWithRetry('question_counts');
         if (result && !result.error && Array.isArray(result.data)) return result.data;
         lastError = result && result.error ? result.error : new Error('Question counts returned no data');
       } catch (error) {
@@ -396,7 +423,7 @@ async function loadTopics(course) {
       }).catch(e => console.warn('Could not load native learning topics.', e)));
   }
   if (code) {
-    jobs.push(sb.rpc('get_course_topics', { p_code: code })
+    jobs.push(rpcWithRetry('get_course_topics', { p_code: code })
       .then(({ data, error }) => {
         if (error) throw error;
         (data || []).forEach(t => add(t, 'pdf'));
