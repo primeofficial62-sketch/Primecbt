@@ -23,7 +23,7 @@ test("paid, Unlimited and legacy LIVE access cannot bypass the tester allowlist"
   assert.match(migration, /if tester and exists/);
   assert.match(migration, /paid_access:=true/);
   assert.match(migration, /feature_key=any\(free_keys\) or tester/);
-  assert.match(adminApi, /Premium access can only be OFF or TEST/);
+  assert.match(adminApi, /Premium access can only be OFF, TEST or LIVE/);
 });
 
 test("core practice remains free for normal students while Premium features stay tester-only", () => {
