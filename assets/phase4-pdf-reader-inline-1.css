@@ -998,3 +998,18 @@ body.pdf-practice-active .pdf-practice-score{color:#31D3A2}
   body.pdf-practice-active .pdf-practice-actions{display:grid;grid-template-columns:1fr 1fr}
   body.pdf-practice-active .pdf-practice-actions button{width:100%}
 }
+
+
+/* PDF Practice navigator visibility control and navy-to-mint answer states. */
+.pdf-practice-navigator-head{align-items:center!important}
+.pdf-practice-navigator-summary{display:flex;align-items:center;gap:12px;min-width:0}
+.pdf-practice-navigator-toggle{flex:0 0 auto;min-height:36px;padding:7px 12px;border:1px solid #263f60;border-radius:10px;background:#10192B;color:#F4F6FC;font:700 12px var(--font-body);cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease}
+.pdf-practice-navigator-toggle:hover,.pdf-practice-navigator-toggle:focus-visible{border-color:#31D3A2;outline:none}
+.pdf-practice-navigator-toggle:active{background:#31D3A2;color:#06271F;transform:scale(.97)}
+.pdf-practice-nav-grid[hidden]{display:none!important}
+.pdf-practice-question-card .opt{background:#10192B!important;border-color:#263f60!important;color:#F4F6FC!important;transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease}
+.pdf-practice-question-card .opt:hover,.pdf-practice-question-card .opt:focus-visible{border-color:#31D3A2!important;outline:none}
+.pdf-practice-question-card .opt:active{transform:scale(.99)}
+.pdf-practice-question-card .opt.sel{background:#31D3A2!important;border-color:#31D3A2!important;color:#06271F!important;box-shadow:0 0 0 2px rgba(49,211,162,.16)!important}
+.pdf-practice-question-card .opt.sel .l{background:#06271F!important;color:#31D3A2!important}
+@media(max-width:420px){.pdf-practice-navigator-head{align-items:flex-start!important}.pdf-practice-navigator-summary{align-items:flex-start;flex-direction:column;gap:4px}.pdf-practice-navigator-toggle{min-height:34px;padding:6px 9px}}
