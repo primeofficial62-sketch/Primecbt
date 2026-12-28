@@ -1369,13 +1369,6 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
             'Back to practice', () => { location.href = 'practice.html'; });
           return;
         }
-        if (state.kind === 'mock' && premium?.feature_flags?.full_mock_exams !== true) {
-          showMessage('Full Mock Exams are not available',
-            'This mode is not currently available for this account. Regular practice remains available with up to 10 questions per session.',
-            'Back to practice', () => { location.href = 'practice.html'; });
-          return;
-        }
-
         state.course = await resolveCourse();
         if (!state.course) {
           el.sub.textContent = 'Course not found';
