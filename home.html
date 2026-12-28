@@ -1610,4 +1610,104 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <script src="/referral-attribution.js?v=20261227-phase3" defer></script>
 <script src="/daily-checkin.js?v=20261227-phase3" defer></script>
+
+<style id="home-profile-plan-badge-styles">
+  .profile-trigger,.site-menu-header .avatar{position:relative;overflow:visible!important}
+  .home-plan-badge{position:absolute;right:-10px;bottom:-5px;z-index:5;display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:17px;padding:3px 6px;border:2px solid #070D1C;border-radius:999px;background:#64748b;color:#fff;font:800 8px/1 Inter,system-ui,sans-serif;letter-spacing:.35px;text-transform:uppercase;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .home-plan-badge[data-plan="pro"]{background:#2563eb;color:#fff}
+  .home-plan-badge[data-plan="elite"]{background:#31D3A2;color:#061A18}
+  #topAvatar{overflow:visible!important}
+  #topAvatarPhoto{overflow:hidden}
+  @media(max-width:360px){.home-plan-badge{right:-8px;bottom:-4px;min-width:34px;padding:3px 5px;font-size:7px}}
+</style>
+<script>
+/* Home avatar plan badge: mirrors the profile page's subscription-ledger source of truth. */
+(function () {
+  'use strict';
+  var client = window.PrimeAuth && window.PrimeAuth.client;
+  if (!client) return;
+  var currentUid = null;
+  var channel = null;
+  var inFlight = false;
+  var queued = false;
+
+  function paint(tier) {
+    tier = tier === 'elite' || tier === 'pro' ? tier : 'basic';
+    [['topAvatar','profile-trigger'],['menuAvatar','avatar']].forEach(function (entry) {
+      var host = document.getElementById(entry[0]);
+      if (!host) return;
+      var badge = host.querySelector('.home-plan-badge');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'home-plan-badge';
+        badge.setAttribute('aria-hidden', 'true');
+        host.appendChild(badge);
+      }
+      badge.dataset.plan = tier;
+      badge.textContent = tier;
+      host.setAttribute('data-plan', tier);
+    });
+  }
+
+  async function refresh() {
+    if (!currentUid) return;
+    if (inFlight) { queued = true; return; }
+    inFlight = true;
+    try {
+      var tier = 'basic';
+      var result = await client.from('pro_subscriptions')
+        .select('plan_code,status,ends_at,created_at')
+        .eq('user_id', currentUid)
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (result.error) throw result.error;
+      var sub = result.data;
+      if (sub && (!sub.ends_at || Date.parse(sub.ends_at) > Date.now())) {
+        tier = sub.plan_code === 'premium_3m' ? 'elite' : 'pro';
+      } else {
+        var access = await client.rpc('premium_access_status');
+        if (!access.error && access.data && access.data.is_unlimited === true) tier = 'elite';
+      }
+      paint(tier);
+    } catch (error) {
+      console.warn('[home] current plan badge could not be refreshed:', error);
+      paint('basic');
+    } finally {
+      inFlight = false;
+      if (queued) { queued = false; refresh(); }
+    }
+  }
+
+  async function start() {
+    try {
+      var sessionResult = await client.auth.getSession();
+      var session = sessionResult && sessionResult.data && sessionResult.data.session;
+      if (!session || !session.user) return;
+      currentUid = session.user.id;
+      await refresh();
+      if (!channel) {
+        channel = client.channel('home-plan-badge-' + currentUid)
+          .on('postgres_changes', {event:'*',schema:'public',table:'pro_subscriptions',filter:'user_id=eq.' + currentUid}, refresh)
+          .subscribe();
+      }
+    } catch (error) {
+      console.warn('[home] plan badge initialization failed:', error);
+    }
+  }
+
+  start();
+  client.auth.onAuthStateChange(function (event, session) {
+    if (event === 'SIGNED_OUT') { currentUid = null; paint('basic'); }
+    else if (session && session.user && session.user.id !== currentUid) {
+      currentUid = session.user.id;
+      refresh();
+    }
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+  window.addEventListener('pageshow', function () { refresh(); });
+})();
+</script>
+
 </body>
