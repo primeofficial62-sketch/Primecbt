@@ -61,8 +61,8 @@
 
   function decoratePremiumEntryPoints() {
     if (!launchChecked || launchIsLive) return;
-    var selectors = 'a[href*="ai-tutor"],a[href*="ai-learning-tools"],a[href*="premium.html"],a[href*="gpa"],a[href*="study-plan"],a[href*="revision"],a[href*="flashcard"],a[href*="insight"],a[href*="offline"],a[href*="audio"],[data-premium-feature],[data-feature-key],a,button,[role="button"]';
-    var premiumText = /AI Tutor|AI Study Tools|Flashcards|Quiz Me|Mind Map|Audio Explainer|PDF Explanation|Explain PDF|Explain Page|GPA Planner|CGPA Planner|Revision Planner|Performance Insights|Exam Insights|Mastery Test|Personalised Learning|Offline Downloads/i;
+    var selectors = 'a[href*="ai-tutor"],a[href*="ai-learning-tools"],a[href*="premium.html"],a[href*="gpa"],a[href*="study-plan"],a[href*="revision"],a[href*="flashcard"],a[href*="insight"],a[href*="offline"],a[href*="audio"],[data-premium-feature],[data-feature-key],a,button,[role="button"],[data-feature]';
+    var premiumText = /AI Tutor|AI Study Tools|Flashcards|Quiz Me|Mind Map|Audio Explainer|Audio Learning|PDF Explanation|Explain PDF|Explain Page|GPA Planner|CGPA Planner|Revision Planner|Performance Insights|Exam Insights|Mastery Test|Personalised Learning|Offline Downloads|Reading Progress|Video Recommendations|Image Understanding|Study Resources|Detailed Answer Explanations|Full PRIME Learn|Full Lessons/i;
     document.querySelectorAll(selectors).forEach(function (el) {
       var label = (el.textContent || "") + " " + (el.getAttribute("data-premium-feature") || "") + " " + (el.getAttribute("data-feature-key") || "");
       var explicit = el.matches('[data-premium-feature],[data-feature-key],a[href*="ai-tutor"],a[href*="ai-learning-tools"],a[href*="premium.html"],a[href*="gpa"],a[href*="study-plan"],a[href*="revision"],a[href*="flashcard"],a[href*="insight"],a[href*="offline"],a[href*="audio"]');
