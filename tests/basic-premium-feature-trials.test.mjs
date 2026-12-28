@@ -50,7 +50,7 @@ test("AI reservations count exactly once after completion", () => {
   assert.match(sharedMigration, /A successful AI reservation[\s\S]*not by its reservation row/);
   assert.match(sharedMigration, /status='reserved'/);
   assert.match(reservationMigration, /prime_finish_ai_usage/);
-  assert.match(reservationMigration, /insert into public\\.premium_usage_events/);
+  assert.ok(reservationMigration.includes("insert into public.premium_usage_events"));
 });
 
 test("PDF explanation idempotency remains intact while sharing the Basic daily allowance", () => {
