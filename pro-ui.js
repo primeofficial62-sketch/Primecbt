@@ -209,9 +209,10 @@
     if (popupAccessLoading && !force) return popupAccessLoading;
     popupAccessLoading = load(!!force).then(function (status) {
       var access = status || st;
-      // Student-facing Premium entry points are strictly test-account only.
-      // Paid, Unlimited, LIVE-mode or legacy flags never bypass the tester allowlist.
-      popupAllowed = !!(access && access.is_tester === true && access.is_preview === true && access.can_manage === true);
+      // TEST remains limited to approved accounts. LIVE enables the dedicated plan
+      // page for all students; the database still enforces each plan's entitlements.
+      popupAllowed = !!(access && access.can_manage === true &&
+        ((access.is_tester === true && access.is_preview === true) || access.premium_mode === 'live' || access.mode === 'live'));
       return popupAllowed;
     }).catch(function (err) {
       popupAllowed = false;
