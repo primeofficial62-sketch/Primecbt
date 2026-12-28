@@ -29,7 +29,7 @@ test("offline page is fetched using its final clean URL and install failures are
   assert.match(sw, /fetch\(url\.href, \{ cache: "no-store", redirect: "follow" \}\)/);
   assert.match(sw, /!response\.redirected/);
   assert.match(sw, /await self\.skipWaiting\(\)/);
-  assert.match(offline, /You’re offline/);
+  assert.match(offline, /Connection interrupted/);
 });
 
 test("new worker removes old navigation/page caches and takes control", () => {
@@ -55,4 +55,14 @@ test("Cloudflare HTML rewriting cleans same-origin links but preserves query and
   assert.match(worker, /return target\.pathname \+ target\.search \+ target\.hash/);
   assert.match(worker, /target\.origin !== baseUrl\.origin/);
   assert.match(worker, /rewriteInternalHtmlLinks\(new HTMLRewriter\(\), incomingUrl\)/);
+});
+
+test("slow navigations receive a longer timeout and one network retry before offline fallback", () => {
+  assert.match(sw, /const NAV_TIMEOUT_MS = 30000/);
+  const navigation = sw.slice(sw.indexOf("async function networkFirstNavigation"), sw.indexOf("function safeNotificationUrl"));
+  assert.match(navigation, /attempt < 2/);
+  assert.match(navigation, /\[502, 503, 504\]/);
+  assert.match(navigation, /navigator\.onLine === false/);
+  assert.match(navigation, /setTimeout\(resolve, 700\)/);
+  assert.match(offline, /temporary network delay/);
 });
