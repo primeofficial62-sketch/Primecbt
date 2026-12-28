@@ -43,7 +43,7 @@ test("AI fallback logic avoids long serial retries across the full Gemini key po
   assert.match(provider,/groqRateLimitCooldownUntil/);
   assert.ok(provider.includes("geminiKeys[0]"));
   assert.ok(provider.includes("geminiKeys[1]"));
-  assert.match(learning,/provider_fallback_chain/);
+  assert.match(learning,/onProvider:/);\n  assert.match(provider,/options\.onProvider\?\.\("groq"/);
   assert.match(study,/AbortSignal\.timeout\(18000\)/);
   assert.match(study,/const attempts = \[/);
 });
