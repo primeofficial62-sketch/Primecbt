@@ -576,12 +576,13 @@ function keywords(text) {
   const words = (String(text).toLowerCase().match(/[a-z0-9]{4,}/g) || []).filter((w) => !STOP.has(w));
   return [...new Set(words)].sort((a, b) => b.length - a.length).slice(0, 4);
 }
-async function excerpts(text, token) {
+async function excerpts(text, token, courseId) {
   const kws = keywords(text);
   if (!kws.length) return '';
   try {
     const cond = kws.map((k) => `source_quote.ilike.*${k}*`).join(',');
-    const rows = await getRows(`questions?select=explanation,source_quote,source_material_id&source_quote=not.is.null&or=(${cond})&limit=6`, token);
+    const courseFilter = courseId ? `&course_id=eq.${encodeURIComponent(courseId)}` : '';
+    const rows = await getRows(`questions?select=explanation,source_quote,source_material_id&source_quote=not.is.null${courseFilter}&or=(${cond})&limit=6`, token);
     if (!rows.length) return '';
     const ids = [...new Set(rows.map((r) => r.source_material_id).filter(Boolean))];
     const titles = {};
