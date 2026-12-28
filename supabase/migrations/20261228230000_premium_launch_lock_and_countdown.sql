@@ -139,13 +139,13 @@ begin
     'unlimited_override:=is_tester and exists(select 1 from public.premium_unlimited_users u where u.user_id=uid);',
     'unlimited_override:=exists(select 1 from public.premium_unlimited_users u where u.user_id=uid);');
   v_new := replace(v_new,
-    'paid_access:=is_tester and public.is_pro(uid);',
-    'paid_access:=public.is_pro(uid);');
+    'paid_access:=is_tester and exists(',
+    'paid_access:=exists(');
   v_new := replace(v_new,
     '''can_manage'',is_tester,''is_tester'',is_tester,''is_preview'',is_tester,',
     '''can_manage'',(is_tester or premium_mode=''live''),''is_tester'',is_tester,''is_preview'',is_tester,');
   v_new := replace(v_new,
-    '''can_subscribe'',is_tester and m=''test'' and premium_mode=''test'' and not paid_access and not unlimited_override,',
+    '''can_subscribe'',is_tester and m=''test'' and premium_mode=''test'' and not unlimited_override,',
     '''can_subscribe'',((is_tester and m=''test'' and premium_mode=''test'') or premium_mode=''live'') and not paid_access and not unlimited_override,');
   v_new := replace(v_new,
     '''plans'',case when is_tester then coalesce((',
@@ -153,7 +153,7 @@ begin
 
   if v_new = v_def
     or position('unlimited_override:=exists' in v_new) = 0
-    or position('paid_access:=public.is_pro(uid);' in v_new) = 0
+    or position('paid_access:=exists(' in v_new) = 0
     or position('''can_manage'',(is_tester or premium_mode=''live'')' in v_new) = 0
     or position('''can_subscribe'',((is_tester and m=''test'' and premium_mode=''test'') or premium_mode=''live'')' in v_new) = 0
     or position('''plans'',case when (is_tester or premium_mode=''live'')' in v_new) = 0 then
