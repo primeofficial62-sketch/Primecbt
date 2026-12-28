@@ -89,5 +89,22 @@
   }
   function aiText(q) { return q ? 'AI explanations remaining today: ' + q.remaining + '/' + q.limit : ''; }
 
+  // Surface the same upgrade card when any protected AI endpoint reports an exhausted feature quota.
+  if (typeof window.fetch === 'function' && !window.__primeQuotaFetchWrapped) {
+    var nativeFetch = window.fetch.bind(window);
+    window.fetch = function () {
+      return nativeFetch.apply(null, arguments).then(function (response) {
+        if (response && response.status === 429) {
+          response.clone().json().then(function (data) {
+            if (!data || data.code !== 'PREMIUM_USAGE_LIMIT_REACHED') return;
+            var labels = { ai_tutor:'AI Tutor',learn_ai_tutor:'Materials AI explanations',ai_summaries:'AI Summaries',learn_ai_summaries:'Learning Studio summaries',ai_flashcards:'AI Flashcards',learn_ai_flashcards:'Learning Studio flashcards',ai_quiz_me:'AI Quiz',ai_mind_maps:'Mind Maps',audio_explainer:'Audio Explainer',ai_video_recommendations:'Video Recommendations',ai_image_understanding:'AI Image Understanding',ai_pdf_explanations:'PDF Reader AI',advanced_performance_insights:'Exam Insights',smart_revision_planner:'Study Planner',learn_mastery_tests:'Mastery Test',learn_exam_insights:'Exam Insights',learn_personalised_learning:'Personalised Learning' };
+            showAiLimit(data.limit, labels[data.feature] || 'this AI feature');
+          }).catch(function () {});
+        }
+        return response;
+      });
+    };
+    window.__primeQuotaFetchWrapped = true;
+  }
   window.PrimeQuota = { modeFor: modeFor, usage: usage, left: left, showLimit: showLimit, showAiLimit: showAiLimit, aiText: aiText };
 })();
