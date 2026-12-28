@@ -153,7 +153,7 @@ async function finishAiUsageReservation(request, env) {
   try { body = await request.clone().json(); } catch (_) {}
   const reservationId = String(body.usage_reservation_id || "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reservationId)) return json({ error: "The AI usage reservation is invalid.", code: "INVALID_USAGE_RESERVATION" }, 400);
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\\/$/, "");
+  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   try {
     const settled = await fetch(url + "/rest/v1/rpc/prime_finish_ai_usage", {
