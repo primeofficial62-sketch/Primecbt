@@ -43,3 +43,11 @@ test("PDF thumbnail drawer controls remain above the document page layers", asyn
   assert.match(css, /\.drawer-content\{position:relative;z-index:2/);
   assert.match(css, /\.thumb-item canvas\{pointer-events:none/);
 });
+
+
+test("Cloudflare post-deploy verification checks both AI Learning Tools URLs", async () => {
+  const workflow = await read(".github/workflows/deploy-cloudflare.yml");
+  assert.ok(workflow.includes('for path in ["/ai-learning-tools.html", "/ai-learning-tools"]'));
+  assert.ok(workflow.includes("AI_LEARNING_TOOLS"));
+  assert.ok(workflow.includes("Explore your AI tools"));
+});

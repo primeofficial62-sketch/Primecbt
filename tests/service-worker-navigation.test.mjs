@@ -57,8 +57,8 @@ test("Cloudflare HTML rewriting cleans same-origin links but preserves query and
   assert.match(worker, /rewriteInternalHtmlLinks\(new HTMLRewriter\(\), incomingUrl\)/);
 });
 
-test("slow navigations receive a longer timeout and one network retry before offline fallback", () => {
-  assert.match(sw, /const NAV_TIMEOUT_MS = 30000/);
+test("slow navigations receive a 60-second timeout and one network retry before offline fallback", () => {
+  assert.match(sw, /const NAV_TIMEOUT_MS = 60000/);
   const navigation = sw.slice(sw.indexOf("async function networkFirstNavigation"), sw.indexOf("function safeNotificationUrl"));
   assert.match(navigation, /attempt < 2/);
   assert.match(navigation, /\[502, 503, 504\]/);
