@@ -2,7 +2,7 @@
 
 ## Production API key
 
-The Supabase Edge Functions use `PAYSTACK_SECRET_KEY` only on the server. Production checkout and verification now refuse keys that do not use Paystack's `sk_live_` prefix. Never put a secret key in browser code, Cloudflare Pages assets, Git, or logs.
+The Supabase Edge Functions use separate server-only credentials: `PAYSTACK_SECRET_KEY` (`sk_live_...`) for live mode and `PAYSTACK_TEST_SECRET_KEY` (`sk_test_...`) for test mode. The server selects the credential from the `pro_mode` setting and rejects a key whose prefix does not match that mode. Never put a secret key in browser code, Cloudflare Pages assets, Git, or logs.
 
 ## Webhook endpoint
 
@@ -16,7 +16,7 @@ Subscribe to at least `charge.success` and `refund.processed`.
 
 In Paystack Dashboard → Developers → API configuration, generate a **Live Webhook Signing Secret**. Store it as the Supabase Edge Function secret `PAYSTACK_WEBHOOK_SECRET`. During a rotation overlap, the previous secret can temporarily be stored as `PAYSTACK_WEBHOOK_SECRET_OLD`, then removed after the overlap expires.
 
-When `PAYSTACK_WEBHOOK_SECRET` is configured, the webhook verifies the modern `Paystack-Signature` header against the exact raw request bytes and enforces a five-minute timestamp window. Until then, it safely falls back to the legacy `x-paystack-signature` header, which Paystack sends alongside the modern header while the API secret key remains active. If neither signature can be verified, the endpoint returns 401.
+For test mode, optionally configure `PAYSTACK_TEST_WEBHOOK_SECRET` and `PAYSTACK_TEST_WEBHOOK_SECRET_OLD`; live mode uses `PAYSTACK_WEBHOOK_SECRET` and `PAYSTACK_WEBHOOK_SECRET_OLD`. The webhook verifies the modern `Paystack-Signature` header against the exact raw request bytes and enforces a five-minute timestamp window when the matching mode-specific signing secret is configured. Without it, the legacy signature is checked against the selected mode-specific API key.
 
 ## Safe status check
 

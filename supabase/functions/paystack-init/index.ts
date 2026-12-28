@@ -12,9 +12,6 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const SB = Deno.env.get("SUPABASE_URL")!;
-  const PSK = Deno.env.get("PAYSTACK_SECRET_KEY");
-  if (!PSK) return json({ error: "payments_not_configured" }, 503);
-  if (!PSK.startsWith("sk_live_")) return json({ error: "live_payments_key_required" }, 503);
   const authHeader = req.headers.get("Authorization") ?? "";
   const userClient = createClient(SB, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authHeader } } });
   const { data: { user } } = await userClient.auth.getUser();
@@ -26,6 +23,16 @@ Deno.serve(async (req) => {
   const { count } = await admin.from("pro_payments").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
   if ((count ?? 0) >= 8) return json({ error: "rate_limited" }, 429);
   const { data: st } = await userClient.rpc("pro_status");
+  const { data: modeRow } = await admin.from("admin_settings").select("value").eq("key", "pro_mode").maybeSingle();
+  const modeValue = modeRow?.value;
+  const paymentMode = typeof modeValue === "string" ? modeValue : String(modeValue ?? "").replace(/^"|"$/g, "");
+  const PSK = paymentMode === "test" ? Deno.env.get("PAYSTACK_TEST_SECRET_KEY")
+    : paymentMode === "live" ? Deno.env.get("PAYSTACK_SECRET_KEY") : null;
+  if (!PSK) return json({ error: "payments_not_configured_for_mode" }, 503);
+  if ((paymentMode === "test" && !PSK.startsWith("sk_test_")) ||
+      (paymentMode === "live" && !PSK.startsWith("sk_live_"))) {
+    return json({ error: "paystack_key_mode_mismatch" }, 503);
+  }
   const canChangePlan = !!st?.can_subscribe || (!!st?.is_pro && !st?.is_unlimited && !st?.is_preview);
   if (!canChangePlan) return json({ error: "not_available" }, 403);
   const currentCode = st?.plan_code || null;
@@ -40,7 +47,7 @@ Deno.serve(async (req) => {
   // Elite uses a personal three-month expiry from successful payment.
   await admin.rpc("expire_stale_pro_payments");
   const { data: open } = await admin.from("pro_payments").select("*").eq("user_id", user.id).eq("plan_code", pk.code).in("status", ["initiated", "pending"]).maybeSingle();
-  if (open?.raw?.access_code && open.amount_kobo === pk.price_kobo) {
+  if (open?.raw?.access_code && open.raw?.gateway_environment === paymentMode && open.amount_kobo === pk.price_kobo) {
     return json({ reused: true, reference: open.reference, access_code: open.raw.access_code, authorization_url: open.raw.authorization_url, amount_kobo: open.amount_kobo, package_name: open.package_name, expires_at: open.expires_at });
   }
   if (open) await admin.rpc("mark_pro_payment", { p_reference: open.reference, p_status: "abandoned" });
@@ -67,6 +74,6 @@ Deno.serve(async (req) => {
     await admin.rpc("mark_pro_payment", { p_reference: reference, p_status: "failed", p_gateway_response: String(j.message ?? "init_failed").slice(0, 200) });
     return json({ error: "gateway_error" }, 502);
   }
-  await admin.from("pro_payments").update({ status: "pending", raw: { access_code: j.data.access_code, authorization_url: j.data.authorization_url } }).eq("reference", reference);
+  await admin.from("pro_payments").update({ status: "pending", raw: { access_code: j.data.access_code, authorization_url: j.data.authorization_url, gateway_environment: paymentMode } }).eq("reference", reference);
   return json({ reference, access_code: j.data.access_code, authorization_url: j.data.authorization_url, amount_kobo: pk.price_kobo, package_name: pk.name, expires_at });
 });

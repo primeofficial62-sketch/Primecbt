@@ -15,9 +15,6 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const SB = Deno.env.get("SUPABASE_URL")!;
-  const PSK = Deno.env.get("PAYSTACK_SECRET_KEY");
-  if (!PSK) return json({ error: "payments_not_configured" }, 503);
-  if (!PSK.startsWith("sk_live_")) return json({ error: "live_payments_key_required" }, 503);
 
   const userClient = createClient(SB, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
@@ -31,6 +28,13 @@ Deno.serve(async (req) => {
 
   const { data: pay } = await admin.from("pro_payments").select("*").eq("reference", reference).eq("user_id", user.id).maybeSingle();
   if (!pay) return json({ error: "not_found" }, 404);
+  const paymentMode = pay.raw?.gateway_environment === "test" ? "test" : "live";
+  const PSK = paymentMode === "test" ? Deno.env.get("PAYSTACK_TEST_SECRET_KEY") : Deno.env.get("PAYSTACK_SECRET_KEY");
+  if (!PSK) return json({ error: "payments_not_configured_for_payment" }, 503);
+  if ((paymentMode === "test" && !PSK.startsWith("sk_test_")) ||
+      (paymentMode === "live" && !PSK.startsWith("sk_live_"))) {
+    return json({ error: "paystack_key_mode_mismatch" }, 503);
+  }
 
   const view = (p: any, extra: any = {}) => ({
     status: p.status, reference: p.reference, receipt_no: p.receipt_no ?? null, package_name: p.package_name,
