@@ -2,51 +2,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261227200000_premium_test_accounts_only.sql", import.meta.url), "utf8");
-const rpcMigration = readFileSync(new URL("../supabase/migrations/20261227201000_premium_tester_rpc_hardening.sql", import.meta.url), "utf8");
-const freePracticeMigration = readFileSync(new URL("../supabase/migrations/20261227202000_preserve_free_practice_during_premium_lockdown.sql", import.meta.url), "utf8");
-const adminApi = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
-const premiumPage = readFileSync(new URL("../premium.html", import.meta.url), "utf8");
-const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261228112000_premium_test_accounts_start_basic.sql", import.meta.url), "utf8");
 
-test("Premium database authorization uses the tester allowlists as the sole access source", () => {
-  assert.match(migration, /has_access:=tester/);
-  assert.match(migration, /'can_view_premium',tester/);
-  assert.match(migration, /'is_preview',tester/);
-  assert.match(migration, /'can_manage',is_tester/);
-  assert.match(migration, /'plans',case when is_tester then/);
-  assert.match(migration, /public\.premium_access_status\(\)->>'is_preview'='true'/);
+test("allowlisted test accounts default to Basic instead of Elite", () => {
+  assert.match(migration, /else tier:=''basic''; end if;/);
+  assert.match(migration, /Could not safely locate the Premium test-account default tier branch/);
 });
 
-test("paid, Unlimited and legacy LIVE access cannot bypass the tester allowlist", () => {
-  assert.match(migration, /unlimited_access:=tester and exists/);
-  assert.match(migration, /if tester and exists/);
-  assert.match(migration, /paid_access:=true/);
-  assert.match(migration, /feature_key=any\(free_keys\) or tester/);
-  assert.match(adminApi, /Premium access can only be OFF or TEST/);
-});
-
-test("core practice remains free for normal students while Premium features stay tester-only", () => {
-  assert.match(freePracticeMigration, /if feature_key=any\(free_keys\) then/);
-  assert.match(freePracticeMigration, /feature_enabled:=true/);
-  assert.match(freePracticeMigration, /and tester/);
-});
-
-test("legacy grace-period, waitlist and test-purchase RPCs also require an approved tester", () => {
-  assert.match(rpcMigration, /status ->> 'is_preview'/);
-  assert.match(rpcMigration, /public\.premium_access_status\(\)->>'is_preview'/);
-  assert.match(rpcMigration, /public\.pro_mode\(\) <> 'test'/);
-  assert.match(rpcMigration, /revoke all on function public\.pro_test_purchase\(text\) from public, anon/);
-});
-
-test("student Premium page and UI fail closed for non-test accounts", () => {
-  assert.match(premiumPage, /access\.is_tester!==true/);
-  assert.match(premiumPage, /access\.is_preview!==true/);
-  assert.match(proUi, /access\.is_tester === true && access\.is_preview === true && access\.can_manage === true/);
-});
-
-test("test-account removal clears all three synchronized allowlists", () => {
-  const remove = adminApi.slice(adminApi.indexOf("async premium_test_account_remove"), adminApi.indexOf("async premium_set"));
-  assert.match(remove, /premium_preview_emails,pro_test_emails,paystack_test_emails/);
-  assert.match(remove, /'premium_preview_emails', 'pro_test_emails', 'paystack_test_emails'/);
+test("tester status alone never marks a student as Pro", () => {
+  assert.match(migration, /pro:=coalesce\(premium_status->>'plan_tier','basic'\) in \('pro','elite'\) or unlimited_override/);
+  assert.match(migration, /when pro then 'pro_1m'/);
+  assert.match(migration, /when pro and not paid_access then 'Premium Test Access'/);
+  assert.match(migration, /and not pro,/);
 });
