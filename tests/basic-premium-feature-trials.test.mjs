@@ -47,7 +47,7 @@ test("The shared Basic counter resets at Lagos midnight and leaves paid-plan quo
 test("AI reservations count exactly once after completion", () => {
   assert.match(sharedMigration, /A successful AI reservation[\s\S]*not by its reservation row/);
   assert.match(sharedMigration, /status='reserved'/);
-  assert.match(perFeatureMigration, /prime_finish_ai_usage/);
+  assert.match(reservationMigration, /prime_finish_ai_usage/);
   assert.match(perFeatureMigration, /insert into public\.premium_usage_events/);
 });
 
