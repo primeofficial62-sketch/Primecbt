@@ -24,7 +24,8 @@ test("Formula Library indexes course materials and uses the existing source-grou
   assert.match(page, /action:"formula_library"/);
   assert.match(page, /material_ids:group\.items\.slice\(0,8\)/);
   assert.match(page, /course_code:group\.course/);
-  assert.match(handler, /action === "formula_library"/);\n  assert.match(handler, /semanticSearch\(env,url,key,token,userId,query/);\n  assert.match(handler, /slice\(0,8\)/);
+  assert.match(handler, /action === "formula_library"/);
+  assert.match(handler, /semanticSearch\(env,url,key,token,userId,query/);\n  assert.match(handler, /slice\(0,8\)/);
   assert.match(handler, /course_material/);
   assert.match(worker, /smart_revision_planner/);
   assert.match(worker, /action === "formula_library"\) return "ai_tutor"/);
