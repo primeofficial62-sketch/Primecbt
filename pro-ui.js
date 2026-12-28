@@ -15,7 +15,7 @@
 */
 (function () {
   'use strict';
-  var VERSION = 'v11-test-only', db = null, st = null, loading = null, popupAllowed = false, popupAccessLoading = null, resumed = false, mounts = [], introOn = true;
+  var VERSION = 'v11-test-only', db = null, st = null, loading = null, popupAllowed = false, popupAccessLoading = null, resumed = false, receiptPending = false, mounts = [], introOn = true;
   var REF_KEY = 'prime_pay_ref', INTRO_KEY = 'prime_pro_intro', REF_RE = /^PCBT_[A-Za-z0-9]{10,40}$/;
 
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -219,11 +219,14 @@
   function init(client, opts) {
     db = client; css();
     introOn = !(opts && opts.intro === false);
-    return Promise.all([load(true), loadPopupAccess(false)]).then(function (results) {
-      resume(); autoIntro(); return results[0];
+    return Promise.all([load(true), loadPopupAccess(false)]).then(async function (results) {
+      await resume();
+      autoIntro();
+      return results[0];
     });
   }
   function status() { return st; }
+  function hasPendingReceipt() { return receiptPending; }
 
   /* reload the status and redraw every card/banner that was mounted on this page */
   function refresh() {
@@ -760,33 +763,35 @@
 
     if (d && (d.status === 'success' || d.status === 'refunded')) {
       dropRef(); cleanUrl(); o.remove();
-      if (d.status === 'refunded') { toast('This payment was refunded.'); await refresh(); return; }
+      if (d.status === 'refunded') { toast('This payment was refunded.'); await refresh(); return false; }
       var months = 0;
       try { var q = await db.from('pro_payments').select('months,plan_code').eq('reference', ref).maybeSingle(); months = q && q.data && q.data.months; var planCode = q && q.data && q.data.plan_code; } catch (e) { /* receipt shows a dash */ }
       await refresh();
       if (window.PrimeQuota && window.PrimeQuota.usage) { try { window.PrimeQuota.usage(db, true); } catch (e) { /* ignore */ } }
+      receiptPending = true;
       receipt({
         reference: d.reference, receipt_no: d.receipt_no, package_name: d.package_name, months: d.months || months, plan_code: planCode || d.plan_code,
         amount_kobo: d.amount_kobo, currency: d.currency || 'NGN', channel: d.channel || 'Paystack',
         paid_at: d.paid_at, expires_at_plan: d.expires_at_plan || d.expires_at || (st && st.expires_at),
         email: d.email, customer_name: d.customer_name, receipt_email_status: d.receipt_email_status || 'pending'
       });
-      return;
+      return true;
     }
 
     if (d && d.status && d.status !== 'initiated' && d.status !== 'pending') {   // failed, abandoned, expired
       dropRef(); cleanUrl(); o.remove();
       toast('Payment was not completed. You can try again from the plans.');
-      return;
+      return false;
     }
 
     // still waiting: stop re-checking on every page load, the Paystack webhook activates the plan by itself
     dropRef(); cleanUrl();
-    if (!fromUrl) return;
+    if (!fromUrl) return false;
     o.innerHTML = '<div class="pp-sheet" role="dialog" aria-modal="true" aria-label="Payment pending"><div class="pp-h"><h2>Payment still pending</h2></div>' +
       '<div class="pp-note" style="font-size:.88rem;color:#cbd5e1">We have not received confirmation from Paystack yet. If you already paid, your plan switches on automatically within a few minutes. You can close this page.</div>' +
       '<button type="button" class="pp-btn pp-full" id="ppWaitOk" style="margin-top:16px">OK</button></div>';
     o.querySelector('#ppWaitOk').onclick = function () { o.remove(); refresh(); };
+    return false;
   }
 
   /* ---------- congratulations splash ---------- */
@@ -809,6 +814,13 @@
   /* ---------- receipt ---------- */
   function receipt(r) {
     var o = overlay('pp-receipt-ov');
+    function finishReceipt() {
+      o.remove();
+      receiptPending = false;
+      if (document.body.hasAttribute('data-prime-premium-page')) {
+        refresh().then(function () { openPlans(); });
+      }
+    }
     var test = String(r.reference || '').indexOf('TEST-') === 0;
     var row = function (k, v) { return '<div class="pp-row"><span>' + esc(k) + '</span><span>' + esc(v || '-') + '</span></div>'; };
     var paidAt = dateTxt(r.paid_at) + (r.paid_at ? ', ' + timeTxt(r.paid_at) + ' WAT' : '');
@@ -838,14 +850,20 @@
       '<div class="pp-noprint" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
       '<button type="button" class="pp-btn pp-full" id="ppPrint" style="flex:1">Save as PDF</button>' +
       '<button type="button" class="pp-btn pp-ghost pp-full" id="ppImage" style="flex:1">Download image</button>' +
+      '<button type="button" class="pp-btn pp-ghost pp-full" id="ppContinue" style="margin-top:10px">Continue to my plan</button>' +
       '</div></div>';
-    o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
-    o.querySelector('#ppRx').onclick = function () { o.remove(); };
-    o.querySelector('#ppPrint').onclick = function () { window.print(); };
-    o.querySelector('#ppImage').onclick = function () { downloadReceiptImage(r); };
+    o.addEventListener('click', function (e) { if (e.target === o) finishReceipt(); });
+    o.querySelector('#ppRx').onclick = finishReceipt;
+    o.querySelector('#ppContinue').onclick = finishReceipt;
+    o.querySelector('#ppPrint').onclick = function () {
+      var after = function () { window.removeEventListener('afterprint', after); finishReceipt(); };
+      window.addEventListener('afterprint', after);
+      window.print();
+    };
+    o.querySelector('#ppImage').onclick = function () { downloadReceiptImage(r, finishReceipt); };
   }
 
-  function downloadReceiptImage(r) {
+  function downloadReceiptImage(r, onDownloaded) {
     var rows = [
       ['CUSTOMER', r.customer_name || (r.email ? r.email.split('@')[0] : 'PRIME CBT student')],
       ['EMAIL', r.email || '-'],
@@ -889,6 +907,7 @@
         var url = URL.createObjectURL(blob), a = document.createElement('a');
         a.href = url; a.download = 'PRIME-CBT-Receipt-' + String(r.receipt_no || r.reference || 'payment').replace(/[^A-Za-z0-9-]/g, '') + '.png';
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+        if (typeof onDownloaded === 'function') onDownloaded();
       }, 'image/png');
     };
     img.onerror = function () { toast('Could not create receipt image.'); };
@@ -976,5 +995,5 @@
     if (e.persisted) { closeAll(); }
   });
 
-  window.PrimePro = { init: init, load: load, refresh: refresh, status: status, mount: mount, openIntro: openIntro, openPlans: openPlans, receipt: receipt, viewLatestReceipt: viewLatestReceipt };
+  window.PrimePro = { init: init, load: load, refresh: refresh, status: status, hasPendingReceipt: hasPendingReceipt, mount: mount, openIntro: openIntro, openPlans: openPlans, receipt: receipt, viewLatestReceipt: viewLatestReceipt };
 })();
