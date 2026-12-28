@@ -128,11 +128,11 @@ begin
   execute replace(v_definition,v_old,v_new);
 
   v_definition:=pg_get_functiondef('public.prime_reserve_ai_usage(text,uuid)'::regprocedure);
-  v_old:='tier:=case when st->>''plan_tier'' in(''basic'',''pro'',''elite'') then st->>''plan_tier'' else ''basic'' end;';
   v_old:='if public.prime_premium_unlimited_access(uid,auth.jwt()->>''email'') then return jsonb_build_object(''allowed'',true,''code'',''OK'',''plan_tier'',tier,''unlimited'',true,''reservation_id'',null); end if;';
   v_new:='if tier<>''basic'' and public.prime_premium_unlimited_access(uid,auth.jwt()->>''email'') then return jsonb_build_object(''allowed'',true,''code'',''OK'',''plan_tier'',tier,''unlimited'',true,''reservation_id'',null); end if;';
   if position(v_old in v_definition)=0 then raise exception 'Could not locate unlimited bypass in prime_reserve_ai_usage'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
+  v_old:='tier:=case when st->>''plan_tier'' in(''basic'',''pro'',''elite'') then st->>''plan_tier'' else ''basic'' end;';
   v_new:=v_old||E'\n if tier=''basic'' then perform pg_advisory_xact_lock(hashtextextended(uid::text||'':premium:basic:daily'',0)); end if;';
   if position(v_old in v_definition)=0 then raise exception 'Could not patch shared lock into prime_reserve_ai_usage'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
