@@ -158,7 +158,7 @@ test("AI Tutor carries selected course identity into semantic retrieval and lear
   assert.match(tutor, /if\(topicResult\.error\)throw topicResult\.error/);
   assert.match(chat, /payload\.course_id = activeCourseContext\.course_id/);
   assert.match(chat, /payload\.course_code = activeCourseContext\.course_code/);
-  assert.match(chat, /course_code: activeCourseContext && activeCourseContext\.course_code/);
+  assert.match(chat, /course_code: learnerCourseCode/);
   assert.match(retrieval, /filter_course_code: options\.course_code \|\| null/);
   assert.match(assistant, /course_id=eq\.\$\{encodeURIComponent\(courseId\)\}/);
   assert.match(assistant, /excerpts\(last\.content, token, courseId\)/);
@@ -166,7 +166,7 @@ test("AI Tutor carries selected course identity into semantic retrieval and lear
   assert.match(learning, /const courseCode = safeText\(body\.course_code, 80\) \|\| null/);
   assert.doesNotThrow(() => new vm.Script(chat), "AI chat browser script must parse");
   assert.doesNotThrow(() => new vm.Script(tutor), "AI Tutor course selector script must parse");
-  assert.match(chat, /metadata: activeCourseContext \\? \\{ course_context: activeCourseContext \\} : \\{\\}/);
-  assert.match(chat, /select\\('id,title,is_archived,metadata'\\)/);
+  assert.ok(chat.includes('metadata: activeCourseContext ? { course_context: activeCourseContext } : {}'));
+  assert.ok(chat.includes("select('id,title,is_archived,metadata')"));
   assert.match(chat, /learnerCourseCode/);
 });
