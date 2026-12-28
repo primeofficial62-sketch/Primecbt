@@ -32,14 +32,23 @@
     });
   }
   function comingSoon(title) {
-    document.body.innerHTML = "";
-    document.body.style.cssText = "margin:0;min-height:100vh;background:#070D1C;color:#F5F7FB;font-family:Inter,system-ui,sans-serif;display:grid;place-items:center;padding:24px;box-sizing:border-box";
+    // Keep the page DOM intact. Replacing body.innerHTML here destroyed the
+    // AI Learning Tools screen whenever the access RPC failed or returned no flags.
+    var existing = document.getElementById("primeAiAccessNotice");
+    if (existing) existing.remove();
+    var overlay = document.createElement("div");
+    overlay.id = "primeAiAccessNotice";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "primeAiAccessTitle");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:#070D1C;color:#F5F7FB;font-family:Inter,system-ui,sans-serif;overflow:auto";
     var card = document.createElement("main");
     card.style.cssText = "width:min(100%,460px);padding:32px 24px;border:1px solid #263653;border-radius:22px;background:#10192B;text-align:center;box-sizing:border-box;box-shadow:0 22px 70px #0008";
     var mark = document.createElement("div");
     mark.textContent = "PRIME CBT";
     mark.style.cssText = "font-size:12px;font-weight:800;letter-spacing:.18em;color:#31D3A2;margin-bottom:22px";
     var heading = document.createElement("h1");
+    heading.id = "primeAiAccessTitle";
     heading.textContent = "Coming Soon";
     heading.style.cssText = "font-size:30px;line-height:1.2;margin:0 0 12px";
     var name = document.createElement("p");
@@ -53,7 +62,8 @@
     back.textContent = "Back to PRIME CBT";
     back.style.cssText = "display:inline-flex;justify-content:center;align-items:center;min-height:46px;padding:0 20px;border-radius:12px;background:#31D3A2;color:#070D1C;text-decoration:none;font-weight:750";
     card.append(mark, heading, name, copy, back);
-    document.body.appendChild(card);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
   }
   function lockNav(flags) {
     flags = flags || activeFlags;
