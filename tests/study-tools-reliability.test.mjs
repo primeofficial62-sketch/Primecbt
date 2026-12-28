@@ -32,8 +32,8 @@ test("AI Learning Tools supports extensionless R2 materials and its clean Cloudf
   const worker = await read("src/index.mjs");
   assert.match(page, /sb\.from\("materials"\)\.select\("\*"\)/);
   assert.match(page, /m\.file_type\|\|m\.mime_type/);
-  assert.match(worker, /assetUrl\.pathname === "\/ai-learning-tools"/);
-  assert.match(worker, /assetUrl\.pathname = "\/ai-learning-tools\.html"/);
+  assert.match(worker, /Let Cloudflare Assets resolve clean URLs itself/);
+  assert.match(worker, /assetResponse = await env\.ASSETS\.fetch\(request\)/);
 });
 
 test("PDF thumbnail drawer controls remain above the document page layers", async () => {
