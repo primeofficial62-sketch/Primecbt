@@ -151,6 +151,7 @@ test("AI Tutor carries selected course identity into semantic retrieval and lear
   const chat = await read("ai-assistant-chat.js");
   const tutor = await read("ai-tutor.js");
   const assistant = await read("api/assistant.js");
+  const retrieval = await read("src/handlers/ai-intelligence.mjs");
   const learning = await read("src/handlers/learning-intelligence.mjs");
   assert.match(tutor, /courseId:chosenCourse\.id,courseCode:chosenCourse\.code/);
   assert.match(tutor, /materialQuery\.ilike\('course','%'+courseKey+'%'\)/);
@@ -158,7 +159,8 @@ test("AI Tutor carries selected course identity into semantic retrieval and lear
   assert.match(chat, /payload\.course_id = activeCourseContext\.course_id/);
   assert.match(chat, /payload\.course_code = activeCourseContext\.course_code/);
   assert.match(chat, /course_code: activeCourseContext && activeCourseContext\.course_code/);
-  assert.match(assistant, /filter_course_code/);
+  assert.match(retrieval, /filter_course_code: options\.course_code \|\| null/);
+  assert.match(assistant, /course_id=eq\.\$\{encodeURIComponent\(courseId\)\}/);
   assert.match(assistant, /excerpts\(last\.content, token, courseId\)/);
   assert.match(assistant, /ACTIVE COURSE SCOPE/);
   assert.match(learning, /const courseCode = safeText\(body\.course_code, 80\) \|\| null/);
