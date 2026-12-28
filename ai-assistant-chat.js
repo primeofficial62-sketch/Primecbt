@@ -690,7 +690,12 @@
     if ((!text && !image && !pendingDocument) || busy || loading) return;
     if (!text) text = image ? 'Please help me with this photo.' : 'Please review the attached document.';
     var documentForSend = pendingDocument;
-    if (documentForSend) text += '\n\n[Attached file: ' + documentForSend.name + ']' + (documentForSend.text ? '\n\nEXTRACTED DOCUMENT CONTENT (send this to PRIME AI):\n' + documentForSend.text : '');
+    if (documentForSend) {
+      text += '\n\n[Attached file: ' + documentForSend.name + ']';
+      if(documentForSend.truncated) text += '\n[NOTICE: Only the first 60,000 characters were extracted. Do not assume the rest of the file was read.]';
+      if(documentForSend.emptyPages&&documentForSend.emptyPages.length) text += '\n[NOTICE: These PDF pages contain no selectable text and were not included: '+documentForSend.emptyPages.join(', ')+'.]';
+      if(documentForSend.text) text += '\n\nEXTRACTED DOCUMENT CONTENT (send this to PRIME AI):\n' + documentForSend.text;
+    }
     showIntro(false);
     var entry = { role: 'user', content: text };
     if (documentForSend || options.documentContext) entry.documentContext = true;
@@ -843,12 +848,29 @@
       if(!window.mammoth) await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');
       var extracted=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
       text=extracted.value||'';
-    } else throw new Error('Supported files: PDF, DOCX, TXT, MD and CSV. Upload images using Add an image.');
+    } else if(ext==='pptx') {
+      if(!window.JSZip) await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+      if(!window.JSZip) throw new Error('The PowerPoint reader could not be loaded. Check your connection and try again.');
+      var deck=await window.JSZip.loadAsync(await file.arrayBuffer());
+      var slideFiles=Object.keys(deck.files).filter(function(path){return /^ppt\/slides\/slide\d+\.xml$/.test(path);}).sort(function(a,b){return Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]);});
+      var slideTexts=[];
+      for(var slideIndex=0;slideIndex<slideFiles.length;slideIndex++){
+        var slideXml=await deck.files[slideFiles[slideIndex]].async('text');
+        var slideDoc=new DOMParser().parseFromString(slideXml,'application/xml');
+        if(slideDoc.getElementsByTagName('parsererror').length) throw new Error('This PowerPoint file is damaged or could not be read.');
+        var textNodes=Array.from(slideDoc.getElementsByTagName('a:t'));
+        var slideText=textNodes.map(function(node){return node.textContent||'';}).join(' ').replace(/\s+/g,' ').trim();
+        if(slideText) slideTexts.push('[Slide '+(slideIndex+1)+']\n'+slideText);
+      }
+      pageCount=slideFiles.length;
+      text=slideTexts.join('\n\n');
+      if(!text.trim()) throw new Error('No readable slide text was found in this PowerPoint. If the slides are image-only, upload them as images.');
+    } else throw new Error('Supported files: PDF, PPTX, DOCX, TXT, MD and CSV. Legacy DOC files are not supported; save them as DOCX. Upload images using Add an image.');
     text=text.trim();
     if(!text.replace(/\s/g,'').length && ext!=='pdf') throw new Error('I could not recognise readable text in this file. Try a clearer copy or upload the pages as images.');
     var truncated = text.length > maxChars;
     if(truncated) text=text.slice(0,maxChars);
-    var mime=file.type||({pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain',md:'text/markdown',csv:'text/csv'}[ext]||'application/octet-stream');
+    var mime=file.type||({pdf:'application/pdf',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',txt:'text/plain',md:'text/markdown',csv:'text/csv'}[ext]||'application/octet-stream');
     var dataUrl='';
     if(!options.skipDataUrl) dataUrl=await new Promise(function(resolve,reject) {
       var reader=new FileReader();reader.onload=function(){resolve(String(reader.result||''));};
@@ -856,7 +878,7 @@
       reader.readAsDataURL(file);
     });
     if(dataUrl.indexOf('data:application/octet-stream;')===0&&mime!=='application/octet-stream') dataUrl=dataUrl.replace('data:application/octet-stream;','data:'+mime+';');
-    return {name:name,text:text,data:dataUrl,mime:mime,size:file.size,truncated:truncated,emptyPages:emptyPages,pageCount:pageCount};
+    return {name:name,text:text,data:dataUrl,mime:mime,size:file.size,truncated:truncated,emptyPages:emptyPages,pageCount:pageCount,extractedChars:text.length};
   }
   function clearDocument() {
     pendingDocument=null;
@@ -873,7 +895,15 @@
         pendingDocument=await readUploadedDocument(file);preview.hidden=false;previewImg.hidden=true;
         var old=$('filePreviewLabel');if(old)old.remove();
         var label=el('div','aix-file-label');label.id='filePreviewLabel';label.textContent='📄 '+pendingDocument.name;
-        var small=el('small',null,pendingDocument.text?'Ready to send · text extracted for Groq AI':'Ready to send');label.appendChild(small);
+        var small=el('small',null,pendingDocument.text?'Ready to send · '+pendingDocument.extractedChars.toLocaleString()+' characters extracted':'Ready to send');label.appendChild(small);
+        if(pendingDocument.truncated){
+          var truncation=el('small','aix-file-warning','Only the first 60,000 characters were extracted. The rest of this file will not be included.');
+          label.appendChild(truncation);
+        }
+        if(pendingDocument.emptyPages&&pendingDocument.emptyPages.length){
+          var scanWarning=el('small','aix-file-warning',pendingDocument.emptyPages.length+' image-only PDF page(s) were not extracted: '+pendingDocument.emptyPages.slice(0,12).join(', ')+(pendingDocument.emptyPages.length>12?'…':'')+'. Upload those pages as images for PRIME AI to read them.');
+          label.appendChild(scanWarning);
+        }
         preview.insertBefore(label,preview.querySelector('button'));
         preview.querySelector('button').textContent='Remove file';
       }
