@@ -41,7 +41,6 @@ export async function handleReferrals(request, env) {
     const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
     const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
     const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-    if (!serviceKey) throw new HttpError(503, "Referral services are not configured yet.");
     if (request.method === "GET") {
       await authenticate(request, url, publicKey);
       const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -52,6 +51,7 @@ export async function handleReferrals(request, env) {
     const body = await request.json().catch(() => ({}));
     const action = String(body.action || "");
     if (action === "click") {
+      if (!serviceKey) throw new HttpError(503, "Referral click tracking is not configured yet.");
       const code = String(body.code || "").trim().toLowerCase();
       const visitorKey = String(body.visitor_key || "");
       if (!/^[a-f0-9]{24,64}$/.test(code) || !/^[a-f0-9-]{16,80}$/i.test(visitorKey)) return json({ ok: false }, 400);
