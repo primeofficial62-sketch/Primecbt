@@ -687,7 +687,7 @@ async function submit(auto) {
   const payload = S.qs.map((q, i) => ({ question_id:q.id, position:i, selected_index:S.answers[q.id] ?? null, flagged:S.flags.has(q.id) }));
   let data = null, error = null;
   try {
-    const result = await db.rpc('submit_practice_session_once', { p_attempt_id:S.attemptId, p_course_id:S.course.id, p_mode:(kind || 'general') + '|' + mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
+    const result = await db.rpc('submit_practice_session_once', { p_attempt_id:S.attemptId, p_course_id:S.course.id, p_mode:(qMode || 'general') + '|' + mode, p_answers:payload, p_duration_seconds:Math.max(0, Math.round((Date.now() - S.startedAt) / 1000)) });
     data = result && result.data; error = result && result.error;
   } catch (requestError) { error = requestError; }
   S.submitting = false;
