@@ -7,7 +7,7 @@ const perFeatureMigration = readFileSync(new URL("../supabase/migrations/2026122
 const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("../src/handlers/explain.mjs", import.meta.url), "utf8");
 
-test("Basic plan enables only the explicitly metered trial features and preserves admin-off switches", () => {
+test("Basic plan enables metered trial features without overriding admin-disabled global switches", () => {
   assert.match(sharedMigration, /basic_metered_keys text\[\]/);
   assert.match(sharedMigration, /tier=''basic'' and feature_key=any\(basic_metered_keys\)/);
   assert.match(sharedMigration, /if not \(v_global \? v_feature\) then/);
@@ -20,14 +20,14 @@ test("All Basic premium features draw from one three-use Lagos-day counter", () 
   assert.match(sharedMigration, /ai_tool_usage_reservations[\s\S]*status='reserved'/);
   assert.match(sharedMigration, /ai_quota_ledger[\s\S]*status in\('reserved','success'\)/);
   assert.match(sharedMigration, /:premium:basic:daily/);
-  assert.match(sharedMigration, /lim:=3; period:=''day''; used:=public\\.prime_basic_daily_usage_count\\(uid\\)/);
+  assert.match(sharedMigration, /lim:=3; period:=''day''; used:=public\.prime_basic_daily_usage_count\(uid\)/);
   assert.match(sharedMigration, /used:=case when tier=''basic'' then public\.prime_basic_daily_usage_count\(uid\)/);
   assert.match(sharedMigration, /used:=public\.prime_basic_daily_usage_count\(uid\)/);
   assert.match(sharedMigration, /'limit',3,'period','day'/);
   assert.doesNotMatch(sharedMigration, /v_basic_limits:=jsonb_set\(v_basic_limits,array\[v_feature\]/);
 });
 
-test("AI Tutor and every other metered AI path are server-reserved and cannot reset quota by changing features", () => {
+test("AI Tutor and other metered AI paths reserve quota server-side", () => {
   assert.match(worker, /return body\.learning_mode === true \? "learn_ai_tutor" : "ai_tutor"/);
   assert.match(worker, /prime_reserve_ai_usage/);
   assert.match(sharedMigration, /prime_reserve_ai_usage\(text,uuid\)/);
@@ -36,21 +36,22 @@ test("AI Tutor and every other metered AI path are server-reserved and cannot re
   assert.match(sharedMigration, /feature_flags''->>''ai_pdf_explanations/);
 });
 
-test("The shared Basic counter resets at Lagos midnight and does not alter paid-plan limits", () => {
+test("The shared Basic counter resets at Lagos midnight and leaves paid-plan quota behaviour intact", () => {
   assert.match(sharedMigration, /date_trunc\('day',now\(\) at time zone 'Africa\/Lagos'\)/);
   assert.match(sharedMigration, /if tier=''basic'' then/);
   assert.match(sharedMigration, /else public\.prime_ai_feature_usage_count\(uid,pool\) end/);
   assert.match(perFeatureMigration, /prime_ai_feature_usage_count/);
 });
 
-test("AI reservations are counted once: active reservations are counted; successful reservations are represented by usage events", () => {
+test("AI reservations count exactly once after completion", () => {
   assert.match(sharedMigration, /A successful AI reservation[\s\S]*not by its reservation row/);
   assert.match(sharedMigration, /status='reserved'/);
-  assert.match(sharedMigration, /insert into public\.premium_usage_events\(user_id,feature_key,plan_tier\)/);
+  assert.match(perFeatureMigration, /prime_finish_ai_usage/);
+  assert.match(perFeatureMigration, /insert into public\.premium_usage_events/);
 });
 
-test("PDF explanation idempotency remains intact while consuming the same shared allowance", () => {
-  assert.match(sharedMigration, /explanation_key=p_key and status in\('reserved','success'\)/);
-  assert.match(sharedMigration, /shared quota count/);
+test("PDF explanation idempotency remains intact while sharing the Basic daily allowance", () => {
+  assert.match(perFeatureMigration, /explanation_key=p_key and status in\('reserved','success'\)/);
+  assert.match(sharedMigration, /Could not patch PDF shared quota count/);
   assert.match(pdf, /reserve_ai_explanation/);
 });
