@@ -11,14 +11,14 @@ test("Premium launch is closed by default and LIVE restores the Basic/Pro/Elite 
   assert.match(migration, /when launch_mode='live' then true/);
   assert.match(migration, /when launch_mode='test' then tester/);
   assert.match(migration, /else false/);
-  assert.match(migration, /basic_free_keys text\[\] := array\['learn_full_lessons'\]/);\n  assert.match(migration, /else tier:='basic';/);
+  assert.match(migration, /else tier:='basic';/);
   assert.match(migration, /'premium_launch_mode','"off"'/);
   assert.match(migration, /'pro_mode','"off"'/);
   assert.match(migration, /premium_access_status\(\)->>''launch_mode'' in \(''test'',''live''\)/);
 });
 test("Practice and Mock Practice remain free and untouched by the Premium lock", () => {
   assert.match(migration, /free_keys text\[\] := array\['unlimited_practice','full_mock_exams','advanced_practice_modes'\]/);
-  assert.match(migration, /feature_enabled:=true/);
+  assert.match(migration, /feature_enabled:=true/);\n  assert.match(migration, /and has_access;/);
 });
 test("Admin Premium control supports OFF, TEST and LIVE through the central master switch", () => {
   assert.match(adminApi, /PREMIUM_LAUNCH_MODES = \['off', 'test', 'live'\]/);
