@@ -100,10 +100,12 @@ test("Christmas greeting and seasonal Home slides are removed outside the holida
 test("Year in Review popup card matches the opaque Christmas notice design",()=>{
  const prompt=read("../year-review-prompt.js");
  assert.match(prompt,/background-color:#10192B/);
- assert.match(prompt,/linear-gradient\\(135deg,#142B3A 0%,#10192B 58%,#142B3A 100%\\)/);
+ assert.ok(prompt.includes("linear-gradient(135deg,#142B3A 0%,#10192B 58%,#142B3A 100%)"));
  assert.match(prompt,/opacity:1/);
  assert.match(prompt,/backdrop-filter:none/);
  assert.match(prompt,/prime-year-art/);
  assert.match(prompt,/prime-year-close/);
-
+ const receipt=read("../pro-ui.js");
+ assert.ok(receipt.includes("#ppReceiptCard{position:relative;background:linear-gradient(135deg,#142B3A 0%,#10192B 58%,#142B3A 100%)!important"));
 });
+
