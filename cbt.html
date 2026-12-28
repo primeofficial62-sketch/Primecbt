@@ -206,7 +206,7 @@ const secsPerQ = parseInt(P.get('secsPerQ'), 10) || CONFIG.defaultSecsPerQ;
 })();
 
 // Free Plan: which daily allowance this session counts against (null = not limited, e.g. retakes)
-const qMode = (window.PrimeQuota && !retakeId) ? (PrimeQuota.modeFor(kind) || 'general') : null;
+const qMode = !retakeId ? ((window.PrimeQuota && PrimeQuota.modeFor(kind)) || ({ '': 'general', general: 'general', practice: 'general', generic: 'general', quick: 'quick', topic: 'topic', timed: 'timed', mock: 'mock', past: 'past', weak: 'weak' }[String(kind || '').toLowerCase()] || 'general')) : null;
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 
 const S = { attemptId:null, qid:null, qp:null, user:null, course:null, qs:[], answers:{}, flags:new Set(), index:0, endAt:null, startedAt:Date.now(), submitting:false, checking:false, done:false, resultId:null, retry:null };
@@ -670,6 +670,18 @@ async function finalizeSubmission(auto) {
 async function submit(auto) {
   if (S.submitting || S.done) return;
   if (S.resultId) return finalizeSubmission(auto);
+  // A resumed tab may contain answers saved while session reservation was still pending.
+  // Reconcile the server-side session before submission; never discard the local answers.
+  if (qMode && !S.qid) {
+    const sessionReady = await ensureSession();
+    if (!sessionReady || !S.qid) {
+      el.dlgErr.textContent = 'Your answers are still saved on this device, but the practice session could not be prepared. Check your connection and try again.';
+      el.dlgErr.hidden = false;
+      el.dlgOk.disabled = false;
+      el.dlgOk.textContent = 'Try again';
+      return;
+    }
+  }
   S.submitting = true; S.retry = null; el.dlgOk.disabled = true; el.dlgOk.textContent = 'Submitting…';
   if (auto && !el.dlg.open) { el.dlgBody.textContent = 'Saving your answers…'; el.dlgErr.hidden = true; el.dlg.showModal(); }
   const payload = S.qs.map((q, i) => ({ question_id:q.id, position:i, selected_index:S.answers[q.id] ?? null, flagged:S.flags.has(q.id) }));
@@ -758,7 +770,10 @@ async function init() {
       await finalizeSubmission(false);
       return;
     }
-    if (instant && Object.keys(S.answers).length) await restorePracticeFeedback();
+    // A resumed attempt can have saved answers but no qid if the tab was closed
+    // during the original reservation request. Recreate/resume the idempotent session.
+    if (saved && !S.resultId && qMode && !S.qid) await ensureSession();
+    if (instant && Object.keys(S.answers).length && S.qid) await restorePracticeFeedback();
     renderHeader(); startTimer(); render(false); save();
   } catch (err) {
     console.error('[cbt] init failed:', err); el.sub.textContent = 'Connection problem';
