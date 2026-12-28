@@ -153,8 +153,8 @@ test('PRIME AI composer exposes voice, camera, image creation and web research c
   assert.match(aiTutorScript, /tutorDrawerNewChat/);
   assert.match(aiTutorScript, /tutorSearchToggle/);
   assert.doesNotMatch(aiTutorScript, /Workspace|learning workspace/);
-  assert.match(aiTutorPage, /--bg:#050B1A/);
-  assert.match(aiTutorPage, /--prime-ai-panel:#0B1530/);
+  assert.match(aiTutorPage, /--bg:#070D1C/);
+  assert.match(aiTutorPage, /--prime-ai-panel:#10192B/);
 });
 
 test('PRIME AI image creation is authenticated and calls the configured image generation API', () => {
