@@ -88,6 +88,19 @@ Deno.serve(async (req) => {
     return new Response("Paystack key does not match configured mode", { status: 503 });
   }
   const modernHeader = req.headers.get("paystack-signature");
+  let signatureValid = false;
+  if (modernHeader && signingSecrets.length) {
+    signatureValid = await verifyModern(raw, modernHeader, signingSecrets);
+  } else {
+    // Paystack's legacy signature is an HMAC-SHA512 of the raw request body
+    // using the API secret. Keep this fallback until modern signing is enabled.
+    const legacyHeader = req.headers.get("x-paystack-signature") ?? "";
+    if (legacyHeader) {
+      const expected = await hmacHex(PSK, raw);
+      signatureValid = safeEq(legacyHeader.toLowerCase(), expected);
+    }
+  }
+  if (!signatureValid) return new Response("invalid signature", { status: 401 });
   const stableId = d.id ?? ref;
   const digest = await crypto.subtle.digest("SHA-256", raw);
   const digestHex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
