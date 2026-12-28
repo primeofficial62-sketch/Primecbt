@@ -19,5 +19,5 @@ test("Department course sharing fix is fetched without a stale cached selector",
   const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
   const worker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
   assert.match(home, /course-collection-prompt\.js\?v=20261226-department-course-sharing/);
-  assert.match(worker, /v131-department-course-sharing-20261226/);
+  assert.match(worker, /v132-cbt-navigation-resilience-20261228/);
 });
