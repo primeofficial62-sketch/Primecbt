@@ -54,8 +54,8 @@ async function premiumFeatureForRequest(request) {
   if (path === "/api/assistant") {
     // Reservation finalisation only settles the student's own already-created action.
     if (body.action === "finish_usage_reservation") return null;
-    // Every section of one Explain Course run shares a single Tutor allowance.
-    if (body.course_explainer === true) return "learn_ai_tutor";
+    // Course explanations opened from Materials have their own daily feature allowance.
+    if (body.course_explainer === true) return "learn_ai_summaries";
     // Voice playback reads an already-metered Tutor answer; GET only checks access.
     if (request.method === "GET" || body.action === "speech") return null;
     return body.learning_mode === true ? "learn_ai_tutor" : "ai_tutor";
@@ -82,7 +82,7 @@ async function premiumFeatureForRequest(request) {
         ["record_practice", "record_exam_outcome", "review_card", "dashboard", "record_turn"].includes(action)) return null;
     if (action === "generate_plan") return "learn_personalised_learning";
     if (action === "multi_agent_review") return "advanced_performance_insights";
-    return "learn_ai_tutor";
+    return "ai_summaries";
   }
   if (path === "/api/ai-intelligence") {
     // A Formula Library course scan is one bounded, student-initiated AI action.
