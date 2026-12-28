@@ -51,3 +51,12 @@ test('Practice with this PDF switches out of the AI explanation and chat modes',
   assert.match(reader, /\$\('pdfPracticeFab'\)\.addEventListener\('click', openPdfPractice\)/);
   assert.match(readerCss, /\.pdf-practice-overlay\{position:fixed;inset:0;z-index:1300;/);
 });
+
+
+test('PDF explainer stays over the visible PDF and explanation options start genuinely collapsed', () => {
+  assert.match(readerCss, /\.app\.explain-open \.viewer\s*\{[^}]*display:\s*flex\s*!important[^}]*visibility:\s*visible\s*!important/s);
+  assert.match(readerCss, /#explanationOptions\.explain-actions\[hidden\]\s*\{\s*display:\s*none\s*!important/s);
+  assert.match(readerCss, /#explanationOptions\.explain-actions\.is-expanded\s*\{[^}]*max-height:\s*min\(42dvh,\s*360px\)/s);
+  assert.match(reader, /id="explanationOptions"[^>]*hidden/);
+  assert.match(reader, /panel\.classList\.toggle\('is-expanded', opening\)/);
+});
