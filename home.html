@@ -147,49 +147,6 @@
       </section>
       <div class="online-pill span-all" id="onlinePill"><span class="online-dot"></span><span id="onlineText"></span></div>
 
-      <!-- Christmas announcement-style notice -->
-      <div class="prime-christmas-notice-overlay" id="primeChristmasNoticeOverlay" hidden>
-        <section class="prime-christmas-notice" id="primeChristmasNotice" role="dialog" aria-modal="true" aria-labelledby="primeChristmasNoticeTitle" aria-describedby="primeChristmasNoticeCopy">
-          <button type="button" class="prime-christmas-notice-close" id="primeChristmasNoticeClose" aria-label="Close Christmas greeting">×</button>
-          <div class="prime-christmas-notice-art" aria-hidden="true">🎄</div>
-          <div class="prime-christmas-notice-copy">
-            <span class="prime-christmas-notice-eyebrow">A special Christmas message</span>
-            <h2 id="primeChristmasNoticeTitle">Merry Christmas, PRIME family!</h2>
-            <p id="primeChristmasNoticeCopy">May your holidays be filled with joy, peace and beautiful moments. Thank you for learning and growing with us. Keep believing in your dreams — your hard work will pay off!</p>
-            <span class="prime-christmas-signoff">With love, the PRIME CBT team <span aria-hidden="true">💚</span></span>
-          </div>
-        </section>
-      </div>
-      <script>
-        (function () {
-          var overlay = document.getElementById('primeChristmasNoticeOverlay');
-          var close = document.getElementById('primeChristmasNoticeClose');
-          if (!overlay || !close) return;
-          var key = 'primeChristmasNoticeDismissed';
-          function dismiss() {
-            overlay.hidden = true;
-            document.body.classList.remove('prime-christmas-notice-open');
-            try { sessionStorage.setItem(key, '1'); } catch (_) {}
-          }
-          try {
-            if (sessionStorage.getItem(key) !== '1') {
-              overlay.hidden = false;
-              document.body.classList.add('prime-christmas-notice-open');
-            }
-          } catch (_) {
-            overlay.hidden = false;
-            document.body.classList.add('prime-christmas-notice-open');
-          }
-          close.addEventListener('click', dismiss);
-          overlay.addEventListener('click', function (event) {
-            if (event.target === overlay) dismiss();
-          });
-          document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && !overlay.hidden) dismiss();
-          });
-        })();
-      </script>
-
       <!-- Install app (Chrome only, shown when installable) -->
       <div class="card install span-all" id="installCard" hidden>
         <span class="cd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span>
@@ -1149,7 +1106,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   async function refreshPremiumHero(){
     const hero=$('studentHero');if(!hero)return;
-    hero.querySelectorAll('[data-hero-slide="premium"],[data-hero-slide="practice"],[data-hero-slide="revision"],[data-hero-slide="insights"],[data-hero-slide="christmas-greetings"],[data-hero-slide="christmas-community"]').forEach(el=>el.remove());
+    hero.querySelectorAll('[data-hero-slide="premium"],[data-hero-slide="practice"],[data-hero-slide="revision"],[data-hero-slide="insights"]').forEach(el=>el.remove());
     if(heroSlideTimer){clearInterval(heroSlideTimer);heroSlideTimer=null;}
     try{
       const track=$('heroTrack');
@@ -1166,8 +1123,6 @@ document.addEventListener('DOMContentLoaded', () => {
       add('practice','Make every practice session count.','Build confidence with focused CBT practice and steady preparation.',['CBT practice','Build consistency'],'https://images.unsplash.com/photo-1778735940467-1335c201966d?auto=format&fit=crop&w=1000&q=72','premium-hero-practice');
       add('revision','Learn a little. Improve every day.','Revisit your course topics, strengthen what you know and keep your learning moving forward.',['Study materials','Keep learning'],'https://images.unsplash.com/photo-1759984782211-3a02ca78e6ac?auto=format&fit=crop&w=1000&q=72','premium-hero-revision');
       add('insights','Your progress starts with one step.','Track your practice, understand your progress and plan your next study session.',['Track progress','Stay consistent'],'https://images.unsplash.com/photo-1741699428220-65f37f3fbbcb?auto=format&fit=crop&w=1000&q=72','premium-hero-insights');
-      add('christmas-greetings','Merry Christmas from PRIME CBT!','Wishing you a joyful Christmas filled with peace, hope and beautiful moments. Thank you for learning and growing with us.',['Merry Christmas','Season of joy'],'','premium-hero-christmas');
-      add('christmas-community','Season’s greetings, PRIME family.','May this season bring fresh inspiration, stronger friendships and renewed energy for every goal ahead. We are grateful to have you in our learning community.',['One learning community','Celebrate together'],'','premium-hero-christmas-community');
       startHeroCarousel();
     }catch(e){startHeroCarousel();}
   }
