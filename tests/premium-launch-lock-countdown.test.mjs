@@ -29,4 +29,6 @@ test("Countdown is injected across student pages and explicitly excludes Practic
   assert.match(ui, /2026-12-29T21:00:00\+01:00/);
   assert.match(ui, /practice|cbt|mock-exam/);
   assert.match(ui, /Coming Soon/);
+  assert.match(migration, /when launch_mode='live' then true/);
+  assert.match(migration, /premium_access_status\(\)->>'launch_mode' in \('test','live'\)/);
 });
