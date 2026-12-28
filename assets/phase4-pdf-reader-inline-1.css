@@ -959,3 +959,42 @@ body.pdf-practice-active #pdfPracticeOverlay{visibility:visible!important;pointe
 .pdf-practice-progress{height:4px;background:#26364e;border-radius:9px;overflow:hidden;margin:8px 0 12px}
 .pdf-practice-progress span{display:block;height:100%;background:#31D3A2;transition:width .2s}
 @media(max-width:480px){.pdf-practice-nav-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.pdf-practice-nav-number{min-height:38px}}
+
+
+/* PDF practice: focused full-screen exam workspace. The reader remains mounted
+   underneath, but is fully obscured and cannot receive input while practising. */
+body.pdf-practice-active #pdfPracticeOverlay{
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  display:flex!important;align-items:stretch!important;justify-content:center!important;
+  padding:0!important;background:#070D1C!important;backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;visibility:visible!important;pointer-events:auto!important;
+}
+body.pdf-practice-active #pdfPracticeOverlay[hidden]{display:none!important}
+body.pdf-practice-active .pdf-practice-card{
+  width:min(760px,100%)!important;height:100dvh!important;max-height:100dvh!important;
+  min-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  background:#070D1C!important;color:#F4F6FC!important;border:0!important;
+  border-radius:0!important;box-shadow:none!important;
+  padding:calc(18px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))!important;
+}
+body.pdf-practice-active .pdf-practice-head{
+  position:sticky;top:calc(-18px - env(safe-area-inset-top));z-index:5;
+  margin:calc(-18px - env(safe-area-inset-top)) -18px 18px;
+  padding:calc(16px + env(safe-area-inset-top)) 18px 14px;
+  background:#070D1C;border-bottom:1px solid #26364e;
+}
+body.pdf-practice-active .pdf-practice-head h2{font-size:19px;color:#F4F6FC}
+body.pdf-practice-active .pdf-practice-fields select{background:#10192B;color:#F4F6FC;border-color:#26364e}
+body.pdf-practice-active .pdf-practice-muted{color:#A8B6C8}
+body.pdf-practice-active #pdfPracticeSetup,
+body.pdf-practice-active #pdfPracticeExam,
+body.pdf-practice-active #pdfPracticeResults{max-width:680px;margin:0 auto}
+body.pdf-practice-active #pdfPracticeSubmit{margin-left:auto}
+body.pdf-practice-active .pdf-practice-review{background:#10192B;border-color:#26364e}
+body.pdf-practice-active .pdf-practice-score{color:#31D3A2}
+@media(max-width:600px){
+  body.pdf-practice-active .pdf-practice-card{padding-left:16px!important;padding-right:16px!important}
+  body.pdf-practice-active .pdf-practice-fields{grid-template-columns:1fr}
+  body.pdf-practice-active .pdf-practice-actions{display:grid;grid-template-columns:1fr 1fr}
+  body.pdf-practice-active .pdf-practice-actions button{width:100%}
+}

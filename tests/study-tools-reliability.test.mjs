@@ -54,3 +54,26 @@ test("Cloudflare post-deploy verification checks both AI Learning Tools URLs", a
   assert.ok(workflow.includes("AI_LEARNING_TOOLS"));
   assert.ok(workflow.includes("Explore your AI tools"));
 });
+
+
+test("PDF practice never reveals correctness or explanations during the exam", async () => {
+  const html = await read("pdf-reader.html");
+  const renderStart = html.indexOf("function pdfPracticeRenderQuestion()");
+  const finishStart = html.indexOf("function pdfPracticeStartClock()");
+  const correctionsStart = html.indexOf("function pdfPracticeShowCorrections()");
+  assert.ok(renderStart >= 0 && finishStart > renderStart && correctionsStart > finishStart);
+  const examRenderer = html.slice(renderStart, finishStart);
+  assert.doesNotMatch(examRenderer, /answer_index|Correct answer:|explanation|\.right|\.wrong/);
+  const corrections = html.slice(correctionsStart, html.indexOf("$('pdfPracticeFab').addEventListener", correctionsStart));
+  assert.match(corrections, /if\(!pdfPractice\.finished\|\|!pdfPractice\.questions\.length\)return/);
+  assert.match(html, /id="pdfPracticeCorrections">Review answers &amp; explanations/);
+});
+
+test("PDF practice is an opaque full-screen workspace without a PRIME CBT brand header", async () => {
+  const html = await read("pdf-reader.html");
+  const css = await read("assets/phase4-pdf-reader-inline-1.css");
+  assert.match(html, /id="pdfPracticeTitle">Practice with this PDF/);
+  assert.doesNotMatch(html.slice(html.indexOf('id="pdfPracticeOverlay"'), html.indexOf('</section>', html.indexOf('id="pdfPracticeOverlay"'))), /PRIME CBT/);
+  assert.match(css, /body\.pdf-practice-active #pdfPracticeOverlay[\s\S]*background:#070D1C!important/);
+  assert.match(css, /height:100dvh!important;max-height:100dvh!important/);
+});
