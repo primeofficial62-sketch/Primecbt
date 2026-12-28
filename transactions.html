@@ -52,7 +52,7 @@ async function boot(){
   const [{data:profile},{data:subs,error:se},{data:pays,error:pe}]=await Promise.all([
    sb.from('profiles').select('plan,plan_code,plan_expires_at').eq('id',user.id).maybeSingle(),
    sb.from('pro_subscriptions').select('reference,plan_code,plan_name,months,amount_kobo,currency,status,starts_at,ends_at,created_at').eq('user_id',user.id).order('created_at',{ascending:false}),
-   sb.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,charged_amount_kobo,currency,channel,status,paid_at,created_at,receipt_email_status,receipt_email_sent_at,gateway_environment,gateway_response,raw').eq('user_id',user.id).order('created_at',{ascending:false})
+   sb.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,charged_amount_kobo,currency,channel,status,paid_at,created_at,receipt_email_status,receipt_email_sent_at,gateway_response,raw').eq('user_id',user.id).order('created_at',{ascending:false})
   ]);
   if(se)throw se;if(pe)throw pe;
   $('currentPlan').textContent=(profile&&profile.plan==='pro'?'PRIME CBT '+(profile.plan_code==='premium_3m'?'Elite':'Pro'):'Basic');
