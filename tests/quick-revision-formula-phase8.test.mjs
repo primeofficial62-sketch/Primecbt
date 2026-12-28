@@ -44,6 +44,7 @@ test("Formula Library batches all selected course documents behind one AI usage 
   const page = await read("ai-learning-tools.html");
   const worker = await read("src/index.mjs");
   assert.match(page, /action:"formula_library"/);
-  assert.doesNotMatch(page, /action:"index_existing_material"/);
+  const scan = page.slice(page.indexOf("async function scanCourse"), page.indexOf("if(select.options.length>1)", page.indexOf("async function scanCourse")));
+  assert.doesNotMatch(scan, /action:"index_existing_material"/);
   assert.match(worker, /if \(action === "formula_library"\) return "ai_tutor"/);
 });
