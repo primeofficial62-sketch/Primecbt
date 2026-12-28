@@ -38,3 +38,34 @@ test("Learning Intelligence falls back to Cloudflare Workers AI when hosted keys
     globalThis.fetch = original;
   }
 });
+
+
+test("Learning Intelligence provider fallback logs one request-scoped diagnostic trail", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalInfo = console.info;
+  const logs = [];
+  try {
+    globalThis.fetch = async (url) => {
+      if (String(url).includes("api.openai.com/v1/chat/completions")) {
+        return new Response(JSON.stringify({ choices: [{ message: { content: "OpenAI answer" } }] }), { status: 200 });
+      }
+      throw new Error("No Groq key pool configured");
+    };
+    console.info = (...args) => logs.push(args.join(" "));
+    const result = await learningText(
+      { OPENAI_API_KEY: "test-openai-key" },
+      "https://fallback-trace.example.supabase.co",
+      "Be concise.",
+      "Explain this.",
+      { requestId: "prime-test-request-42" }
+    );
+    assert.equal(result, "OpenAI answer");
+    const trace = logs.join("\\n");
+    assert.match(trace, /prime-test-request-42/);
+    assert.match(trace, /"provider":"groq"/);
+    assert.match(trace, /"provider":"openai","outcome":"success"/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.info = originalInfo;
+  }
+});
