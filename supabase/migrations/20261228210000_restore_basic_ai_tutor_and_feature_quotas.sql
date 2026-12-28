@@ -99,12 +99,12 @@ declare
   v_new text;
 begin
   v_definition:=pg_get_functiondef('public.premium_access_status()'::regprocedure);
-  v_old:='  free_keys text[] := array[''unlimited_practice'',''full_mock_exams'',''advanced_practice_modes''];';
+  v_old:='  free_keys text[] := array[''full_mock_exams''];';
   v_new:=v_old||E'\n  basic_metered_keys text[] := array[''ai_tutor'',''learn_ai_tutor'',''ai_summaries'',''learn_ai_summaries'',''ai_flashcards'',''learn_ai_flashcards'',''ai_quiz_me'',''ai_mind_maps'',''audio_explainer'',''ai_video_recommendations'',''ai_image_understanding'',''ai_pdf_explanations'',''advanced_performance_insights'',''smart_revision_planner'',''learn_mastery_tests'',''learn_exam_insights'',''learn_personalised_learning'',''offline_study_downloads'',''reading_progress_tracker'',''gpa_cgpa_planner''];';
   if position(v_old in v_definition)=0 then raise exception 'Basic feature allowlist not found in premium_access_status'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
-  v_old:='and (feature_key=any(free_keys) or tester);';
-  v_new:='and (feature_key=any(free_keys) or (tier=''basic'' and feature_key=any(basic_metered_keys)) or tester);';
+  v_old:='        and tester;';
+  v_new:='        and (tester or (tier=''basic'' and feature_key=any(basic_metered_keys)));';
   if position(v_old in v_definition)=0 then raise exception 'Test-only feature gate not found in premium_access_status'; end if;
   execute replace(v_definition,v_old,v_new);
 end;
@@ -119,11 +119,11 @@ declare
   v_new text;
 begin
   v_definition:=pg_get_functiondef('public.prime_consume_premium_usage(text)'::regprocedure);
-  v_old:='end if;'||E'\n if lim is not null and used>=lim then';
-  v_new:='end if;'||E'\n if tier=''basic'' then'||
-    E'\n  perform pg_advisory_xact_lock(hashtextextended(uid::text||'':premium:basic:daily'',0));'||
-    E'\n  lim:=3; period:=''day''; used:=public.prime_basic_daily_usage_count(uid);'||
-    E'\n end if;'||E'\n if lim is not null and used>=lim then';
+  v_old:='  end if;'||E'\n\n  if lim is not null and used>=lim then';
+  v_new:='  end if;'||E'\n\n  if tier=''basic'' then'||
+    E'\n    perform pg_advisory_xact_lock(hashtextextended(uid::text||'':premium:basic:daily'',0));'||
+    E'\n    lim:=3; period:=''day''; used:=public.prime_basic_daily_usage_count(uid);'||
+    E'\n  end if;'||E'\n\n  if lim is not null and used>=lim then';
   if position(v_old in v_definition)=0 then raise exception 'Could not patch shared quota into prime_consume_premium_usage'; end if;
   execute replace(v_definition,v_old,v_new);
 
@@ -132,7 +132,7 @@ begin
   v_new:='if tier<>''basic'' and public.prime_premium_unlimited_access(uid,auth.jwt()->>''email'') then return jsonb_build_object(''allowed'',true,''code'',''OK'',''plan_tier'',tier,''unlimited'',true,''reservation_id'',null); end if;';
   if position(v_old in v_definition)=0 then raise exception 'Could not locate unlimited bypass in prime_reserve_ai_usage'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
-  v_old:='tier:=case when st->>''plan_tier'' in(''basic'',''pro'',''elite'') then st->>''plan_tier'' else ''basic'' end;';
+  v_old:='  tier:=case when st->>''plan_tier'' in (''basic'',''pro'',''elite'') then st->>''plan_tier'' else ''basic'' end;';
   v_new:=v_old||E'\n if tier=''basic'' then perform pg_advisory_xact_lock(hashtextextended(uid::text||'':premium:basic:daily'',0)); end if;';
   if position(v_old in v_definition)=0 then raise exception 'Could not patch shared lock into prime_reserve_ai_usage'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
@@ -146,8 +146,8 @@ begin
   execute replace(v_definition,v_old,v_new);
 
   v_definition:=pg_get_functiondef('public.reserve_ai_explanation(text)'::regprocedure);
-  v_old:='uid uuid:=auth.uid(); d date:=(now() at time zone ''Africa/Lagos'')::date;';
-  v_new:=v_old||' st jsonb;';
+  v_old:='  d date:=(now() at time zone ''Africa/Lagos'')::date;';
+  v_new:=v_old||E'\n  st jsonb;';
   if position(v_old in v_definition)=0 then raise exception 'Could not patch PDF explanation access state'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
   v_old:='if uid is null then return jsonb_build_object(''ok'',false,''reason'',''auth''); end if;';
