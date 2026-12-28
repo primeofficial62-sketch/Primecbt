@@ -859,6 +859,10 @@
       input.disabled = true;
       try {
         await saveSettings({ [key]: value });
+        if (key === 'sound_effects') {
+          try { localStorage.setItem('prime_sound_effects_v1', value ? 'on' : 'off'); } catch (_) {}
+          if (window.PrimeSound) window.PrimeSound.setEnabled(value);
+        }
       } catch (e) {
         input.checked = !value;
         toast('Could not save: ' + e.message, true);
