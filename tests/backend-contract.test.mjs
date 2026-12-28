@@ -74,7 +74,7 @@ test('Premium Management controls test-only access, global features and Basic Pr
   assert.match(admin, /plan_features/);
   assert.match(admin, /LIVE activates verified plan entitlements/);
   assert.match(adminHtml, /Premium Access Control/);
-  assert.match(adminHtml, /Access OFF/);
+  assert.match(adminHtml, /Coming Soon · OFF/);
   assert.match(adminHtml, /Test accounts ON/);
   assert.match(adminHtml, /Premium LIVE/);
   assert.match(adminHtml, /premiumPlanFeatureFlag/);
