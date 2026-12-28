@@ -71,7 +71,6 @@
       el.dataset.primeLaunchDecorated = "1";
       el.classList.add("prime-premium-coming-soon");
       if (el.tagName === "A") {
-        el.setAttribute("aria-label", (el.getAttribute("aria-label") || el.textContent.trim()) + " — locked, Coming Soon");
         el.title = "🔒 Coming Soon — PRIME CBT Premium launches 29 December at 9:00 p.m. WAT";
       } else if (el.tagName === "BUTTON") {
         el.dataset.primeLaunchWasDisabled = el.disabled ? "1" : "0";
