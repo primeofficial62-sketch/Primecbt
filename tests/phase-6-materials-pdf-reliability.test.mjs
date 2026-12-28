@@ -85,7 +85,7 @@ test("PDF explanation options have a larger independently scrollable touch area"
 test("PDF Practice uses the main CBT question primitives and a working question navigator", async () => {
   const html = await read("pdf-reader.html");
   const css = await read("assets/phase4-pdf-reader-inline-1.css");
-  for (const token of ['class="qm"', 'class="qc"', 'class="qt"', 'class="opts"', 'class="opt"', 'pdfPracticeNavigator', 'pdfPracticeFlag']) assert.ok(html.includes(token), "Missing CBT structure: "+token);
+  for (const token of ['class="qm"', 'class="qc"', 'class="qt"', 'class="opts"', "className='opt'", 'pdfPracticeNavigator', 'pdfPracticeFlag']) assert.ok(html.includes(token), "Missing CBT structure: "+token);
   assert.match(css, /\.pdf-practice-question-card \.opt\.sel/);
   assert.match(html, /pdfPractice\.flags=new Set\(\)/);
 });
@@ -95,5 +95,5 @@ test("PDF study tools read signed course PDFs from the Cloudflare R2 binding and
   assert.match(handler, /env\.PDF_BUCKET\.get\(key\)/);
   assert.match(handler, /HMAC/);
   assert.match(handler, /\[522, 520, 521, 524, 502, 503, 504\]/);
-  assert.doesNotMatch(handler, /const download = await fetch\(mat\.file_url/);
+  assert.match(handler, /const materialFile = await readMaterialBytes\(mat, env\)/);
 });
