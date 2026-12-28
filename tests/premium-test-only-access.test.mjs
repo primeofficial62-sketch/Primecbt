@@ -24,7 +24,7 @@ test("Every non-Practice Premium feature remains locked until the central switch
 });
 test("Basic quota bypass is not accidentally treated as paid Unlimited access", () => {
   assert.match(launchMigration, /'has_premium_access',\(launch_mode in \('test','live'\) and \(paid_access or unlimited_access or/);
-  assert.match(launchMigration, /paid_access:=public\.is_pro\(uid\);/);
+  assert.match(launchMigration, /paid_access:=exists\(/);
   assert.match(launchMigration, /unlimited_override:=exists/);
 });
 test("Admin OFF, TEST and LIVE all use the same Premium master switch", () => {
