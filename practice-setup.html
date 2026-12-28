@@ -1300,31 +1300,6 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         }
       }
 
-      // Full Mock Exams require an active plan entitlement. The server-side
-      // entitlement RPC is checked again before building a session URL.
-      if (state.kind === 'mock') {
-        el.start.disabled = true;
-        el.startLabel.textContent = 'Checking access…';
-        try {
-          const { data: premium, error: premiumError } = await db.rpc('premium_access_status');
-          if (premiumError) throw premiumError;
-          if (premium?.feature_flags?.full_mock_exams !== true) {
-            showMessage('Full Mock Exams are not available',
-              'This mode is not currently available for this account. Regular practice remains available with up to 10 questions per session.',
-              'Back to practice', () => { location.href = 'practice.html'; });
-            return;
-          }
-        } catch (premiumError) {
-          showMessage('Could not verify access',
-            'Please check your connection and try again. No exam has been started.',
-            'Try again', () => location.reload());
-          return;
-        } finally {
-          el.start.disabled = false;
-          render();
-        }
-      }
-
       const id = String(state.course[C.courseId]);
       const timed = isTimed();
       const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
