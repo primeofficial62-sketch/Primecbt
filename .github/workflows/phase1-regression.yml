@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [fix/phase-1-progress-reliability-current]
+    branches: [main, fix/phase-1-progress-reliability-current]
 permissions:
   contents: read
 jobs:
