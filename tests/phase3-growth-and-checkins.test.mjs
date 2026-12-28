@@ -64,7 +64,7 @@ test("authenticated referral dashboard and attribution do not require service-ro
     const env = {};
     const get = await handleReferrals(new Request("https://prime-cbt.name.ng/api/referrals", { headers: { authorization: "Bearer student-session" } }), env);
     assert.equal(get.status, 200);
-    assert.match((await get.json()).referral_url, /signup\\?ref=/);
+    assert.ok((await get.json()).referral_url.includes("/signup?ref="));
     const post = await handleReferrals(new Request("https://prime-cbt.name.ng/api/referrals", {
       method: "POST", headers: { authorization: "Bearer student-session", "content-type": "application/json" },
       body: JSON.stringify({ action: "attribute", code: "b".repeat(32) })
