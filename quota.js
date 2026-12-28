@@ -4,7 +4,7 @@
   var MODE = { general: 'General Practice', quick: 'Quick Practice', topic: 'Topic Practice', timed: 'Timed Practice', mock: 'Mock Exam', past: 'Past Questions', weak: 'Weak Topics' };
   var cache = null, at = 0;
 
-  function modeFor(kind) { return { generic: 'general', quick: 'quick', topic: 'topic', timed: 'timed', mock: 'mock', past: 'past', weak: 'weak' }[kind] || null; }
+  function modeFor(kind) { return { '': 'general', general: 'general', practice: 'general', generic: 'general', quick: 'quick', topic: 'topic', timed: 'timed', mock: 'mock', past: 'past', weak: 'weak' }[String(kind || '').toLowerCase()] || null; }
 
   async function usage(db, force) {
     if (!force && cache && Date.now() - at < 15000) return cache;
