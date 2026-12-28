@@ -200,16 +200,23 @@ async function markGeminiKeyUsed(env, url, key) {
   } catch { /* bookkeeping must not interrupt a successful response */ }
 }
 async function callGemini(env, url, keys, parts, system, prompt) {
-  if (!keys.length) throw new HttpError(500, "The assistant is not set up yet. No active Gemini keys are available.");
-  const models = [...new Set([env.GEMINI_MODEL, ...DEFAULT_MODELS].filter(Boolean))];
+  if (!keys.length) throw new HttpError(503, "No active Gemini keys are available. PRIME is checking its other configured AI providers.");
+  const configured = env.GEMINI_MODEL || "gemini-2.5-flash";
+  const fallback = configured === "gemini-2.5-flash" ? "gemini-2.0-flash" : "gemini-2.5-flash";
+  // Two bounded attempts: configured model/key, then a different model/key.
+  // Avoid trying dozens of keys serially when an upstream model is overloaded.
+  const attempts = [
+    { model: configured, key: keys[0] },
+    { model: fallback, key: keys[1] || keys[0] }
+  ].filter((item, index, all) => item.key && all.findIndex(other => other.model === item.model && other.key.key === item.key.key) === index);
   let lastStatus = 0;
-  for (const model of models.slice(0, 2)) {
-    for (const key of keys.slice(0, 2)) {
+  for (const item of attempts) {
+    try {
       const response = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(item.model) + ":generateContent",
         {
           method: "POST",
-          headers: { "x-goog-api-key": key.key, "content-type": "application/json" },
+          headers: { "x-goog-api-key": item.key.key, "content-type": "application/json" },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
             contents: [{ role: "user", parts: [...parts, { text: prompt }] }],
@@ -219,31 +226,36 @@ async function callGemini(env, url, keys, parts, system, prompt) {
               responseMimeType: "application/json"
             }
           }),
-          signal: AbortSignal.timeout(45000)
+          signal: AbortSignal.timeout(18000)
         }
       );
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
-        const answer = (data.candidates?.[0]?.content?.parts || []).map((part) => part.text || "").join("");
+        const answer = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("");
         if (answer) {
-          await markGeminiKeyUsed(env, url, key);
+          await markGeminiKeyUsed(env, url, item.key);
           return answer;
         }
-        throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
+        throw new HttpError(502, "The AI sent an unreadable answer. Please try again.");
       }
       lastStatus = response.status;
-      console.error("Gemini key/model failed:", key.label || "pool-key", model, response.status);
-      if (response.status === 429) {
-        await markGeminiKeyLimited(env, url, key, model, data?.error?.message || "");
+      const detail = data?.error?.message || "";
+      console.error("Gemini key/model failed:", item.key.label || "pool-key", item.model, response.status);
+      if (response.status === 429 || response.status === 503) {
+        await markGeminiKeyLimited(env, url, item.key, item.model, detail);
         continue;
       }
-      if (response.status === 503 || response.status === 403) continue;
-      if (response.status === 404) break;
+      if (response.status === 404) continue;
       break;
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      lastStatus = 504;
+      console.warn("Gemini request timed out or failed:", error?.message || String(error));
     }
   }
-  if (lastStatus === 429) throw new HttpError(429, "The assistant is busy right now. Please try again in a moment.");
-  throw new HttpError(502, "The AI service had a problem (" + lastStatus + "). Please try again.");
+  if (lastStatus === 429) throw new HttpError(429, "The AI providers are rate-limited right now. PRIME has tried its available fallback routes; please retry shortly.");
+  if (lastStatus === 504) throw new HttpError(504, "The AI provider did not respond within 18 seconds. Please try again.");
+  throw new HttpError(502, "The AI providers could not complete this request (" + lastStatus + "). Please try again shortly.");
 }
 
 async function generateStudyJson(env, url, parts, system, materialText, prompt) {
