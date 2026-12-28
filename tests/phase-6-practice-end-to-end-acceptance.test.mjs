@@ -36,7 +36,7 @@ test('Course cards preserve course identity, grouped course IDs and selected lev
 });
 
 test('Setup verifies plan before displaying question choices and visibly explains Basic limit', () => {
-  assert.match(setup, /db\.rpc\('premium_access_status'/);
+  assert.match(setup, /rpcWithRetry\('premium_access_status'/);
   assert.match(setup, /state\.maxQ = premium\?\.feature_flags\?\.unlimited_practice === true \? null : 10/);
   assert.match(setup, /countInput\.max = String\(Math\.max\(1, Math\.min\(avail, capQ\(\)\)\)\)/);
   assert.match(setup, /Basic limit: 10\/session/);
@@ -54,7 +54,7 @@ test('Basic can open Mock Exams while Weak Topics remains restricted', () => {
 });
 
 test('CBT direct links re-check entitlements and cap Basic question loading', () => {
-  assert.match(exam, /db\.rpc\('premium_access_status'\)/);
+  assert.match(exam, /rpcWithRetry\('premium_access_status'\)/);
   assert.match(exam, /wantCount = Math\.min\(wantCount, 10\)/);
   assert.match(exam, /kind === 'weak' && features\.advanced_practice_modes !== true/);
   assert.match(exam, /mock: 'mock'/);
@@ -65,9 +65,9 @@ test('CBT direct links re-check entitlements and cap Basic question loading', ()
 });
 
 test('Session creation, feedback and final submission are server-enforced and retry-safe', () => {
-  assert.match(exam, /db\.rpc\('start_practice_session', \{ p_mode: qMode, p_attempt: S\.attemptId \}\)/);
-  assert.match(exam, /db\.rpc\('check_practice_answer_feedback'/);
-  assert.match(exam, /db\.rpc\('submit_practice_session_once'/);
+  assert.match(exam, /rpcWithRetry\('start_practice_session', \{ p_mode: qMode, p_attempt: S\.attemptId \}\)/);
+  assert.match(exam, /rpcWithRetry\('check_practice_answer_feedback'/);
+  assert.match(exam, /rpcWithRetry\('submit_practice_session_once'/);
   assert.match(exam, /p_mode:\(qMode \|\| 'general'\) \+ '\\|' \+ mode/);
   assert.match(entitlements, /jsonb_array_length\(p_answers\) > 10/);
   assert.match(entitlements, /pg_advisory_xact_lock\(hashtextextended\(v_uid::text \|\| ':' \|\| p_attempt_id::text, 0\)\)/);
