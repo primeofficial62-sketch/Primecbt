@@ -57,7 +57,7 @@ test('CBT direct links re-check entitlements and cap Basic question loading', ()
   assert.match(exam, /db\.rpc\('premium_access_status'\)/);
   assert.match(exam, /wantCount = Math\.min\(wantCount, 10\)/);
   assert.match(exam, /kind === 'weak' && features\.advanced_practice_modes !== true/);
-  assert.match(exam, /kind === 'mock' \|\| P\.get\('exam'\) === '1'/);
+  assert.match(exam, /mock: 'mock'/);
   assert.match(exam, /await ensureSession\(\)/);
   assert.match(entitlements, /Basic practice sessions are limited to 10 questions/);
   assert.match(mockEntitlements, /full_mock_exams}', 'true'/);
