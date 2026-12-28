@@ -1,12 +1,21 @@
 (function () {
   "use strict";
   var path = (location.pathname || "").toLowerCase();
-  if (/\/(practice|cbt|mock-exam|mock-exam-setup)(\.html)?$/.test(path) ||
-      path.indexOf("/admin") === 0 || /\/(login|signup|auth)(\.html)?$/.test(path)) return;
+  // Practice and Mock Practice are deliberately excluded from all launch UI.
+  if (/^\/(?:practice|cbt|mock)(?:[-/]|\.|$)/.test(path) ||
+      path.indexOf("/admin") === 0 || /^\/(?:login|signup|auth)(?:\.html)?$/.test(path)) return;
+
   var launchAt = Date.parse("2026-12-29T21:00:00+01:00");
   var supabaseUrl = "https://ibuqvaqlkpcqqreybiec.supabase.co";
   var supabaseKey = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  var banner;\n  var launchIsLive = false;\n  var clockStarted = false;
+  var banner = null;
+  var client = null;
+  var launchChecked = false;
+  var launchIsLive = false;
+  var checkInFlight = false;
+  var clockStarted = false;
+  var libraryLoading = false;
+
   function makeBanner() {
     if (banner || !document.body) return;
     banner = document.createElement("aside");
@@ -20,10 +29,11 @@
     var timer = document.createElement("div");
     timer.id = "primePremiumCountdownValue";
     timer.style.cssText = "font-variant-numeric:tabular-nums;font-size:14px";
-    banner.append(label,timer);
-    document.body.insertBefore(banner,document.body.firstChild);
+    banner.append(label, timer);
+    document.body.insertBefore(banner, document.body.firstChild);
     tick();
   }
+
   function tick() {
     var el = document.getElementById("primePremiumCountdownValue");
     if (!el) return;
@@ -33,51 +43,99 @@
     var minutes = Math.floor((remaining % 3600000) / 60000);
     var seconds = Math.floor((remaining % 60000) / 1000);
     el.textContent = remaining
-      ? "Launches in " + (days ? days + "d " : "") + String(hours).padStart(2,"0") + ":" + String(minutes).padStart(2,"0") + ":" + String(seconds).padStart(2,"0") + " · 9:00 p.m. WAT, 29 December"
+      ? "Launches in " + (days ? days + "d " : "") + String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0") + " · 9:00 p.m. WAT, 29 December"
       : "Launch time reached · Waiting for PRIME CBT to go LIVE";
   }
+
+  function startClock() {
+    if (clockStarted) return;
+    clockStarted = true;
+    tick();
+    window.setInterval(tick, 1000);
+  }
+
   function hideBanner() {
     if (banner) banner.remove();
     banner = null;
   }
+
   function decoratePremiumEntryPoints() {
-    document.querySelectorAll('a[href*="ai-tutor"],a[href*="ai-learning-tools"],a[href*="premium.html"],a[href*="gpa"],a[href*="study-plan"],a[href*="revision"],a[href*="flashcard"],a[href*="insight"],a[href*="offline"],a[href*="audio"],[data-premium-feature],[data-feature-key]').forEach(function (el) {
+    if (!launchChecked || launchIsLive) return;
+    var selectors = 'a[href*="ai-tutor"],a[href*="ai-learning-tools"],a[href*="premium.html"],a[href*="gpa"],a[href*="study-plan"],a[href*="revision"],a[href*="flashcard"],a[href*="insight"],a[href*="offline"],a[href*="audio"],[data-premium-feature],[data-feature-key],a,button,[role="button"]';
+    var premiumText = /AI Tutor|AI Study Tools|Flashcards|Quiz Me|Mind Map|Audio Explainer|PDF Explanation|Explain PDF|Explain Page|GPA Planner|CGPA Planner|Revision Planner|Performance Insights|Exam Insights|Mastery Test|Personalised Learning|Offline Downloads/i;
+    document.querySelectorAll(selectors).forEach(function (el) {
+      var label = (el.textContent || "") + " " + (el.getAttribute("data-premium-feature") || "") + " " + (el.getAttribute("data-feature-key") || "");
+      var explicit = el.matches('[data-premium-feature],[data-feature-key],a[href*="ai-tutor"],a[href*="ai-learning-tools"],a[href*="premium.html"],a[href*="gpa"],a[href*="study-plan"],a[href*="revision"],a[href*="flashcard"],a[href*="insight"],a[href*="offline"],a[href*="audio"]');
+      if ((!explicit && !premiumText.test(label)) || /practice|mock/i.test(label)) return;
       if (el.dataset.primeLaunchDecorated === "1") return;
       el.dataset.primeLaunchDecorated = "1";
       el.classList.add("prime-premium-coming-soon");
-      if (el.tagName === "A" && !/premium\.html/i.test(el.getAttribute("href") || "")) {
-        el.setAttribute("aria-label",(el.getAttribute("aria-label") || el.textContent.trim()) + " — locked, Coming Soon");
+      if (el.tagName === "A") {
+        el.setAttribute("aria-label", (el.getAttribute("aria-label") || el.textContent.trim()) + " — locked, Coming Soon");
+        el.title = "🔒 Coming Soon — PRIME CBT Premium launches 29 December at 9:00 p.m. WAT";
+      } else if (el.tagName === "BUTTON") {
+        el.disabled = true;
         el.title = "🔒 Coming Soon — PRIME CBT Premium launches 29 December at 9:00 p.m. WAT";
       }
     });
   }
-  function startClock() {
-    tick();
-    window.setInterval(tick,1000);
-  }
-  function checkLaunchMode() {
+
+  function setLocked() {
+    launchChecked = true;
     makeBanner();
     startClock();
+    decoratePremiumEntryPoints();
+  }
+
+  function setLive() {
+    launchChecked = true;
+    launchIsLive = true;
+    hideBanner();
+    document.querySelectorAll(".prime-premium-coming-soon").forEach(function (el) {
+      el.classList.remove("prime-premium-coming-soon");
+      if (el.dataset.primeLaunchDecorated === "1") {
+        delete el.dataset.primeLaunchDecorated;
+        if (el.tagName === "BUTTON") el.disabled = false;
+        el.removeAttribute("title");
+      }
+    });
+  }
+
+  function checkLaunchMode() {
+    if (launchIsLive || checkInFlight) return;
     if (!window.supabase || !window.supabase.createClient) {
+      if (libraryLoading) return;
+      libraryLoading = true;
       var script = document.createElement("script");
       script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
-      script.onload = checkLaunchMode;
+      script.onload = function () { libraryLoading = false; checkLaunchMode(); };
+      script.onerror = function () { libraryLoading = false; setLocked(); };
       document.head.appendChild(script);
       return;
     }
+    checkInFlight = true;
     try {
-      var client = window.supabase.createClient(supabaseUrl,supabaseKey);
-      client.rpc("premium_access_status").then(function(result) {
-        if (!result.error && result.data && result.data.launch_mode === "live") hideBanner();
-        else makeBanner();
-      }).catch(function(){ makeBanner(); });
-    } catch (_) { makeBanner(); }
+      client = client || window.supabase.createClient(supabaseUrl, supabaseKey);
+      client.rpc("premium_access_status").then(function (result) {
+        if (!result.error && result.data && result.data.launch_mode === "live") setLive();
+        else setLocked();
+      }).catch(setLocked).finally(function () { checkInFlight = false; });
+    } catch (_) {
+      checkInFlight = false;
+      setLocked();
+    }
   }
+
   var style = document.createElement("style");
   style.textContent = ".prime-premium-coming-soon{position:relative!important}.prime-premium-coming-soon:after{content:'🔒 Coming Soon';display:inline-block;margin-left:7px;padding:2px 6px;border:1px solid #263653;border-radius:999px;color:#31D3A2;font-size:10px;font-weight:800;line-height:1.4;vertical-align:middle}";
   document.head.appendChild(style);
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",checkLaunchMode,{once:true});
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", checkLaunchMode, { once: true });
   else checkLaunchMode();
-  decoratePremiumEntryPoints();
-  if (window.MutationObserver) new MutationObserver(decoratePremiumEntryPoints).observe(document.documentElement,{childList:true,subtree:true});
+  window.setInterval(checkLaunchMode, 30000);
+  if (window.MutationObserver) {
+    new MutationObserver(function () {
+      if (launchChecked && !launchIsLive) decoratePremiumEntryPoints();
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
 })();
