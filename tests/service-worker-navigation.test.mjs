@@ -66,3 +66,13 @@ test("slow navigations receive a longer timeout and one network retry before off
   assert.match(navigation, /setTimeout\(resolve, 700\)/);
   assert.match(offline, /temporary network delay/);
 });
+
+test("service worker script delivery bypasses stale caches and registration uses the current versioned URL", async () => {
+  const worker = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
+  const landing = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const push = await readFile(new URL('../push.js', import.meta.url), 'utf8');
+  assert.match(worker, /incomingUrl\.pathname === "\/sw\.js"/);
+  assert.match(worker, /no-store, no-cache, must-revalidate, max-age=0/);
+  assert.match(landing, /serviceWorker\.register\("\/sw\.js\?v=v132-cbt-navigation-resilience-20261228"/);
+  assert.match(push, /serviceWorker\.register\('\/sw\.js\?v=v132-cbt-navigation-resilience-20261228'/);
+});
