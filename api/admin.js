@@ -6010,8 +6010,7 @@ const actions = {
   },
 
   async staff_applications_list(req) {
-    const actor = await requireAuth(req);
-    requireMain(actor);
+    await requireAuth(req);
     const applications = (await sb('/rest/v1/staff_role_applications?select=*&order=created_at.desc&limit=100')).data || [];
     const ids = Array.from(new Set(applications.map(function (x) { return x.user_id; }).filter(Boolean)));
     const collegeIds = Array.from(new Set(applications.map(function (x) { return x.college_id; }).filter(Boolean)));
@@ -6098,7 +6097,8 @@ const actions = {
   },
 
   async staff_application_review(req, res, b) {
-    await requireAuth(req);
+    const actor = await requireAuth(req);
+    requireMain(actor);
     const id = String(b.application_id || '');
     const decision = String(b.decision || '').toLowerCase();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new HttpError(400, 'Application ID is invalid.');
