@@ -152,7 +152,7 @@ begin
   if position(v_old in v_definition)=0 then raise exception 'Could not patch PDF shared quota lock'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
   v_old:='rule:=coalesce(limits->''basic''->''ai'',''{}''::jsonb);';
-  v_new:='rule:=''{}''::jsonb; lim:=3;';
+  v_new:='rule:=jsonb_build_object(''limit'',3); lim:=3;';
   if position(v_old in v_definition)=0 then raise exception 'Could not patch PDF shared quota limit'; end if;
   v_definition:=replace(v_definition,v_old,v_new);
   v_old:='used:=public.prime_ai_feature_usage_count(uid,''ai_pdf_explanations'');';
