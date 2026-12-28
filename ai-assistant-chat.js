@@ -615,6 +615,9 @@
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
         body: JSON.stringify(payload)
       });
+      if (lastEntry && lastEntry.courseExplainer) {
+        lastEntry.usageReservationTracked = res.headers.get('X-Prime-AI-Usage-Tracked') !== 'false';
+      }
 
       if (!res.ok) {
         var failure = {};
@@ -1414,7 +1417,12 @@
     activeCourseContext={course_id:courseId,course_code:courseCode,course_title:courseTitle,academic_level:levelName};
     showIntro(false);var completed=0;
     var usageReservationId=crypto.randomUUID();
+    function courseExplainerUsageIsTracked(){
+      var latest=history.slice().reverse().find(function(item){return item.courseExplainer;});
+      return !latest || latest.usageReservationTracked !== false;
+    }
     async function settleUsage(success){
+      if(!courseExplainerUsageIsTracked())return;
       var usageToken=await getToken();
       if(!usageToken)throw new Error('Your session expired before the explanation could be completed.');
       var settleResponse=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+usageToken},body:JSON.stringify({action:'finish_usage_reservation',usage_reservation_id:usageReservationId,success:success===true}),signal:AbortSignal.timeout(8000)});
