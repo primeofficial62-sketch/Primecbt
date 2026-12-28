@@ -90,6 +90,7 @@
   function setLive() {
     launchChecked = true;
     launchIsLive = true;
+    window.__primePremiumLaunchLive = true;
     hideBanner();
     document.querySelectorAll(".prime-premium-coming-soon").forEach(function (el) {
       el.classList.remove("prime-premium-coming-soon");
@@ -102,6 +103,25 @@
         el.removeAttribute("title");
       }
     });
+
+    // Clear AI overlays and restore their navigation labels as soon as the
+    // administrator switches LIVE. Reload only surfaces whose lock replaced
+    // their original controls, so the now-enabled UI is rebuilt from the server.
+    var aiNotice = document.getElementById("primeAiAccessNotice");
+    if (aiNotice) aiNotice.remove();
+    document.querySelectorAll('a[href*="ai-tutor.html"],a[href*="ai-learning-tools.html"]').forEach(function (link) {
+      if (/Coming Soon/i.test(link.textContent || "")) {
+        link.textContent = (link.textContent || "").replace(/^🔒\s*/, "").replace(/\s*[·—]\s*Coming Soon$/i, "");
+        link.removeAttribute("aria-label");
+        link.removeAttribute("title");
+      }
+    });
+    var explainFab = document.getElementById("explainFab");
+    var learnHeading = document.querySelector(".learn-ai-panel h2");
+    if ((explainFab && explainFab.disabled && /Coming Soon/i.test(explainFab.textContent || "")) ||
+        (learnHeading && /Coming Soon/i.test(learnHeading.textContent || ""))) {
+      window.location.reload();
+    }
   }
 
   function checkLaunchMode() {

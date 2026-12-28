@@ -118,6 +118,7 @@
         return;
       }
       var statusResult = await client.rpc("premium_access_status");
+      if (window.__primePremiumLaunchLive === true) return;
       var flags = statusResult && statusResult.data && statusResult.data.feature_flags || {};
       activeFlags = flags;
       var toolFeatures = ["ai_summaries","ai_flashcards","ai_quiz_me","ai_mind_maps","audio_explainer","ai_video_recommendations","learn_mastery_tests","learn_exam_insights","learn_personalised_learning","smart_revision_planner"];
