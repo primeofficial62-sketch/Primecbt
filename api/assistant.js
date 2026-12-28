@@ -377,7 +377,7 @@ async function loadProviderKeys(provider) {
   providerKeyCache.set(provider, { keys, until: Date.now() + 15000 });
   return keys;
 }
-async function providerChatStream(provider, messages, maxTokens) {
+async function providerChatStream(provider, messages, maxTokens, requestId = '') {
   const keys = await loadProviderKeys(provider);
   const endpoint = provider === 'gemini'
     ? GEMINI_URL
@@ -423,7 +423,7 @@ async function providerChatStream(provider, messages, maxTokens) {
           body: JSON.stringify({ enabled: false, last_error: '[' + provider + ' 401] Invalid or revoked key' })
         }).catch(() => {});
       }
-    } catch (error) { console.warn(provider + ' request failed:', error?.message || String(error)); }
+    } catch (error) { console.warn('PRIME AI provider request failed:', { requestId: requestId || null, provider, model, code: 'provider_network_error', message: error?.message || String(error) }); }
   }
   providerKeyCache.delete(provider);
   return null;
@@ -704,6 +704,13 @@ return async function handler(request) {
   } catch {
     return json({ error: 'Invalid request.' }, 400);
   }
+  const suppliedRequestId = String(body.request_id || '');
+  const requestId = /^[A-Za-z0-9._-]{8,80}$/.test(suppliedRequestId) ? suppliedRequestId : crypto.randomUUID();
+  const withRequestId = (response) => {
+    const headers = new Headers(response.headers);
+    headers.set('X-Prime-AI-Request-ID', requestId);
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  };
 
   if (body.action === 'speech') {
     const speechText = typeof body.text === 'string' ? body.text.trim() : '';
@@ -725,7 +732,7 @@ return async function handler(request) {
               : 'Groq speech is temporarily unavailable' + (providerMessage ? ': ' + providerMessage : '. Please try again shortly.');
       return json({ error: message, code: audio?.code || 'groq_tts_unavailable', provider_status: status }, 503);
     }
-    return new Response(audio.body, { status: 200, headers: { 'Content-Type': audio.contentType || 'audio/wav', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Prime-TTS-Voice': audio.voice || voice } });
+    return withRequestId(new Response(audio.body, { status: 200, headers: { 'Content-Type': audio.contentType || 'audio/wav', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Prime-TTS-Voice': audio.voice || voice } }));
   }
 
   const learningMode = body.learning_mode === true;
@@ -913,10 +920,11 @@ return async function handler(request) {
   // maths, statistics and document-grounded explanations. OpenRouter is the cross-provider backup.
   if (webSearchMode) {
     const searchResponse = await groqSearchStream(env, providerMessages, maxTokens, webSearchMode === 'deep');
-    if (searchResponse) return searchResponse;
-    const searchFallback = await providerChatStream('gemini', providerMessages, maxTokens) || await providerChatStream('openrouter', providerMessages, maxTokens);
-    if (searchFallback) return searchFallback;
-    return json({ error: 'Web research is temporarily unavailable across the active AI providers.' }, 503);
+    if (searchResponse) return withRequestId(searchResponse);
+    console.warn('PRIME AI search provider fallback:', { requestId, failedProvider: 'groq-browser-search', nextProviders: ['gemini', 'openrouter'] });
+    const searchFallback = await providerChatStream('gemini', providerMessages, maxTokens, requestId) || await providerChatStream('openrouter', providerMessages, maxTokens, requestId);
+    if (searchFallback) return withRequestId(searchFallback);
+    return withRequestId(json({ error: 'Web research is temporarily unavailable across the active AI providers.', code: 'AI_SEARCH_PROVIDERS_UNAVAILABLE', request_id: requestId }, 503));
   }
 
   const academicTask = learningMode || !!body.document_context || !!image ||
@@ -941,18 +949,20 @@ return async function handler(request) {
       response = await geminiVisionStream(env, providerMessages, maxTokens);
       if (!response) response = await providerChatStream('gemini', providerMessages, maxTokens);
     } else {
-      response = await providerChatStream(provider, providerMessages, maxTokens);
+      response = await providerChatStream(provider, providerMessages, maxTokens, requestId);
     }
     if (response) {
-      console.info('PRIME AI role routing:', { task: academicTask ? 'academic' : 'quick_conversation', provider });
-      return response;
+      console.info('PRIME AI role routing:', { requestId, task: academicTask ? 'academic' : 'quick_conversation', provider, fallbackOrder: providerOrder });
+      return withRequestId(response);
     }
   }
 
-  return json({
+  console.error('PRIME AI all providers unavailable:', { requestId, providersTried: providerOrder, code: 'AI_PROVIDERS_UNAVAILABLE' });
+  return withRequestId(json({
     error: 'PRIME AI is temporarily unavailable. The active Gemini, Groq and OpenRouter keys were tried automatically; please try again shortly.',
-    code: 'AI_PROVIDERS_UNAVAILABLE'
-  }, 503);
+    code: 'AI_PROVIDERS_UNAVAILABLE',
+    request_id: requestId
+  }, 503));
 }
 
 }
