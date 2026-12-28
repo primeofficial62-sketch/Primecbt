@@ -9,6 +9,7 @@ const naira = (kobo: number) => "₦" + (Number(kobo || 0) / 100).toLocaleString
 });
 
 function receiptHtml(payment: any, customer: any, site: string) {
+  const isTest = payment.raw?.gateway_environment === "test" || payment.raw?.verify?.domain === "test";
   const paid = payment.paid_at ? new Date(payment.paid_at) : new Date();
   const paidText = paid.toLocaleString("en-NG", {
     dateStyle: "long", timeStyle: "short", timeZone: "Africa/Lagos",
@@ -30,6 +31,9 @@ function receiptHtml(payment: any, customer: any, site: string) {
     ["Transaction reference", payment.reference],
     ["Receipt number", payment.receipt_no],
     ["Payment status", "PAID · CONFIRMED"],
+    ["Environment", isTest ? "TEST MODE · No real money charged" : "LIVE"],
+    ["Plan amount", naira(payment.amount_kobo)],
+    ...(Number(payment.charged_amount_kobo || payment.amount_kobo) > Number(payment.amount_kobo) ? [["Gateway fee", naira(Number(payment.charged_amount_kobo) - Number(payment.amount_kobo))]] : []),
     ["Currency", payment.currency || "NGN"],
   ];
   const trs = rows.map(([k, v]) =>
@@ -42,13 +46,13 @@ function receiptHtml(payment: any, customer: any, site: string) {
     <div style="padding:28px 24px;background:linear-gradient(135deg,#31d3a2,#18a981);color:#061b18">
       <div style="font-size:12px;font-weight:800;letter-spacing:3px">PRIME CBT</div>
       <div style="font-size:26px;font-weight:800;margin-top:16px">Payment receipt</div>
-      <div style="font-size:13px;margin-top:7px">Your premium upgrade is confirmed.</div>
+      <div style="font-size:13px;margin-top:7px">${isTest ? "TEST MODE · No real money was charged." : "Your premium upgrade is confirmed."}</div>
       <div style="font-size:12px;font-weight:700;margin-top:18px">RECEIPT · ${esc(payment.receipt_no)}</div>
     </div>
     <div style="padding:22px 24px">
       <p style="margin:0 0 18px;color:#c5d1df;line-height:1.6">Hello ${esc(customer.full_name || customer.email)}, thank you for upgrading. Your PRIME CBT premium access has been activated.</p>
       <table role="presentation" style="width:100%;border-collapse:collapse">${trs}</table>
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 0 4px;font-weight:800"><span style="color:#b7c5d5">TOTAL PAID</span><span style="font-size:24px;color:#31d3a2">${naira(payment.amount_kobo)}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:20px 0 4px;font-weight:800"><span style="color:#b7c5d5">TOTAL PAID</span><span style="font-size:24px;color:#31d3a2">${naira(payment.charged_amount_kobo || payment.amount_kobo)}</span></div>
       <a href="${esc(site)}" style="display:inline-block;margin-top:20px;padding:13px 20px;border-radius:10px;background:#31d3a2;color:#061b18;text-decoration:none;font-weight:800">Continue learning</a>
       <p style="margin:22px 0 0;color:#8494aa;font-size:12px;line-height:1.6">Keep this email as proof of payment. This receipt confirms a successful Paystack transaction. For help, visit PRIME CBT and contact Support &amp; Review.</p>
     </div>
@@ -61,10 +65,18 @@ export async function sendProPaymentReceipt(
   env: Record<string, string | undefined>,
 ) {
   const { data: existing, error: readError } = await admin.from("pro_payments")
-    .select("reference,user_id,plan_code,package_name,months,amount_kobo,currency,channel,paid_at,receipt_no,status,receipt_email_status,receipt_email_sent_at")
+    .select("reference,user_id,plan_code,package_name,months,amount_kobo,charged_amount_kobo,currency,channel,paid_at,receipt_no,status,receipt_email_status,receipt_email_sent_at,verified_at,raw")
     .eq("reference", reference).maybeSingle();
   if (readError) throw readError;
-  if (!existing || existing.status !== "success") return { sent: false, status: "not_paid" };
+  const verified = existing?.raw?.verify;
+  // A database status alone is not enough to authorize an emailed receipt.
+  // Require the saved Paystack verification evidence and matching requested plan amount.
+  if (!existing || existing.status !== "success" || !existing.verified_at || !existing.paid_at ||
+      !existing.receipt_no || verified?.status !== "success" || verified?.reference !== reference ||
+      Number(verified?.requested_amount ?? verified?.amount) !== Number(existing.amount_kobo) ||
+      String(verified?.currency || "").toUpperCase() !== String(existing.currency || "NGN").toUpperCase()) {
+    return { sent: false, status: "not_paid" };
+  }
 
   const customerFor = async () => {
     const [{ data: auth, error: authError }, { data: profile, error: profileError }] = await Promise.all([
@@ -124,7 +136,7 @@ export async function sendProPaymentReceipt(
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
         to: [{ email: customer.email, name: customer.full_name }],
-        subject: "Your PRIME CBT " + (payment.package_name || "Premium") + " payment receipt · " + payment.receipt_no,
+        subject: ((existing.raw?.gateway_environment === "test" || existing.raw?.verify?.domain === "test") ? "[TEST] " : "") + "Your PRIME CBT " + (payment.package_name || "Premium") + " payment receipt · " + payment.receipt_no,
         htmlContent: receiptHtml(payment, customer, (env.SITE_URL || "https://prime-cbt.name.ng").replace(/\/$/, "")),
         tags: ["prime-cbt", "payment-receipt"],
       }),

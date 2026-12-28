@@ -76,6 +76,8 @@ Deno.serve(async (req) => {
     const { data: payment } = await admin.from("pro_payments").select("raw").eq("reference", ref).maybeSingle();
     if (payment?.raw?.gateway_environment === "test" || payment?.raw?.gateway_environment === "live") {
       paymentMode = payment.raw.gateway_environment;
+    } else if (payment?.raw?.verify?.domain === "test") {
+      paymentMode = "test";
     }
   }
   const PSK = paymentMode === "test" ? Deno.env.get("PAYSTACK_TEST_SECRET_KEY") ?? ""
@@ -132,7 +134,7 @@ Deno.serve(async (req) => {
         const { data: finalized, error } = await admin.rpc("finalize_pro_payment", {
           p_reference: ref, p_amount_kobo: verified.amount, p_currency: verified.currency,
           p_channel: verified.channel, p_gateway_response: verified.gateway_response,
-          p_raw: { verify: verified },
+          p_raw: { verify: verified, gateway_environment: paymentMode },
         });
         if (error) throw new Error(error.message);
         if (!finalized?.ok) eventError = String(finalized?.reason ?? "payment_not_finalized");

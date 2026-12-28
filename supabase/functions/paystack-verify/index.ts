@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
 
   const { data: pay } = await admin.from("pro_payments").select("*").eq("reference", reference).eq("user_id", user.id).maybeSingle();
   if (!pay) return json({ error: "not_found" }, 404);
-  const paymentMode = pay.raw?.gateway_environment === "test" ? "test" : "live";
+  const paymentMode = pay.raw?.gateway_environment === "test" || pay.raw?.verify?.domain === "test" ? "test" : "live";
   const PSK = paymentMode === "test" ? Deno.env.get("PAYSTACK_TEST_SECRET_KEY") : Deno.env.get("PAYSTACK_SECRET_KEY");
   if (!PSK) return json({ error: "payments_not_configured_for_payment" }, 503);
   if ((paymentMode === "test" && !PSK.startsWith("sk_test_")) ||
@@ -38,7 +38,8 @@ Deno.serve(async (req) => {
 
   const view = (p: any, extra: any = {}) => ({
     status: p.status, reference: p.reference, receipt_no: p.receipt_no ?? null, package_name: p.package_name,
-    amount_kobo: p.amount_kobo, currency: p.currency, channel: p.channel, paid_at: p.paid_at,
+    amount_kobo: p.amount_kobo, charged_amount_kobo: p.charged_amount_kobo ?? p.raw?.verify?.amount ?? p.amount_kobo,
+    currency: p.currency, channel: p.channel, paid_at: p.paid_at, gateway_environment: p.raw?.gateway_environment ?? (p.raw?.verify?.domain === "test" ? "test" : "live"),
     expires_at: p.expires_at, months: p.months, plan_code: p.plan_code,
     email: user.email, customer_name: user.user_metadata?.full_name || user.user_metadata?.name || user.email,
     receipt_email_status: p.receipt_email_status || "pending", ...extra,
@@ -66,7 +67,7 @@ Deno.serve(async (req) => {
   }
   if (pay.status === "refunded") return json(view(pay));
 
-  if (pay.status === "initiated" || pay.status === "pending") {
+  if (pay.status === "initiated" || pay.status === "pending" || (pay.status === "failed" && pay.gateway_response === "amount_or_currency_mismatch")) {
     const r = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
       headers: { Authorization: `Bearer ${PSK}` },
     });
@@ -76,7 +77,7 @@ Deno.serve(async (req) => {
       if (d.status === "success") {
         const { data: fin } = await admin.rpc("finalize_pro_payment", {
           p_reference: reference, p_amount_kobo: d.amount, p_currency: d.currency,
-          p_channel: d.channel, p_gateway_response: d.gateway_response, p_raw: { verify: d },
+          p_channel: d.channel, p_gateway_response: d.gateway_response, p_raw: { verify: d, gateway_environment: paymentMode },
         });
         const { data: fresh } = await admin.from("pro_payments").select("*").eq("reference", reference).single();
         let mail: any = { sent: false, status: "pending" };
