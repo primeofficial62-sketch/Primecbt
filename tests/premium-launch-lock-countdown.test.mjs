@@ -18,7 +18,8 @@ test("Premium launch is closed by default and LIVE restores the Basic/Pro/Elite 
 });
 test("Practice and Mock Practice remain free and untouched by the Premium lock", () => {
   assert.match(migration, /free_keys text\[\] := array\['unlimited_practice','full_mock_exams','advanced_practice_modes'\]/);
-  assert.match(migration, /feature_enabled:=true/);\n  assert.match(migration, /and has_access;/);
+  assert.match(migration, /feature_enabled:=true/);
+  assert.match(migration, /and has_access;/);
 });
 test("Admin Premium control supports OFF, TEST and LIVE through the central master switch", () => {
   assert.match(adminApi, /PREMIUM_LAUNCH_MODES = \['off', 'test', 'live'\]/);
@@ -33,8 +34,8 @@ test("Countdown is injected across student pages, uses WAT launch time and exclu
   assert.match(ui, /Coming Soon/);
   assert.doesNotThrow(() => new vm.Script(ui));
 });
-test("LIVE plan management is connected to the central launch mode", () => {
-  assert.match(migration, /paid_access:=public\.is_pro\(uid\);/);
+test("LIVE plan management is connected to verified payment and Unlimited status", () => {
+  assert.match(migration, /paid_access:=exists\(/);
   assert.match(migration, /unlimited_override:=exists/);
   assert.match(migration, /premium_mode=''live''/);
   assert.match(migration, /can_subscribe/);
