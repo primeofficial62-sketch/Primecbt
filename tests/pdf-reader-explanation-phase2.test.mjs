@@ -36,5 +36,5 @@ test('worked-question handoff opens the existing PRIME AI Tutor with PDF context
   assert.match(reader, /ai-tutor\.html\?from=pdf-reader/);
   assert.match(tutorChat, /prime_pdf_tutor_handoff_v1/);
   assert.match(tutorChat, /submit\(contextPrompt, \{ documentContext: true/);
-  assert.match(tutorPage, /phase4-usage-reservation-timeout-v1/);
+  assert.match(tutorPage, /phase5-shared-client-provider-diagnostics-v1/);
 });
