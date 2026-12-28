@@ -2,10 +2,18 @@
 // Talks to /api/assistant (chat) and /api/study-tools (summaries, flashcards)
 
 (function () {
-  // ========== SUPABASE CLIENT (same project as the rest of the app) ==========
-  var SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-  var SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // Use the one PRIME CBT auth client shared by the entire application.
+  // ai-tutor.html loads prime-auth.js before this script.
+  var sb = window.PrimeAuth && window.PrimeAuth.client;
+  if (!sb) {
+    console.error("[PRIME AI] Shared Supabase client is unavailable.");
+    var authNotice = document.getElementById("offlineBanner");
+    if (authNotice) {
+      authNotice.hidden = false;
+      authNotice.textContent = "Secure sign-in is unavailable. Refresh the page and try again.";
+    }
+    return;
+  }
 
   var $ = function (id) { return document.getElementById(id); };
   var chatArea = $('chatArea'), chatStream = $('chatStream');
