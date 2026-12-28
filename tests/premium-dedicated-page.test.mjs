@@ -135,3 +135,13 @@ test("Basic subscribers can select either paid tier and receive an explicit Subs
   assert.match(actions, /continueBtn\.disabled = false;[\s\S]*?continueBtn\.textContent = 'Subscribe Now'/);
   assert.match(actions, /else if \(!canStartCheckout\)/);
 });
+
+
+test("Basic users can render an enabled Subscribe Now action for Pro and Elite without undefined state", () => {
+  const start = proUi.indexOf("function render() {");
+  const end = proUi.indexOf("\n    tabs.forEach(function (tab)", start);
+  const render = proUi.slice(start, end);
+  assert.match(render, /else if \(plan\.id === 'basic'\)/);
+  assert.doesNotMatch(render, /\bisBasic\b/);
+  assert.match(render, /continueBtn\.disabled = false;[\s\S]*?continueBtn\.textContent = 'Subscribe Now'/);
+});
