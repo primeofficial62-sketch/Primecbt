@@ -48,8 +48,6 @@ test("student Profile exposes Premium only through a hidden server-gated tester 
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
   assert.doesNotMatch(profile, /My Plan|PrimePro\.init/);
   assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
-  assert.match(profile, /premiumGate\.data\.is_tester === true/);
-  assert.match(profile, /premiumGate\.data\.is_preview === true/);
   assert.match(profile, /premiumGate\.data\.can_manage === true/);
   assert.match(profile, /href="practice-history\.html"/);
 });
@@ -105,16 +103,14 @@ test("dedicated Premium page uses the rebuilt full-width PRIME CBT plan experien
 
 test("student accounts cannot open the Premium page directly", () => {
   assert.match(page, /if\(role==='student'\)\{[\s\S]*?client\.rpc\('pro_status'\)/);
-  assert.match(page, /access\.is_tester!==true \|\| access\.is_preview!==true \|\| \(!paymentReturn && access\.can_manage!==true\)/);
+  assert.match(page, /access\.can_manage!==true \|\| \(!paymentReturn && access\.can_subscribe!==true && access\.is_pro!==true && access\.is_unlimited!==true\)/);
   assert.match(page, /role==='admin'\|\|role==='super_admin'\|\|role==='owner'/);
   assert.match(page, /window\.location\.replace\('admin\/admin\.html'\)/);
 });
 
-test("student Profile Premium shortcut stays hidden unless the server confirms tester status", () => {
+test("student Profile Premium shortcut appears only when server confirms plan management is enabled", () => {
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
   assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
-  assert.match(profile, /premiumGate\.data\.is_tester === true/);
-  assert.match(profile, /premiumGate\.data\.is_preview === true/);
   assert.match(profile, /premiumGate\.data\.can_manage === true/);
   assert.match(profile, /href="practice-history\.html"/);
   assert.match(profile, /My Year in Review/);
