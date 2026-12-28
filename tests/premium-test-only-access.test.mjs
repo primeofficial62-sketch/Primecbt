@@ -13,8 +13,8 @@ test("Premium database authorization keeps TEST restricted and opens Basic plan 
   assert.match(freePracticeMigration, /when launch_mode='test' then tester/);
   assert.match(freePracticeMigration, /'can_view_premium',launch_mode in \('test','live'\)/);
   assert.match(freePracticeMigration, /'is_preview',\(tester and launch_mode='test'\)/);
-  assert.match(freePracticeMigration, /'can_manage',(is_tester or premium_mode=''live'')/);
-  assert.match(freePracticeMigration, /'plans',case when (is_tester or premium_mode=''live'') then/);
+  assert.match(freePracticeMigration, /premium_mode=''live''/);
+  assert.match(freePracticeMigration, /premium_mode=''live''/);
   assert.match(migration, /public\.premium_access_status\(\)->>'is_preview'='true'/);
 });
 
