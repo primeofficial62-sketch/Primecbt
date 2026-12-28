@@ -103,7 +103,7 @@ test("dedicated Premium page uses the rebuilt full-width PRIME CBT plan experien
 
 test("student accounts cannot open the Premium page directly", () => {
   assert.match(page, /if\(role==='student'\)\{[\s\S]*?client\.rpc\('pro_status'\)/);
-  assert.match(page, /access\.is_tester!==true \|\| access\.is_preview!==true \|\| \(!paymentReturn && access\.can_manage!==true\)/);
+  assert.match(page, /access\.can_manage!==true \|\| \(!paymentReturn && access\.can_subscribe!==true && access\.is_pro!==true && access\.is_unlimited!==true\)/);
   assert.match(page, /role==='admin'\|\|role==='super_admin'\|\|role==='owner'/);
   assert.match(page, /window\.location\.replace\('admin\/admin\.html'\)/);
 });
