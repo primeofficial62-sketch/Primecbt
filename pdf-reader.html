@@ -174,7 +174,7 @@
             <div class="qt" id="pdfPracticeQuestion"></div>
             <div class="opts" id="pdfPracticeOptions" role="radiogroup" aria-label="Answer options"></div>
           </section>
-          <section class="pdf-practice-navigator"><div class="pdf-practice-navigator-head"><strong>Question navigator</strong><span id="pdfPracticeAnswered">0 answered</span></div><div class="pdf-practice-nav-grid" id="pdfPracticeNavigator"></div></section>
+          <section class="pdf-practice-navigator"><div class="pdf-practice-navigator-head"><div class="pdf-practice-navigator-summary"><strong>Question navigator</strong><span id="pdfPracticeAnswered">0 answered</span></div><button type="button" class="pdf-practice-navigator-toggle" id="pdfPracticeNavigatorToggle" aria-expanded="true" aria-controls="pdfPracticeNavigator">Hide navigator</button></div><div class="pdf-practice-nav-grid" id="pdfPracticeNavigator"></div></section>
           <div class="pdf-practice-actions"><button type="button" class="pdf-practice-secondary" id="pdfPracticePrev">Previous</button><button type="button" class="pdf-practice-primary" id="pdfPracticeNext">Next</button><button type="button" class="pdf-practice-secondary" id="pdfPracticeSubmit">Submit practice</button></div>
         </div>
         <div id="pdfPracticeResults" hidden>
@@ -2939,6 +2939,7 @@
     $('pdfPracticeOverlay').addEventListener('click',e=>{if(e.target===$('pdfPracticeOverlay'))pdfPracticeClose();});
     $('pdfPracticeStart').addEventListener('click',()=>pdfPracticeStart(false));
     $('pdfPracticeFlag').addEventListener('click',()=>{if(pdfPractice.flags.has(pdfPractice.index))pdfPractice.flags.delete(pdfPractice.index);else pdfPractice.flags.add(pdfPractice.index);pdfPracticeRenderQuestion();});
+    $('pdfPracticeNavigatorToggle').addEventListener('click',()=>{const grid=$('pdfPracticeNavigator');const willShow=grid.hidden;grid.hidden=!willShow;$('pdfPracticeNavigatorToggle').setAttribute('aria-expanded',String(willShow));$('pdfPracticeNavigatorToggle').textContent=willShow?'Hide navigator':'View navigator';});
     $('pdfPracticePrev').addEventListener('click',()=>{if(pdfPractice.index>0){pdfPractice.index--;pdfPracticeRenderQuestion();}});
     $('pdfPracticeNext').addEventListener('click',()=>{if(pdfPractice.index<pdfPractice.questions.length-1){pdfPractice.index++;pdfPracticeRenderQuestion();}});
     $('pdfPracticeSubmit').addEventListener('click',()=>{if(confirm('Submit your PDF practice now?'))pdfPracticeFinish();});
