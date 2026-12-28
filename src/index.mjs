@@ -146,7 +146,7 @@ async function finishAiUsageResponse(response, access, env) {
   return response;
 }
 async function finishAiUsageReservation(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   if (!token) return json({ error: "Please sign in to finish this AI action.", code: "AUTH_REQUIRED" }, 401);
   let body = {};
