@@ -3,9 +3,9 @@
 
 (function () {
   // ========== SUPABASE CLIENT (same project as the rest of the app) ==========
-  var SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-  var SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // Reuse the single PRIME Auth client so chat and Tutor setup share one session.
+  var sb = window.PrimeAuth && window.PrimeAuth.client || window.supabaseClient;
+  if (!sb) throw new Error('PRIME Auth client is unavailable. Ensure prime-auth.js loads before the AI Tutor scripts.');
 
   var $ = function (id) { return document.getElementById(id); };
   var chatArea = $('chatArea'), chatStream = $('chatStream');
