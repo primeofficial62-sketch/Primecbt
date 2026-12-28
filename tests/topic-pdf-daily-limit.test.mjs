@@ -23,7 +23,7 @@ test("PDF reader AI actions use their own three-per-day feature allowance and Pr
   assert.match(perFeatureMigration, /public\.ai_quota_ledger/);
   assert.match(pdfHandler, /reserve_ai_explanation/);
   assert.match(pdfHandler, /finish_ai_explanation/);
-  assert.match(pdfHandler, /all 3 free AI uses in the PDF Reader today/);
+  assert.match(pdfHandler, /all 3 free premium-feature uses today/);
   assert.match(pdfHandler, /prime_premium_feature_allowed/);
   assert.match(moreDetails, /prime_premium_feature_allowed/);
   assert.match(moreDetails, /crypto\.randomUUID\(\)/);
