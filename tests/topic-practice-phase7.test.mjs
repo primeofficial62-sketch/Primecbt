@@ -19,9 +19,9 @@ test('Topic Practice keeps its material-matched question IDs and exact course sc
 
 test('Topic, Quick and Weak practice automatically check answers; timed exams and retakes do not', () => {
   assert.match(exam, /const instant = !retakeId && mode === 'practice' && \['quick', 'topic', 'weak'\]\.includes\(kind\)/);
-  assert.match(exam, /db\.rpc\('check_practice_answer_feedback'/);
-  assert.match(exam, /db\.rpc\('start_practice_session'/);
-  assert.match(exam, /db\.rpc\('submit_practice_session_once'/);
+  assert.match(exam, /rpcWithRetry\('check_practice_answer_feedback'/);
+  assert.match(exam, /rpcWithRetry\('start_practice_session'/);
+  assert.match(exam, /rpcWithRetry\('submit_practice_session_once'/);
 });
 
 test('Topic mode never substitutes unrelated course-bank questions when its mapped IDs are unavailable', () => {
