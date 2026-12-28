@@ -1,6 +1,8 @@
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const DEFAULT_MODEL = "openai/gpt-oss-120b";
 const cache = new Map();
+const fallbackKeyCache = new Map();
+let groqRateLimitCooldownUntil = 0;
 
 function headers(serviceKey) {
   return { apikey: serviceKey, ...(String(serviceKey || "").startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}) };
@@ -48,6 +50,9 @@ async function markLimited(env, url, key, response, data) {
   });
 }
 export async function groqChatDetailed(env, url, messages, options = {}) {
+  if (Date.now() < groqRateLimitCooldownUntil) {
+    return { response: null, error: { code: "groq_tpm_cooldown", status: 429, message: "Groq is temporarily rate-limited; using another configured AI provider." } };
+  }
   const keys = await getKeys(env, url);
   if (!keys.length) return { response: null, error: { code: "missing_groq_key", status: 503, message: "No GROQ_API_KEY Worker secret or enabled Groq key was found by the Worker." } };
   const model = options.model || env.GROQ_MODEL || DEFAULT_MODEL;
@@ -80,7 +85,16 @@ export async function groqChatDetailed(env, url, messages, options = {}) {
     const data = await response.clone().json().catch(() => ({}));
     const message = String(data?.error?.message || data?.message || "Groq rejected the request").slice(0, 220);
     lastError = { status: response.status, code: response.status === 401 ? "invalid_groq_api_key" : response.status === 403 ? "groq_access_denied" : response.status === 429 ? "groq_rate_limited" : response.status === 400 ? "groq_bad_request" : "groq_request_failed", message, model };
-    if (response.status === 429) { await markLimited(env, url, key, response, data); continue; }
+    if (response.status === 429) {
+      await markLimited(env, url, key, response, data);
+      if (/tokens per minute|\\bTPM\\b/i.test(message)) {
+        // API keys from the same Groq organisation share the organisation TPM cap.
+        // Do not serially retry sibling keys against the same exhausted bucket.
+        groqRateLimitCooldownUntil = Date.now() + 45000;
+        break;
+      }
+      continue;
+    }
     if (response.status === 401) {
       await updateKey(env, url, key, { enabled: false, last_error: "[Groq 401] Invalid or revoked key" });
       continue;
@@ -98,15 +112,176 @@ export async function groqChat(env, url, messages, options = {}) {
   return (await groqChatDetailed(env, url, messages, options)).response;
 }
 
+async function fallbackKeys(env, url, provider) {
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const cacheKey = url + "|" + provider + "|" + (serviceKey ? serviceKey.slice(-8) : "none");
+  const cached = fallbackKeyCache.get(cacheKey);
+  if (cached && cached.until > Date.now()) return cached.keys;
+  const keys = [];
+  if (serviceKey) {
+    try {
+      const now = encodeURIComponent(new Date().toISOString());
+      const endpoint = url + "/rest/v1/api_keys?select=id,label,key,exhausted_until,last_error,priority&provider=eq." + encodeURIComponent(provider) +
+        "&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt." + now + ")&order=priority.asc,last_used.asc.nullsfirst&limit=12";
+      const response = await fetch(endpoint, { headers: headers(serviceKey), signal: AbortSignal.timeout(5000) });
+      if (response.ok) {
+        for (const item of await response.json()) {
+          const error = String(item.last_error || "").toLowerCase();
+          // Skip known hard quota failures instead of waiting on keys that cannot serve this request.
+          if (!item.key || /no credits remaining|free-models-per-day|invalid or revoked|\[.*401\]/i.test(error)) continue;
+          if (item.exhausted_until && Date.parse(item.exhausted_until) > Date.now()) continue;
+          keys.push(item);
+        }
+      }
+    } catch (error) {
+      console.warn("PRIME " + provider + " fallback key lookup failed:", error?.message || String(error));
+    }
+  }
+  const envKey = provider === "openrouter" ? env.OPENROUTER_API_KEY
+    : provider === "openai" ? env.OPENAI_API_KEY
+    : env.GEMINI_API_KEY || env.GOOGLE_API_KEY;
+  if (envKey && !keys.some(item => item.key === envKey)) keys.push({ id: null, label: "Worker secret fallback", key: envKey });
+  fallbackKeyCache.set(cacheKey, { keys, until: Date.now() + 15000 });
+  return keys;
+}
+async function coolFallbackKey(env, url, provider, key, response, detail) {
+  if (!key?.id) return;
+  const status = response?.status || 0;
+  const message = String(detail || "");
+  if (status === 401) {
+    await updateKey(env, url, key, { enabled: false, last_error: "[" + provider + " 401] Invalid or revoked key" });
+    fallbackKeyCache.clear();
+    return;
+  }
+  const daily = /free-models-per-day|no credits remaining|per[_ ]?day|daily quota/i.test(message);
+  const seconds = daily ? 12 * 60 * 60 : status === 429 ? 60 : 30;
+  await updateKey(env, url, key, {
+    exhausted_until: new Date(Date.now() + seconds * 1000).toISOString(),
+    last_error: "[" + provider + " " + status + "] " + message.slice(0, 180)
+  });
+  fallbackKeyCache.clear();
+}
+async function fallbackText(env, url, messages, options = {}) {
+  const requestTimeout = Math.min(20000, Math.max(8000, Number(options.timeoutMs) || 18000));
+  const maxTokens = options.maxTokens || 1800;
+  const temperature = options.temperature ?? 0.25;
+  const responseFormat = options.responseFormat;
+
+  // OpenRouter is tried first because this workspace has a separate pool of keys.
+  const openRouterKeys = await fallbackKeys(env, url, "openrouter");
+  for (const key of openRouterKeys.slice(0, 2)) {
+    try {
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + key.key, "Content-Type": "application/json", "HTTP-Referer": "https://prime-cbt.name.ng", "X-Title": "PRIME CBT" },
+        body: JSON.stringify({
+          model: env.OPENROUTER_MODEL || "openrouter/free", messages, max_tokens: maxTokens, temperature,
+          ...(responseFormat ? { response_format: responseFormat } : {})
+        }),
+        signal: AbortSignal.timeout(requestTimeout)
+      });
+      const data = await response.json().catch(() => ({}));
+      const answer = data?.choices?.[0]?.message?.content;
+      if (response.ok && typeof answer === "string" && answer.trim()) {
+        await updateKey(env, url, key, { last_used: new Date().toISOString(), last_error: null });
+        return answer.trim();
+      }
+      const detail = data?.error?.message || data?.message || "Provider rejected the request";
+      await coolFallbackKey(env, url, "openrouter", key, response, detail);
+      console.warn("PRIME OpenRouter fallback failed:", response.status, String(detail).slice(0, 180));
+    } catch (error) {
+      console.warn("PRIME OpenRouter fallback unavailable:", error?.message || String(error));
+    }
+  }
+
+  const openAiKeys = await fallbackKeys(env, url, "openai");
+  for (const key of openAiKeys.slice(0, 2)) {
+    try {
+      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + key.key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: env.OPENAI_STUDY_MODEL || env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini",
+          messages, max_tokens: maxTokens, temperature,
+          ...(responseFormat ? { response_format: responseFormat } : {})
+        }),
+        signal: AbortSignal.timeout(requestTimeout)
+      });
+      const data = await response.json().catch(() => ({}));
+      const answer = data?.choices?.[0]?.message?.content;
+      if (response.ok && typeof answer === "string" && answer.trim()) {
+        await updateKey(env, url, key, { last_used: new Date().toISOString(), last_error: null });
+        return answer.trim();
+      }
+      const detail = data?.error?.message || data?.message || "Provider rejected the request";
+      await coolFallbackKey(env, url, "openai", key, response, detail);
+      console.warn("PRIME OpenAI fallback failed:", response.status, String(detail).slice(0, 180));
+    } catch (error) {
+      console.warn("PRIME OpenAI fallback unavailable:", error?.message || String(error));
+    }
+  }
+
+  const geminiKeys = await fallbackKeys(env, url, "gemini");
+  const configuredModel = env.GEMINI_MODEL || "gemini-2.5-flash";
+  const geminiAttempts = [
+    { key: geminiKeys[0], model: configuredModel },
+    { key: geminiKeys[1] || geminiKeys[0], model: configuredModel === "gemini-2.5-flash" ? "gemini-2.0-flash" : "gemini-2.5-flash" }
+  ].filter((item, index, all) => item.key && all.findIndex(other => other.key.key === item.key.key && other.model === item.model) === index);
+  for (const item of geminiAttempts) {
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(item.model) + ":generateContent", {
+        method: "POST",
+        headers: { "x-goog-api-key": item.key.key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: messages.find(message => message.role === "system")?.content || "" }] },
+          contents: [{ role: "user", parts: [{ text: messages.filter(message => message.role !== "system").map(message => message.content).join("\n\n") }] }],
+          generationConfig: {
+            temperature, maxOutputTokens: maxTokens,
+            ...(responseFormat ? { responseMimeType: "application/json" } : {})
+          }
+        }),
+        signal: AbortSignal.timeout(requestTimeout)
+      });
+      const data = await response.json().catch(() => ({}));
+      const answer = (data?.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("");
+      if (response.ok && answer.trim()) {
+        await updateKey(env, url, item.key, { last_used: new Date().toISOString(), last_error: null });
+        return answer.trim();
+      }
+      const detail = data?.error?.message || data?.error?.status || "Provider rejected the request";
+      await coolFallbackKey(env, url, "gemini", item.key, response, detail);
+      console.warn("PRIME Gemini fallback failed:", response.status, String(detail).slice(0, 180));
+    } catch (error) {
+      console.warn("PRIME Gemini fallback unavailable:", error?.message || String(error));
+    }
+  }
+
+  if (env.AI && typeof env.AI.run === "function") {
+    try {
+      const system = messages.find(message => message.role === "system")?.content || "";
+      const prompt = messages.filter(message => message.role !== "system").map(message => message.content).join("\n\n");
+      const result = await env.AI.run(env.PRIME_AI_FALLBACK_MODEL || "@cf/meta/llama-3.3-70b-instruct", {
+        messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
+        max_tokens: maxTokens, temperature
+      });
+      const answer = result?.response || result?.output_text || result?.choices?.[0]?.message?.content;
+      if (typeof answer === "string" && answer.trim()) return answer.trim();
+    } catch (error) {
+      console.warn("PRIME Workers AI fallback unavailable:", error?.message || String(error));
+    }
+  }
+  return "";
+}
 export async function groqText(env, url, system, prompt, options = {}) {
-  const response = await groqChat(env, url, [
-    { role: "system", content: system },
-    { role: "user", content: prompt }
-  ], options);
-  if (!response) return "";
-  const data = await response.json().catch(() => ({}));
-  const content = data?.choices?.[0]?.message?.content;
-  return typeof content === "string" ? content.trim() : "";
+  const messages = [{ role: "system", content: system }, { role: "user", content: prompt }];
+  const primary = await groqChatDetailed(env, url, messages, options);
+  if (primary.response) {
+    const data = await primary.response.json().catch(() => ({}));
+    const content = data?.choices?.[0]?.message?.content;
+    if (typeof content === "string" && content.trim()) return content.trim();
+  }
+  console.warn("PRIME Groq primary unavailable; trying configured fallback providers:", primary.error?.code || "empty_response");
+  return fallbackText(env, url, messages, options);
 }
 
 
