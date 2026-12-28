@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [practice, setup, exam, results, entitlements, mockEntitlements] = await Promise.all([
+const [practice, setup, exam, results, entitlements, mockEntitlements, mockFreeKeys] = await Promise.all([
   readFile(new URL('../practice.html', import.meta.url), 'utf8'),
   readFile(new URL('../practice-setup.html', import.meta.url), 'utf8'),
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
   readFile(new URL('../results.html', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261224231955_prime_plan_entitlements_and_basic_question_cap.sql', import.meta.url), 'utf8'),
-  readFile(new URL('../supabase/migrations/20261228150000_basic_mock_exam_ten_question_cap.sql', import.meta.url), 'utf8')
+  readFile(new URL('../supabase/migrations/20261228152740_fix_basic_mock_quota_entitlement.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261228153107_basic_mock_free_keys_entitlement.sql', import.meta.url), 'utf8')
 ]);
 
 test('Practice starts with exactly six academic levels and renders their course counts', () => {
@@ -62,6 +63,7 @@ test('CBT direct links re-check entitlements and cap Basic question loading', ()
   assert.match(entitlements, /Basic practice sessions are limited to 10 questions/);
   assert.match(mockEntitlements, /full_mock_exams}', 'true'/);
   assert.match(mockEntitlements, /max_questions = 10/);
+  assert.match(mockFreeKeys, /free_keys text\[\] := array\[''full_mock_exams''\]/);
 });
 
 test('Session creation, feedback and final submission are server-enforced and retry-safe', () => {
