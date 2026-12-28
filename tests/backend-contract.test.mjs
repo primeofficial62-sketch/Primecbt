@@ -1167,7 +1167,8 @@ test('one Explain Course action shares a single AI usage reservation across all 
   assert.match(chat, /payload\.course_explainer = true/);
   assert.match(chat, /payload\.usage_reservation_id = lastEntry\.usageReservationId/);
   assert.match(chat, /action:'finish_usage_reservation'/);
-  assert.match(worker, /if \(access\.deferSettlement && response\.ok\) return response/);
+  assert.match(worker, /if \\(access\\.deferSettlement && response\\.ok\\) \\{/);
+  assert.match(worker, /X-Prime-AI-Usage-Tracked/);
   assert.match(worker, /finishAiUsageReservation/);
   assert.match(worker, /actionBody\.action === "finish_usage_reservation"/);
 });
