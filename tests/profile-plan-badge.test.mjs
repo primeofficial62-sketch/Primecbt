@@ -25,3 +25,14 @@ test("profile badge updates when a subscription record changes and has distinct 
   assert.match(styles, /\.profile-plan-badge\.is-pro/);
   assert.match(styles, /\.profile-plan-badge\.is-elite/);
 });
+
+const home = await readFile(new URL("../home.html", import.meta.url), "utf8");
+
+test("home profile icon shows the same active plan from the subscription ledger", () => {
+  assert.match(home, /home-profile-plan-badge-styles/);
+  assert.match(home, /className = 'home-plan-badge'/);
+  assert.match(home, /table:'pro_subscriptions'/);
+  assert.match(home, /sub\.plan_code === 'premium_3m' \? 'elite' : 'pro'/);
+  assert.match(home, /table:'pro_subscriptions',filter:'user_id=eq\.' \+ currentUid/);
+  assert.match(home, /overflow:visible!important/);
+});
