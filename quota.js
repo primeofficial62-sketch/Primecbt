@@ -53,11 +53,39 @@
       'Your allowance resets at midnight (Lagos time), in ' + resetIn() + '. Your course materials and other learning resources stay open.'
     ]);
   }
-  function showAiLimit(limit) {
-    popup('Daily AI allowance used', [
-      'You\u2019ve used all your ' + (limit || 3) + ' free AI uses across PRIME CBT today.',
-      'Your allowance resets at midnight (Lagos time), in ' + resetIn() + '. You can keep reading your materials and practising.'
-    ]);
+  function showAiLimit(limit, feature) {
+    var existing = document.getElementById('primeQuotaUpgrade');
+    if (existing) existing.remove();
+    var overlay = document.createElement('div');
+    overlay.id = 'primeQuotaUpgrade';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'primeQuotaUpgradeTitle');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:rgba(3,9,22,.88);font-family:Inter,system-ui,sans-serif;color:#F4F7FB';
+    var card = document.createElement('section');
+    card.style.cssText = 'width:min(100%,440px);padding:24px 22px;border:1px solid rgba(49,211,162,.38);border-radius:22px;background:linear-gradient(155deg,#14243a 0%,#10192B 48%,#0b1425 100%);box-shadow:0 24px 70px #0009';
+    var mark = document.createElement('div'); mark.textContent = 'PRIME CBT  ·  YOUR LEARNING, UNLOCKED';
+    mark.style.cssText = 'font-size:10px;letter-spacing:.12em;font-weight:800;color:#31D3A2;margin-bottom:14px';
+    var title = document.createElement('h2'); title.id = 'primeQuotaUpgradeTitle';
+    title.textContent = 'You’ve made the most of today’s free AI access.';
+    title.style.cssText = 'font-size:22px;line-height:1.25;letter-spacing:-.03em;margin:0 0 10px;color:#F4F7FB';
+    var copy = document.createElement('p');
+    copy.textContent = 'You’ve used all ' + (limit || 3) + ' free AI uses' + (feature ? ' for ' + feature : ' for this feature') + ' today. Upgrade to Pro or Elite for more powerful learning support, deeper explanations and a more flexible study experience.';
+    copy.style.cssText = 'font-size:14px;line-height:1.7;color:#B9C7D9;margin:0 0 12px';
+    var reset = document.createElement('p');
+    reset.textContent = 'Your free allowance refreshes in ' + resetIn() + ' (midnight Lagos time). Your saved materials and progress remain available.';
+    reset.style.cssText = 'font-size:12px;line-height:1.6;color:#8FA3BC;margin:0 0 20px';
+    var actions = document.createElement('div'); actions.style.cssText = 'display:grid;grid-template-columns:1fr;gap:9px';
+    var upgrade = document.createElement('a'); upgrade.href = 'premium.html'; upgrade.textContent = 'Explore Pro & Elite';
+    upgrade.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:13px;background:#31D3A2;color:#06251D;text-decoration:none;font-size:14px;font-weight:800';
+    var close = document.createElement('button'); close.type = 'button'; close.textContent = 'Continue with my free access';
+    close.style.cssText = 'min-height:44px;border:1px solid #30445f;border-radius:13px;background:#142139;color:#D5DFEE;font-size:13px;font-weight:700';
+    close.onclick = function(){ overlay.remove(); };
+    actions.appendChild(upgrade); actions.appendChild(close);
+    card.appendChild(mark); card.appendChild(title); card.appendChild(copy); card.appendChild(reset); card.appendChild(actions);
+    overlay.appendChild(card);
+    overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
+    document.body.appendChild(overlay);
   }
   function aiText(q) { return q ? 'AI explanations remaining today: ' + q.remaining + '/' + q.limit : ''; }
 
