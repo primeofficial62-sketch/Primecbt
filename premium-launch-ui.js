@@ -74,6 +74,7 @@
         el.setAttribute("aria-label", (el.getAttribute("aria-label") || el.textContent.trim()) + " — locked, Coming Soon");
         el.title = "🔒 Coming Soon — PRIME CBT Premium launches 29 December at 9:00 p.m. WAT";
       } else if (el.tagName === "BUTTON") {
+        el.dataset.primeLaunchWasDisabled = el.disabled ? "1" : "0";
         el.disabled = true;
         el.title = "🔒 Coming Soon — PRIME CBT Premium launches 29 December at 9:00 p.m. WAT";
       }
@@ -95,7 +96,10 @@
       el.classList.remove("prime-premium-coming-soon");
       if (el.dataset.primeLaunchDecorated === "1") {
         delete el.dataset.primeLaunchDecorated;
-        if (el.tagName === "BUTTON") el.disabled = false;
+        if (el.tagName === "BUTTON") {
+          el.disabled = el.dataset.primeLaunchWasDisabled === "1";
+          delete el.dataset.primeLaunchWasDisabled;
+        }
         el.removeAttribute("title");
       }
     });
