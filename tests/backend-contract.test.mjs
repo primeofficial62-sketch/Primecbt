@@ -1239,3 +1239,4 @@ test('PRIME AI supports friendly general and personal conversations across Tutor
   assert.match(explainHandler, /personal, everyday, creative, technical or unrelated to the open PDF/);
   assert.match(explainHandler, /without pretending to be a qualified professional/);
 });
+\n\ntest('staff applications have role-filtered bulk approval, main-admin-only checks and a pending dashboard alert', () => {\n  assert.match(admin, /staff_application_bulk_approve/);\n  assert.match(admin, /requireMain\\(actor\\)/);\n  assert.match(admin, /p_assigned_course_ids: courseIds/);\n  assert.match(adminHtml, /id="bulkStaffRole"/);\n  assert.match(adminHtml, /Approve All Pending/);\n  assert.match(adminHtml, /staffPendingPanel/);\n  assert.match(adminHtml, /Review staff applications/);\n});\n
