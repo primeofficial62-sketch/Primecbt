@@ -76,7 +76,7 @@ begin
   select g.plan_tier into grant_tier from public.premium_access_grants g
     where g.user_id=uid and g.expires_at>now() and g.revoked_at is null
     order by case when g.plan_tier='elite' then 1 else 0 end desc,g.expires_at desc limit 1;
-  if tester and exists(select 1 from public.profiles p join public.pro_payments pp
+  if (tester or launch_mode='live') and exists(select 1 from public.profiles p join public.pro_payments pp
       on pp.user_id=p.id and pp.plan_code=p.plan_code
       where p.id=uid and p.plan='pro' and (p.plan_expires_at is null or p.plan_expires_at>now())
       and pp.status='success' and pp.verified_at is not null and pp.paid_at is not null
@@ -107,7 +107,7 @@ begin
   end loop;
 
   return jsonb_build_object(
-    'launch_mode',launch_mode,'is_preview',tester,'is_test',tester,
+    'launch_mode',launch_mode,'is_preview',(tester and launch_mode='test'),'is_test',(tester and launch_mode='test'),
     'is_paid',paid_access,'is_unlimited',unlimited_access,
     'can_view_premium',launch_mode in ('test','live'),'has_premium_access',has_access,
     'free_access',false,'practice_free_access',true,'plan_tier',tier,
