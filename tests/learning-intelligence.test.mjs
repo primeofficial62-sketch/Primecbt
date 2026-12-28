@@ -154,7 +154,7 @@ test("AI Tutor carries selected course identity into semantic retrieval and lear
   const retrieval = await read("src/handlers/ai-intelligence.mjs");
   const learning = await read("src/handlers/learning-intelligence.mjs");
   assert.match(tutor, /courseId:chosenCourse\.id,courseCode:chosenCourse\.code/);
-  assert.match(tutor, /materialQuery\.ilike\('course','%'+courseKey+'%'\)/);
+  assert.match(tutor, /materialQuery\.ilike\('course','%'\+courseKey\+'%'\)/);
   assert.match(tutor, /if\(topicResult\.error\)throw topicResult\.error/);
   assert.match(chat, /payload\.course_id = activeCourseContext\.course_id/);
   assert.match(chat, /payload\.course_code = activeCourseContext\.course_code/);
