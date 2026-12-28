@@ -52,6 +52,7 @@ test("Cloudflare post-deploy verification checks both AI Learning Tools URLs", a
   const workflow = await read(".github/workflows/deploy-cloudflare.yml");
   assert.ok(workflow.includes('for path in ["/ai-learning-tools.html", "/ai-learning-tools"]'));
   assert.ok(workflow.includes("AI_LEARNING_TOOLS"));
+  assert.ok(workflow.includes("PRIME AI Learning Studio"));
   assert.ok(workflow.includes("Explore your AI tools"));
 });
 
