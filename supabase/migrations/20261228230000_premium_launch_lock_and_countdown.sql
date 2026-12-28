@@ -123,3 +123,44 @@ grant execute on function public.premium_access_status() to authenticated, servi
 insert into public.admin_settings(key,value,updated_at)
 values ('premium_launch_mode','"off"'::jsonb,now()),('pro_mode','"off"'::jsonb,now())
 on conflict(key) do update set value=excluded.value,updated_at=now();
+
+-- Reuse the same master switch for the plan-management surface. TEST remains
+-- tester-only; LIVE lets every student view plans and subscribe, while verified
+-- paid entitlements and the saved plan matrix govern actual Premium access.
+do $migration$
+declare
+  v_def text;
+  v_new text;
+begin
+  v_def := pg_get_functiondef('public.pro_status()'::regprocedure);
+  v_new := v_def;
+  v_new := replace(v_new, 'unlimited_override:=is_tester and exists(select 1 from public.premium_unlimited_users u where u.user_id=uid);',
+    'unlimited_override:=exists(select 1 from public.premium_unlimited_users u where u.user_id=uid);');
+  v_new := replace(v_new, 'paid_access:=is_tester and public.is_pro(uid);',
+    'paid_access:=public.is_pro(uid);');
+  v_new := replace(v_new, '''can_manage'',is_tester,''is_tester'',is_tester,''is_preview'',is_tester,',
+    '''can_manage'',(is_tester or premium_mode=''live''),''is_tester'',is_tester,''is_preview'',is_tester,');
+  v_new := replace(v_new, '''can_subscribe'',is_tester and m=''test'' and premium_mode=''test'' and not paid_access and not unlimited_override,',
+    '''can_subscribe'',((is_tester and m=''test'' and premium_mode=''test'') or premium_mode=''live'') and not paid_access and not unlimited_override,');
+  v_new := replace(v_new, '''plans'',case when is_tester then coalesce((',
+    '''plans'',case when (is_tester or premium_mode=''live'') then coalesce((');
+  if v_new = v_def then
+    raise exception 'Could not safely connect LIVE plan access to pro_status.';
+  end if;
+  if position('' 'can_manage',(is_tester or premium_mode=''live'')' in v_new) = 0
+    or position('' 'can_subscribe',((is_tester and m=''test'' and premium_mode=''test'') or premium_mode=''live'')' in v_new) = 0
+    or position('' 'plans'',case when (is_tester or premium_mode=''live'')' in v_new) = 0 then
+    raise exception 'LIVE plan access update was incomplete.';
+  end if;
+  execute v_new;
+
+  v_def := pg_get_functiondef('public.premium_plan_catalog()'::regprocedure);
+  v_new := replace(v_def,
+    'public.premium_access_status()->>''is_preview''=''true''',
+    'public.premium_access_status()->>''launch_mode'' in (''test'',''live'')');
+  if v_new = v_def then
+    raise exception 'Could not safely expose the Premium plan catalog in LIVE mode.';
+  end if;
+  execute v_new;
+end;
+$migration$;
