@@ -92,3 +92,16 @@ test('Results review remains connected to completed result records and explanati
   assert.match(results, /review-option-explanation/);
   assert.match(exam, /location\.href = \`\$\{CONFIG\.resultsPage\}\?result=/);
 });
+
+
+test('Basic Mock Exams are ten questions and transient CBT API failures are retried safely', () => {
+  assert.match(setup, /state\.kind === 'mock'\) \{ state\.count = Math\.min\(state\.maxQ === null \? 30 : 10, poolSize\(\)\); return; \}/);
+  assert.match(setup, /poolSize\(\) < \(state\.maxQ === null \? 30 : 10\)/);
+  assert.match(setup, /out\.set\('count', String\(state\.count\)\)/);
+  assert.match(setup, /MOCK_DURATION_SECONDS/);
+  assert.match(exam, /async function rpcWithRetry\(/);
+  assert.match(exam, /attempt === 2/);
+  assert.match(exam, /rpcWithRetry\('start_practice_session'/);
+  assert.match(exam, /rpcWithRetry\('submit_practice_session_once'/);
+  assert.match(practice, /async function rpcWithRetry\(/);
+});
