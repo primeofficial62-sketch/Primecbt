@@ -50,3 +50,17 @@ test("test-account removal clears all three synchronized allowlists", () => {
   assert.match(remove, /premium_preview_emails,pro_test_emails,paystack_test_emails/);
   assert.match(remove, /'premium_preview_emails', 'pro_test_emails', 'paystack_test_emails'/);
 });
+
+const basicTierMigration = readFileSync(new URL("../supabase/migrations/20261228112000_premium_test_accounts_start_basic.sql", import.meta.url), "utf8");
+
+test("allowlisted test accounts default to Basic instead of Elite", () => {
+  assert.match(basicTierMigration, /else tier:=''basic''; end if;/);
+  assert.match(basicTierMigration, /Could not safely locate the Premium test-account default tier branch/);
+});
+
+test("tester status alone never marks a student as Pro", () => {
+  assert.match(basicTierMigration, /replace\(v_new, 'pro:=is_tester;'/);
+  assert.match(basicTierMigration, /replace\(v_new, 'when is_tester then ''pro_1m'''/);
+  assert.match(basicTierMigration, /replace\(v_new, 'when is_tester and not paid_access then ''Premium Test Access'''/);
+  assert.match(basicTierMigration, /replace\(v_new, 'and not paid_access and not unlimited_override,'/);
+});
