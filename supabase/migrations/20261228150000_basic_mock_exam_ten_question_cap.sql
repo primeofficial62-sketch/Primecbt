@@ -25,7 +25,34 @@ begin
     v_definition := replace(v_definition, v_old, v_new);
     execute v_definition;
   elsif position(v_new in v_definition) = 0 then
-    raise exception 'Could not locate the Basic entitlement override in premium_access_status';
+    -- Earlier entitlement function versions used an inline IF instead of free_keys.
+    v_old := $old$
+      if feature_key in ('unlimited_practice', 'full_mock_exams', 'advanced_practice_modes') then
+        -- PRIME CBT Practice is deliberately free and unlimited for all signed-in students.
+        feature_enabled := true;
+      else
+        feature_enabled :=
+          coalesce((global_flags ->> feature_key)::boolean, false)
+          and coalesce((plan_features -> tier ->> feature_key)::boolean, false)
+          and (tier = 'basic' or has_access);
+      end if;
+    $old$;
+    v_new := $new$
+      if feature_key = 'full_mock_exams' then
+        feature_enabled := true;
+      else
+        feature_enabled :=
+          coalesce((global_flags ->> feature_key)::boolean, false)
+          and coalesce((plan_features -> tier ->> feature_key)::boolean, false)
+          and has_access;
+      end if;
+    $new$;
+    if position(v_old in v_definition) > 0 then
+      v_definition := replace(v_definition, v_old, v_new);
+      execute v_definition;
+    elsif position('if feature_key = ''full_mock_exams'' then' in v_definition) = 0 then
+      raise exception 'Could not locate the Basic entitlement override in premium_access_status';
+    end if;
   end if;
 end;
 $entitlements$;
