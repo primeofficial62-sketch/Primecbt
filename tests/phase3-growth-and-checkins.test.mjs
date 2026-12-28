@@ -62,7 +62,7 @@ test("check-in GET and POST use the signed-in user's JWT for auth.uid RPCs", asy
       const name = String(url).split("/").pop();
       return new Response(JSON.stringify(name === "prime_daily_checkin" ? { ok: true, points_awarded: 10 } : { checked_in_today: false, points_per_day: 10 }), { status: 200 });
     };
-    const env = { SUPABASE_SERVICE_ROLE_KEY: "service-role-test" };
+    const env = {}; // Check-in RPCs must work with the publishable key and student JWT only.
     const get = await handleCheckins(new Request("https://prime-cbt.name.ng/api/check-ins", { headers: { authorization: "Bearer student-session" } }), env);
     assert.equal((await get.json()).points_per_day, 10);
     const post = await handleCheckins(new Request("https://prime-cbt.name.ng/api/check-ins", {
