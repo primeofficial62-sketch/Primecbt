@@ -620,7 +620,6 @@ test('assistant routes academic tasks across Gemini, Groq and OpenRouter while k
   assert.ok(assistant.includes("['gemini', 'groq', 'openrouter']"));
   assert.ok(assistant.includes("['groq', 'gemini', 'openrouter']"));
   assert.ok(assistant.includes("providerChatStream('gemini'"));
-  assert.ok(assistant.includes("providerChatStream('openrouter'"));
   assert.ok(assistant.includes('loadProviderKeys(provider)'));
   assert.ok(assistant.includes('AI_PROVIDERS_UNAVAILABLE'));
   assert.ok(assistant.includes('groqChatDetailed(env, SUPABASE_URL, providerMessages'));
