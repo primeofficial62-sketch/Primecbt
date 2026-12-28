@@ -370,7 +370,9 @@ export default {
     // original asset response available as the safe fallback for every page.
     let assetResponse;
     try {
-      assetResponse = await env.ASSETS.fetch(request);
+      const assetUrl = new URL(request.url);
+      if (assetUrl.pathname === "/ai-learning-tools" || assetUrl.pathname === "/ai-learning-tools/") assetUrl.pathname = "/ai-learning-tools.html";
+      assetResponse = await env.ASSETS.fetch(new Request(assetUrl, request));
     } catch (error) {
       console.error("PRIME CBT static asset fetch failed:", incomingUrl.pathname, error?.stack || error?.message || String(error));
       return new Response("PRIME CBT could not retrieve this page. Please retry shortly.", {

@@ -1990,7 +1990,7 @@
       const practiceFab = $('pdfPracticeFab');
       practiceFab.disabled = !practiceReady;
       practiceFab.hidden = !practiceReady || !$('explainSheet').hidden || practiceOpen;
-      const studyReady = !!material && !!material.id && /\.(pdf|pptx|docx|txt)(\?|#|$)/i.test(material.file_url || '');
+      const studyReady = !!pdfDoc && totalPages > 0 && !!material && !!material.id;
       $('exPdfSummary').hidden = !studyReady;
       $('exPdfFlashcards').hidden = !studyReady;
       $('exAsk').disabled = !ready;
@@ -2560,7 +2560,7 @@
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
           body: JSON.stringify({ action, material_id: String(materialAtStart.id) })
         });
-        const data = await response.json().catch(() => ({}));
+        let data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || data.message || ('Study tool failed (' + response.status + ').'));
         if (myReq !== exReq || material !== materialAtStart) return;
         if (action === 'summary' && !data.summary) throw new Error('The AI returned an empty PDF summary. Please try again.');
