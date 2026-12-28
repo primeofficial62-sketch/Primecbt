@@ -124,3 +124,14 @@ test("student Home has no Premium dropdown entry or Premium popup loader", () =>
   const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
   assert.doesNotMatch(home, /primeGoProEntry|prime-pro-popup\.js|PRIME CBT Premium/);
 });
+
+
+test("Basic subscribers can select either paid tier and receive an explicit Subscribe Now action", () => {
+  const start = proUi.indexOf("if (isCurrent) {");
+  const end = proUi.indexOf("\n    }\n\n    tabs.forEach", start);
+  const actions = proUi.slice(start, end);
+  assert.match(actions, /continueBtn\.textContent = 'Subscribe Now'/);
+  assert.doesNotMatch(actions, /Upgrade to Pro first/);
+  assert.doesNotMatch(actions, /continueBtn\.textContent = 'Continue'/);
+  assert.match(actions, /else if \(!canStartCheckout\)/);
+});
