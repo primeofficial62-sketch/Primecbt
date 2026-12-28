@@ -9,17 +9,20 @@ const tutorChat = await readFile(new URL('../ai-assistant-chat.js', import.meta.
 const tutorPage = await readFile(new URL('../ai-tutor.html', import.meta.url), 'utf8');
 
 test('PDF reader exposes the four separate document explanation actions', () => {
-  for (const label of ['Explain PDF', 'Explain Page', 'Simplify Concept', 'Ask a Question']) {
+  for (const label of ['Explain entire PDF', 'Explain this page', 'Simplify concept', 'Ask a question']) {
     assert.ok(reader.includes(label), 'Missing PDF action: ' + label);
   }
   assert.ok(reader.includes('id="exQuestionTools" hidden'), 'Question composer must be hidden until requested');
   assert.ok(!reader.includes('id="exSolveQuestion"'), 'Question solving must not remain inside the PDF assistant');
 });
 
-test('PDF explanation layout keeps a desktop split and a mobile reading area', () => {
-  assert.match(readerCss, /\.app\.explain-open \.viewer\s*\{[^}]*width:\s*50%/s);
-  assert.match(readerCss, /\.app\.explain-open \.explain-sheet\s*\{[^}]*width:\s*50vw/s);
-  assert.match(readerCss, /height:min\(50dvh,480px\)/);
+test('PDF explanation opens as a full-screen reading view with collapsible options', () => {
+  assert.match(reader, /id="exPracticeBtn"/);
+  assert.match(reader, /id="exOptionsToggle"[^>]*aria-expanded="false"/);
+  assert.match(reader, /id="explanationOptions"[^>]*hidden/);
+  assert.match(reader, /Explore Explanation Options/);
+  assert.match(readerCss, /\.app\.explain-open \.viewer[^}]*visibility:hidden/s);
+  assert.match(readerCss, /\.app\.explain-open \.explain-sheet:not\(\.explain-chat-mode\)[^{]*\{[^}]*inset:0/s);
   assert.match(readerCss, /overscroll-behavior:contain/);
 });
 
