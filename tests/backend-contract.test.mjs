@@ -1245,7 +1245,7 @@ test('staff applications have role-filtered bulk approval, main-admin-only check
   assert.match(admin, /staff_application_bulk_approve/);
   assert.match(admin, /requireMain\(actor\)/);
   assert.match(admin, /p_assigned_course_ids: courseIds/);
-  assert.match(admin, /lecturer: counts\\[0\\]/);
+  assert.match(admin, /lecturer: counts\[0\]/);
   assert.match(adminHtml, /id="bulkStaffRole"/);
   assert.match(adminHtml, /Approve All Pending/);
   assert.match(adminHtml, /staffPendingPanel/);
