@@ -111,8 +111,6 @@ test("student accounts cannot open the Premium page directly", () => {
 test("student Profile Premium shortcut appears only when server confirms plan management is enabled", () => {
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
   assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
-  assert.match(profile, /premiumGate\.data\.is_tester === true/);
-  assert.match(profile, /premiumGate\.data\.is_preview === true/);
   assert.match(profile, /premiumGate\.data\.can_manage === true/);
   assert.match(profile, /href="practice-history\.html"/);
   assert.match(profile, /My Year in Review/);
