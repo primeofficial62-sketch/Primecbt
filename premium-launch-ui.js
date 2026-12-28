@@ -6,7 +6,7 @@
   var launchAt = Date.parse("2026-12-29T21:00:00+01:00");
   var supabaseUrl = "https://ibuqvaqlkpcqqreybiec.supabase.co";
   var supabaseKey = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  var banner;
+  var banner;\n  var launchIsLive = false;\n  var clockStarted = false;
   function makeBanner() {
     if (banner || !document.body) return;
     banner = document.createElement("aside");
@@ -41,7 +41,7 @@
     banner = null;
   }
   function decoratePremiumEntryPoints() {
-    document.querySelectorAll('a[href*="ai-tutor"],a[href*="ai-learning-tools"],a[href*="premium.html"],[data-premium-feature],[data-feature-key]').forEach(function (el) {
+    document.querySelectorAll('a[href*="ai-tutor"],a[href*="ai-learning-tools"],a[href*="premium.html"],a[href*="gpa"],a[href*="study-plan"],a[href*="revision"],a[href*="flashcard"],a[href*="insight"],a[href*="offline"],a[href*="audio"],[data-premium-feature],[data-feature-key]').forEach(function (el) {
       if (el.dataset.primeLaunchDecorated === "1") return;
       el.dataset.primeLaunchDecorated = "1";
       el.classList.add("prime-premium-coming-soon");
