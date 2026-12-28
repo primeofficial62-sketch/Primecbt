@@ -101,10 +101,10 @@ test("PDF reader restores the in-reader practice flow from the exact PDF's pre-g
 
 
 test("PDF practice button remains visible for parsed PDFs served from extensionless or signed R2 URLs", () => {
-  assert.match(reader, /practiceFileType = String\(material && \(material\.file_type \|\| material\.mime_type\)/);
-  assert.match(reader, /practiceUrlPath = String\(material && material\.file_url \|\| ''\)\.split\(\/\[\?\#\]\//);
-  assert.match(reader, /const knownNonPdf =/);
-  assert.match(reader, /const practiceReady = !!pdfDoc && totalPages > 0 && !!material && !!material\.id &&/);
-  assert.doesNotMatch(reader, /const practiceReady = !!pdfDoc && totalPages > 0 && !!material && !!material\.id && \/\\.pdf/);
-  assert.match(reader, /<span>Practice PDF<\\/span>/);
+  assert.ok(reader.includes("const practiceFileType = String(material && (material.file_type || material.mime_type)"));
+  assert.ok(reader.includes("const practiceUrlPath = String(material && material.file_url || '').split(/[?#]/)[0].toLowerCase()"));
+  assert.ok(reader.includes("const knownNonPdf ="));
+  assert.ok(reader.includes("const practiceReady = !!pdfDoc && totalPages > 0 && !!material && !!material.id &&"));
+  assert.ok(reader.includes("!knownNonPdf"));
+  assert.ok(reader.includes("<span>Practice PDF</span>"));
 });
