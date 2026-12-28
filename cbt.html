@@ -663,6 +663,7 @@ async function finalizeSubmission(auto) {
   S.done = true;
   clearInterval(tick);
   clearSaved();
+  if (window.PrimeSound) window.PrimeSound.play('complete');
   location.href = `${CONFIG.resultsPage}?result=${encodeURIComponent(S.resultId)}`;
 }
 
@@ -687,7 +688,6 @@ async function submit(auto) {
     el.dlgErr.hidden = false; el.dlgOk.disabled = false; el.dlgOk.textContent = 'Try again'; if (auto) el.dlgCancel.hidden = true; return;
   }
   S.resultId = String(data);
-  if (window.PrimeSound) window.PrimeSound.play('complete');
   save();
   await finalizeSubmission(auto);
 }
