@@ -55,6 +55,39 @@ export async function extractOfficeText(bytes) {
   if (document) return xmlText(await document.async("string"));
   throw new HttpError(400, "This file could not be read. Use a PDF, PowerPoint (.pptx) or Word (.docx) file.");
 }
+async function readMaterialBytes(mat, env) {
+  const rawUrl = String(mat && mat.file_url || "").trim();
+  if (!rawUrl) throw new HttpError(404, "This material has no file URL.");
+  const fileUrl = new URL(rawUrl);
+  const materialPath = "/api/material-pdf/";
+  if (fileUrl.pathname.startsWith(materialPath)) {
+    let key = "";
+    try { key = decodeURIComponent(fileUrl.pathname.slice(materialPath.length)); } catch {}
+    const validKey = /^course-materials\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt)$/i.test(key);
+    const secret = String(env.ADMIN_SESSION_SECRET || "");
+    const signature = String(fileUrl.searchParams.get("s") || "").toLowerCase();
+    if (!validKey || !secret || !/^[a-f0-9]{64}$/.test(signature)) throw new HttpError(403, "This material link is invalid or expired.");
+    const encoder = new TextEncoder();
+    const cryptoKey = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const digest = new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, encoder.encode("read|" + key)));
+    const expected = Array.from(digest, value => value.toString(16).padStart(2, "0")).join("");
+    if (expected !== signature) throw new HttpError(403, "This material link is invalid or expired.");
+    if (!env.PDF_BUCKET || typeof env.PDF_BUCKET.get !== "function") throw new HttpError(503, "PDF storage is temporarily unavailable.");
+    const object = await env.PDF_BUCKET.get(key);
+    if (!object) throw new HttpError(404, "The PDF file could not be found in storage.");
+    const bytes = new Uint8Array(await object.arrayBuffer());
+    return { bytes, contentType: object.httpMetadata?.contentType || "application/octet-stream" };
+  }
+  let response;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    response = await fetch(rawUrl, { signal: AbortSignal.timeout(25000), cf: { cacheTtl: 0 } });
+    if (response.ok || ![522, 520, 521, 524, 502, 503, 504].includes(response.status) || attempt === 2) break;
+    await new Promise(resolve => setTimeout(resolve, 350 * (attempt + 1)));
+  }
+  if (!response || !response.ok) throw new HttpError(502, "Could not open this file (" + (response ? response.status : "network error") + "). Please retry.");
+  return { bytes: new Uint8Array(await response.arrayBuffer()), contentType: String(response.headers.get("content-type") || "") };
+}
+
 function parseJson(value) {
   const clean = String(value || "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
   const start = clean.indexOf("{"), end = clean.lastIndexOf("}");
@@ -366,14 +399,12 @@ export async function handleStudyTools(request, env) {
       encodeURIComponent(materialId) + "&limit=1");
     const mat = material.ok && material.data?.[0];
     if (!mat) throw new HttpError(404, "Material not found.");
-    const download = await fetch(mat.file_url, { signal: AbortSignal.timeout(20000) });
-    if (!download.ok) throw new HttpError(502, "Could not open this file (" + download.status + ").");
-    const bytes = new Uint8Array(await download.arrayBuffer());
-    if (bytes.byteLength > MAX_FILE_BYTES) throw new HttpError(400, "This file is too large for study tools (over 14 MB).");
-
     const fileUrl = new URL(mat.file_url);
     const extension = (fileUrl.pathname.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
-    const mimeType = String(download.headers.get("content-type") || "").toLowerCase();
+    const materialFile = await readMaterialBytes(mat, env);
+    const bytes = materialFile.bytes;
+    if (bytes.byteLength > MAX_FILE_BYTES) throw new HttpError(400, "This file is too large for study tools (over 14 MB).");
+    const mimeType = String(materialFile.contentType || "").toLowerCase();
     const pdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
     const isPdf = extension === "pdf" || mimeType.includes("application/pdf") || pdfSignature;
     if (isPdf && !pdfSignature) throw new HttpError(400, "This file does not appear to be a valid PDF.");

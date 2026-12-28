@@ -166,9 +166,15 @@
           <div class="pdf-practice-actions"><button type="button" class="pdf-practice-primary" id="pdfPracticeStart">Start practice</button></div>
         </div>
         <div id="pdfPracticeExam" hidden>
-          <div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span class="pdf-practice-muted" id="pdfPracticePosition">Question 1 of 10</span><span class="pdf-practice-timer" id="pdfPracticeTimer">15:00</span></div>
+          <div class="pdf-practice-session-top"><span class="pdf-practice-timer" id="pdfPracticeTimer">15:00</span><span class="pdf-practice-muted" id="pdfPracticePosition">Question 1 of 10</span></div>
           <div class="pdf-practice-progress"><span id="pdfPracticeProgress" style="width:0%"></span></div>
-          <div class="pdf-practice-question" id="pdfPracticeQuestion"></div><div id="pdfPracticeOptions"></div>
+          <div class="pdf-practice-session-status" id="pdfPracticeStatus"></div>
+          <section class="pdf-practice-question-card" id="pdfPracticeQuestionCard">
+            <div class="qm"><span class="qc" id="pdfPracticeQuestionCount">Question 1 of 10</span><button type="button" class="flag" id="pdfPracticeFlag" aria-pressed="false">⚑ Flag</button></div>
+            <div class="qt" id="pdfPracticeQuestion"></div>
+            <div class="opts" id="pdfPracticeOptions" role="radiogroup" aria-label="Answer options"></div>
+          </section>
+          <section class="pdf-practice-navigator"><div class="pdf-practice-navigator-head"><strong>Question navigator</strong><span id="pdfPracticeAnswered">0 answered</span></div><div class="pdf-practice-nav-grid" id="pdfPracticeNavigator"></div></section>
           <div class="pdf-practice-actions"><button type="button" class="pdf-practice-secondary" id="pdfPracticePrev">Previous</button><button type="button" class="pdf-practice-primary" id="pdfPracticeNext">Next</button><button type="button" class="pdf-practice-secondary" id="pdfPracticeSubmit">Submit practice</button></div>
         </div>
         <div id="pdfPracticeResults" hidden>
@@ -1252,24 +1258,9 @@
       $('pageInput').max = totalPages;
       $('pageInput').disabled = false;
 
-      let saved = material && material.id ? storeGet(progressKey(material.id), 1) : 1;
-      if (material && material.id) {
-        const materialId = String(material.id);
-        const localTimestamp = Date.parse(storeGet(progressTimestampKey(materialId), '')) || 0;
-        try {
-          const remote = await fetchRemoteReadingProgress();
-          const remotePage = Number(remote && remote.current_page);
-          const remoteTimestamp = Date.parse(remote && (remote.updated_at || remote.last_opened_at) || '') || 0;
-          const remoteIsValid = Number.isSafeInteger(remotePage) && remotePage > 0 && remotePage <= totalPages;
-          const localIsValid = Number.isSafeInteger(Number(saved)) && Number(saved) > 0 && Number(saved) <= totalPages;
-          if (remoteIsValid && (!localTimestamp || remoteTimestamp >= localTimestamp)) {
-            saved = remotePage;
-            storeReadingProgressCheckpoint(materialId, saved, remote && (remote.updated_at || remote.last_opened_at));
-          } else if (!localIsValid) saved = 1;
-        } catch (error) {
-          console.warn('[reading progress] remote restore skipped; local checkpoint retained', error);
-        }
-      }
+      // Use the local checkpoint immediately. A slow remote progress request must never
+      // block the first PDF page from appearing, especially for large documents.
+      const saved = material && material.id ? storeGet(progressKey(material.id), 1) : 1;
       currentPage = Math.min(Math.max(1, +saved || 1), totalPages);
 
       buildPages();
@@ -1277,7 +1268,23 @@
       hideState();
       goToPage(currentPage, false);
       queueProgressSync(true);
-      syncExplainFab();                 // the AI button is ready as soon as the document is open
+      syncExplainFab();
+
+      // Reconcile the remote checkpoint after the reader is already interactive.
+      if (material && material.id) {
+        const materialId = String(material.id);
+        const localTimestamp = Date.parse(storeGet(progressTimestampKey(materialId), '')) || 0;
+        fetchRemoteReadingProgress().then(remote => {
+          if (token !== loadToken || !pdfDoc || String(material && material.id) !== materialId) return;
+          const remotePage = Number(remote && remote.current_page);
+          const remoteTimestamp = Date.parse(remote && (remote.updated_at || remote.last_opened_at) || '') || 0;
+          if (Number.isSafeInteger(remotePage) && remotePage > 0 && remotePage <= totalPages &&
+              (!localTimestamp || remoteTimestamp >= localTimestamp) && remotePage !== currentPage) {
+            storeReadingProgressCheckpoint(materialId, remotePage, remote && (remote.updated_at || remote.last_opened_at));
+            goToPage(remotePage, false);
+          }
+        }).catch(error => console.warn('[reading progress] background restore skipped; local checkpoint retained', error));
+      }
     }
 
     function resetViewer() {
@@ -1457,6 +1464,12 @@
         await slot.rt.promise;
         if (slot.cancelled || doc !== pdfDoc) return;
 
+        // Paint the page as soon as its canvas is ready. Text extraction/layer
+        // construction is secondary and must not delay the visible PDF page.
+        const oldCanvas = el.querySelector('canvas');
+        if (oldCanvas) { oldCanvas.width = 0; oldCanvas.height = 0; oldCanvas.remove(); }
+        el.insertBefore(canvas, el.firstChild);
+
         // Add a selectable text layer above the canvas. Use CSS-pixel viewport dimensions
         // so text stays aligned on high-DPI phones where the canvas is rendered at 2x.
         let textLayerDiv = null;
@@ -1482,9 +1495,6 @@
         }
         if (slot.cancelled || doc !== pdfDoc) { if (textLayerDiv) textLayerDiv.remove(); return; }
 
-        const old = el.querySelector('canvas');
-        if (old) { old.width = 0; old.height = 0; old.remove(); }
-        el.insertBefore(canvas, el.firstChild);
         if (textLayerDiv && !textLayerDiv.childElementCount) textLayerDiv.remove();
         rendered[num] = mySig;
       } catch (err) {
@@ -2827,7 +2837,7 @@
     });
 
     /* PDF-only practice reads the pre-generated 100-question bank for this exact material. */
-    const pdfPractice={bankId:null,pool:[],questions:[],answers:{},index:0,seconds:0,timer:null,finished:false,count:10,minutes:15,loading:false};
+    const pdfPractice={bankId:null,pool:[],questions:[],answers:{},flags:new Set(),index:0,seconds:0,timer:null,finished:false,count:10,minutes:15,loading:false};
     const pdfPracticeHistoryKey=()=>'primecbt_pdf_practice_seen_v2_'+String(material&&material.id||'');
     function pdfPracticeShow(view){const activeView=String(view||'setup').toLowerCase();['Setup','Exam','Results','Loading'].forEach(n=>{$('pdfPractice'+n).hidden=n.toLowerCase()!==activeView;});}
     function pdfPracticeClose(){if(pdfPractice.timer)clearInterval(pdfPractice.timer);pdfPractice.timer=null;$('pdfPracticeOverlay').hidden=true;document.body.classList.remove('pdf-practice-active');syncExplainFab();}
@@ -2852,14 +2862,42 @@
     }
     function pdfPracticeRenderQuestion(){
       const q=pdfPractice.questions[pdfPractice.index];if(!q)return;
-      $('pdfPracticePosition').textContent='Question '+(pdfPractice.index+1)+' of '+pdfPractice.questions.length;
-      $('pdfPracticeProgress').style.width=((pdfPractice.index+1)/pdfPractice.questions.length*100)+'%';
+      const total=pdfPractice.questions.length,selected=pdfPractice.answers[pdfPractice.index];
+      const answered=Object.keys(pdfPractice.answers).length;
+      $('pdfPracticePosition').textContent='Question '+(pdfPractice.index+1)+' of '+total;
+      $('pdfPracticeQuestionCount').textContent='Question '+(pdfPractice.index+1)+' of '+total;
+      $('pdfPracticeProgress').style.width=((answered/total)*100)+'%';
+      $('pdfPracticeAnswered').textContent=answered+' answered';
       $('pdfPracticeQuestion').textContent=q.question;
+      $('pdfPracticeFlag').setAttribute('aria-pressed',String(pdfPractice.flags.has(pdfPractice.index)));
+      $('pdfPracticeFlag').textContent=pdfPractice.flags.has(pdfPractice.index)?'⚑ Flagged':'⚑ Flag';
+      const status=$('pdfPracticeStatus');status.innerHTML='';
+      [['Answered',answered],['Remaining',total-answered],['Flagged',pdfPractice.flags.size]].forEach(([label,value])=>{
+        const cell=document.createElement('div');cell.className='status-cell';
+        const number=document.createElement('b');number.textContent=String(value);
+        const caption=document.createElement('span');caption.textContent=label;cell.append(number,caption);status.append(cell);
+      });
       const wrap=$('pdfPracticeOptions');wrap.innerHTML='';
-      q.options.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='pdf-practice-option'+(pdfPractice.answers[pdfPractice.index]===i?' selected':'');const l=document.createElement('span');l.className='letter';l.textContent=String.fromCharCode(65+i);const t=document.createElement('span');t.textContent=o;b.append(l,t);b.addEventListener('click',()=>{pdfPractice.answers[pdfPractice.index]=i;pdfPracticeRenderQuestion();});wrap.appendChild(b);});
+      q.options.forEach((option,i)=>{
+        const b=document.createElement('button');b.type='button';b.className='opt';b.setAttribute('role','radio');b.setAttribute('aria-checked',String(selected===i));
+        if(selected===i)b.classList.add('sel');
+        const letter=document.createElement('span');letter.className='l';letter.textContent=String.fromCharCode(65+i);
+        const body=document.createElement('span');body.className='opt-body';
+        const value=document.createElement('span');value.className='t';value.textContent=option;body.append(value);b.append(letter,body);
+        b.addEventListener('click',()=>{pdfPractice.answers[pdfPractice.index]=i;pdfPracticeRenderQuestion();});wrap.append(b);
+      });
+      const nav=$('pdfPracticeNavigator');nav.innerHTML='';
+      pdfPractice.questions.forEach((question,index)=>{
+        const button=document.createElement('button');button.type='button';button.className='pdf-practice-nav-number';
+        button.textContent=String(index+1);button.setAttribute('aria-label','Go to question '+(index+1));
+        if(index===pdfPractice.index)button.classList.add('current');
+        if(Object.prototype.hasOwnProperty.call(pdfPractice.answers,index))button.classList.add('answered');
+        if(pdfPractice.flags.has(index))button.classList.add('flagged');
+        button.addEventListener('click',()=>{pdfPractice.index=index;pdfPracticeRenderQuestion();});nav.append(button);
+      });
       $('pdfPracticePrev').disabled=pdfPractice.index===0;
-      $('pdfPracticeNext').textContent=pdfPractice.index===pdfPractice.questions.length-1?'Last question':'Next';
-      $('pdfPracticeNext').disabled=pdfPractice.index===pdfPractice.questions.length-1;
+      $('pdfPracticeNext').textContent=pdfPractice.index===total-1?'Last question':'Next';
+      $('pdfPracticeNext').disabled=pdfPractice.index===total-1;
     }
     function pdfPracticeStartClock(){
       if(pdfPractice.timer)clearInterval(pdfPractice.timer);pdfPractice.seconds=pdfPractice.minutes*60;
@@ -2876,7 +2914,7 @@
         if(candidates.length<pdfPractice.count){seen=[];try{localStorage.removeItem(pdfPracticeHistoryKey());}catch{}candidates=pdfPractice.pool.slice();}
         pdfPractice.questions=pdfPracticeShuffle(candidates).slice(0,pdfPractice.count).map(q=>{const order=pdfPracticeShuffle([0,1,2,3]);return{...q,options:order.map(i=>q.options[i]),answer_index:order.indexOf(q.answer_index)};});
         if(pdfPractice.questions.length!==pdfPractice.count)throw new Error('Not enough questions are available for this practice session.');
-        pdfPracticeRemember(pdfPractice.questions);pdfPractice.answers={};pdfPractice.index=0;pdfPractice.finished=false;
+        pdfPracticeRemember(pdfPractice.questions);pdfPractice.answers={};pdfPractice.flags=new Set();pdfPractice.index=0;pdfPractice.finished=false;
         pdfPracticeShow('Exam');pdfPracticeRenderQuestion();pdfPracticeStartClock();
       }catch(err){pdfPracticeShow('Setup');$('pdfPracticeError').textContent=err.message||'Could not load this PDF’s questions. Please try again.';$('pdfPracticeError').hidden=false;}
       finally{pdfPractice.loading=false;}
@@ -2898,6 +2936,7 @@
     $('pdfPracticeClose').addEventListener('click',pdfPracticeClose);
     $('pdfPracticeOverlay').addEventListener('click',e=>{if(e.target===$('pdfPracticeOverlay'))pdfPracticeClose();});
     $('pdfPracticeStart').addEventListener('click',()=>pdfPracticeStart(false));
+    $('pdfPracticeFlag').addEventListener('click',()=>{if(pdfPractice.flags.has(pdfPractice.index))pdfPractice.flags.delete(pdfPractice.index);else pdfPractice.flags.add(pdfPractice.index);pdfPracticeRenderQuestion();});
     $('pdfPracticePrev').addEventListener('click',()=>{if(pdfPractice.index>0){pdfPractice.index--;pdfPracticeRenderQuestion();}});
     $('pdfPracticeNext').addEventListener('click',()=>{if(pdfPractice.index<pdfPractice.questions.length-1){pdfPractice.index++;pdfPracticeRenderQuestion();}});
     $('pdfPracticeSubmit').addEventListener('click',()=>{if(confirm('Submit your PDF practice now?'))pdfPracticeFinish();});
