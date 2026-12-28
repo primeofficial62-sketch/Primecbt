@@ -59,8 +59,8 @@ test("allowlisted test accounts default to Basic instead of Elite", () => {
 });
 
 test("tester status alone never marks a student as Pro", () => {
-  assert.match(basicTierMigration, /pro:=coalesce\(premium_status->>'plan_tier','basic'\) in \('pro','elite'\) or unlimited_override/);
-  assert.match(basicTierMigration, /when pro then 'pro_1m'/);
-  assert.match(basicTierMigration, /when pro and not paid_access then 'Premium Test Access'/);
-  assert.match(basicTierMigration, /and not pro,/);
+  assert.match(basicTierMigration, /replace\(v_new, 'pro:=is_tester;'/);
+  assert.match(basicTierMigration, /replace\(v_new, 'when is_tester then ''pro_1m'''/);
+  assert.match(basicTierMigration, /replace\(v_new, 'when is_tester and not paid_access then ''Premium Test Access'''/);
+  assert.match(basicTierMigration, /replace\(v_new, 'and not paid_access and not unlimited_override,'/);
 });
