@@ -1017,9 +1017,11 @@ test('Basic answer feedback keeps correctness but withholds Premium explanations
 });
 
 
-test('Basic students do not see the full Mock Exam entry point', () => {
-  assert.match(practiceHtml, /MODES\.filter\(m => m\.route !== 'Mock Exam' \|\| premiumFeatureFlags\.full_mock_exams === true\)/);
-  assert.match(practiceHtml, /hasFullMockAccess/);
+test('Basic students can see the Mock Exam entry point', () => {
+  assert.match(practiceHtml, /Choose Practice Questions for learning or Mock Exam for a timed test/);
+  assert.match(practiceHtml, /MODES\.map\(m =>/);
+  assert.doesNotMatch(practiceHtml, /MODES\.filter\(m => m\.route !== 'Mock Exam'/);
+  assert.doesNotMatch(practiceHtml, /hasFullMockAccess/);
 });
 
 
