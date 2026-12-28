@@ -17,9 +17,9 @@ test("Premium OFF locks paid features; TEST stays allowlisted; LIVE applies plan
   assert.match(launchMigration, /'is_preview',\(tester and launch_mode='test'\)/);
   assert.match(launchMigration, /'has_premium_access',\(launch_mode in \('test','live'\) and/);
 });
-test("Basic free lessons remain available while Premium AI and other paid tools stay locked", () => {
-  assert.match(launchMigration, /basic_free_keys text\[\] := array\['learn_full_lessons'\]/);
-  assert.match(launchMigration, /has_access or \(tier='basic' and feature_key=any\(basic_free_keys\)\)/);
+test("Every non-Practice Premium feature remains locked until the central switch is LIVE", () => {
+  assert.match(launchMigration, /and has_access;/);
+  assert.doesNotMatch(launchMigration, /basic_free_keys/);
   assert.match(launchMigration, /free_keys text\[\] := array\['unlimited_practice','full_mock_exams','advanced_practice_modes'\]/);
 });
 test("Basic quota bypass is not accidentally treated as paid Unlimited access", () => {
