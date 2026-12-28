@@ -2749,14 +2749,18 @@
       }
     });
     $('exOptionsToggle').addEventListener('click', () => {
-      const panel = $('explanationOptions'), opening = panel.hidden;
-      panel.hidden = !opening;
+      const panel = $('explanationOptions');
+      const opening = !$('exOptionsToggle').classList.contains('is-expanded');
+      panel.hidden = false;
+      panel.classList.toggle('is-expanded', opening);
+      $('exOptionsToggle').classList.toggle('is-expanded', opening);
       $('exOptionsToggle').setAttribute('aria-expanded', String(opening));
       $('exOptionsToggle').querySelector('.ex-options-chevron').textContent = opening ? '⌃' : '⌄';
     });
     $('explanationOptions').addEventListener('click', event => {
       if (event.target.closest('button')) {
-        $('explanationOptions').hidden = true;
+        $('explanationOptions').classList.remove('is-expanded');
+        $('exOptionsToggle').classList.remove('is-expanded');
         $('exOptionsToggle').setAttribute('aria-expanded', 'false');
         $('exOptionsToggle').querySelector('.ex-options-chevron').textContent = '⌄';
       }
