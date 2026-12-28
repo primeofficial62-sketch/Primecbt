@@ -26,6 +26,9 @@ test("Admin Premium control supports OFF, TEST and LIVE through the central mast
   assert.match(adminApi, /\['off', 'test', 'live'\]\.includes\(requestedMode\)/);
   assert.match(adminHtml, /value="live"/);
   assert.match(adminHtml, /Premium LIVE/);
+  assert.match(adminHtml, /input\.addEventListener\('change'/);
+  assert.match(adminHtml, /saveButton\.click\(\)/);
+  assert.match(adminHtml, /Turn Premium LIVE ON/);
 });
 test("Countdown is injected across student pages, uses WAT launch time and excludes Practice", () => {
   assert.match(worker, /premium-launch-ui\.js/);
