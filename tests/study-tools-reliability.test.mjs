@@ -59,7 +59,7 @@ test("Cloudflare post-deploy verification checks both AI Learning Tools URLs", a
 test("PDF practice never reveals correctness or explanations during the exam", async () => {
   const html = await read("pdf-reader.html");
   const renderStart = html.indexOf("function pdfPracticeRenderQuestion()");
-  const finishStart = html.indexOf("function pdfPracticeFinish()");
+  const finishStart = html.indexOf("function pdfPracticeStartClock()");
   const correctionsStart = html.indexOf("function pdfPracticeShowCorrections()");
   assert.ok(renderStart >= 0 && finishStart > renderStart && correctionsStart > finishStart);
   const examRenderer = html.slice(renderStart, finishStart);
