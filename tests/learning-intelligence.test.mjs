@@ -145,3 +145,28 @@ test("AI Intelligence workspace exposes semantic search, memory, tasks and safe 
   assert.ok(start >= 0 && end > start, "new Intelligence workspace script should exist");
   assert.doesNotThrow(() => new vm.Script(page.slice(start + 8, end)), "new Intelligence workspace script must parse");
 });
+
+
+test("AI Tutor carries selected course identity into semantic retrieval and learning memory", async () => {
+  const chat = await read("ai-assistant-chat.js");
+  const tutor = await read("ai-tutor.js");
+  const assistant = await read("api/assistant.js");
+  const retrieval = await read("src/handlers/ai-intelligence.mjs");
+  const learning = await read("src/handlers/learning-intelligence.mjs");
+  assert.match(tutor, /courseId:chosenCourse\.id,courseCode:chosenCourse\.code/);
+  assert.match(tutor, /materialQuery\.ilike\('course','%'\+courseKey\+'%'\)/);
+  assert.match(tutor, /if\(topicResult\.error\)throw topicResult\.error/);
+  assert.match(chat, /payload\.course_id = activeCourseContext\.course_id/);
+  assert.match(chat, /payload\.course_code = activeCourseContext\.course_code/);
+  assert.match(chat, /course_code: learnerCourseCode/);
+  assert.match(retrieval, /filter_course_code: options\.course_code \|\| null/);
+  assert.match(assistant, /course_id=eq\.\$\{encodeURIComponent\(courseId\)\}/);
+  assert.match(assistant, /excerpts\(last\.content, token, courseId\)/);
+  assert.match(assistant, /ACTIVE COURSE SCOPE/);
+  assert.match(learning, /const courseCode = safeText\(body\.course_code, 80\) \|\| null/);
+  assert.doesNotThrow(() => new vm.Script(chat), "AI chat browser script must parse");
+  assert.doesNotThrow(() => new vm.Script(tutor), "AI Tutor course selector script must parse");
+  assert.ok(chat.includes('metadata: activeCourseContext ? { course_context: activeCourseContext } : {}'));
+  assert.ok(chat.includes("select('id,title,is_archived,metadata')"));
+  assert.match(chat, /learnerCourseCode/);
+});

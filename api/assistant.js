@@ -576,12 +576,13 @@ function keywords(text) {
   const words = (String(text).toLowerCase().match(/[a-z0-9]{4,}/g) || []).filter((w) => !STOP.has(w));
   return [...new Set(words)].sort((a, b) => b.length - a.length).slice(0, 4);
 }
-async function excerpts(text, token) {
+async function excerpts(text, token, courseId) {
   const kws = keywords(text);
   if (!kws.length) return '';
   try {
     const cond = kws.map((k) => `source_quote.ilike.*${k}*`).join(',');
-    const rows = await getRows(`questions?select=explanation,source_quote,source_material_id&source_quote=not.is.null&or=(${cond})&limit=6`, token);
+    const courseFilter = courseId ? `&course_id=eq.${encodeURIComponent(courseId)}` : '';
+    const rows = await getRows(`questions?select=explanation,source_quote,source_material_id&source_quote=not.is.null${courseFilter}&or=(${cond})&limit=6`, token);
     if (!rows.length) return '';
     const ids = [...new Set(rows.map((r) => r.source_material_id).filter(Boolean))];
     const titles = {};
@@ -728,6 +729,15 @@ return async function handler(request) {
   }
 
   const learningMode = body.learning_mode === true;
+  const suppliedCourseContext = body.course_context && typeof body.course_context === 'object' && !Array.isArray(body.course_context) ? body.course_context : {};
+  const rawCourseCode = typeof body.course_code === 'string' ? body.course_code : suppliedCourseContext.course_code;
+  const normalizedCourseCode = typeof rawCourseCode === 'string' ? rawCourseCode.trim().toUpperCase().slice(0, 40) : '';
+  const courseCode = /^[A-Z0-9][A-Z0-9 ._-]{0,39}$/.test(normalizedCourseCode) ? normalizedCourseCode : null;
+  const rawCourseId = typeof body.course_id === 'string' ? body.course_id : suppliedCourseContext.course_id;
+  const courseId = typeof rawCourseId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawCourseId.trim()) ? rawCourseId.trim() : null;
+  const courseTitle = String(suppliedCourseContext.course_title || body.course_title || '').trim().slice(0, 120);
+  const rawAcademicLevel = String(suppliedCourseContext.academic_level || body.academic_level || '').trim();
+  const academicLevel = /^[1-6]00$/.test(rawAcademicLevel) ? rawAcademicLevel : null;
   const webSearchMode = body.web_search_mode === 'deep' ? 'deep' : (body.web_search_mode === 'search' ? 'search' : null);
   const effectiveProAccess = true;
   // Keep a wider, bounded rolling window so references to earlier turns remain understandable.
@@ -768,7 +778,7 @@ return async function handler(request) {
   const last = messages[messages.length - 1];
   // Load student and course context only when the question needs it.
   const asksForPersonalContext = /\b(my|me|mine|i)\b.{0,55}\b(progress|result|score|streak|plan|schedule|weak|performance|accuracy|course|study|exam|session)\b|\b(what should i study|what am i weak at|how am i doing|my next step)\b/i.test(last.content);
-  const asksForCourseSources = /\b(uploaded|lecture|course material|course notes|pdf|source passage|according to my notes|from the material)\b/i.test(last.content);
+  const asksForCourseSources = !!courseCode || /\b(uploaded|lecture|course material|course notes|pdf|source passage|according to my notes|from the material)\b/i.test(last.content);
   const learningMemoryPromise = (async () => {
     try {
       const response = await fetch(SUPABASE_URL + '/rest/v1/ai_learning_profiles?select=profile&user_id=eq.' + encodeURIComponent(user.id) + '&limit=1', {
@@ -802,9 +812,9 @@ return async function handler(request) {
           asksForPersonalContext ? resultsBlock(user, token) : Promise.resolve('Test results not requested for this answer.'),
           (asksForCourseSources || asksForPersonalContext) && last.content.length > 12 ? (async () => {
             const [quoted, semanticCourse, semanticMemory] = await Promise.all([
-              asksForCourseSources ? excerpts(last.content, token).catch(() => '') : Promise.resolve(''),
+              asksForCourseSources ? (courseCode && !courseId ? Promise.resolve('') : excerpts(last.content, token, courseId).catch(() => '')) : Promise.resolve(''),
               asksForCourseSources ? retrieveCourseKnowledge(env, SUPABASE_URL, SUPABASE_KEY, token, user.id, last.content, {
-                kind: 'course_material', course_code: body.course_code || null, limit: 8
+                kind: 'course_material', course_code: courseCode, limit: 8
               }).catch((error) => {
                 console.warn('PRIME semantic course retrieval unavailable; using existing excerpts:', error?.message || String(error));
                 return [];
@@ -886,6 +896,11 @@ return async function handler(request) {
       ? SYSTEM_PROMPT(data, results, notes)
       : 'You are PRIME-CBT AI, a capable university academic assistant for students. Your primary job is to help the student understand, practise and revise accurately. Teach at university level while making difficult ideas accessible. Answer the exact question directly; explain concepts step by step; define technical terms; use relevant examples and analogies; show calculations with formulas, substitutions, units and checked answers; use LaTeX for mathematics; format comparisons as Markdown tables; explain why an answer is correct and address common misconceptions. For quizzes, ask one question at a time and wait for the student answer before revealing the solution. For revision, create structured notes, key definitions, formulas and exam traps. For practice, generate original questions and clearly label them as generated practice rather than verified past questions. Maintain the conversation context and understand follow-up references. Be honest about uncertainty, never invent course facts, sources or student records, and do not claim to access private course materials or personal analytics unless that information is supplied. Image understanding and implemented AI learning tools are available to every signed-in student.'),
   };
+  if (courseCode) {
+    systemMessage.content += '\\n\\nACTIVE COURSE SCOPE (student-selected): Course code ' + courseCode +
+      (courseTitle ? ' — ' + courseTitle : '') + (academicLevel ? '; academic level ' + academicLevel : '') +
+      '. Keep course-specific explanations within this selected course. Use only retrieved material filtered to this course or source content explicitly supplied in the conversation. Never substitute notes or knowledge chunks from another course. If the selected course material is unavailable, say so and distinguish general academic knowledge from PRIME course sources.';
+  }
   systemMessage.content += '\\n\\n' + conversationContinuity + '\\n\\n' + learningMemory + '\\n\\n' + adaptiveTeaching + '\\n\\n' + modeInstructions;
   const providerMessages = [systemMessage, ...finalMessages];
   const isLessonSection = learningMode && body.learning_part === 'lesson_section';
