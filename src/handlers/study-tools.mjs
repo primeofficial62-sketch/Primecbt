@@ -374,8 +374,9 @@ export async function handleStudyTools(request, env) {
     const fileUrl = new URL(mat.file_url);
     const extension = (fileUrl.pathname.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
     const mimeType = String(download.headers.get("content-type") || "").toLowerCase();
-    const isPdf = extension === "pdf" || mimeType.includes("application/pdf") ||
-      (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46);
+    const pdfSignature = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
+    const isPdf = extension === "pdf" || mimeType.includes("application/pdf") || pdfSignature;
+    if (isPdf && !pdfSignature) throw new HttpError(400, "This file does not appear to be a valid PDF.");
     const isTxt = extension === "txt" || mimeType.startsWith("text/plain");
     const isPptx = extension === "pptx" || mimeType.includes("presentationml.presentation");
     const isDocx = extension === "docx" || mimeType.includes("wordprocessingml.document");
