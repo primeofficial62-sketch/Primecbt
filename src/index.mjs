@@ -52,6 +52,10 @@ async function premiumFeatureForRequest(request) {
   }
   const action = String(body.action || "").toLowerCase();
   if (path === "/api/assistant") {
+    // Reservation finalisation only settles the student's own already-created action.
+    if (body.action === "finish_usage_reservation") return null;
+    // Every section of one Explain Course run shares a single Tutor allowance.
+    if (body.course_explainer === true) return "learn_ai_tutor";
     // Voice playback reads an already-metered Tutor answer; GET only checks access.
     if (request.method === "GET" || body.action === "speech") return null;
     return body.learning_mode === true ? "learn_ai_tutor" : "ai_tutor";
@@ -103,7 +107,13 @@ async function primeAiAccessResponse(request, env) {
   if (!featureKey) return { denied: null, reservationId: null, token };
   const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  const reservationId = crypto.randomUUID();
+  const requestBody = request.method === "GET" || request.method === "HEAD" ? {} : await request.clone().json().catch(() => ({}));
+  const courseExplainer = new URL(request.url).pathname === "/api/assistant" && requestBody.course_explainer === true;
+  const suppliedReservationId = String(requestBody.usage_reservation_id || "");
+  if (courseExplainer && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(suppliedReservationId)) {
+    return { denied: json({ error: "The course explanation session is invalid. Please start the explanation again.", code: "INVALID_USAGE_RESERVATION" }, 400) };
+  }
+  const reservationId = courseExplainer ? suppliedReservationId : crypto.randomUUID();
   try {
     const response = await fetch(url + "/rest/v1/rpc/prime_reserve_ai_usage", { method: "POST", headers: { apikey: key, authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ p_feature_key: featureKey, p_reservation_id: reservationId }), signal: AbortSignal.timeout(7000) });
     if (!response.ok) { console.error("PRIME shared AI usage reservation failed:", featureKey, response.status); return { denied: json({ error: "AI access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503) }; }
@@ -112,11 +122,14 @@ async function primeAiAccessResponse(request, env) {
       const limited = usage && usage.code === "PREMIUM_USAGE_LIMIT_REACHED";
       return { denied: json({ error: limited ? "You've used all " + (usage.limit || 3) + " free AI uses across PRIME CBT today. Your allowance resets at midnight (Lagos time)." : "This feature is not currently available for this account.", code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED", feature: featureKey, used: usage && usage.used, limit: usage && usage.limit, remaining: usage && usage.remaining, period: usage && usage.period }, limited ? 429 : 403) };
     }
-    return { denied: null, reservationId: usage.reservation_id || null, token };
+    return { denied: null, reservationId: usage.reservation_id || null, token, deferSettlement: courseExplainer };
   } catch (error) { console.error("PRIME shared AI usage reservation unavailable:", error?.message || String(error)); return { denied: json({ error: "AI access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503) }; }
 }
 async function finishAiUsageResponse(response, access, env) {
   if (!access || !access.reservationId) return response;
+  // Successful sections remain under one open reservation until the whole
+  // multi-section explanation explicitly finishes. Failed sections are refunded.
+  if (access.deferSettlement && response.ok) return response;
   const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   try {
@@ -124,6 +137,32 @@ async function finishAiUsageResponse(response, access, env) {
     if (!settled.ok) console.error("PRIME AI usage settlement failed:", response.status, settled.status);
   } catch (error) { console.error("PRIME AI usage settlement unavailable:", error?.message || String(error)); }
   return response;
+}
+async function finishAiUsageReservation(request, env) {
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  if (!token) return json({ error: "Please sign in to finish this AI action.", code: "AUTH_REQUIRED" }, 401);
+  let body = {};
+  try { body = await request.clone().json(); } catch (_) {}
+  const reservationId = String(body.usage_reservation_id || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reservationId)) return json({ error: "The AI usage reservation is invalid.", code: "INVALID_USAGE_RESERVATION" }, 400);
+  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  try {
+    const settled = await fetch(url + "/rest/v1/rpc/prime_finish_ai_usage", {
+      method: "POST",
+      headers: { apikey: key, authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ p_reservation_id: reservationId, p_success: body.success === true }),
+      signal: AbortSignal.timeout(7000)
+    });
+    if (!settled.ok) return json({ error: "Could not finalise this AI usage reservation.", code: "USAGE_SETTLEMENT_FAILED" }, 503);
+    const result = await settled.json().catch(() => ({}));
+    if (!result.saved) return json({ error: "The AI usage reservation could not be found for this account.", code: result.code || "RESERVATION_NOT_FOUND" }, 404);
+    return json({ ok: true, status: result.status || (body.success === true ? "success" : "failed"), refunded: result.refunded === true });
+  } catch (error) {
+    console.error("PRIME AI course-explainer settlement unavailable:", error?.message || String(error));
+    return json({ error: "Could not finalise this AI action. Please try again.", code: "USAGE_SETTLEMENT_UNAVAILABLE" }, 503);
+  }
 }
 export default {
   async scheduled(controller, env, ctx) {
@@ -258,6 +297,11 @@ export default {
         console.error("Connect invite preview failed:", error?.message || String(error));
         return new Response("Group invitation preview is temporarily unavailable.", { status: 503, headers: { "cache-control": "no-store", "retry-after": "5" } });
       }
+    }
+
+    if (incomingUrl.pathname === "/api/assistant" && request.method === "POST") {
+      const actionBody = await request.clone().json().catch(() => ({}));
+      if (actionBody.action === "finish_usage_reservation") return finishAiUsageReservation(request, env);
     }
 
     let aiAccess = null;
