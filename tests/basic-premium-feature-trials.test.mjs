@@ -44,7 +44,7 @@ test("PDF AI has its own three-use allowance and Premium bypass", () => {
   assert.match(pdf, /finish_ai_explanation/);
   assert.match(pdf, /all 3 free AI uses in the PDF Reader today/);
   assert.match(perFeatureMigration, /pool='ai_pdf_explanations'/);
-  assert.match(perFeatureMigration, /ai_feature:ai_pdf_explanations/);
+  assert.match(perFeatureMigration, /prime_ai_feature_usage_count\(uid,'ai_pdf_explanations'\)/);
 });
 
 test("Each deliberate PDF AI request consumes a trial, including cached explanations", () => {
