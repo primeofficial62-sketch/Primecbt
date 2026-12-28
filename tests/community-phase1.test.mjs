@@ -44,7 +44,7 @@ test('Community client checks PRIME CBT authentication and never inserts mock fe
 test('service worker rotates static caches without redundant page prewarming', async () => {
   const sw = await read('sw.js');
   assert.match(sw, /const VERSION = ["']v[0-9]+-[a-z0-9-]+["']/);
-  assert.match(sw, /prime-static-v132-phase3-global-checkin/);
+  assert.match(sw, /prime-static-v133-cbt-navigation-resilience/);
   assert.match(sw, /prime-offline-\$\{VERSION\}/);
   assert.doesNotMatch(sw, /PRIME_PREWARM/);
 });
