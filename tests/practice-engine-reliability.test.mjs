@@ -25,7 +25,7 @@ test('answers and pending result IDs survive page lifecycle and a reload', () =>
 test('a saved result is not submitted twice when final session confirmation needs retry', () => {
   assert.match(exam, /if \(S\.resultId\) return finalizeSubmission\(auto\)/);
   assert.match(exam, /S\.resultId = String\(data\);\s*save\(\);\s*await finalizeSubmission\(auto\)/);
-  assert.match(exam, /rpc\('complete_practice_session'/);
+  assert.match(exam, /rpcWithRetry\('complete_practice_session'/);
   assert.match(exam, /Retry finalisation/);
   assert.match(exam, /your answers will not be submitted twice/i);
 });
