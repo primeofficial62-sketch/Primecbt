@@ -785,7 +785,7 @@
         var success = document.getElementById('pp-splash');
         if (success) success.remove();
         receipt(confirmedReceipt);
-      }, 1400);
+      }, 2200);
       return true;
     }
 
@@ -827,7 +827,7 @@
       benefitsHtml +
       '<div class="pp-acts"><button type="button" class="pp-btn pp-full" id="ppGo">Start using Pro</button><button type="button" class="pp-btn pp-ghost pp-full" id="ppRc">View receipt</button></div></div>';
     o.querySelector('#ppGo').onclick = function () { o.remove(); document.dispatchEvent(new CustomEvent('prime:pro-changed', { detail: st })); };
-    o.querySelector('#ppRc').onclick = function () { receipt(r); };
+    o.querySelector('#ppRc').onclick = function () { o.remove(); receipt(r); };
   }
 
   /* ---------- receipt ---------- */
