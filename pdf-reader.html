@@ -2817,12 +2817,12 @@
     const pdfPractice={bankId:null,pool:[],questions:[],answers:{},index:0,seconds:0,timer:null,finished:false,count:10,minutes:15,loading:false};
     const pdfPracticeHistoryKey=()=>'primecbt_pdf_practice_seen_v2_'+String(material&&material.id||'');
     function pdfPracticeShow(view){['Setup','Exam','Results','Loading'].forEach(n=>{$('pdfPractice'+n).hidden=n.toLowerCase()!==view;});}
-    function pdfPracticeClose(){if(pdfPractice.timer)clearInterval(pdfPractice.timer);pdfPractice.timer=null;$('pdfPracticeOverlay').hidden=true;syncExplainFab();}
+    function pdfPracticeClose(){if(pdfPractice.timer)clearInterval(pdfPractice.timer);pdfPractice.timer=null;$('pdfPracticeOverlay').hidden=true;document.body.classList.remove('pdf-practice-active');syncExplainFab();}
     function pdfPracticeShuffle(list){const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
     function pdfPracticeSeen(){try{const value=JSON.parse(localStorage.getItem(pdfPracticeHistoryKey())||'[]');return Array.isArray(value)?value.map(String):[];}catch{return [];}}
     function pdfPracticeRemember(qs){try{const old=pdfPracticeSeen();localStorage.setItem(pdfPracticeHistoryKey(),JSON.stringify([...old,...qs.map(q=>String(q.id))].slice(-100)));}catch{}}
     async function pdfPracticeLoadBank(){
-      if(!material||!material.id||!/\.pdf(\?|#|$)/i.test(material.file_url||''))throw new Error('Open a PDF course material from PRIME CBT Materials to practise its questions.');
+      if(!material||!material.id||!pdfDoc||totalPages<1)throw new Error('Open a fully loaded PDF course material from PRIME CBT Materials to practise its questions.');
       const sb=await getSb();
       const {data:sessionData}=await sb.auth.getSession();
       if(!sessionData?.session?.access_token)throw new Error('Please sign in to practise this PDF.');
@@ -2881,7 +2881,7 @@
       pdfPractice.questions.forEach((q,i)=>{const card=document.createElement('article');card.className='pdf-practice-review';const h=document.createElement('h4');h.textContent=(i+1)+'. '+q.question;card.appendChild(h);const selected=pdfPractice.answers[i];const y=document.createElement('p');y.className=selected===q.answer_index?'right':'wrong';y.textContent='Your answer: '+(selected===undefined?'Not answered':String.fromCharCode(65+selected)+'. '+q.options[selected]);card.appendChild(y);const c=document.createElement('p');c.className='right';c.textContent='Correct answer: '+String.fromCharCode(65+q.answer_index)+'. '+q.options[q.answer_index];card.appendChild(c);const e=document.createElement('p');e.textContent=q.explanation||'Review this point in the source PDF.';card.appendChild(e);wrap.appendChild(card);});
       wrap.hidden=false;
     }
-    $('pdfPracticeFab').addEventListener('click',()=>{$('pdfPracticeOverlay').hidden=false;$('pdfPracticeTitle').textContent='Practise with this PDF';$('pdfPracticeSubtitle').textContent=(material&&material.title||'This PDF')+' · 100 questions from this document only';pdfPracticeShow('Setup');$('pdfPracticeError').hidden=true;syncExplainFab();});
+    $('pdfPracticeFab').addEventListener('click',()=>{closeExplain();if(pdfPractice.timer)clearInterval(pdfPractice.timer);pdfPractice.timer=null;$('pdfPracticeOverlay').hidden=false;$('pdfPracticeTitle').textContent='Practise with this PDF';$('pdfPracticeSubtitle').textContent=(material&&material.title||'This PDF')+' · 100 questions from this document only';pdfPracticeShow('Setup');$('pdfPracticeError').hidden=true;document.body.classList.add('pdf-practice-active');syncExplainFab();});
     $('pdfPracticeClose').addEventListener('click',pdfPracticeClose);
     $('pdfPracticeOverlay').addEventListener('click',e=>{if(e.target===$('pdfPracticeOverlay'))pdfPracticeClose();});
     $('pdfPracticeStart').addEventListener('click',()=>pdfPracticeStart(false));
@@ -2890,7 +2890,7 @@
     $('pdfPracticeSubmit').addEventListener('click',()=>{if(confirm('Submit your PDF practice now?'))pdfPracticeFinish();});
     $('pdfPracticeCorrections').addEventListener('click',pdfPracticeShowCorrections);
     $('pdfPracticeRetake').addEventListener('click',()=>pdfPracticeStart(true));
-    $('pdfPracticeBack').addEventListener('click',pdfPracticeClose);
+    $('pdfPracticeBack').addEventListener('click',()=>{pdfPracticeClose();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pdfPracticeOverlay').hidden)pdfPracticeClose();});
 
 
