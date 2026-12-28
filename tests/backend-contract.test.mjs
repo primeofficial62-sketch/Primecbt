@@ -157,7 +157,15 @@ test('PRIME AI composer exposes voice, camera, image creation and web research c
   assert.match(aiTutorPage, /--prime-ai-panel:#10192B/);
 });
 
-test('PRIME AI Tutor keeps study tools in the separate Learning Studio and formats voice dictation', () => {\n  assert.doesNotMatch(aiTutorPage, /id=\"openStudyTools\"|Study tools · Summaries|Study and learn · AI tools/);\n  assert.doesNotMatch(aiChat, /openTools\\(|/api/study-tools|Summaries and flashcards/);\n  assert.match(aiChat, /function formatVoiceDictation/);\n  assert.match(aiChat, /formattedTranscript/);\n  assert.match(aiTutorPage, /white-space:pre-wrap;overflow-wrap:anywhere/);\n});\n\ntest('PRIME AI image creation is authenticated and calls the configured image generation API', () => {
+test('PRIME AI Tutor keeps study tools in the separate Learning Studio and formats voice dictation', () => {
+  assert.doesNotMatch(aiTutorPage, /id="openStudyTools"|Study tools · Summaries|Study and learn · AI tools/);
+  assert.doesNotMatch(aiChat, /openTools\(|\/api\/study-tools|Summaries and flashcards/);
+  assert.match(aiChat, /function formatVoiceDictation/);
+  assert.match(aiChat, /formattedTranscript/);
+  assert.match(aiTutorPage, /white-space:pre-wrap;overflow-wrap:anywhere/);
+});
+
+test('PRIME AI image creation is authenticated and calls the configured image generation API', () => {
   assert.match(lessonImage, /auth\/v1\/user/);
   assert.match(lessonImage, /api\.openai\.com\/v1\/images\/generations/);
   assert.match(lessonImage, /OPENAI_API_KEY/);
