@@ -366,10 +366,6 @@ export async function handleStudyTools(request, env) {
       encodeURIComponent(materialId) + "&limit=1");
     const mat = material.ok && material.data?.[0];
     if (!mat) throw new HttpError(404, "Material not found.");
-    if (!/\.(pdf|pptx|docx|txt)(\?|#|$)/i.test(mat.file_url || "")) {
-      throw new HttpError(400, "Only PDF, PowerPoint (.pptx) or Word (.docx) and TXT materials can be used here.");
-    }
-
     const download = await fetch(mat.file_url, { signal: AbortSignal.timeout(20000) });
     if (!download.ok) throw new HttpError(502, "Could not open this file (" + download.status + ").");
     const bytes = new Uint8Array(await download.arrayBuffer());
@@ -377,13 +373,19 @@ export async function handleStudyTools(request, env) {
 
     const fileUrl = new URL(mat.file_url);
     const extension = (fileUrl.pathname.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
+    const mimeType = String(download.headers.get("content-type") || "").toLowerCase();
+    const isPdf = extension === "pdf" || mimeType.includes("application/pdf") ||
+      (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46);
+    const isTxt = extension === "txt" || mimeType.startsWith("text/plain");
+    const isPptx = extension === "pptx" || mimeType.includes("presentationml.presentation");
+    const isDocx = extension === "docx" || mimeType.includes("wordprocessingml.document");
+    if (!isPdf && !isTxt && !isPptx && !isDocx) {
+      throw new HttpError(400, "Only PDF, PowerPoint (.pptx), Word (.docx) and TXT materials can be used here.");
+    }
     let materialText = "";
     const parts = [];
-    if (extension === "txt") { materialText = new TextDecoder().decode(bytes).replace(/^\\uFEFF/, "").trim().slice(0, MAX_CHARS); }
-    else if (extension === "pdf") {
-      if (bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) {
-        throw new HttpError(400, "This file does not appear to be a valid PDF.");
-      }
+    if (isTxt) { materialText = new TextDecoder().decode(bytes).replace(/^\\uFEFF/, "").trim().slice(0, MAX_CHARS); }
+    else if (isPdf) {
       // Always send the original PDF to Gemini's document-capable endpoint.
       // This preserves scanned pages, selectable text, diagrams, tables and mixed PDFs
       // instead of silently summarising only the text layer.
@@ -417,6 +419,17 @@ export async function handleStudyTools(request, env) {
         key_points: Array.isArray(output.key_points) ? output.key_points.map(String).slice(0, 15) : [],
         likely_questions: Array.isArray(output.likely_questions) ? output.likely_questions.map(String).slice(0, 10) : []
       });
+    }
+
+    if (action === "flashcards") {
+      output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
+        head + "Create 8 to 12 high-quality active-recall flashcards using ONLY the supplied material. Each front must ask one precise question or name one concept; each back must give a concise, accurate answer. Avoid duplicates, vague prompts and unsupported facts. Keep each side short enough to review quickly. Return JSON: {\"flashcards\":[{\"front\":\"\",\"back\":\"\"}]}" + tail);
+      const flashcards = Array.isArray(output?.flashcards)
+        ? output.flashcards.filter((card) => card && String(card.front || "").trim() && String(card.back || "").trim())
+          .map((card) => ({ front: String(card.front).slice(0, 600), back: String(card.back).slice(0, 900) })).slice(0, 12)
+        : [];
+      if (flashcards.length < 4) throw new HttpError(502, "The assistant could not create enough reliable flashcards. Please try again.");
+      return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, flashcards });
     }
 
     if (action === "quiz") {
