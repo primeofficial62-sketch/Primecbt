@@ -2,7 +2,7 @@
   "use strict";
   var path = (location.pathname || "").toLowerCase();
   // Practice and Mock Practice are deliberately excluded from all launch UI.
-  if (/^\/(?:practice|cbt|mock)(?:[-/]|\.|$)/.test(path) ||
+  if (/^\/(?:practice|cbt|mock|results)(?:[-/]|\.|$)/.test(path) ||
       path.indexOf("/admin") === 0 || /^\/(?:login|signup|auth)(?:\.html)?$/.test(path)) return;
 
   var launchAt = Date.parse("2026-12-29T21:00:00+01:00");
