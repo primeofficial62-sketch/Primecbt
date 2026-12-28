@@ -24,6 +24,8 @@
   var pendingImage = null;   // compressed photo waiting to be sent
   var pendingDocument = null;
   var pendingWebSearchMode = null;
+  // Active course scope is set by Explain Course and travels with every tutor turn.
+  var activeCourseContext = null;
 
   // ---------- helpers ----------
   function el(tag, cls, text) {
@@ -241,6 +243,8 @@
     var selected = await sb.from('ai_conversations').select('id,title,is_archived')
       .eq('id', id).eq('user_id', userId).maybeSingle();
     if (selected.error || !selected.data) return false;
+    // Course metadata is not yet persisted with conversation rows; never carry a prior chat's scope into this one.
+    activeCourseContext = null;
     var result = await sb.from('ai_messages').select('id,role,content,created_at')
       .eq('user_id', userId).eq('conversation_id', id).order('created_at', { ascending: true }).limit(100);
     if (result.error) { persistFailed(result.error); return false; }
@@ -540,6 +544,7 @@
               action: 'record_turn',
               user_message: String(learnerEntry.content || '').slice(0, 5000),
               assistant_message: full.slice(0, 9000),
+              course_code: activeCourseContext && activeCourseContext.course_code || null,
               recent_context: history.slice(-8).map(function (item) { return { role: item.role, content: item.content }; })
             })
           });
@@ -558,6 +563,11 @@
         today: ymd(new Date()),
         tutor_mode: (document.getElementById('tutorModeSelect') || {}).value || 'adaptive'
       };
+      if (activeCourseContext) {
+        payload.course_id = activeCourseContext.course_id || null;
+        payload.course_code = activeCourseContext.course_code || null;
+        payload.course_context = activeCourseContext;
+      }
       // a photo is sent only with the newest student message
       var attachedContext = history.slice().reverse().find(function (message) { return (message.image || message.document) && !message.courseExplainer; });
       if (lastEntry && lastEntry.role === 'user' && lastEntry.image) payload.image = lastEntry.image;
@@ -694,6 +704,7 @@
   async function newChat() {
     if (controller) controller.abort();
     activeConversationId = null;
+    activeCourseContext = null;
     history = [];
     chatStream.innerHTML = '';
     clearPhoto();
@@ -1331,9 +1342,14 @@
   window.PRIMEAI.explainCourseMaterials = async function(options) {
     options=options||{};var courseName=String(options.course||'Selected course'),levelName=String(options.level||'');
     var files=Array.isArray(options.materials)?options.materials:[],topicNames=Array.isArray(options.topics)?options.topics:[];
+    var courseCode=String(options.courseCode||'').trim().toUpperCase();
+    var courseId=String(options.courseId||'').trim();
+    var courseTitle=String(options.courseTitle||courseName).trim();
     if(!files.length&&!topicNames.length)throw new Error('Select at least one PDF or topic.');
     if(busy||loading)throw new Error('Please wait until the current AI response finishes.');
-    await newChat();showIntro(false);var completed=0;
+    await newChat();
+    activeCourseContext={course_id:courseId,course_code:courseCode,course_title:courseTitle,academic_level:levelName};
+    showIntro(false);var completed=0;
     for(var fileIndex=0;fileIndex<files.length;fileIndex++){
       var material=files[fileIndex];if(!material.file_url)throw new Error('The PDF "'+(material.title||'Untitled')+'" has no file link.');
       note('Opening PDF '+(fileIndex+1)+' of '+files.length+': '+(material.title||'Untitled')+'…');
