@@ -76,7 +76,7 @@
 <link rel="stylesheet" href="/assets/phase4-index-inline-1.css?v=20261224">
 <link rel="stylesheet" href="prime-motion.css?v=1">
 
-<link rel="stylesheet" href="/assets/phase4-index-inline-2.css?v=20261224">
+<link rel="stylesheet" href="/assets/phase4-index-inline-2.css?v=20261229-get-started">
 
 
 
@@ -130,6 +130,7 @@
     <a href="/founder/micheal-aliu">Meet the Founder</a>
     <a href="https://wa.me/2349059538257?text=Hello%20PRIME%20CBT%20Support%2C%20I%20need%20assistance%20with%20the%20app." target="_blank" rel="noopener noreferrer">Contact Support</a>
     <a href="/signup.html">Create your account</a>
+    <a href="/login.html?mode=login">Sign in</a>
   </nav>
 
   <div class="pcbt-logo-intro" id="pcbtLogoIntro" aria-label="PRIME CBT logo animation">
@@ -185,11 +186,20 @@
         </article>
       </div>
       <div class="pcbt-controls">
+        <button class="pcbt-start" id="pcbtGetStarted" type="button">Get Started <span aria-hidden="true">→</span></button>
         <div class="pcbt-dots" id="pcbtDots" aria-label="Welcome slides">
           <button type="button" class="is-active" data-go-slide="0" aria-label="Slide 1"></button><button type="button" data-go-slide="1" aria-label="Slide 2"></button><button type="button" data-go-slide="2" aria-label="Slide 3"></button><button type="button" data-go-slide="3" aria-label="Slide 4"></button><button type="button" data-go-slide="4" aria-label="Slide 5"></button>
         </div>
         <button class="pcbt-next" id="pcbtNext" type="button">Next <span aria-hidden="true">→</span></button>
       </div>
+      <section class="pcbt-account" id="pcbtAccount" aria-labelledby="pcbtAccountTitle" tabindex="-1" hidden>
+        <span class="pcbt-kicker">YOUR NEXT STEP STARTS HERE</span>
+        <h2 id="pcbtAccountTitle">Get started with PRIME CBT</h2>
+        <p>Create an account to begin learning, or sign in to continue your journey.</p>
+        <a href="/signup.html" class="pcbt-account-signup">Create your account <span aria-hidden="true">→</span></a>
+        <a href="/login.html?mode=login" class="pcbt-account-signin">Sign in to your account <span aria-hidden="true">→</span></a>
+        <button class="pcbt-account-back" id="pcbtAccountBack" type="button">Back to welcome</button>
+      </section>
     </div>
 
   </div>
@@ -222,6 +232,9 @@ if ("serviceWorker" in navigator) {
   var intro=document.getElementById('pcbtLogoIntro'),main=document.getElementById('pcbtMain');
   var slides=Array.from(root.querySelectorAll('.pcbt-slide')),dots=Array.from(root.querySelectorAll('[data-go-slide]'));
   var next=document.getElementById('pcbtNext');
+  var getStarted=document.getElementById('pcbtGetStarted');
+  var account=document.getElementById('pcbtAccount');
+  var accountBack=document.getElementById('pcbtAccountBack');
   var menuButton=document.getElementById('pcbtMenuToggle'),menu=document.getElementById('pcbtMenu');
   var active=0,timer=null,started=false;
   function animateLogo(){
@@ -249,7 +262,6 @@ if ("serviceWorker" in navigator) {
       ],{duration:1450,delay:2450,easing:'steps(9,end)',fill:'forwards'});
     }
   }
-  animateLogo();
   function runSvgMotion(el,frames,duration,delay,easing){
     if(!el||typeof el.animate!=='function')return;
     el.style.transformBox='fill-box';
@@ -289,13 +301,28 @@ if ("serviceWorker" in navigator) {
     add('.pcbt-swoosh',[{strokeDashoffset:'320',opacity:.2},{strokeDashoffset:'0',opacity:1}],2300);
   }
   function reveal(){if(started)return;started=true;intro.hidden=true;main.hidden=false;show(0);play();}
+  // Reveal the welcome page even on older mobile WebViews without the
+  // Web Animations API. The logo animation is decorative, never a page gate.
+  window.setTimeout(reveal,4200);
+  try { animateLogo(); } catch(error) { console.warn('PRIME CBT logo animation unavailable; showing welcome page normally.',error); }
   function show(index){active=Math.max(0,Math.min(index,slides.length-1));slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});animateActiveSlide(slides[active]);var finalSlideVisible=active===slides.length-1;root.classList.toggle('is-final-slide',finalSlideVisible);next.innerHTML=finalSlideVisible?'Continue <span aria-hidden="true">→</span>':'Next <span aria-hidden="true">→</span>';}
   function play(){if(timer)clearInterval(timer);timer=setInterval(function(){if(active<slides.length-1)show(active+1);else{clearInterval(timer);timer=null}},7200);}
-  // Keep the complete logo introduction on screen before the welcome slides.
-  // Reduced-motion users see the finished mark, but the intro is not skipped.
-  window.setTimeout(reveal,7200);
+  function showAccount(){
+    if(timer){clearInterval(timer);timer=null;}
+    root.classList.add('is-account-stage');
+    account.hidden=false;
+    account.focus({preventScroll:true});
+  }
+  function hideAccount(){
+    root.classList.remove('is-account-stage');
+    account.hidden=true;
+    show(active);
+    play();
+  }
   dots.forEach(function(dot){dot.addEventListener('click',function(){reveal();show(Number(dot.dataset.goSlide));play()})});
-  next.addEventListener('click',function(){if(active===slides.length-1){window.location.assign('/signup.html');return;}show(active+1);play()});
+  getStarted.addEventListener('click',showAccount);
+  accountBack.addEventListener('click',hideAccount);
+  next.addEventListener('click',function(){if(active===slides.length-1){showAccount();return;}show(active+1);play()});
   menuButton.addEventListener('click',function(){var open=menu.classList.toggle('is-open');menuButton.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-hidden',String(!open));});
   document.addEventListener('click',function(e){if(menu.classList.contains('is-open')&&!menu.contains(e.target)&&!menuButton.contains(e.target)){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true')}});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.classList.contains('is-open')){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true');menuButton.focus()}});

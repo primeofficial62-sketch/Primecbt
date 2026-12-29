@@ -700,6 +700,19 @@ test('student lessons have no hidden Premium upsell or client-side entitlement g
   assert.match(learnClient, /Full AI-generated lessons are available to every signed-in student/);
 });
 
+test('welcome page always exposes a working Get Started path to sign-up and sign-in', () => {
+  assert.match(welcomePage, /id="pcbtGetStarted"/);
+  assert.match(welcomePage, /id="pcbtAccount"[^>]*hidden/);
+  assert.match(welcomePage, /href="\/signup\.html" class="pcbt-account-signup"/);
+  assert.match(welcomePage, /href="\/login\.html\?mode=login" class="pcbt-account-signin"/);
+  assert.match(welcomePage, /getStarted\.addEventListener\('click',showAccount\)/);
+  assert.match(welcomePage, /accountBack\.addEventListener\('click',hideAccount\)/);
+  assert.match(welcomePage, /root\.classList\.add\('is-account-stage'\)/);
+  assert.match(welcomePage, /window\.setTimeout\(reveal,4200\)/);
+  assert.match(welcomePage, /try \{ animateLogo\(\); \} catch\(error\)/);
+  assert.doesNotMatch(welcomePage, /window\.setTimeout\(reveal,7200\)/);
+});
+
 test('PRIME CBT support and privacy contact use WhatsApp instead of email', () => {
   assert.match(welcomePage, /wa\.me\/2349059538257/);
   assert.match(legalPage, /wa\.me\/2349059538257/);
