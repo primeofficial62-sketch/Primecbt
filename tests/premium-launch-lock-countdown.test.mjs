@@ -64,5 +64,6 @@ test("Plan entry points and plan metadata remain private until LIVE, separately 
   assert.match(privatePlanMigration, /plans'',case when premium_mode=''live''/);
   assert.match(privatePlanMigration, /premium_access_status\(\)->>''launch_mode'' = ''live''/);
   assert.match(ui, /href\.indexOf\('premium.html'\)/);
+  assert.match(ui, /href\.indexOf\('transactions.html'\)/);
   assert.match(ui, /setPlanEntryVisibility\(false\)/);
 });
