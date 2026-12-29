@@ -48,8 +48,11 @@ test("Student Materials loads the complete all-plan PDF catalogue while course-t
   assert.match(learn, /Show every course PDF to every authenticated student/);
   assert.match(learn, /Include both current PRIME-CBT Worker\/R2 URLs and supported legacy Supabase URLs/);
   assert.doesNotMatch(learn, /\.like\(['"]file_url['"]/);
-  assert.match(learn, /m\.file_url\s*&&\s*\/\\\.pdf/);
-  assert.match(topics, /like\(\s*'file_url'\s*,\s*'%\/api\/material-pdf\/%'\s*\)/);
+  assert.match(learn, /isPdfMaterial\(m\)/);
+  assert.match(learn, /file_type,category,topic,created_at/);
+  assert.match(learn, /get_course_topics_catalog/);
+  assert.match(learn, /courseTopicDisplayKey/);
+  assert.match(learn, /\/api\\\/material-pdf/);
 });
 
 
