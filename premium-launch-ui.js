@@ -115,7 +115,7 @@
   }
   var style = document.createElement("style");
   style.textContent = [
-    ".prime-premium-coming-soon{position:relative!important;cursor:not-allowed!important;opacity:.78}",
+    ".prime-premium-coming-soon{position:relative!important;cursor:not-allowed!important;opacity:1!important;background:#10192B!important;background-color:#10192B!important;background-image:none!important;border-color:#263B50!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 12px 28px rgba(0,0,0,.24)!important}",
     ".prime-premium-coming-soon:after{content:'🔒 Coming Soon';display:inline-flex;align-items:center;gap:4px;margin-left:7px;padding:3px 8px;border:1px solid #263653;border-radius:999px;color:#31D3A2;font-size:10px;font-weight:800;line-height:1.4;vertical-align:middle;white-space:nowrap}",
     ".prime-premium-notice-backdrop{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(3,8,19,.88)}",
     ".prime-premium-notice,.prime-premium-blocked-card{width:min(100%,420px);padding:30px 24px;border:1px solid #20304E;border-radius:22px;background:#10192B;color:#F4F8FC;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.4)}",
