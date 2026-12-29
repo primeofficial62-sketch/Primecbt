@@ -77,7 +77,8 @@
             if(accessResult.error) throw accessResult.error;
             var access=accessResult.data||{};
             var paymentReturn = new URLSearchParams(window.location.search).has('payment_ref');
-            if(access.premium_mode!=='live' || access.can_manage!==true || (!paymentReturn && access.can_subscribe!==true && access.is_pro!==true && access.is_unlimited!==true)){
+            var testPlanAccess=access.premium_mode==='test' && access.can_manage===true && (access.is_tester===true || access.is_preview===true);
+            if((access.premium_mode!=='live' && !testPlanAccess) || access.can_manage!==true || (!paymentReturn && access.can_subscribe!==true && access.is_pro!==true && access.is_unlimited!==true)){
               window.location.replace('home.html');
               return;
             }
