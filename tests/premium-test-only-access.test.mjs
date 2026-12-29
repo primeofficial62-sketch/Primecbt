@@ -6,6 +6,8 @@ const rpcMigration = readFileSync(new URL("../supabase/migrations/20261227201000
 const launchMigration = readFileSync(new URL("../supabase/migrations/20261228230000_premium_launch_lock_and_countdown.sql", import.meta.url), "utf8");
 const privatePlanMigration = readFileSync(new URL("../supabase/migrations/20261229090000_lock_premium_plan_surfaces_until_live.sql", import.meta.url), "utf8");
 const metadataMigration = readFileSync(new URL("../supabase/migrations/20261229100000_hide_prelaunch_plan_metadata.sql", import.meta.url), "utf8");
+const transactions = readFileSync(new URL("../transactions.html", import.meta.url), "utf8");
+const metadataMigration = readFileSync(new URL("../supabase/migrations/20261229100000_hide_prelaunch_plan_metadata.sql", import.meta.url), "utf8");
 const adminApi = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 const premiumPage = readFileSync(new URL("../premium.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
@@ -66,4 +68,10 @@ test("OFF and TEST suppress internal Unlimited, Pro, Elite and tester metadata f
   assert.match(metadataMigration, /'plan_code'',case when premium_mode=''live'' then/);
   assert.match(metadataMigration, /'is_unlimited'',unlimited_override and premium_mode=''live''/);
   assert.match(metadataMigration, /'is_preview'',is_tester and premium_mode=''live''/);
+});
+
+test("Payments, receipts and plan badges are also hidden from students until LIVE", () => {
+  assert.match(transactions, /planAccess\.premium_mode!=='live'\|\|planAccess\.can_manage!==true/);
+  assert.match(privatePlanMigration, /href\.indexOf\('transactions\.html'\)/);
+  assert.match(metadataMigration, /'plan_name'',case when premium_mode=''live'' then/);
 });
