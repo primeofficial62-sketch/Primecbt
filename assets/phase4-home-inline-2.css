@@ -250,7 +250,7 @@ button.nav-item{background:none;border:none;font-family:inherit}
 .update-time{font-size:.7rem;color:var(--mut);margin-top:2px}
 
 /* Popups, toast, sheets */
-.notif-popup{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:12px;z-index:200;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--em);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(5,11,26,.55);cursor:pointer;opacity:0;transform:translateY(-24px);pointer-events:none;transition:opacity .3s,transform .3s}
+.notif-popup{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;right:12px;z-index:200;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--em);border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(5,11,26,.55);cursor:pointer;opacity:0;transform:translateY(-24px);pointer-events:none;transition:opacity .3s,transform .3s}
 .notif-popup.show{opacity:1;transform:none;pointer-events:auto}
 .notif-popup-body{flex:1;min-width:0}
 .notif-popup-title{font-size:.9rem;font-weight:700}
