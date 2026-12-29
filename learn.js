@@ -81,17 +81,17 @@ function ensureLessonRenderer(){
  return lessonRendererPromise;
 }
 function normalizeMathSource(value){
- const lines=String(value??'').replace(/\\r\\n/g,'\\n').split('\\n');
+ const lines=String(value??'').replace(/\r\n/g,'\n').split('\n');
  let inFence=false;
  return lines.map(line=>{
-  if(/^\\s*```/.test(line)){inFence=!inFence;return line;}
+  if(line.trimStart().slice(0,3)===String.fromCharCode(96,96,96)){inFence=!inFence;return line;}
   if(inFence)return line;
   const trimmed=line.trim();
-  if(!trimmed||/^\\$\\$|^\\\\\\[|^\\\\\\(|^\\$/.test(trimmed))return line;
-  const rawLatex=/^\\\\(?:frac|sqrt|sum|int|lim|prod|begin|mathrm|text|alpha|beta|theta|pi|times|cdot|left|right|overline|underline|Delta|pm|leq|geq|neq|approx|partial)\\b/.test(trimmed);
-  const equation=trimmed.length<=180&&/=/.test(trimmed)&&/(?:\\d|[×*/^]|\\b[xX]\\b|\\\\(?:times|cdot|frac|sqrt|sum|int|pi|theta))/.test(trimmed)&&!/^[-*#>]\\s/.test(trimmed);
-  return rawLatex||equation?'$'+trimmed+'$':line;
- }).join('\\n');
+  if(!trimmed||trimmed.startsWith("$$")||trimmed.startsWith("\\[")||trimmed.startsWith("\\(")||trimmed.startsWith("$"))return line;
+  const rawLatex=/^\\(?:frac|sqrt|sum|int|lim|prod|begin|mathrm|text|alpha|beta|theta|pi|times|cdot|left|right|overline|underline|Delta|pm|leq|geq|neq|approx|partial)\b/.test(trimmed);
+  const equation=trimmed.length<=180&&/=/.test(trimmed)&&/(?:\d|[×*/^]|\b[xX]\b|\\(?:times|cdot|frac|sqrt|sum|int|pi|theta))/.test(trimmed)&&!/^[-*#>]\s/.test(trimmed);
+  return rawLatex||equation?'$$'+trimmed+'$$':line;
+ }).join('\n');
 }
 function markdown(s){
  const source=normalizeMathSource(s);
