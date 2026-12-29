@@ -34,5 +34,5 @@ test('Premium LIVE lets every account view and buy plans without turning Basic i
 test('Basic keeps the 10-question session cap while paid tiers use unlimited practice', () => {
   assert.match(practiceSetup, /state\.maxQ = premium\?\.feature_flags\?\.unlimited_practice === true \? null : 10/);
   assert.match(migration, /set plan = 'basic'.*where plan is null/s);
-  assert.match(migration, /update public\.admin_settings[\s\S]*key='pro_mode'/);
+  assert.match(migration, /update public\.admin_settings[\s\S]*key\s*=\s*'pro_mode'/);
 });
