@@ -81,3 +81,14 @@ test('Bulk PDF save creates each material once and links source topics per PDF',
   assert.match(handler, /file\.materialId/);
   assert.match(handler, /Retry Save Changes; already-saved PDFs will not be duplicated/);
 });
+
+test('Bulk PDF review stays inside the single existing Add Material upload field', () => {
+  const uploadStart = adminHtml.indexOf("if (f.type === 'upload')");
+  const uploadEnd = adminHtml.indexOf("if (f.type === 'hidden')", uploadStart);
+  const uploadField = adminHtml.slice(uploadStart, uploadEnd);
+  assert.match(uploadField, /id="f_upload"[^>]*multiple/);
+  assert.match(uploadField, /id="materialTopicReview"/);
+  assert.match(uploadField, /pdf-upload-review/);
+  assert.doesNotMatch(adminHtml, /upStatus'\)\.insertAdjacentElement\('afterend',host\)/);
+  assert.match(adminHtml, /uploadField\.appendChild\(host\)/);
+});
