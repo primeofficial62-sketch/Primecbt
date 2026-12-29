@@ -14,12 +14,12 @@ test('Premium test-account admin actions use one canonical approved list', () =>
   assert.match(add, /current\.includes\(email\)/);
   assert.match(add, /current\.length >= 500/);
   assert.match(add, /const keys = 'premium_preview_emails'/);
-  assert.match(add, /key: 'premium_preview_emails'/);
+  assert.match(add, /for \(const key of \['premium_preview_emails'\]\)/);
   assert.doesNotMatch(add, /pro_test_emails|paystack_test_emails/);
   assert.match(remove, /await requireAuth\(req\)/);
   assert.match(remove, /value !== email/);
   assert.match(remove, /const keys = 'premium_preview_emails'/);
-  assert.match(remove, /key: 'premium_preview_emails'/);
+  assert.match(remove, /for \(const key of \['premium_preview_emails'\]\)/);
   assert.doesNotMatch(remove, /pro_test_emails|paystack_test_emails/);
   assert.match(premiumGet, /premium_preview_emails/);
   assert.doesNotMatch(premiumGet, /pro_test_emails|paystack_test_emails/);
