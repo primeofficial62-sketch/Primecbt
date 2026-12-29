@@ -33,7 +33,7 @@ test('Lesson flashcards use a bounded fast provider path and a retry control', (
   assert.match(learn, /retry\.textContent='Try again'/);
 });
 
-test('The shared PRIME AI intelligence standard is applied across all major AI handlers', () => {
+test('The shared PRIME AI intelligence standard is applied across all major AI handlers', async () => {
   assert.match(standard, /PRIME AI INTELLIGENCE STANDARD/);
   for (const path of ['../api/assistant.js','../src/handlers/study-tools.mjs','../src/handlers/explain.mjs','../src/handlers/ai-intelligence.mjs','../src/handlers/learning-intelligence.mjs']) {
     const source = await readFile(new URL(path, import.meta.url), 'utf8');
