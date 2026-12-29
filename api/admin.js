@@ -17,7 +17,7 @@
 // BACKGROUND JOBS: "queue_generation" saves jobs in "question_jobs". The Cloudflare Worker schedule
 // invokes "run_jobs" every 2 minutes; each invocation safely claims, processes, and checkpoints work.
 //
-// PRIME PRO: the switch lives in admin_settings (keys pro_mode and pro_test_emails). The waitlist is the table pro_waitlist
+// PRIME PRO: the unified mode lives in admin_settings; approved testers use premium_preview_emails. The waitlist is the table pro_waitlist
 // (notified_at). Payments are in pro_payments. Packages are in pro_packages.
 //
 // Needs in package.json (project root): "pdf-parse": "1.1.1", "jszip": "3.10.1", "cfb": "1.2.2", "pdf-lib": "1.17.1"
