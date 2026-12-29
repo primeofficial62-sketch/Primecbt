@@ -327,7 +327,7 @@ async function getCourseMaterialsCatalog(ownerId){
   const studentRows=rows.filter(function(item){
    const category=String(item.category||'').trim().toLowerCase();
    const type=String(item.material_type||'').trim().toLowerCase();
-   return !/(^|\\s)past[\\s_-]*questions?(\\s|$)/i.test(category) && !/(^|\\s)past[\\s_-]*questions?(\\s|$)/i.test(type);
+   return !/past[\s_-]*questions?/i.test(category) && !/past[\s_-]*questions?/i.test(type);
   });
   const result={data:studentRows,error:null};
   if(String(user?.id||'')===ownerId){
