@@ -222,8 +222,8 @@ async function extractMaterialTopics(url){
  try{raw=await Promise.race([work,timeout]);}
  finally{clearTimeout(timeoutId);try{if(pdf)await pdf.destroy();else await loadingTask.destroy();}catch(_){}}
  const stop=/^(contents?|table of contents|references?|bibliography|index|preface|foreword|acknowledg\w*|summary|conclusions?|objectives?|review questions?|exercises?|answers?|appendix.*|further reading|abstract|glossary)$/i,seen=new Set(),out=[];
- raw.forEach(value=>{let t=String(value||'').replace(/\s+/g,' ').replace(/^\s*((chapter|topic|unit|module|lesson|section)\s*)?([0-9]+(\.[0-9]+)*|[ivxl]+)[.):\-\s]+/i,'').replace(/[.:\s]+$/,'').trim();const k=topicKey(t);if(t.length>=2&&t.length<=100&&!stop.test(t)&&/[a-z]/i.test(t)&&k&&!seen.has(k)){seen.add(k);out.push(t);}});
- return out.slice(0,50);
+ raw.forEach(value=>{let t=String(value||'').replace(/\s+/g,' ').replace(/^\s*((chapter|topic|unit|module|lesson|section)\s*)?([0-9]+(\.[0-9]+)*|[ivxl]+)[.):\-\s]+/i,'').replace(/[.:\s]+$/,'').trim();const k=materialTopicDbKey(t);if(t.length>=2&&t.length<=100&&!stop.test(t)&&/[a-z]/i.test(t)&&k&&!seen.has(k)){seen.add(k);out.push(t);}});
+ return out.slice(0,120);
 }
 function materialTopicDbKey(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
 function normalizeExtractedMaterialTopics(values){
@@ -232,7 +232,7 @@ function normalizeExtractedMaterialTopics(values){
   const topic=String(value||'').replace(/\s+/g,' ').trim();
   const key=materialTopicDbKey(topic);
   // Match the material_topics INSERT policy before sending any batch to Supabase.
-  if(topic.length<4||topic.length>80||!key||!isReadableLearnTopic(topic)||seen.has(key))return;
+  if(topic.length<2||topic.length>80||!key||!isReadableLearnTopic(topic)||seen.has(key))return;
   seen.add(key);valid.push(topic);
  });
  return valid.slice(0,120);
@@ -259,7 +259,7 @@ function renderCoursePdfMaterials(){
   });
 }
 function normalizeMaterialCourse(value){return String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
-function isPdfMaterial(material){const url=String(material&&material.file_url||'').split(/[?#]/)[0],type=String(material&&material.file_type||'').toLowerCase();return !!material?.file_url&&( /\\.pdf$/i.test(url)||/\\/api\\/material-pdf\\//i.test(url)||/application\\/pdf|(^|[^a-z])pdf($|[^a-z])/i.test(type));}
+function isPdfMaterial(material){const url=String(material&&material.file_url||'').split(/[?#]/)[0],type=String(material&&material.file_type||'').toLowerCase();return !!material?.file_url&&(/\.pdf$/i.test(url)||/\/api\/material-pdf\//i.test(url)||/application\/pdf|(^|[^a-z])pdf($|[^a-z])/i.test(type));}
 function courseTopicDisplayKey(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();}
 const materialsCatalogRequests=new Map();
 let materialsCatalogCache={userId:null,expiresAt:0,data:null};
@@ -310,8 +310,7 @@ async function loadCoursePdfMaterials(){
  }
  if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
  courseMaterials=(r.data||[]).filter(m=>
-  normalizeMaterialCourse(m.course)===courseKey &&
-  m.file_url && /\.pdf(\?|#|$)/i.test(m.file_url)
+  normalizeMaterialCourse(m.course)===courseKey && isPdfMaterial(m)
  ).sort((a,b)=>{
   // Compare numbered Part / Module / Unit / Chapter labels by their actual
   // numbers first, then use a natural title comparison for the remaining text.
