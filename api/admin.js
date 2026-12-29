@@ -1077,7 +1077,7 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
       }
       if (response.status === 429 && /tokens per minute|\\bTPM\\b/i.test(groqErrorMessage)) {
         const retryHeader = Number(response.headers.get('retry-after') || 0);
-        const retryText = groqErrorMessage.match(/try again in\\s+(\d+(?:\\.\d+)?)\\s*s/i);
+        const retryText = groqErrorMessage.match(/try again in\\s+(\d+(?:\.\d+)?)\\s*s/i);
         const resetText = String(response.headers.get('x-ratelimit-reset-tokens') || '').match(/([\d.]+)s?/i);
         const retrySeconds = Math.max(1, retryHeader, retryText ? Number(retryText[1]) : 0, resetText ? Number(resetText[1]) : 0);
         groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + Math.min(30, retrySeconds) * 1000);
@@ -6076,7 +6076,7 @@ const actions = {
       const emails = Array.isArray(b.preview_emails) ? b.preview_emails : [];
       if (emails.length > 500) throw new HttpError(400, 'You can allow up to 500 approved test accounts.');
       cleanEmails = Array.from(new Set(emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean)));
-      if (cleanEmails.some(function (email) { return !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email); })) {
+      if (cleanEmails.some(function (email) { return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) {
         throw new HttpError(400, 'Enter valid email addresses for approved test accounts.');
       }
     }
