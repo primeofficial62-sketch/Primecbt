@@ -24,7 +24,7 @@ test("study-tools API recognises extensionless and signed R2 PDFs by content", a
   assert.match(handler, /const isPdf = extension === "pdf" \|\| mimeType\.includes\("application\/pdf"\)/);
   assert.match(handler, /const pdfSignature = bytes\[0\] === 0x25 && bytes\[1\] === 0x50 && bytes\[2\] === 0x44 && bytes\[3\] === 0x46/);
   assert.match(handler, /if \(isPdf && !pdfSignature\)/);
-  assert.match(handler, /async function readMaterialBytes\(mat, env\)/);
+  assert.match(handler, /export async function readMaterialBytes\(mat, env\)/);
   assert.match(handler, /const materialFile = await readMaterialBytes\(mat, env\)/);
   assert.match(handler, /env\.PDF_BUCKET\.get\(key\)/);
   assert.match(handler, /HMAC/);
