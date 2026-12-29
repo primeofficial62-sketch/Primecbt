@@ -41,7 +41,8 @@ test('Students do not see past-question source PDFs in Materials; admin sees the
   const learn = await read('learn.js');
   const materials = await read('materials.html');
   const adminPage = await read('admin/admin.html');
-  assert.match(learn, /!\/past\[\\s_-\]\*questions\?\/i\.test\(category\)/);
+  assert.match(learn, /titleOnlyPast/);
+  assert.match(learn, /!\/past\[\\s_-\]\*questions\?/);
   assert.doesNotMatch(materials, /data-category="Past questions"/);
   assert.match(adminPage, /past_import_extracted/);
   assert.match(adminPage, /Duplicates skipped/);
@@ -50,6 +51,6 @@ test('Students do not see past-question source PDFs in Materials; admin sees the
 test('PDF question-bank controls route past-question sources to direct CBT import instead', async () => {
   const admin = await read('api/admin.js');
   const start = admin.slice(admin.indexOf('async pdf_question_bank_start_course'), admin.indexOf('async content_duplicates_scan'));
-  assert.match(start, /enqueuePastQuestionImportJob\(mat,pastCourse\)/);
-  assert.match(start, /mode:'past_question_cbt_import'/);
+  assert.match(start, /enqueuePastQuestionImportJob\(pastPdf,course\)/);
+  assert.match(start, /past_import_queued/);
 });
