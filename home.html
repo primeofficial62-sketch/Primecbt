@@ -353,6 +353,7 @@ if (!window.supabase || typeof window.supabase.createClient !== 'function') {
 </script>
 <script src="/prime-auth.js?v=20261221-shared-auth"></script>
 <script src="profile-gate.js"></script>
+<script src="/pro-ui.js?v=20261229-basic-daily-popup-v1"></script>
 <script>
 if (location.search.indexOf('payment_ref=') > -1) location.replace('home.html' + location.search);
 const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
@@ -360,6 +361,9 @@ const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
 // Use the shared Supabase client and persistent session store.
 const EXPLICIT_LOGOUT_KEY = 'prime_explicit_logout_v1';
 const supabaseClient = window.PrimeAuth.client;
+if (window.PrimePro && supabaseClient) {
+  window.PrimePro.init(supabaseClient).catch(function (error) { console.warn('[home] Premium welcome popup could not initialise:', error); });
+}
 // Track the visible mobile viewport, including browser chrome and the on-screen keyboard.
 const setAppH = () => {
   const visibleHeight = window.visualViewport && window.visualViewport.height > 0
