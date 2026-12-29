@@ -14,7 +14,7 @@
     document.querySelectorAll('a,button,[role="button"],[data-premium-plan-entry],[data-premium-plans]').forEach(function (el) {
       var href = String(el.getAttribute('href') || '').toLowerCase();
       var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
-      var isPlanEntry = href.indexOf('premium.html') !== -1 || el.matches('[data-premium-plan-entry],[data-premium-plans]') || label.test(text);
+      var isPlanEntry = href.indexOf('premium.html') !== -1 || href.indexOf('transactions.html') !== -1 || el.matches('[data-premium-plan-entry],[data-premium-plans]') || label.test(text);
       if (!isPlanEntry) return;
       if (!visible) {
         if (el.dataset.primePlanLaunchHidden !== '1') {
