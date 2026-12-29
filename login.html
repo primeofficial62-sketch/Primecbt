@@ -1520,7 +1520,7 @@ switcher.dataset.mode = mode;
     supabaseClient
       .channel('prime-auth-academic-lists')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'colleges' }, scheduleAcademicsRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'departments' }, () => loadAcademics())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'departments' }, scheduleAcademicsRefresh)
       .subscribe();
   }
   // Avoid repeating two Supabase list queries on every app switch. Realtime
