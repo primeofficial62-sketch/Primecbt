@@ -57,3 +57,27 @@ test('Practice and Materials admin queue retains filtering, progress and retry c
   assert.match(adminHtml, /Review extracted topics/);
   assert.match(adminHtml, /Add Topics/);
 });
+
+test('Add Material supports staged multi-PDF uploads with pre-save topic review', () => {
+  assert.match(adminHtml, /id="f_upload"[^>]*multiple/);
+  assert.match(adminHtml, /handleBulkPdfFiles\(inp\.files\)/);
+  assert.match(adminHtml, /Choose up to 30 PDFs in one batch/);
+  assert.match(adminHtml, /scan_material_topics/);
+  assert.match(adminHtml, /loadBulkExistingCourseTopics/);
+  assert.match(adminHtml, /bulkTopicKey/);
+  assert.match(adminHtml, /Nothing has been added to the course yet/);
+  assert.match(adminHtml, /bulk-topic-lines/);
+  assert.match(adminHtml, /saveBulkMaterials/);
+  assert.match(adminHtml, /if\(file\.materialId\)\{saved\.push\(file\);continue;\}/);
+});
+
+test('Bulk PDF save creates each material once and links source topics per PDF', () => {
+  const start = adminHtml.indexOf('async function saveBulkMaterials(');
+  const end = adminHtml.indexOf('function wireUpload()', start);
+  const handler = adminHtml.slice(start, end);
+  assert.match(handler, /api\('save',\{table:'materials',data:fileData\}/);
+  assert.match(handler, /material_id:item\.materialId/);
+  assert.match(handler, /import_scanned_material_topics/);
+  assert.match(handler, /file\.materialId/);
+  assert.match(handler, /Retry Save Changes; already-saved PDFs will not be duplicated/);
+});
