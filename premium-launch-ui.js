@@ -4,7 +4,7 @@
   if (/^\/(?:practice|cbt|mock|results)(?:[-/]|\.|$)/.test(path) || path.indexOf("/admin") === 0 || /^\/(?:login|signup|auth|premium)(?:\.html)?$/.test(path)) return;
   var supabaseUrl = "https://ibuqvaqlkpcqqreybiec.supabase.co";
   var supabaseKey = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  var client = null, launchChecked = false, launchIsLive = false, planLaunchLive = false, checkInFlight = false, libraryLoading = false, notice = null;
+  var client = null, launchChecked = false, launchIsLive = false, planLaunchLive = false, planTestAccess = false, checkInFlight = false, libraryLoading = false, notice = null;
   var premiumPage = /^\/(?:ai-tutor|ai-assistant|ai-learning-tools|gpa-cgpa-planner|offline|my-study-plan)(?:\.html)?$/.test(path);
 
   function closeNotice() { if (notice) notice.remove(); notice = null; }
@@ -80,7 +80,8 @@
       el.title = "🔒 Coming Soon";
     });
   }
-  function setLocked() { launchChecked = true; setPlanEntryVisibility(false); if (premiumPage) renderBlockedPage(); else decoratePremiumEntryPoints(); }
+  function setTestPlanAccess() { launchChecked = true; planTestAccess = true; window.__primePremiumPlanTesting = true; setPlanEntryVisibility(true); closeNotice(); decoratePremiumEntryPoints(); }
+  function setLocked() { launchChecked = true; planTestAccess = false; window.__primePremiumPlanTesting = false; setPlanEntryVisibility(false); if (premiumPage) renderBlockedPage(); else decoratePremiumEntryPoints(); }
   function setLive() {
     launchChecked = true; launchIsLive = true; window.__primePremiumLaunchLive = true;
     if (document.body) document.body.style.visibility = "visible";
@@ -109,7 +110,7 @@
         var status = result && result.data || {};
         planLaunchLive = !result.error && status.launch_mode === "live";
         var allowed = !result.error && (planLaunchLive || status.is_unlimited === true || status.has_premium_access === true || (status.launch_mode === "test" && status.is_test === true));
-        if (allowed) setLive(); else setLocked();
+        if (allowed) setLive(); else if (!result.error && status.launch_mode === "test" && status.is_test === true) setTestPlanAccess(); else setLocked();
       }).catch(setLocked).finally(function () { checkInFlight = false; });
     } catch (_) { checkInFlight = false; setLocked(); }
   }
@@ -137,6 +138,6 @@
   else checkLaunchMode();
   window.setInterval(checkLaunchMode, 30000);
   if (window.MutationObserver) new MutationObserver(function () {
-    if (launchChecked) { setPlanEntryVisibility(planLaunchLive); if (!launchIsLive && !premiumPage) decoratePremiumEntryPoints(); }
+    if (launchChecked) { setPlanEntryVisibility(planLaunchLive || planTestAccess); if (!launchIsLive && !premiumPage) decoratePremiumEntryPoints(); }
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();
