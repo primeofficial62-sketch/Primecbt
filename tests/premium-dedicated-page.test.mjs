@@ -50,6 +50,8 @@ test("student Profile exposes Premium only through a hidden server-gated tester 
   assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
   assert.match(profile, /premiumGate\.data\.can_manage === true/);
   assert.match(profile, /premiumGate\.data\.premium_mode === 'live'/);
+  assert.match(profile, /premiumGate\.data\.premium_mode === 'test'/);
+  assert.match(profile, /premiumGate\.data\.is_tester === true/);
   assert.match(profile, /profilePlanBadge[^>]*hidden/);
   assert.match(profile, /launchAccess\.launch_mode !== 'live'/);
   assert.match(profile, /href="practice-history\.html"/);
@@ -106,7 +108,8 @@ test("dedicated Premium page uses the rebuilt full-width PRIME CBT plan experien
 
 test("student accounts cannot open the Premium page directly", () => {
   assert.match(page, /if\(role==='student'\)\{[\s\S]*?client\.rpc\('pro_status'\)/);
-  assert.match(page, /access\.premium_mode!==\'live\' \|\| access\.can_manage!==true/);
+  assert.match(page, /access\.premium_mode!=='live' && !testPlanAccess/);
+  assert.match(page, /access\.is_tester===true \|\| access\.is_preview===true/);
   assert.match(page, /role==='admin'\|\|role==='super_admin'\|\|role==='owner'/);
   assert.match(page, /window\.location\.replace\('admin\/admin\.html'\)/);
 });
