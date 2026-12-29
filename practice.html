@@ -398,7 +398,7 @@ async function loadTopics(course) {
   // courses and PDF topics were requested one after another, multiplying delay
   // on mobile data. Each source is bounded and optional.
   const jobs = [];
-  if (ids.length) {
+  if (ids.length && !['agr207','frm211'].includes(String(code||'').toLowerCase().replace(/[^a-z0-9]+/g,''))) {
     jobs.push(sb.from('course_syllabus_topics')
       .select('id,course_id,title,description,sort_order').in('course_id', ids)
       .eq('status', 'published').order('sort_order', { ascending: true })
