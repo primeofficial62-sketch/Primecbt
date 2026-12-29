@@ -1656,7 +1656,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var accessResult = await client.rpc('premium_access_status');
       if (accessResult.error) throw accessResult.error;
       var access = accessResult.data;
-      if (!access || access.launch_mode !== 'live') {
+      if (!access || (access.launch_mode !== 'live' && access.is_test !== true)) {
         clear();
         return;
       }
