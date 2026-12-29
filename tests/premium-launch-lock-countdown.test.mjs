@@ -31,16 +31,19 @@ test("Admin Premium control supports OFF, TEST and LIVE through the central mast
   assert.match(adminHtml, /saveButton\.click\(\)/);
   assert.match(adminHtml, /Turn Premium LIVE ON/);
 });
-test("Countdown is injected across student pages, uses WAT launch time and excludes Practice", () => {
+test("Premium feature cards show Coming Soon and standalone Premium routes are hard-blocked", () => {
   assert.match(worker, /premium-launch-ui\.js/);
-  assert.match(ui, /2026-12-29T21:00:00\+01:00/);
   assert.match(ui, /practice|cbt|mock/);
   assert.match(ui, /Coming Soon/);
-  assert.match(ui, /prime-premium-countdown/);
-  assert.match(ui, /el\.appendChild\(countdown\)/);
-  assert.doesNotMatch(ui, /document\.body\.insertBefore\(banner/);
-  assert.match(ui, /primeAiAccessNotice/);
-  assert.match(ui, /window\.location\.reload\(\)/);
+  assert.match(ui, /prime-premium-coming-soon/);
+  assert.match(ui, /content:'🔒 Coming Soon'/);
+  assert.doesNotMatch(ui, /prime-premium-countdown/);
+  assert.match(ui, /renderBlockedPage/);
+  assert.match(ui, /document\.body\.replaceChildren\(main\)/);
+  assert.match(ui, /stopImmediatePropagation/);
+  assert.match(ui, /has_premium_access === true/);
+  assert.match(ui, /is_unlimited === true/);
+  assert.match(ui, /ai-tutor\|ai-assistant\|ai-learning-tools\|gpa-cgpa-planner\|offline/);
   assert.match(ui, /window\.__primePremiumLaunchLive = true/);
   assert.match(aiAccess, /window\.__primePremiumLaunchLive === true/);
   assert.doesNotThrow(() => new vm.Script(ui));
