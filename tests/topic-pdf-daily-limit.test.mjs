@@ -30,9 +30,8 @@ test("PDF reader AI actions use their own three-per-day feature allowance and Pr
   assert.match(worker, /PDF-reader AI uses the shared reserve\/settle daily allowance/);
 });
 
-test("Daily AI limit prompt shows the branded Pro and Elite card and Lagos reset", () => {
-  assert.match(quota, /Explore Pro & Elite/);
-  assert.match(quota, /premium\.html/);
+test("Daily AI limit prompt keeps the free reset message without exposing plan details", () => {
+  assert.doesNotMatch(quota, /Explore Pro & Elite|premium\.html|Upgrade to Pro or Elite/);
   assert.match(quota, /midnight \(Lagos time\)/);
   assert.match(quota, /showAiLimit/);
 });
