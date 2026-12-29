@@ -2391,7 +2391,7 @@ async function openDriveImporter(done) {
     files.forEach(function(file){
       (file.groups||[]).forEach(function(group){
         var id=String(group.course&&group.course.id||''); if(!id)return;
-        if(!groups[id])groups[id]={course:group.course,items:[]};
+        if(!groups[id])groups[id]={course:group.course,items:[],existingKeys:group.existingKeys||{}};
         (group.topics||[]).forEach(function(topic){
           var title=String(topic.topic||'').trim(),key=bulkTopicKey(title); if(!key)return;
           if(seen[id]&&seen[id][key]){duplicateCount++;return;}
@@ -2497,14 +2497,15 @@ async function openDriveImporter(done) {
     var saved=[],errors=[];
     try{
       for(var i=0;i<files.length;i++){
-        var file=files[i],fileData=Object.assign({},base,{title:file.title,file_url:file.url,file_hash:file.hash,size_bytes:file.size,file_type:'pdf'});
+        var file=files[i];if(file.materialId){saved.push(file);continue;}var fileData=Object.assign({},base,{title:file.title,file_url:file.url,file_hash:file.hash,size_bytes:file.size,file_type:'pdf'});
         try{
           var result=await api('save',{table:'materials',data:fileData},120000);
           file.materialId=result.id;saved.push(file);
         }catch(error){errors.push(file.name+': '+error.message);}
       }
       if(!saved.length)throw new Error('No PDFs were saved. '+errors.join(' · '));
-      var topicSaved=0,topicSkipped=0,courseTopicKeys={};
+      if(errors.length)throw new Error('Some PDFs were not saved: '+errors.join(' · ')+'. Retry Save Changes; already-saved PDFs will not be duplicated.');
+      var topicSaved=0,topicSkipped=0;
       // Publish the admin-reviewed, cross-PDF unique topic list once per course.
       for(var courseId of Object.keys(edited)){
         var approved=edited[courseId].map(function(title){return {title:title,description:''};});
