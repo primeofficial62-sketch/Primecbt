@@ -9,7 +9,7 @@ test("Basic AI allowances are independent per feature and use Lagos-day boundari
   assert.match(sql, /prime_ai_feature_usage_count/);
   assert.match(sql, /feature_key=pool/);
   assert.match(sql, /ai_feature:'?\\|\\|pool/);
-  assert.match(sql, /Africa\\/Lagos/);
+  assert.match(sql, /Africa\/Lagos/);
   assert.match(sql, /ai_tutor','learn_ai_tutor/);
   assert.match(sql, /pool='ai_pdf_explanations'/);
   assert.match(sql, /status='reserved'/);
