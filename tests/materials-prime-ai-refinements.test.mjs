@@ -6,9 +6,10 @@ const learn = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
 const materials = await readFile(new URL('../materials.html', import.meta.url), 'utf8');
 const studyTools = await readFile(new URL('../src/handlers/study-tools.mjs', import.meta.url), 'utf8');
 const standard = await readFile(new URL('../src/lib/prime-ai-standard.mjs', import.meta.url), 'utf8');
+const styles = await readFile(new URL('../assets/phase4-materials-inline-1.css', import.meta.url), 'utf8');
 
 test('Materials lesson controls are compact and Ask PRIME has no answer playback control', () => {
-  assert.match(learn, /min-height:34px/);
+  assert.match(styles, /min-height:34px/);
   assert.doesNotMatch(materials, /learnSpeakAnswer/);
   assert.doesNotMatch(learn, /learnSpeakAnswer/);
 });
