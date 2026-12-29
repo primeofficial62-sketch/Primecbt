@@ -5,7 +5,8 @@ const VERSION = "v132-cbt-navigation-resilience-20261228";
 const STATIC_CACHE = "prime-static-v133-cbt-navigation-resilience";
 const IMAGE_CACHE = `prime-images-${VERSION}`;
 const OFFLINE_CACHE = `prime-offline-${VERSION}`;
-// Admin HTML navigations are network-first, so repaired inline scripts are fetched fresh.\nconst OFFLINE_URL = "/offline";
+// Admin HTML navigations are network-first, so repaired inline scripts are fetched fresh.
+const OFFLINE_URL = "/offline";
 const NAV_TIMEOUT_MS = 60000;
 const MAX_IMAGES = 80;
 const MAX_STATIC_ASSETS = 240;
