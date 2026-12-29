@@ -33,7 +33,7 @@ test("subscriber audit records before and after states and is private", () => {
 });
 
 test("subscriber controls do not alter free unlimited practice or Unlimited overrides", () => {
-  assert.match(admin, /Ordinary practice remains free and unlimited/);
+  assert.match(admin, /Basic practice and mock exams are free with a 10-question session cap/);
   assert.match(api, /premium_unlimited_users/);
   assert.match(api, /next = \{ plan: 'basic', plan_code: null, plan_expires_at: null/);
 });
