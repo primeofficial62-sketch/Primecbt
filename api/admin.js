@@ -3736,7 +3736,7 @@ async function processPastQuestionImportJobs(limit) {
           'Course: '+String(course.code||course.title)+' — '+String(course.title||'')+'\\n'+
           'Read only the text inside <past_question_source>. Extract every complete multiple-choice question in this section, preserving the original question wording and answer options in their original order. Keep two to eight options as printed; do not fabricate missing options.\\n'+
           'For the correct_index, use an answer key printed in the source when available. If no key is supplied, solve the question independently and return it only when the answer is unambiguous and can be established with high confidence. Omit questions whose correct answer cannot be verified; never guess.\\n'+
-          'Each explanation must explain the correct answer clearly. source_quote must be copied verbatim from this section (15–200 characters) and include the question stem or a distinctive exact part of it. Every question and each option must be supported by the source.\\n'+
+          'Each explanation must explain the correct answer clearly. source_quote must be copied verbatim from this section (15–200 characters) and include the question stem or a distinctive exact part of it. Every question and each option must be supported by the source. Preserve mathematical equations, fractions, subscripts, superscripts, Greek symbols, units and chemical formulas; format mathematical expressions as valid LaTeX. Do not invent a diagram or omit a required visual: leave diagram-dependent questions out for administrator review.\\n'+
           'Return a JSON array only. Each item must include question, options, correct_index (zero-based), explanation, difficulty (easy/medium/hard), source_quote and topic. If no complete verifiable MCQs occur in this section, return [].\\n'+
           '<past_question_source>\\n'+sourceChunk+'\\n</past_question_source>';
         const raw = await runCtx.run({deadline:Date.now()+65000,fastQuestionBatch:true},function(){
@@ -4356,6 +4356,7 @@ const actions = {
     let past_import_queued=0;
     for(const pastPdf of pastPdfs){
       const importJob=await enqueuePastQuestionImportJob(pastPdf,course);
+      await sb('/rest/v1/materials?id=eq.'+enc(pastPdf.id),{method:'PATCH',body:{category:'Past questions'}});
       await setStatus(pastPdf.id,{qgen_status:importJob.already_done?'done':'pending',qgen_count:importJob.inserted_count||0,qgen_target:importJob.extracted_count||0,qgen_error:null});
       if(!importJob.already_done)past_import_queued++;
     }
