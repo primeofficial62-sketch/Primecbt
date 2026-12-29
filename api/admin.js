@@ -3787,13 +3787,13 @@ async function processPastQuestionImportJobs(limit) {
           next_chunk:nextChunk,total_chunks:totalChunks,extracted_count:extractedCount,
           inserted_count:insertedCount,duplicate_count:duplicateCount,updated_at:new Date().toISOString()
         }});
-        await setStatus(materialId,{qgen_status:'pending',qgen_count:insertedCount,qgen_target:extractedCount,qgen_error:null});
+        if (!job.preserve_material_status) await setStatus(materialId,{qgen_status:'pending',qgen_count:insertedCount,qgen_target:extractedCount,qgen_error:null});
       }
       if(nextChunk>=totalChunks){
         if(extractedCount===0)throw new Error('No complete multiple-choice questions with verifiable answers were found. Check the PDF scan, answer key and selected course.');
         const finishedAt=new Date().toISOString();
         await sb('/rest/v1/past_question_import_jobs?id=eq.'+enc(job.id),{method:'PATCH',body:{status:'done',next_chunk:totalChunks,total_chunks:totalChunks,extracted_count:extractedCount,inserted_count:insertedCount,duplicate_count:duplicateCount,locked_until:null,retry_at:null,error:null,updated_at:finishedAt}});
-        await setStatus(materialId,{qgen_status:'done',qgen_count:insertedCount,qgen_target:extractedCount,qgen_error:null});
+        if (!job.preserve_material_status) await setStatus(materialId,{qgen_status:'done',qgen_count:insertedCount,qgen_target:extractedCount,qgen_error:null});
         results.push({material_id:materialId,status:'done',extracted:extractedCount,inserted:insertedCount,duplicates:duplicateCount});
       }else{
         const retryAt=new Date(Date.now()+30000).toISOString();
@@ -3806,7 +3806,7 @@ async function processPastQuestionImportJobs(limit) {
       const terminal=/source PDF is missing|source PDF changed|course no longer exists|No complete multiple-choice questions|Not enough readable question text/i.test(message)||attempt>=8;
       const retryAt=terminal?null:new Date(Date.now()+Math.min(60,Math.pow(2,Math.min(attempt,6)))*60000).toISOString();
       await sb('/rest/v1/past_question_import_jobs?id=eq.'+enc(job.id),{method:'PATCH',body:{status:terminal?'failed':'pending',attempts:attempt,locked_until:null,retry_at:retryAt,error:message,updated_at:new Date().toISOString()}});
-      await setStatus(materialId,{qgen_status:terminal?'failed':'pending',qgen_error:message});
+      if (!job.preserve_material_status) await setStatus(materialId,{qgen_status:terminal?'failed':'pending',qgen_error:message});
       results.push({material_id:materialId,status:terminal?'failed':'retrying',error:message});
     }
   }
@@ -3843,7 +3843,7 @@ async function processMaterialUploadJobs(limit) {
       const latest = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=qgen_status,qgen_error,qgen_count')).data || [])[0] || {};
       const questionJobs = (await sb('/rest/v1/question_jobs?select=id,status&job_kind=eq.pdf&material_ids=cs.' + enc(JSON.stringify([materialId])) + '&limit=10')).data || [];
       if (latest.qgen_status === 'failed') throw new Error(String(latest.qgen_error || 'Material extraction failed.'));
-      const pastImportJobs = isPastQuestionMaterial(material) ? ((await sb('/rest/v1/past_question_import_jobs?select=id,status&material_id=eq.'+enc(materialId)+'&limit=1')).data||[]) : [];
+      const pastImportJobs = (await sb('/rest/v1/past_question_import_jobs?select=id,status&material_id=eq.'+enc(materialId)+'&limit=1')).data||[];
       if (latest.qgen_status === 'done' || latest.qgen_status === 'skipped' || questionJobs.length || pastImportJobs.length) {
         await sb('/rest/v1/material_processing_jobs?id=eq.' + enc(job.id), {
           method:'PATCH', body:{status:'done',locked_until:null,retry_at:null,error:null,updated_at:new Date().toISOString()}
