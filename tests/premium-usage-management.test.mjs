@@ -50,7 +50,7 @@ test("Admin can configure one combined daily AI allowance and separate non-AI al
 test("Premium activity is visible in admin and ordinary practice is never quota-limited", () => {
   assert.match(api, /premium_usage_events\?select=id,user_id,feature_key,plan_tier,created_at/);
   assert.match(admin, /Recent feature activity/);
-  assert.match(admin, /Ordinary CBT practice and mock exams remain free and unlimited/);
+  assert.match(admin, /Basic practice and mock exams are free with a 10-question session cap/);
   assert.match(migration, /p_feature_key in \('unlimited_practice','full_mock_exams','advanced_practice_modes'\)/);
 });
 
