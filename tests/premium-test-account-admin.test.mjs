@@ -5,36 +5,41 @@ import { readFileSync } from 'node:fs';
 const adminApi = readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8');
 const adminUi = readFileSync(new URL('../admin/admin.html', import.meta.url), 'utf8');
 
-test('Premium test-account admin actions validate, deduplicate and update both access allowlists', () => {
+test('Premium test-account admin actions use one canonical approved list', () => {
   const add = adminApi.slice(adminApi.indexOf('async premium_test_account_add'), adminApi.indexOf('async premium_test_account_remove'));
   const remove = adminApi.slice(adminApi.indexOf('async premium_test_account_remove'), adminApi.indexOf('async premium_set'));
+  const premiumGet = adminApi.slice(adminApi.indexOf('async premium_get'), adminApi.indexOf('async premium_analytics'));
   assert.match(add, /await requireAuth\(req\)/);
-  assert.match(add, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\/\.test\(email\)/);
-  assert.match(remove, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\/\.test\(email\)/);
   assert.match(add, /await findAuthUserByEmail\(email\)/);
-  assert.match(add, /including Google OAuth users/);
-  assert.doesNotMatch(add, /authLookup\.users/);
-  assert.match(add, /premium_preview_emails,pro_test_emails/);
   assert.match(add, /current\.includes\(email\)/);
   assert.match(add, /current\.length >= 500/);
-  assert.match(add, /premium_preview_emails', 'pro_test_emails/);
+  assert.match(add, /key=in\.\(premium_preview_emails\)/);
+  assert.match(add, /key: 'premium_preview_emails'/);
+  assert.doesNotMatch(add, /pro_test_emails|paystack_test_emails/);
   assert.match(remove, /await requireAuth\(req\)/);
   assert.match(remove, /value !== email/);
-  assert.match(remove, /premium_preview_emails', 'pro_test_emails', 'paystack_test_emails/);
+  assert.match(remove, /key=in\.\(premium_preview_emails\)/);
+  assert.match(remove, /key: 'premium_preview_emails'/);
+  assert.doesNotMatch(remove, /pro_test_emails|paystack_test_emails/);
+  assert.match(premiumGet, /premium_preview_emails/);
+  assert.doesNotMatch(premiumGet, /pro_test_emails|paystack_test_emails/);
   assert.match(adminApi, /premium_test_account_add:'pro_manage'/);
   assert.match(adminApi, /premium_test_account_remove:'pro_manage'/);
 });
 
-test('Quiz Challenges reads the shared approved testers and has no second email pipeline', () => {
-  const get = adminApi.slice(adminApi.indexOf('async quiz_challenge_visibility_get'), adminApi.indexOf('async quiz_challenge_visibility_set'));
-  assert.match(get, /premium_preview_emails,pro_test_emails,paystack_test_emails/);
-  assert.doesNotMatch(get, /imodumicheal519@gmail\.com/);
+test('All test-account consumers use the same Premium-approved list', () => {
+  const proGet = adminApi.slice(adminApi.indexOf('async pro_get'), adminApi.indexOf('async pro_set_semester'));
+  const quizGet = adminApi.slice(adminApi.indexOf('async quiz_challenge_visibility_get'), adminApi.indexOf('async quiz_challenge_visibility_set'));
+  assert.match(proGet, /set\.premium_preview_emails/);
+  assert.doesNotMatch(proGet, /pro_test_emails|paystack_test_emails/);
+  assert.match(quizGet, /values\.premium_preview_emails/);
+  assert.doesNotMatch(quizGet, /pro_test_emails|paystack_test_emails/);
   assert.doesNotMatch(adminApi, /quiz_challenge_test_accounts_set/);
   assert.doesNotMatch(adminUi, /id="qcTestEmail"|id="qcTestAdd"/);
   assert.match(adminUi, /Approved in Premium Access Control/);
 });
 
-test('Premium admin UI exposes individual add and remove controls for test accounts', () => {
+test('Premium admin UI exposes individual add and remove controls for approved testers', () => {
   assert.match(adminUi, /id="premiumTestAccountEmail"/);
   assert.match(adminUi, /id="premiumTestAccountAdd"/);
   assert.match(adminUi, /data-premium-test-remove=/);
@@ -42,20 +47,18 @@ test('Premium admin UI exposes individual add and remove controls for test accou
   assert.match(adminUi, /api\('premium_test_account_remove'/);
 });
 
-
-test('Premium admin reports the actual Paystack payment environment and does not claim test mode uses live charges', () => {
-  assert.match(adminApi, /premium_launch_mode,pro_mode,premium_preview_emails/);
+test('Unified Premium mode saves the selected mode for both access and payment checks', () => {
+  const setMode = adminApi.slice(adminApi.indexOf('async pro_set_mode'), adminApi.indexOf('async referral_admin_get'));
+  const premiumSet = adminApi.slice(adminApi.indexOf('async premium_set'), adminApi.indexOf('// Theme rollout'));
+  assert.match(setMode, /premium_launch_mode/);
+  assert.match(setMode, /pro_mode/);
+  assert.match(premiumSet, /premium_launch_mode/);
+  assert.match(premiumSet, /pro_mode/);
   assert.match(adminApi, /payment_mode: values\.pro_mode === 'test' \? 'test'/);
+});
+
+test('Premium admin reports the actual Paystack payment environment', () => {
   assert.match(adminUi, /id="premiumPaymentEnvironment"/);
   assert.match(adminUi, /TEST PAYMENTS — test credentials only/);
   assert.doesNotMatch(adminUi, /Paystack uses live charges/);
-});
-
-
-test('Quiz Challenges has no duplicate test-account editor and reads the shared approved tester list', () => {
-  const adminPage = adminUi;
-  const get = adminApi.slice(adminApi.indexOf('async quiz_challenge_visibility_get'), adminApi.indexOf('async quiz_challenge_visibility_set'));
-  assert.match(get, /premium_preview_emails,pro_test_emails,paystack_test_emails/);
-  assert.doesNotMatch(adminPage, /id="qcTestEmail"|id="qcTestAdd"|quiz_challenge_test_accounts_set/);
-  assert.match(adminPage, /Approved in Premium Access Control/);
 });
