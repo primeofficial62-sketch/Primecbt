@@ -31,8 +31,7 @@ Deno.serve(async (req) => {
   const globalPaymentMode = typeof modeValue === "string" ? modeValue : String(modeValue ?? "").replace(/^"|"$/g, "");
   const allowlistValue = liveAllowlistRow?.value;
   const liveEmails: string[] = Array.isArray(allowlistValue) ? allowlistValue.map((x) => String(x).trim().toLowerCase())
-    : typeof allowlistValue === "string" ? allowlistValue.split(/[,
-]/).map((x) => x.trim().toLowerCase()) : [];
+    : typeof allowlistValue === "string" ? allowlistValue.split(",").map((x) => x.trim().toLowerCase()) : [];
   // A narrowly scoped account override can use LIVE while every other student
   // remains on the global TEST mode. The override never grants subscription access.
   const paymentMode = liveEmails.includes(user.email.trim().toLowerCase()) ? "live" : globalPaymentMode;
