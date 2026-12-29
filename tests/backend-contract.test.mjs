@@ -10,6 +10,9 @@ const explainDetails = await readFile(new URL('../index.ts', import.meta.url), '
 const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
 const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
 const academics = await readFile(new URL('../academics.js', import.meta.url), 'utf8');
+const login = await readFile(new URL('../login.html', import.meta.url), 'utf8');
+const signup = await readFile(new URL('../signup.html', import.meta.url), 'utf8');
+const authStyles = await readFile(new URL('../assets/phase4-auth-inline-1.css', import.meta.url), 'utf8');
 const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
 const practiceHtml = await readFile(new URL('../practice.html', import.meta.url), 'utf8');
 const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
@@ -596,6 +599,26 @@ test('FUNAAB Auth college and department dropdowns use admin-managed live record
   assert.match(auth, /table: 'departments'/);
   assert.doesNotMatch(auth, /\.filter\(col => col\.departments\.length\)/);
   assert.match(academics, /College of Biosciences', \['Biochemistry', 'Microbiology', 'Public Health'/);
+});
+
+test('authentication institution search remains typeable when the mobile keyboard opens', () => {
+  for (const [pageName, page] of [['auth', auth], ['login', login], ['signup', signup]]) {
+    assert.match(page, /if \(searchable\) search\.focus\(\{ preventScroll: true \}\)/, pageName + ' must focus the institution search on touch devices');
+    assert.match(page, /visualViewport\.addEventListener\('resize', \(\) => \{\s*openDropdowns\.forEach\(dropdown => dropdown\.resize\(\)\)/, pageName + ' must resize, not close, its dropdown when the keyboard opens');
+    assert.doesNotMatch(page, /visualViewport\.addEventListener\('resize', \(\) => openDropdowns\.forEach\(d => d\.close\(\)\)/, pageName + ' must not close the dropdown on keyboard resize');
+    assert.doesNotMatch(page, /window\.addEventListener\('focus', \(\) => loadAcademics\(\)\)/, pageName + ' must not refetch academic records on every focus');
+    assert.match(page, /function scheduleAcademicsRefresh\(\)/, pageName + ' must debounce admin list updates');
+  }
+  assert.match(authStyles, /\.dd-search input[\s\S]*?user-select:\s*text/);
+  assert.match(authStyles, /overscroll-behavior:\s*contain/);
+});
+
+test('academic selectors show bundled options immediately and refresh admin records in the background', () => {
+  assert.match(auth, /academics\.js\?v=20261229/);
+  assert.match(auth, /let academicsRefreshPromise = null/);
+  assert.match(auth, /departmentsByCollege = new Map\(\)/);
+  assert.match(auth, /No departments available for this/);
+  assert.doesNotMatch(auth, /\.filter\(col => col\.departments\.length\)/);
 });
 
 test('admin exposes college creation and department-to-college assignment', () => {
