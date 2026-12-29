@@ -337,7 +337,9 @@
         const premiumGate = await sb.rpc('pro_status');
         if (!premiumGate.error && premiumGate.data &&
             premiumGate.data.can_manage === true &&
-            premiumGate.data.premium_mode === 'live') {
+            (premiumGate.data.premium_mode === 'live' ||
+             (premiumGate.data.premium_mode === 'test' &&
+              (premiumGate.data.is_tester === true || premiumGate.data.is_preview === true)))) {
           $('premiumTestShortcut').hidden = false;
         }
 
