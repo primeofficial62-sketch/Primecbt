@@ -14,7 +14,7 @@ test("automatic welcome popup remains disabled until Premium is LIVE", () => {
   assert.match(welcomePopup, /window\.PrimePro\.init\(client, \{ intro: false \}\)/);
 });
 
-test("Manage Your Plan supports LIVE while automatic welcome remains tester-only", () => {
+test("Manage Your Plan supports LIVE while automatic welcome remains unavailable before LIVE", () => {
   assert.match(source, /function loadPopupAccess\(force\)/);
   assert.match(source, /load\(!!force\)\.then/);
   assert.match(source, /access\.can_manage === true/);
