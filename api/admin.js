@@ -4328,8 +4328,17 @@ const actions = {
     if(!course.code) throw new HttpError(409,'This course has no course code to match its uploaded PDFs.');
     const materials=(await sb('/rest/v1/materials?select=id,title,course,file_url,file_hash,category,material_type&order=title.asc&limit=5000')).data||[];
     const codeKey=normText(course.code),titleKey=normText(course.title);
-    const pdfs=materials.filter(m=>{const key=normText(m.course);return (key===codeKey||key===titleKey)&&/\.pdf([?#]|$)/i.test(String(m.file_url||''));});
-    if(!pdfs.length) return {queued:0,ready:0,found:0};
+    const coursePdfs=materials.filter(m=>{const key=normText(m.course);return (key===codeKey||key===titleKey)&&/\.pdf([?#]|$)/i.test(String(m.file_url||''));});
+    const pastPdfs=coursePdfs.filter(isPastQuestionMaterial);
+    let past_import_queued=0;
+    for(const pastPdf of pastPdfs){
+      const importJob=await enqueuePastQuestionImportJob(pastPdf,course);
+      await setStatus(pastPdf.id,{qgen_status:importJob.already_done?'done':'pending',qgen_count:importJob.inserted_count||0,qgen_target:importJob.extracted_count||0,qgen_error:null});
+      if(!importJob.already_done)past_import_queued++;
+    }
+    if(past_import_queued)background(processPastQuestionImportJobs(1));
+    const pdfs=coursePdfs.filter(m=>!isPastQuestionMaterial(m));
+    if(!pdfs.length) return {queued:0,ready:0,found:coursePdfs.length,past_import_queued:past_import_queued};
     let queued=0,ready=0;
     for(const m of pdfs){
       const signature=String(m.file_hash||m.file_url||'');
@@ -4344,7 +4353,7 @@ const actions = {
       await sb('/rest/v1/pdf_question_bank_jobs?on_conflict=bank_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:{bank_id:bank.id,status:'pending',attempts:0,locked_until:null,retry_at:null,error:null,manual_requested:true,updated_at:new Date().toISOString()}});
       queued++;
     }
-    return {found:pdfs.length,queued:queued,ready:ready,questions_target:queued*100};
+    return {found:coursePdfs.length,queued:queued,ready:ready,past_import_queued:past_import_queued,questions_target:queued*100};
   },
 
 
