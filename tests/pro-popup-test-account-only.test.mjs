@@ -14,24 +14,29 @@ test("automatic welcome popup remains disabled until Premium is LIVE", () => {
   assert.match(welcomePopup, /window\.PrimePro\.init\(client, \{ intro: false \}\)/);
 });
 
-test("Manage Your Plan supports LIVE while automatic welcome remains unavailable before LIVE", () => {
+test("Manage Your Plan is available in LIVE and for approved testers in TEST, without auto-opening in TEST", () => {
   assert.match(source, /function loadPopupAccess\(force\)/);
   assert.match(source, /load\(!!force\)\.then/);
   assert.match(source, /access\.can_manage === true/);
   assert.match(source, /access\.premium_mode === 'live'/);
-  assert.match(source, /!\(st\.is_preview \|\| st\.is_tester\)/);
+  assert.match(source, /access\.premium_mode === 'test'/);
+  assert.match(source, /access\.is_tester === true/);
+  assert.match(source, /access\.is_preview === true/);
+  assert.match(source, /st\.premium_mode !== 'live'/);
   assert.match(source, /async function openPlans\(\) \{[\s\S]*?if \(!await loadPopupAccess\(true\)\)/);
   assert.match(source, /async function openIntro\(\) \{[\s\S]*?if \(!await loadPopupAccess\(true\)\)/);
   assert.match(source, /primeIntroExplore/);
   assert.match(source, /window\.location\.assign\('\/premium\.html'\)/);
 });
 
-test("LIVE plan access does not rely on a tester or Unlimited bypass", () => {
-  assert.match(source, /popupAllowed = !!\(access && access\.can_manage === true/);
+test("TEST plan access requires an approved tester and does not grant access to ordinary users", () => {
+  assert.match(source, /testAccess = access && access\.premium_mode === 'test'/);
+  assert.match(source, /access\.is_tester === true \|\| access\.is_preview === true/);
+  assert.match(source, /access\.can_manage === true && \(liveAccess \|\| testAccess\)/);
   assert.doesNotMatch(source, /access\.is_unlimited === true/);
 });
 
-test("server-side popup gate uses LIVE rather than the tester email allowlist", () => {
+test("server-side automatic popup gate remains LIVE-only", () => {
   assert.match(privatePlanMigration, /'allowed', v_mode = 'live'/);
   assert.match(privatePlanMigration, /'enabled', v_mode = 'live' AND v_enabled/);
 });
