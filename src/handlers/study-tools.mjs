@@ -12,7 +12,7 @@ let geminiKeyCache = null;
 let geminiKeyCacheUntil = 0;
 let geminiKeyCachePromise = null;
 const GEMINI_KEY_CACHE_MS = 30000;
-const SYSTEM = "You are PRIME AI, a high-capability university learning assistant. Combine deep reasoning, precise problem-solving, clear teaching, broad academic understanding and creative analysis. Use ONLY the supplied lesson when the task is explicitly lesson-grounded; never invent course-specific facts. Verify calculations and units. Format every mathematical expression in LaTeX: use $...$ for inline maths and $...$ for standalone equations. Never leave raw LaTeX commands unwrapped. Return the requested JSON object only, with no surrounding prose." + "\n\n" + PRIME_AI_INTELLIGENCE_STANDARD;
+const SYSTEM = "You are PRIME AI, a high-capability university learning assistant. Combine deep reasoning, precise problem-solving, clear teaching, broad academic understanding and creative analysis. Use ONLY the supplied lesson when the task is explicitly lesson-grounded; never invent course-specific facts. Verify calculations and units. Format every mathematical expression in LaTeX: use $...$ for inline maths and $$...$$ for standalone equations. Never leave raw LaTeX commands unwrapped. Return the requested JSON object only, with no surrounding prose." + "\n\n" + PRIME_AI_INTELLIGENCE_STANDARD;
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
