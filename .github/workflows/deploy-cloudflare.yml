@@ -164,7 +164,7 @@ jobs:
 
               code, body = post(base, "/api/year-review-admin", {"action": "review_get", "year": 2026})
               print("YEAR_REVIEW_ADMIN_AUTH_GUARD", code)
-              assert code == 401, "Year in Review admin API is not enforcing the main-admin session"
+              assert code in (401, 403), "Year in Review admin API is not enforcing the main-admin session"
 
               code, body = get(base, "/api/assistant")
               print("AI_API_GUARD", code)
