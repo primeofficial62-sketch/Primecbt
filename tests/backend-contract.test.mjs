@@ -75,7 +75,7 @@ test('Premium Management controls test-only access, global features and Basic Pr
   assert.match(admin, /PREMIUM_LAUNCH_MODES = \['off', 'test', 'live'\]/);
   assert.match(admin, /premium_plan_features/);
   assert.match(admin, /plan_features/);
-  assert.match(admin, /LIVE activates verified plan entitlements/);
+  assert.match(admin, /LIVE opens Premium to all students; payment routing remains independently configured/);
   assert.match(adminHtml, /Premium Access Control/);
   assert.match(adminHtml, /Coming Soon · OFF/);
   assert.match(adminHtml, /Test accounts ON/);
