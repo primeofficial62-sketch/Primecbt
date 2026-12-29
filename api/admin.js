@@ -73,9 +73,20 @@ const PREMIUM_METERED_FEATURE_KEYS = ["ai","offline_study_downloads","reading_pr
 const PREMIUM_LAUNCH_MODES = ['off', 'test', 'live'];
 function defaultPremiumPlanFeatures() {
   const result = { basic: {}, pro: {}, elite: {} };
-  const alwaysFree = new Set(['unlimited_practice', 'full_mock_exams', 'advanced_practice_modes']);
+  // Basic users keep the 10-question mock allowance and the metered daily
+  // trials. Unlimited practice, advanced modes and premium-only lessons remain
+  // paid entitlements; server-side quotas enforce the Basic trial limits.
+  const basicTrialFeatures = new Set([
+    'full_mock_exams',
+    'ai_tutor', 'learn_ai_tutor', 'ai_summaries', 'learn_ai_summaries',
+    'ai_flashcards', 'learn_ai_flashcards', 'ai_quiz_me', 'ai_mind_maps',
+    'audio_explainer', 'ai_video_recommendations', 'ai_image_understanding',
+    'ai_pdf_explanations', 'advanced_performance_insights', 'smart_revision_planner',
+    'learn_mastery_tests', 'learn_exam_insights', 'learn_personalised_learning',
+    'offline_study_downloads', 'reading_progress_tracker', 'gpa_cgpa_planner'
+  ]);
   PREMIUM_FEATURE_KEYS.forEach(function (key) {
-    result.basic[key] = alwaysFree.has(key) || key === 'learn_full_lessons';
+    result.basic[key] = basicTrialFeatures.has(key);
     result.pro[key] = true;
     result.elite[key] = true;
   });
