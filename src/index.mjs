@@ -185,10 +185,23 @@ export default {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "run_pdf_question_banks" })
       }), env, ctx);
+      let pdfProcessed = 0;
       if (!response.ok) {
         console.error("PDF practice-bank worker failed:", response.status, (await response.text()).slice(0, 500));
       } else {
-        console.log("PDF practice-bank worker:", await response.clone().text());
+        try { const data = await response.clone().json(); pdfProcessed = Number(data.processed)||0; console.log("PDF practice-bank worker:", data); }
+        catch (_) { console.log("PDF practice-bank worker completed."); }
+      }
+      // Past-question imports have their own single-worker lane. Run it when the
+      // PDF-bank lane is idle so the two extraction pipelines do not compete.
+      if (pdfProcessed === 0) {
+        const importResponse = await handleAdmin(new Request("https://internal/api/admin", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "run_past_question_imports" })
+        }), env, ctx);
+        if (!importResponse.ok) console.error("Past-question import worker failed:",importResponse.status,(await importResponse.text()).slice(0,500));
+        else console.log("Past-question import worker:",await importResponse.clone().text());
       }
       return;
     }
