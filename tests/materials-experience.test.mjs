@@ -52,7 +52,7 @@ test("Student Materials loads the complete all-plan PDF catalogue while course-t
   assert.match(learn, /file_type,category,topic,created_at/);
   assert.match(learn, /get_course_topics_catalog/);
   assert.match(learn, /courseTopicDisplayKey/);
-  assert.match(learn, /\/api\\\/material-pdf/);
+  assert.match(learn, /isPdfMaterial\(material\)/);
 });
 
 
@@ -82,12 +82,12 @@ test("Materials library cards use the shared navy-and-mint design without inline
 
 test("PDF topic extraction validates candidates against the material_topics insert policy", async () => {
   const learn = await read("learn.js");
-  const supabase = await read("tests/materials-experience.test.mjs");
+  const supabase = await read("supabase/migrations/20261229091500_allow_short_academic_material_topics.sql");
   assert.match(learn, /function normalizeExtractedMaterialTopics\(values\)/);
-  assert.match(learn, /topic\.length<4\|\|topic\.length>80\|\|!key\|\|!isReadableLearnTopic\(topic\)\|\|seen\.has\(key\)/);
+  assert.match(learn, /topic\.length<2\|\|topic\.length>80\|\|!key\|\|!isReadableLearnTopic\(topic\)\|\|seen\.has\(key\)/);
   assert.match(learn, /normalizeExtractedMaterialTopics\(await extractMaterialTopics\(m\.file_url\)\)/);
-  assert.match(learn, /topic_key:topicKey\(topic\)/);
-  assert.match(supabase, /PDF topic extraction validates candidates/);
+  assert.match(learn, /topic_key:materialTopicDbKey\(topic\)/);
+  assert.match(supabase, /length\(btrim\(topic\)\) >= 2/);
 });
 
 test("Materials course library filters profile-selected courses per level and falls back to the full catalogue", async () => {
