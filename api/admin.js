@@ -4312,7 +4312,7 @@ const actions = {
     if(!course.code) return {course:course,pdfs:[]};
     const materials=(await sb('/rest/v1/materials?select=id,title,course,file_url,file_hash,category,material_type&order=title.asc&limit=5000')).data||[];
     const codeKey=normText(course.code),titleKey=normText(course.title);
-    const pdfs=materials.filter(m=>{const key=normText(m.course);return (key===codeKey||key===titleKey)&&/\.pdf([?#]|$)/i.test(String(m.file_url||''));});
+    const pdfs=materials.filter(m=>{const key=normText(m.course);return !isPastQuestionMaterial(m)&&(key===codeKey||key===titleKey)&&/\.pdf([?#]|$)/i.test(String(m.file_url||''));});
     const ids=pdfs.map(m=>String(m.id));
     const banks=ids.length?((await sb('/rest/v1/pdf_question_banks?material_id=in.('+ids.map(enc).join(',')+')&select=id,material_id,status,generated_count,source_signature&limit=2000')).data||[]):[];
     return {course:course,pdfs:pdfs.map(m=>{const sig=String(m.file_hash||m.file_url||'');const bank=banks.find(x=>String(x.material_id)===String(m.id)&&String(x.source_signature)===sig);return{id:m.id,title:m.title||'Untitled PDF',ready:!!(bank&&bank.status==='ready'&&Number(bank.generated_count)===100)};})};
@@ -7329,9 +7329,14 @@ const actions = {
     const selectedCourse = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code')).data || [])[0];
     if (!mat || !selectedCourse || !isPdfUrl(String(mat.file_url || ''))) throw new HttpError(404, 'Supported material or course not found.');
     if (isPastQuestionMaterial(mat)) {
-      const preservedQuestions = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
-      await setStatus(materialId,{qgen_status:'skipped',qgen_count:preservedQuestions,qgen_target:0,qgen_error:preservedQuestions?'Generation skipped; existing legacy questions were preserved.':null});
-      throw new HttpError(409,'This material is classified as Past Questions. It is saved for revision and cannot be used to generate a new question bank.');
+      const pickedPast = await courseForMaterial(mat);
+      let pastCourse = pickedPast.course || null;
+      if (pickedPast.ambiguous) pastCourse = pickedPast.ambiguous.find(function(course){return String(course.id)===courseId;}) || null;
+      if (!pastCourse || String(pastCourse.id)!==courseId) throw new HttpError(409,'The selected course does not match this past-question source PDF.');
+      const importJob = await enqueuePastQuestionImportJob(mat,pastCourse);
+      await setStatus(materialId,{qgen_status:importJob.already_done?'done':'pending',qgen_count:importJob.inserted_count||0,qgen_target:importJob.extracted_count||0,qgen_error:null});
+      background(processPastQuestionImportJobs(1));
+      return {queued:!importJob.already_done,already_done:!!importJob.already_done,job_id:importJob.job_id,mode:'past_question_cbt_import'};
     }
     // Never trust the course id sent by the admin page on its own. Resolve the
     // material's own course code/title first, then allow an explicit choice only
