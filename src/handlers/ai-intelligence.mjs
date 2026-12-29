@@ -1,5 +1,5 @@
 import { groqChat, groqText } from "../lib/ai-provider.mjs";
-import { extractOfficeText } from "./study-tools.mjs";
+import { extractOfficeText, readMaterialBytes } from "./study-tools.mjs";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -317,12 +317,11 @@ export async function handleAIIntelligence(request, env) {
       try { fileUrl=new URL(material.file_url); } catch { return json({error:"The material file link is invalid."},400); }
       const allowedHosts=new Set([new URL(url).hostname,"prime-cbt.name.ng"]);
       if(fileUrl.protocol!=="https:"||!allowedHosts.has(fileUrl.hostname.toLowerCase())) return json({error:"This material is not stored on a trusted PRIME file host."},403);
-      const download=await fetch(fileUrl.toString(),{signal:AbortSignal.timeout(30000)});
-      if(!download.ok) return json({error:"Could not download "+(material.title||"the selected material")+"."},502);
-      const bytes=new Uint8Array(await download.arrayBuffer());
+      const materialFile=await readMaterialBytes(material,env);
+      const bytes=materialFile.bytes;
       if(bytes.byteLength>8*1024*1024) return json({error:"This material is larger than the 8 MB indexing limit. Use a smaller PDF or paste its extracted text."},413);
       const extension=fileUrl.pathname.split(".").pop().toLowerCase();
-      const mime=(download.headers.get("content-type")||"").split(";")[0].toLowerCase();
+      const mime=String(materialFile.contentType||"").split(";")[0].toLowerCase();
       let extracted="";
       if(["docx","pptx"].includes(extension)) extracted=await extractOfficeText(bytes);
       else if(["txt","md","csv"].includes(extension)) extracted=new TextDecoder("utf-8",{fatal:false}).decode(bytes);
@@ -360,12 +359,11 @@ export async function handleAIIntelligence(request, env) {
           const fileUrl = new URL(material.file_url);
           const allowedHosts = new Set([new URL(url).hostname,"prime-cbt.name.ng"]);
           if (fileUrl.protocol !== "https:" || !allowedHosts.has(fileUrl.hostname.toLowerCase())) throw new Error("This material is not stored on a trusted PRIME file host.");
-          const download = await fetch(fileUrl.toString(),{signal:AbortSignal.timeout(30000)});
-          if (!download.ok) throw new Error("Could not download "+(material.title||"this material")+".");
-          const bytes = new Uint8Array(await download.arrayBuffer());
+          const materialFile = await readMaterialBytes(material,env);
+          const bytes = materialFile.bytes;
           if (bytes.byteLength > 8*1024*1024) throw new Error("The file exceeds the 8 MB scan limit.");
           const extension = fileUrl.pathname.split(".").pop().toLowerCase();
-          const mime = (download.headers.get("content-type")||"").split(";")[0].toLowerCase();
+          const mime = String(materialFile.contentType||"").split(";")[0].toLowerCase();
           let extracted = "";
           if (["docx","pptx"].includes(extension)) extracted = await extractOfficeText(bytes);
           else if (["txt","md","csv"].includes(extension)) extracted = new TextDecoder("utf-8",{fatal:false}).decode(bytes);
