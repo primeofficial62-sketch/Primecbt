@@ -211,8 +211,7 @@
       var access = status || st;
       // TEST remains limited to approved accounts. LIVE enables the dedicated plan
       // page for all students; the database still enforces each plan's entitlements.
-      popupAllowed = !!(access && access.can_manage === true &&
-        ((access.is_tester === true && access.is_preview === true) || access.premium_mode === 'live' || access.mode === 'live'));
+      popupAllowed = !!(access && access.can_manage === true && access.premium_mode === 'live');
       return popupAllowed;
     }).catch(function (err) {
       popupAllowed = false;
