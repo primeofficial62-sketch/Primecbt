@@ -3798,7 +3798,7 @@ async function processPastQuestionImportJobs(limit) {
       }else{
         const retryAt=new Date(Date.now()+30000).toISOString();
         await sb('/rest/v1/past_question_import_jobs?id=eq.'+enc(job.id),{method:'PATCH',body:{status:'pending',next_chunk:nextChunk,total_chunks:totalChunks,extracted_count:extractedCount,inserted_count:insertedCount,duplicate_count:duplicateCount,locked_until:null,retry_at:retryAt,error:null,updated_at:new Date().toISOString()}});
-        await setStatus(materialId,{qgen_status:'pending',qgen_count:insertedCount,qgen_target:extractedCount,qgen_error:null});
+        if (!job.preserve_material_status) await setStatus(materialId,{qgen_status:'pending',qgen_count:insertedCount,qgen_target:extractedCount,qgen_error:null});
         results.push({material_id:materialId,status:'partial',next_chunk:nextChunk,total_chunks:totalChunks,inserted:insertedCount});
       }
     } catch(error) {
