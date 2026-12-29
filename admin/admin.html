@@ -1704,7 +1704,7 @@ async function sendReviewRequest() {
         : '';
       var upHint = cur ? 'This file is already attached. Choose a new file only if you want to replace it.' : 'PDF only · Private Cloudflare R2 upload · Max 95 MB.';
       return '<div class="fld pdf-upload-field"><label for="f_upload">' + esc(cur ? 'Attached file' : f.label) + '</label>' + curHtml +
-        '<input type="file" id="f_upload" name="course_pdf" accept=".pdf,application/pdf" aria-describedby="upStatus">' +
+        '<input type="file" id="f_upload" name="course_pdf" accept=".pdf,application/pdf" multiple aria-describedby="upStatus">' +
         '<div class="hint" id="upStatus">' + esc(upHint) + '</div></div>';
     }
     if (f.type === 'hidden') return '<input type="hidden" id="' + id + '" value="' + esc(v) + '">';
@@ -2377,9 +2377,148 @@ async function openDriveImporter(done) {
     };
   }
 
+  // Bulk PDF workflow: upload and scan every selected PDF, but do not create material/topic rows until Save Changes.
+  var bulkMaterialBatch = null;
+  function bulkTopicKey(value) {
+    return String(value || '').normalize('NFKD').toLowerCase().replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+  }
+  function renderBulkMaterialReview() {
+    var host=$('materialTopicReview'); if(!host)return;
+    var files=bulkMaterialBatch&&bulkMaterialBatch.files||[];
+    var ready=files.filter(function(x){return x.status==='ready';}).length;
+    var failed=files.filter(function(x){return x.status==='failed';}).length;
+    var groups={},seen={},duplicateCount=0,existingCount=0;
+    files.forEach(function(file){
+      (file.groups||[]).forEach(function(group){
+        var id=String(group.course&&group.course.id||''); if(!id)return;
+        if(!groups[id])groups[id]={course:group.course,items:[]};
+        (group.topics||[]).forEach(function(topic){
+          var title=String(topic.topic||'').trim(),key=bulkTopicKey(title); if(!key)return;
+          if(seen[id]&&seen[id][key]){duplicateCount++;return;}
+          if(!seen[id])seen[id]={}; seen[id][key]=true;
+          groups[id].items.push({title:title,description:String(topic.description||'')});
+        });
+      });
+    });
+    var html='<div class="row" style="justify-content:space-between;gap:8px"><b>Bulk PDF review</b><span class="tag">'+ready+' / '+files.length+' ready</span></div>'+
+      '<p class="row-sub">All selected PDFs are uploaded and scanned independently. Nothing has been added to the course yet.</p>'+
+      '<div class="gq-stat-grid"><div class="gq-stat"><b>'+files.length+'</b><span>PDFs selected</span></div><div class="gq-stat"><b>'+ready+'</b><span>Scans ready</span></div><div class="gq-stat"><b>'+duplicateCount+'</b><span>Batch duplicates removed</span></div></div>'+
+      '<div class="rows" style="margin:10px 0">'+files.map(function(file,index){
+        return '<div class="row"><div class="row-main"><div class="row-title">'+esc(file.name)+'</div><div class="row-sub">'+esc(file.status==='ready'?(file.category==='Past questions'?'Past Questions · generation skipped':(file.topicCount||0)+' extracted topics'):(file.error||file.status))+'</div></div><span class="tag '+(file.status==='ready'?'green':file.status==='failed'?'amber':'')+'">'+esc(file.status)+'</span></div>';
+      }).join('')+'</div>';
+    Object.keys(groups).forEach(function(id){
+      var group=groups[id],existing=group.existingKeys||{};
+      var fresh=group.items.filter(function(item){if(existing[bulkTopicKey(item.title)]){existingCount++;return false;}return true;});
+      html+='<div class="field" style="margin-top:12px"><label>'+esc([group.course.code,group.course.title].filter(Boolean).join(' · '))+'</label>'+
+        '<textarea class="input bulk-topic-lines" data-bulk-course="'+esc(id)+'" rows="8">'+fresh.map(function(x){return x.title;}).join('\\n')+'</textarea>'+
+        '<small>'+fresh.length+' new unique topics proposed. Existing course topics and repeated topics across this batch are excluded. Edit this list before saving.</small></div>';
+    });
+    html+='<p class="row-sub">Existing course topics excluded: '+existingCount+'. Batch duplicates excluded: '+duplicateCount+'.</p>';
+    if(failed)html+='<p class="row-sub" style="color:var(--warning)">Resolve the failed PDF scans before saving. Use Retry scans below.</p><button type="button" class="btn" id="bulkRetryScans">Retry failed scans</button>';
+    host.innerHTML=html;
+    var retry=$('bulkRetryScans');if(retry)retry.onclick=function(){retryBulkMaterialScans();};
+  }
+  async function scanBulkMaterialFile(file) {
+    file.status='scanning';file.error='';
+    try {
+      var localText='';
+      try{localText=await autofillFromPdf(file.file)||'';}catch(e){console.warn('Bulk PDF local text extraction skipped:',e.message);}
+      var result=await api('scan_material_topics',{file_url:file.url,course_id:bulkMaterialBatch.courseId,title:file.title,category:bulkMaterialBatch.category,source_text:String(localText||'').slice(0,150000)},180000);
+      file.category=result.category||bulkMaterialBatch.category;
+      file.groups=result.groups||[];
+      if(result.needs_course||(!file.groups.length&&file.category!=='Past questions'))throw new Error('PRIME could not confidently identify this PDF’s course. Check the selected course or the PDF contents.');
+      file.topicCount=file.groups.reduce(function(n,g){return n+(g.topics||[]).length;},0);
+      file.status='ready';
+    }catch(error){file.status='failed';file.error=String(error.message||error);}
+  }
+  async function retryBulkMaterialScans(){
+    var failed=(bulkMaterialBatch.files||[]).filter(function(file){return file.status==='failed';});
+    for(var i=0;i<failed.length;i++){await scanBulkMaterialFile(failed[i]);renderBulkMaterialReview();}
+    renderBulkMaterialReview();
+  }
+  async function handleBulkPdfFiles(fileList){
+    var selected=Array.prototype.slice.call(fileList||[]);
+    if(!selected.length)return;
+    if(selected.length>30){toast('Choose up to 30 PDFs in one batch.',true);return;}
+    var invalid=selected.filter(function(file){return (file.name.split('.').pop()||'').toLowerCase()!=='pdf'||file.size>95*1024*1024;});
+    if(invalid.length){toast('Every file must be a PDF no larger than 95 MB. Remove: '+invalid.slice(0,3).map(function(x){return x.name;}).join(', '),true);return;}
+    var courseId=$('f_course')&&$('f_course').value;
+    if(!courseId){toast('Select the course before adding multiple PDFs.',true);return;}
+    bulkMaterialBatch={courseId:courseId,category:$('f_category')&&$('f_category').value||'Study Material',files:selected.map(function(file){return {file:file,name:file.name,title:file.name.replace(/\\.pdf$/i,'').replace(/[_-]+/g,' ').trim(),size:file.size,status:'queued',url:'',hash:'',groups:[]};})};
+    var host=$('materialTopicReview');if(!host){host=document.createElement('div');host.id='materialTopicReview';host.className='panel';host.style.marginTop='12px';$('upStatus').insertAdjacentElement('afterend',host);}
+    host.innerHTML='<p class="row-sub">Uploading '+selected.length+' PDFs to private Cloudflare R2…</p>';
+    upBusy=true;
+    var cursor=0,workers=Array.from({length:Math.min(3,selected.length)},async function(){
+      while(cursor<bulkMaterialBatch.files.length){
+        var item=bulkMaterialBatch.files[cursor++];item.status='uploading';renderBulkMaterialReview();
+        try{
+          item.hash=await hashFile(item.file);
+          item.url=await uploadFile(item.file,function(pct){item.progress=pct;var status=$('upStatus');if(status)status.textContent='Uploading '+item.name+' · '+pct+'%';},item.hash);
+          item.status='uploaded';
+        }catch(error){item.status='failed';item.error=String(error.message||error);}
+        renderBulkMaterialReview();
+      }
+    });
+    await Promise.all(workers);
+    var uploaded=bulkMaterialBatch.files.filter(function(x){return x.url;});
+    var scanCursor=0;
+    var scanners=Array.from({length:Math.min(3,uploaded.length)},async function(){
+      while(scanCursor<uploaded.length){
+        var item=uploaded[scanCursor++];await scanBulkMaterialFile(item);renderBulkMaterialReview();
+      }
+    });
+    await Promise.all(scanners);
+    upBusy=false;
+    if($('upStatus'))$('upStatus').textContent='Bulk upload complete. Review the extracted topics below, then Save Changes.';
+    renderBulkMaterialReview();
+    toast('Bulk PDF upload and topic scanning finished');
+  }
+  async function saveBulkMaterials(data, selectedCourseRow, button) {
+    var files=bulkMaterialBatch&&bulkMaterialBatch.files||[];
+    if(!files.length||files.some(function(x){return x.status!=='ready';}))throw new Error('Every PDF must upload and finish topic scanning before saving. Retry failed scans or remove the failed files.');
+    var host=$('materialTopicReview'),edited={};
+    if(host)host.querySelectorAll('.bulk-topic-lines').forEach(function(el){edited[String(el.getAttribute('data-bulk-course'))]=String(el.value||'').split(/\\r?\\n/).map(function(x){return x.trim();}).filter(Boolean);});
+    var courseCode=selectedCourseRow.code||selectedCourseRow.title;
+    var base=Object.assign({},data,{course:courseCode,course_id:selectedCourseRow.id,material_type:'PDF',category:data.category||'Study Material'});
+    button.disabled=true;upBusy=true;
+    var saved=[],errors=[];
+    try{
+      for(var i=0;i<files.length;i++){
+        var file=files[i],fileData=Object.assign({},base,{title:file.title,file_url:file.url,file_hash:file.hash,size_bytes:file.size,file_type:'pdf'});
+        try{
+          var result=await api('save',{table:'materials',data:fileData},120000);
+          file.materialId=result.id;saved.push(file);
+        }catch(error){errors.push(file.name+': '+error.message);}
+      }
+      if(!saved.length)throw new Error('No PDFs were saved. '+errors.join(' · '));
+      var topicSaved=0,topicSkipped=0;
+      for(var f=0;f<saved.length;f++){
+        var item=saved[f];
+        for(var g=0;g<(item.groups||[]).length;g++){
+          var group=item.groups[g],courseId=String(group.course&&group.course.id||'');
+          if(!courseId)continue;
+          var titles=edited[courseId]||[];
+          // Keep source association per PDF while deduplicating the published syllabus server-side.
+          var topics=titles.map(function(title){return {title:title,description:''};});
+          for(var offset=0;offset<topics.length;offset+=100){
+            var imported=await api('import_scanned_material_topics',{course_id:courseId,material_id:item.materialId,topics:topics.slice(offset,offset+100)},120000);
+            topicSaved+=Number(imported.saved||0);topicSkipped+=Number(imported.skipped||0);
+          }
+        }
+      }
+      clearDraft();bulkMaterialBatch=null;closeSheet(true);
+      toast('Saved '+saved.length+' PDFs · '+topicSaved+' new topics · '+topicSkipped+' duplicates skipped',false,8000);
+      delete lookups.materials;if(after)after();
+      if(saved.length)openProcessingQueue();
+      if(errors.length)toast('Some PDFs need attention: '+errors.join(' · '),true,10000);
+    }finally{upBusy=false;button.disabled=false;}
+  }
+
   function wireUpload() {
     var inp = $('f_upload'); if (!inp) return;
     inp.addEventListener('change', async function () {
+      if (inp.files && inp.files.length > 1) { await handleBulkPdfFiles(inp.files); inp.value = ''; return; }
+      bulkMaterialBatch = null;
       var f = inp.files && inp.files[0]; if (!f) return;
       var st = $('upStatus');
       var ext = (f.name.split('.').pop() || '').toLowerCase();
@@ -2553,6 +2692,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       if (upBusy) { toast('Wait for the upload to finish.', true); return; }
       try {
         var data = collect(formFields);
+        if (sec.id === 'materials' && bulkMaterialBatch && bulkMaterialBatch.files.length) {
+          if (data.course) { var bulkCourses=(await fetchAllRows('courses')).rows||[]; var bulkCourse=bulkCourses.find(function(c){return String(c.id)===String(data.course);}); if(!bulkCourse)throw new Error('The selected course is no longer available. Refresh and select it again.'); await saveBulkMaterials(data,bulkCourse,btn); return; }
+          throw new Error('Select a course before saving this PDF batch.');
+        }
         if (sec.id === 'materials' && data.course) data.course_id = data.course;
         if (sec.id === 'materials' && data.course) {
           // The form stores the selected course ID; materials.course remains the course code for legacy readers.
