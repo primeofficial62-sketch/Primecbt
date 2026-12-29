@@ -2085,6 +2085,29 @@ async function enqueueMaterialProcessingJob(materialId, reset, courseId) {
   });
 }
 
+async function enqueuePastQuestionImportJob(material, course) {
+  if (!material || !isId(String(material.id || '')) || !course || !isId(String(course.id || ''))) {
+    throw new Error('Past-question import requires a saved source material and an exact course ID.');
+  }
+  const signature = String(material.file_hash || material.file_url || '');
+  if (!signature) throw new Error('Past-question source PDF has no fingerprint.');
+  const existing = ((await sb('/rest/v1/past_question_import_jobs?material_id=eq.' + enc(material.id) + '&select=id,source_signature,status,inserted_count,extracted_count,duplicate_count&limit=1')).data || [])[0];
+  if (existing && existing.source_signature === signature && existing.status === 'done') {
+    await setStatus(material.id,{qgen_status:'done',qgen_count:Number(existing.inserted_count)||0,qgen_target:Number(existing.extracted_count)||0,qgen_error:null});
+    return {queued:false,already_done:true,job_id:existing.id};
+  }
+  const body = {
+    material_id:String(material.id),course_id:String(course.id),source_signature:signature,
+    status:'pending',next_chunk:0,total_chunks:0,extracted_count:0,inserted_count:0,duplicate_count:0,
+    attempts:0,locked_until:null,retry_at:null,error:null,updated_at:new Date().toISOString()
+  };
+  const saved = (await sb('/rest/v1/past_question_import_jobs?on_conflict=material_id',{
+    method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:body
+  })).data || [];
+  if (!saved.length) throw new Error('Could not queue the past-question import.');
+  return {queued:true,job_id:saved[0].id};
+}
+
 async function processUploadedMaterial(materialId, explicitCourseId, courseShard) {
   try {
     const mat = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=*')).data || [])[0];
@@ -2169,12 +2192,12 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
       }
     }
 
-    // Past-question documents are stored under the course's Past Questions section.
-    // They deliberately bypass topic extraction, question generation, and question_jobs.
+    // Past-question papers are parsed into the selected course's real CBT question bank.
+    // The original R2 PDF remains as a private source/provenance record, not a student-facing PDF material.
     if (category === 'Past questions') {
-      const preservedQuestions = await safeCount('questions', '&source_material_id=eq.' + enc(materialId));
-      await setStatus(materialId,{qgen_status:'skipped',qgen_count:preservedQuestions,qgen_target:0,qgen_error:preservedQuestions?'Generation skipped; existing legacy questions were preserved.':null});
-      console.log('Past-question material archived without generation:',{materialId:String(materialId),course:courseLabel,preservedQuestions:preservedQuestions});
+      const importJob = await enqueuePastQuestionImportJob(mat,course);
+      await setStatus(materialId,{qgen_status:importJob.already_done?'done':'pending',qgen_count:importJob.already_done?Number(importJob.inserted_count)||0:0,qgen_target:importJob.already_done?Number(importJob.extracted_count)||0:0,qgen_error:null});
+      console.log('Past-question CBT import queued:',{materialId:String(materialId),course_id:String(course.id),job_id:importJob.job_id,already_done:!!importJob.already_done});
       return;
     }
 
@@ -3635,6 +3658,124 @@ async function processMaterialIndexJobs() {
 }
 
 
+async function processPastQuestionImportJobs(limit) {
+  const now = new Date().toISOString();
+  const maxJobs = Math.min(Math.max(parseInt(limit,10)||1,1),2);
+  const jobs = (await sb('/rest/v1/past_question_import_jobs?select=*&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.'+enc(now)+')&or=(retry_at.is.null,retry_at.lte.'+enc(now)+')&order=created_at.asc&limit='+maxJobs)).data || [];
+  const results = [];
+  for (const candidate of jobs) {
+    const claimTime = new Date().toISOString();
+    const attempt = (Number(candidate.attempts)||0)+1;
+    const claimed = (await sb('/rest/v1/past_question_import_jobs?id=eq.'+enc(candidate.id)+'&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.'+enc(claimTime)+')',{
+      method:'PATCH',headers:{Prefer:'return=representation'},
+      body:{status:'running',attempts:attempt,locked_until:new Date(Date.now()+240000).toISOString(),retry_at:null,error:null,updated_at:claimTime}
+    })).data || [];
+    if (!claimed.length) continue;
+    const job = claimed[0];
+    const materialId = String(job.material_id||'');
+    try {
+      const material = ((await sb('/rest/v1/materials?id=eq.'+enc(materialId)+'&select=id,title,file_url,file_hash,course,category,material_type')).data||[])[0];
+      if (!material || !isPdfUrl(String(material.file_url||''))) throw new Error('The original past-question PDF is missing.');
+      const signature = String(material.file_hash||material.file_url||'');
+      if (signature !== String(job.source_signature||'')) throw new Error('The source PDF changed after this import was queued. Re-upload or retry the latest file.');
+      const course = ((await sb('/rest/v1/courses?id=eq.'+enc(job.course_id)+'&select=id,title,code&limit=1')).data||[])[0];
+      if (!course) throw new Error('The selected course no longer exists.');
+      const sourceText = String(await withStageTimeout(loadMaterialText(material),120000,'past-question PDF extraction')||'').slice(0,MAX_TEXT);
+      if (sourceText.replace(/\\s/g,'').length < 100) throw new Error('Not enough readable question text was extracted. A clearer PDF or scan is required.');
+      const chunks = splitText(sourceText,Math.max(1,Math.ceil(sourceText.length/10000)));
+      const totalChunks = chunks.length;
+      let nextChunk = Math.min(totalChunks,Math.max(0,Number(job.next_chunk)||0));
+      let extractedCount = Math.max(0,Number(job.extracted_count)||0);
+      let insertedCount = Math.max(0,Number(job.inserted_count)||0);
+      let duplicateCount = Math.max(0,Number(job.duplicate_count)||0);
+      const known = new Set();
+      for(let offset=0;offset<50000;offset+=1000){
+        const existing=(await sb('/rest/v1/questions?select=question&course_id=eq.'+enc(course.id)+'&order=id.asc&limit=1000&offset='+offset)).data||[];
+        existing.forEach(function(row){const key=normQ(row.question||'');if(key)known.add(key);});
+        if(existing.length<1000)break;
+        if(offset>=49000)throw new Error('This course question bank is too large to scan safely for duplicates.');
+      }
+      const deadline = Date.now()+95000;
+      let processedThisPass = 0;
+      while(nextChunk<totalChunks && processedThisPass<2 && Date.now()<deadline-30000){
+        const sourceChunk = String(chunks[nextChunk]||'').trim();
+        const prompt =
+          'You are PRIME CBT’s past-examination question extractor. Extract existing examination questions from the source exactly; do NOT invent new questions, paraphrase stems, or create practice questions.\\n'+
+          'Course: '+String(course.code||course.title)+' — '+String(course.title||'')+'\\n'+
+          'Read only the text inside <past_question_source>. Extract every complete multiple-choice question in this section, preserving the original question wording and answer options in their original order. Keep two to eight options as printed; do not fabricate missing options.\\n'+
+          'For the correct_index, use an answer key printed in the source when available. If no key is supplied, solve the question independently and return it only when the answer is unambiguous and can be established with high confidence. Omit questions whose correct answer cannot be verified; never guess.\\n'+
+          'Each explanation must explain the correct answer clearly. source_quote must be copied verbatim from this section (15–200 characters) and include the question stem or a distinctive exact part of it. Every question and each option must be supported by the source.\\n'+
+          'Return a JSON array only. Each item must include question, options, correct_index (zero-based), explanation, difficulty (easy/medium/hard), source_quote and topic. If no complete verifiable MCQs occur in this section, return [].\\n'+
+          '<past_question_source>\\n'+sourceChunk+'\\n</past_question_source>';
+        const raw = await runCtx.run({deadline:Date.now()+65000,fastQuestionBatch:true},function(){
+          return askQuestionBankWriter(prompt,null,{fastQuestionBatch:true,requested:18});
+        });
+        const parsed = parseJsonArray(raw);
+        if (!Array.isArray(parsed)) throw new Error('The AI extractor returned an invalid question list. The import will retry without changing saved questions.');
+        const sourceKey = normQ(sourceChunk);
+        const accepted = [];
+        let validInChunk = 0, duplicatesInChunk = 0;
+        for (const item of parsed) {
+          const question = String(item&&item.question||'').trim();
+          const options = Array.isArray(item&&item.options)?item.options.map(function(x){return String(x==null?'':x).trim();}):[];
+          const correct = Number(item&&item.correct_index);
+          const explanation = String(item&&item.explanation||'').trim();
+          const quote = String(item&&item.source_quote||'').trim();
+          const quoteKey = normQ(quote), questionKey = normQ(question);
+          const words = question.toLowerCase().match(/[a-z0-9]+/g)||[];
+          const quoteWords = new Set(quote.toLowerCase().match(/[a-z0-9]+/g)||[]);
+          const stemCoverage = words.length?words.filter(function(word){return quoteWords.has(word);}).length/words.length:0;
+          if(question.length<12||options.length<2||options.length>8||options.some(function(x){return !x;})||
+             new Set(options.map(normQ)).size!==options.length||!Number.isInteger(correct)||correct<0||correct>=options.length||
+             explanation.length<20||quote.length<15||quote.length>200||!quoteKey||!sourceKey.includes(quoteKey)||stemCoverage<0.55) continue;
+          validInChunk++;
+          if(known.has(questionKey)){duplicatesInChunk++;continue;}
+          const clean = {course_id:String(course.id),question:question,options:options,correct_index:correct,
+            explanation:explanation,ai_generated:false,is_active:true,source_material_id:materialId,source_quote:quote};
+          if(String(item.topic||'').trim())clean.topic=String(item.topic).trim().slice(0,120);
+          accepted.push(clean);
+          known.add(questionKey);
+        }
+        if(accepted.length){
+          for(let offset=0;offset<accepted.length;offset+=50){
+            const inserted=await insertQuestions(accepted.slice(offset,offset+50));
+            insertedCount+=inserted.length;
+          }
+        }
+        extractedCount+=validInChunk;
+        duplicateCount+=duplicatesInChunk;
+        nextChunk++;
+        processedThisPass++;
+        await sb('/rest/v1/past_question_import_jobs?id=eq.'+enc(job.id),{method:'PATCH',body:{
+          next_chunk:nextChunk,total_chunks:totalChunks,extracted_count:extractedCount,
+          inserted_count:insertedCount,duplicate_count:duplicateCount,updated_at:new Date().toISOString()
+        }});
+        await setStatus(materialId,{qgen_status:'pending',qgen_count:insertedCount,qgen_target:extractedCount,qgen_error:null});
+      }
+      if(nextChunk>=totalChunks){
+        if(extractedCount===0)throw new Error('No complete multiple-choice questions with verifiable answers were found. Check the PDF scan, answer key and selected course.');
+        const finishedAt=new Date().toISOString();
+        await sb('/rest/v1/past_question_import_jobs?id=eq.'+enc(job.id),{method:'PATCH',body:{status:'done',next_chunk:totalChunks,total_chunks:totalChunks,extracted_count:extractedCount,inserted_count:insertedCount,duplicate_count:duplicateCount,locked_until:null,retry_at:null,error:null,updated_at:finishedAt}});
+        await setStatus(materialId,{qgen_status:'done',qgen_count:insertedCount,qgen_target:extractedCount,qgen_error:null});
+        results.push({material_id:materialId,status:'done',extracted:extractedCount,inserted:insertedCount,duplicates:duplicateCount});
+      }else{
+        const retryAt=new Date(Date.now()+30000).toISOString();
+        await sb('/rest/v1/past_question_import_jobs?id=eq.'+enc(job.id),{method:'PATCH',body:{status:'pending',next_chunk:nextChunk,total_chunks:totalChunks,extracted_count:extractedCount,inserted_count:insertedCount,duplicate_count:duplicateCount,locked_until:null,retry_at:retryAt,error:null,updated_at:new Date().toISOString()}});
+        await setStatus(materialId,{qgen_status:'pending',qgen_count:insertedCount,qgen_target:extractedCount,qgen_error:null});
+        results.push({material_id:materialId,status:'partial',next_chunk:nextChunk,total_chunks:totalChunks,inserted:insertedCount});
+      }
+    } catch(error) {
+      const message=String(error&&error.message||error).slice(0,400);
+      const terminal=/source PDF is missing|source PDF changed|course no longer exists|No complete multiple-choice questions|Not enough readable question text/i.test(message)||attempt>=8;
+      const retryAt=terminal?null:new Date(Date.now()+Math.min(60,Math.pow(2,Math.min(attempt,6)))*60000).toISOString();
+      await sb('/rest/v1/past_question_import_jobs?id=eq.'+enc(job.id),{method:'PATCH',body:{status:terminal?'failed':'pending',attempts:attempt,locked_until:null,retry_at:retryAt,error:message,updated_at:new Date().toISOString()}});
+      await setStatus(materialId,{qgen_status:terminal?'failed':'pending',qgen_error:message});
+      results.push({material_id:materialId,status:terminal?'failed':'retrying',error:message});
+    }
+  }
+  return {processed:results.length,results:results};
+}
+
 async function processMaterialUploadJobs(limit) {
   const now = new Date().toISOString();
   const maxJobs = Math.min(Math.max(parseInt(limit,10) || 1,1),3);
@@ -3665,7 +3806,8 @@ async function processMaterialUploadJobs(limit) {
       const latest = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=qgen_status,qgen_error,qgen_count')).data || [])[0] || {};
       const questionJobs = (await sb('/rest/v1/question_jobs?select=id,status&job_kind=eq.pdf&material_ids=cs.' + enc(JSON.stringify([materialId])) + '&limit=10')).data || [];
       if (latest.qgen_status === 'failed') throw new Error(String(latest.qgen_error || 'Material extraction failed.'));
-      if (latest.qgen_status === 'done' || latest.qgen_status === 'skipped' || questionJobs.length) {
+      const pastImportJobs = String(material.category||'').toLowerCase().includes('past') ? ((await sb('/rest/v1/past_question_import_jobs?select=id,status&material_id=eq.'+enc(materialId)+'&limit=1')).data||[]) : [];
+      if (latest.qgen_status === 'done' || latest.qgen_status === 'skipped' || questionJobs.length || pastImportJobs.length) {
         await sb('/rest/v1/material_processing_jobs?id=eq.' + enc(job.id), {
           method:'PATCH', body:{status:'done',locked_until:null,retry_at:null,error:null,updated_at:new Date().toISOString()}
         });
@@ -7378,6 +7520,7 @@ const actions = {
     let material_processing = { completed:0, failed:0, retried:0 };
     let material_processing_requeued = 0;
     let material_indexes_enqueued = 0;
+    let past_question_imports = {processed:0,results:[]};
     try { material_processing_requeued = await enqueueStalledR2MaterialJobs(); }
     catch (error) { console.warn('Stalled R2 material sweep failed:', error && error.message || String(error)); }
     try { material_indexes_enqueued = await enqueueMissingR2MaterialIndexes(); }
@@ -7388,10 +7531,12 @@ const actions = {
     if (!result.skipped && Number(result.worked || 0) === 0 && Number(result.queued || 0) === 0 && Number(result.running || 0) === 0) {
       try { material_processing = await processMaterialUploadJobs(1); }
       catch (error) { console.error('Durable material processing pass failed:', error && error.message || String(error)); }
-      // Similarity indexing is lower priority than both question generation and extraction.
+      try { past_question_imports = await processPastQuestionImportJobs(1); }
+      catch (error) { console.error('Past-question CBT import pass failed:',error&&error.message||String(error)); }
+      // Similarity indexing is lower priority than question generation and material extraction.
       background(processMaterialIndexJobs());
     }
-    return Object.assign({}, result, { material_processing:material_processing, material_processing_requeued:material_processing_requeued, material_indexes_enqueued:material_indexes_enqueued });
+    return Object.assign({}, result, { material_processing:material_processing, past_question_imports:past_question_imports, material_processing_requeued:material_processing_requeued, material_indexes_enqueued:material_indexes_enqueued });
   },
 
   // Legacy question quality review: creates AI-suggested drafts only. Live questions are never changed here.
