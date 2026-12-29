@@ -209,9 +209,12 @@
     if (popupAccessLoading && !force) return popupAccessLoading;
     popupAccessLoading = load(!!force).then(function (status) {
       var access = status || st;
-      // Plan management remains private in OFF and TEST. LIVE enables the dedicated
-      // plan page for all students; the database still enforces each plan's entitlements.
-      popupAllowed = !!(access && access.can_manage === true && access.premium_mode === 'live');
+      // LIVE enables plans for eligible students. TEST enables the plan catalog only
+      // for accounts explicitly approved in Premium Access Control.
+      var liveAccess = access && access.premium_mode === 'live';
+      var testAccess = access && access.premium_mode === 'test' &&
+        (access.is_tester === true || access.is_preview === true);
+      popupAllowed = !!(access && access.can_manage === true && (liveAccess || testAccess));
       return popupAllowed;
     }).catch(function (err) {
       popupAllowed = false;
@@ -348,7 +351,7 @@
   /* Show Manage Your Plan only once for this signed-in user, on their first eligible site entry. */
   var introScheduled = false;
   function autoIntro() {
-    if (introScheduled || !popupAllowed || !introOn || !st || !st.can_subscribe || st.is_pro || !(st.is_preview || st.is_tester)) return;
+    if (introScheduled || !popupAllowed || !introOn || !st || st.premium_mode !== 'live' || !st.can_subscribe || st.is_pro || !(st.is_preview || st.is_tester)) return;
     if (!db || !db.auth || !db.auth.getUser) return;
     introScheduled = true;
     db.auth.getUser().then(function (result) {
