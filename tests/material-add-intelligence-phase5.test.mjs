@@ -23,11 +23,11 @@ test("material intelligence honours an explicit type and otherwise detects from 
   assert.match(admin, /const category = detectMaterialCategory\(mat, documentText\)/);
 });
 
-test("course outlines and study PDFs enqueue the 100-question bank while past questions are stored only", async () => {
+test("course outlines and study PDFs enqueue question banks while past questions queue direct CBT imports", async () => {
   const admin = await read("api/admin.js");
   assert.match(admin, /const PDF_BANK_TARGET = 100/);
   assert.match(admin, /if \(category !== 'Past questions'\) \{[\s\S]*?enqueueAutomaticPdfQuestionBank/);
-  assert.match(admin, /if \(category === 'Past questions'\) \{[\s\S]*?qgen_status:'skipped'[\s\S]*?return;/);
+  assert.match(admin, /if \(category === 'Past questions'\) \{[\s\S]*?enqueuePastQuestionImportJob\(mat,course\)[\s\S]*?return;/);\n  assert.match(admin, /async function processPastQuestionImportJobs\(limit\)/);\n  assert.match(admin, /source_material_id:materialId,source_quote:quote/);\n  assert.match(admin, /ai_generated:false,is_active:true/);
   assert.match(admin, /await extractMaterialTopicCandidates\(courseText\)/);
   assert.match(admin, /await cacheMaterialCourseText\(mat,courseText,candidates\)/);
 });
