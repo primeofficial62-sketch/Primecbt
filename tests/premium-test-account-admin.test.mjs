@@ -47,7 +47,7 @@ test('Premium admin UI exposes individual add and remove controls for approved t
   assert.match(adminUi, /api\('premium_test_account_remove'/);
 });
 
-test('Unified Premium mode saves the selected mode for both access and payment checks', () => {
+test('Premium launch visibility is independent of Paystack payment routing', () => {
   const setMode = adminApi.slice(adminApi.indexOf('async pro_set_mode'), adminApi.indexOf('async referral_admin_get'));
   const premiumSet = adminApi.slice(adminApi.indexOf('async premium_set'), adminApi.indexOf('// Theme rollout'));
   assert.match(setMode, /premium_launch_mode/);
@@ -67,6 +67,16 @@ test('Premium admin reports the actual Paystack payment environment', () => {
 
 
 test('Launching Premium LIVE does not require or rewrite test-account emails or Paystack mode', () => {
+  const premiumSet = adminApi.slice(adminApi.indexOf('async premium_set'), adminApi.indexOf('// Theme rollout'));
+  assert.match(premiumSet, /if \\(launchMode === 'test'\\)/);
+  assert.match(premiumSet, /key: 'premium_preview_emails'/);
+  assert.match(premiumSet, /key: 'premium_launch_mode'/);
+  assert.doesNotMatch(premiumSet, /key: 'pro_mode'/);
+  assert.match(premiumSet, /currentPreviewEmails/);
+});
+
+
+test('Launching Premium LIVE does not require or rewrite test-account emails', () => {
   const premiumSet = adminApi.slice(adminApi.indexOf('async premium_set'), adminApi.indexOf('// Theme rollout'));
   assert.match(premiumSet, /if \\(launchMode === 'test'\\)/);
   assert.match(premiumSet, /key: 'premium_preview_emails'/);
