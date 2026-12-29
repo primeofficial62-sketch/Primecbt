@@ -4,10 +4,36 @@
   if (/^\/(?:practice|cbt|mock|results)(?:[-/]|\.|$)/.test(path) || path.indexOf("/admin") === 0 || /^\/(?:login|signup|auth|premium)(?:\.html)?$/.test(path)) return;
   var supabaseUrl = "https://ibuqvaqlkpcqqreybiec.supabase.co";
   var supabaseKey = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  var client = null, launchChecked = false, launchIsLive = false, checkInFlight = false, libraryLoading = false, notice = null;
+  var client = null, launchChecked = false, launchIsLive = false, planLaunchLive = false, checkInFlight = false, libraryLoading = false, notice = null;
   var premiumPage = /^\/(?:ai-tutor|ai-assistant|ai-learning-tools|gpa-cgpa-planner|offline|my-study-plan)(?:\.html)?$/.test(path);
 
   function closeNotice() { if (notice) notice.remove(); notice = null; }
+  function setPlanEntryVisibility(visible) {
+    if (!document.body) return;
+    var label = /^(premium\s*&\s*plans|manage your plan|explore pro(?:\s*&\s*elite)?|explore premium|subscribe now|view plans|choose a plan|go pro)$/i;
+    document.querySelectorAll('a,button,[role="button"],[data-premium-plan-entry],[data-premium-plans]').forEach(function (el) {
+      var href = String(el.getAttribute('href') || '').toLowerCase();
+      var text = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      var isPlanEntry = href.indexOf('premium.html') !== -1 || el.matches('[data-premium-plan-entry],[data-premium-plans]') || label.test(text);
+      if (!isPlanEntry) return;
+      if (!visible) {
+        if (el.dataset.primePlanLaunchHidden !== '1') {
+          el.dataset.primePlanOriginalHidden = String(!!el.hidden);
+          el.dataset.primePlanOriginalAriaHidden = el.getAttribute('aria-hidden') || '';
+          el.dataset.primePlanLaunchHidden = '1';
+        }
+        el.hidden = true;
+        el.setAttribute('aria-hidden', 'true');
+      } else if (el.dataset.primePlanLaunchHidden === '1') {
+        el.hidden = el.dataset.primePlanOriginalHidden === 'true';
+        if (el.dataset.primePlanOriginalAriaHidden) el.setAttribute('aria-hidden', el.dataset.primePlanOriginalAriaHidden);
+        else el.removeAttribute('aria-hidden');
+        delete el.dataset.primePlanOriginalHidden;
+        delete el.dataset.primePlanOriginalAriaHidden;
+        delete el.dataset.primePlanLaunchHidden;
+      }
+    });
+  }
   function showNotice() {
     if (notice || !document.body) return;
     notice = document.createElement("div");
@@ -54,11 +80,12 @@
       el.title = "🔒 Coming Soon";
     });
   }
-  function setLocked() { launchChecked = true; if (premiumPage) renderBlockedPage(); else decoratePremiumEntryPoints(); }
+  function setLocked() { launchChecked = true; setPlanEntryVisibility(false); if (premiumPage) renderBlockedPage(); else decoratePremiumEntryPoints(); }
   function setLive() {
     launchChecked = true; launchIsLive = true; window.__primePremiumLaunchLive = true;
     if (document.body) document.body.style.visibility = "visible";
     closeNotice();
+    setPlanEntryVisibility(planLaunchLive);
     document.querySelectorAll(".prime-premium-coming-soon").forEach(function (el) {
       el.classList.remove("prime-premium-coming-soon"); delete el.dataset.primeLaunchDecorated; el.removeAttribute("aria-disabled");
       var originalTitle = el.getAttribute("data-prime-launch-original-title");
@@ -80,7 +107,8 @@
       client = client || window.supabase.createClient(supabaseUrl, supabaseKey);
       client.rpc("premium_access_status").then(function (result) {
         var status = result && result.data || {};
-        var allowed = !result.error && (status.launch_mode === "live" || status.is_unlimited === true || status.has_premium_access === true || (status.launch_mode === "test" && status.is_test === true));
+        planLaunchLive = !result.error && status.launch_mode === "live";
+        var allowed = !result.error && (planLaunchLive || status.is_unlimited === true || status.has_premium_access === true || (status.launch_mode === "test" && status.is_test === true));
         if (allowed) setLive(); else setLocked();
       }).catch(setLocked).finally(function () { checkInFlight = false; });
     } catch (_) { checkInFlight = false; setLocked(); }
@@ -109,6 +137,6 @@
   else checkLaunchMode();
   window.setInterval(checkLaunchMode, 30000);
   if (window.MutationObserver) new MutationObserver(function () {
-    if (launchChecked && !launchIsLive && !premiumPage) decoratePremiumEntryPoints();
+    if (launchChecked) { setPlanEntryVisibility(planLaunchLive); if (!launchIsLive && !premiumPage) decoratePremiumEntryPoints(); }
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();
