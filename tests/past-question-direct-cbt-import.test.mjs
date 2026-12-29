@@ -8,6 +8,7 @@ const read = (path) => readFile(new URL(path, root), 'utf8');
 test('Past-question Add Material uses a durable, idempotent CBT import job', async () => {
   const admin = await read('api/admin.js');
   const migration = await read('supabase/migrations/20261229130000_past_question_direct_cbt_import_jobs.sql');
+  const preserveMigration = await read('supabase/migrations/20261229131500_past_question_import_preserve_mixed_material_status.sql');
   assert.match(admin, /async function enqueuePastQuestionImportJob\(material, course\)/);
   assert.match(admin, /past_question_import_jobs\?on_conflict=material_id/);
   assert.match(admin, /async function processPastQuestionImportJobs\(limit\)/);
@@ -46,6 +47,16 @@ test('Students do not see past-question source PDFs in Materials; admin sees the
   assert.doesNotMatch(materials, /data-category="Past questions"/);
   assert.match(adminPage, /past_import_extracted/);
   assert.match(adminPage, /Duplicates skipped/);
+});
+
+
+test('Mixed summary-and-past-question PDFs import their exam questions while retaining the learning PDF', async () => {
+  const admin = await read('api/admin.js');
+  assert.match(admin, /function hasPastQuestionContent\(mat, documentText\)/);
+  assert.match(admin, /enqueuePastQuestionImportJob\(mat,course,\{preserveMaterialStatus:true\}\)/);
+  assert.match(admin, /category !== 'Past questions' && !containsPastQuestionContent/);
+  assert.match(admin, /if \(!job\.preserve_material_status\) await setStatus/);
+  assert.match(admin, /const pastImportJobs = \(await sb\('\/rest\/v1\/past_question_import_jobs/);
 });
 
 test('PDF question-bank controls route past-question sources to direct CBT import instead', async () => {
