@@ -1918,6 +1918,19 @@ function isPastQuestionMaterial(mat) {
   return detectMaterialCategory(mat) === 'Past questions';
 }
 
+function hasPastQuestionContent(mat, documentText) {
+  if (!mat) return false;
+  if (isPastQuestionCategory(mat.category) || isPastQuestionCategory(mat.material_type)) return true;
+  const title = normText(mat.title || '');
+  const text = String(documentText || '').slice(0,MAX_TEXT);
+  const titleSignal = /\\b(past questions?|previous examination questions?|exam questions?|question papers?)\\b/.test(title);
+  const body = normText(text.slice(0,30000));
+  const bodySignal = /\\b(past questions?|past examination|previous examination questions?|answer key|question paper)\\b/.test(body);
+  const numbered = (text.slice(0,30000).match(/(?:^|\\n)\\s*(?:q(?:uestion)?\\s*)?\\d{1,3}[.)]\\s+[^\\n]{12,}/gi)||[]).length;
+  const options = (text.slice(0,30000).match(/(?:^|\\n)\\s*(?:A|a)[.)]\\s+[^\\n]{2,}\\n\\s*(?:B|b)[.)]\\s+/g)||[]).length;
+  return titleSignal || (bodySignal && numbered>=2 && options>=2);
+}
+
 function detectMaterialCategory(mat, documentText) {
   const declared = normText(mat && (mat.category || mat.material_type) || '');
   if (isPastQuestionCategory(declared)) return 'Past questions';
@@ -2090,30 +2103,35 @@ async function enqueueMaterialProcessingJob(materialId, reset, courseId) {
   });
 }
 
-async function enqueuePastQuestionImportJob(material, course) {
+async function enqueuePastQuestionImportJob(material, course, options) {
   if (!material || !isId(String(material.id || '')) || !course || !isId(String(course.id || ''))) {
     throw new Error('Past-question import requires a saved source material and an exact course ID.');
   }
+  const preserveStatus = !!(options && options.preserveMaterialStatus);
   const signature = String(material.file_hash || material.file_url || '');
   if (!signature) throw new Error('Past-question source PDF has no fingerprint.');
-  const existing = ((await sb('/rest/v1/past_question_import_jobs?material_id=eq.' + enc(material.id) + '&select=id,source_signature,status,inserted_count,extracted_count,duplicate_count&limit=1')).data || [])[0];
+  const existing = ((await sb('/rest/v1/past_question_import_jobs?material_id=eq.' + enc(material.id) + '&select=id,source_signature,status,inserted_count,extracted_count,duplicate_count,preserve_material_status&limit=1')).data || [])[0];
   if (existing && existing.source_signature === signature && existing.status === 'done') {
-    await setStatus(material.id,{qgen_status:'done',qgen_count:Number(existing.inserted_count)||0,qgen_target:Number(existing.extracted_count)||0,qgen_error:null});
+    if (!preserveStatus) await setStatus(material.id,{qgen_status:'done',qgen_count:Number(existing.inserted_count)||0,qgen_target:Number(existing.extracted_count)||0,qgen_error:null});
     return {queued:false,already_done:true,job_id:existing.id,inserted_count:Number(existing.inserted_count)||0,extracted_count:Number(existing.extracted_count)||0};
   }
   if (existing && existing.source_signature === signature && ['pending','running'].includes(existing.status)) {
-    await setStatus(material.id,{qgen_status:'pending',qgen_count:Number(existing.inserted_count)||0,qgen_target:Number(existing.extracted_count)||0,qgen_error:null});
+    if (!!existing.preserve_material_status !== preserveStatus) {
+      await sb('/rest/v1/past_question_import_jobs?id=eq.'+enc(existing.id),{method:'PATCH',body:{preserve_material_status:preserveStatus,updated_at:new Date().toISOString()}});
+    }
+    if (!preserveStatus) await setStatus(material.id,{qgen_status:'pending',qgen_count:Number(existing.inserted_count)||0,qgen_target:Number(existing.extracted_count)||0,qgen_error:null});
     return {queued:true,already_queued:true,job_id:existing.id,inserted_count:Number(existing.inserted_count)||0,extracted_count:Number(existing.extracted_count)||0};
   }
   const body = {
     material_id:String(material.id),course_id:String(course.id),source_signature:signature,
     status:'pending',next_chunk:0,total_chunks:0,extracted_count:0,inserted_count:0,duplicate_count:0,
-    attempts:0,locked_until:null,retry_at:null,error:null,updated_at:new Date().toISOString()
+    preserve_material_status:preserveStatus,attempts:0,locked_until:null,retry_at:null,error:null,updated_at:new Date().toISOString()
   };
   const saved = (await sb('/rest/v1/past_question_import_jobs?on_conflict=material_id',{
     method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:body
   })).data || [];
   if (!saved.length) throw new Error('Could not queue the past-question import.');
+  if (!preserveStatus) await setStatus(material.id,{qgen_status:'pending',qgen_count:0,qgen_target:0,qgen_error:null});
   return {queued:true,job_id:saved[0].id};
 }
 
@@ -2125,6 +2143,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
     const courses = (await sb('/rest/v1/courses?select=id,title,code&limit=2000')).data || [];
     const explicitCourse = explicitCourseId ? courses.find(function(item){return String(item.id)===String(explicitCourseId);}) : null;
     const category = detectMaterialCategory(mat, documentText);
+    const containsPastQuestionContent = hasPastQuestionContent(mat,documentText);
     let sections = splitMaterialTextByCourse(documentText,courses);
 
     if (sections.length > 1 && sections.some(function(section){return String(section.text || '').length < 180;})) {
@@ -2164,7 +2183,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
     mat.course = courseLabel;
     mat.category = category;
     await cacheMaterialCourseText(mat,courseText);
-    if (category !== 'Past questions') {
+    if (category !== 'Past questions' && !containsPastQuestionContent) {
       try { await enqueueAutomaticPdfQuestionBank(Object.assign({},mat,{category:category,course:courseLabel})); }
       catch (queueError) { console.error('Automatic PDF question-bank queue failed:',queueError && queueError.message || String(queueError)); throw queueError; }
     }
@@ -2195,7 +2214,7 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
         if (rows[0] && rows[0].id) {
           await cacheMaterialCourseText(rows[0],section.text);
           await sb('/rest/v1/material_index_jobs?on_conflict=material_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{material_id:String(rows[0].id)}});
-          if (category !== 'Past questions') await enqueueAutomaticPdfQuestionBank(Object.assign({},rows[0],{category:category}));
+          if (category !== 'Past questions' && !containsPastQuestionContent) await enqueueAutomaticPdfQuestionBank(Object.assign({},rows[0],{category:category}));
           await enqueueMaterialProcessingJob(rows[0].id,false,shardCourse.id);
         }
       }
@@ -2208,6 +2227,10 @@ async function processUploadedMaterial(materialId, explicitCourseId, courseShard
       await setStatus(materialId,{qgen_status:importJob.already_done?'done':'pending',qgen_count:importJob.already_done?Number(importJob.inserted_count)||0:0,qgen_target:importJob.already_done?Number(importJob.extracted_count)||0:0,qgen_error:null});
       console.log('Past-question CBT import queued:',{materialId:String(materialId),course_id:String(course.id),job_id:importJob.job_id,already_done:!!importJob.already_done});
       return;
+    }
+    if (containsPastQuestionContent) {
+      const importJob = await enqueuePastQuestionImportJob(mat,course,{preserveMaterialStatus:true});
+      console.log('Embedded past questions queued for CBT import while retaining the mixed revision PDF:',{materialId:String(materialId),course_id:String(course.id),job_id:importJob.job_id,already_done:!!importJob.already_done});
     }
 
     const candidates = await extractMaterialTopicCandidates(courseText);
