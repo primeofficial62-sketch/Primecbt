@@ -327,7 +327,8 @@
         // Show Premium only when the server-side launch mode permits plan management.
         const premiumGate = await sb.rpc('pro_status');
         if (!premiumGate.error && premiumGate.data &&
-            premiumGate.data.can_manage === true) {
+            premiumGate.data.can_manage === true &&
+            premiumGate.data.premium_mode === 'live') {
           $('premiumTestShortcut').hidden = false;
         }
 
