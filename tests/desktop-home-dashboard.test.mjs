@@ -31,6 +31,6 @@ test('Home desktop layout uses a constrained responsive two-column dashboard gri
 });
 
 test('Cloudflare injects cache-busted global theme and shared navigation styles', () => {
-  assert.match(worker, /prime-unified-theme\.css\?v=11/);
+  assert.match(worker, /prime-unified-theme\.css\?v=12/);
   assert.match(worker, /nav\.css\?v=20261224-desktop-nav/);
 });
