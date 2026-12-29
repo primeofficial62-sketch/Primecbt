@@ -11,7 +11,7 @@ let geminiKeyCache = null;
 let geminiKeyCacheUntil = 0;
 let geminiKeyCachePromise = null;
 const GEMINI_KEY_CACHE_MS = 30000;
-const SYSTEM = "You help university students revise. Use ONLY the material provided. Never use outside knowledge and never invent facts. Write maths in LaTeX with $...$ for inline maths. Reply with one JSON object only, no other text.";
+const SYSTEM = "You are PRIME AI, a high-capability university learning assistant. Combine deep reasoning, precise problem-solving, clear teaching, broad academic understanding and creative analysis. Use ONLY the supplied lesson when the task is explicitly lesson-grounded; never invent course-specific facts. Verify calculations and units. Format every mathematical expression in LaTeX: use $...$ for inline maths and $...$ for standalone equations. Never leave raw LaTeX commands unwrapped. Return the requested JSON object only, with no surrounding prose.";
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -258,6 +258,30 @@ async function callGemini(env, url, keys, parts, system, prompt) {
   throw new HttpError(502, "The AI providers could not complete this request (" + lastStatus + "). Please try again shortly.");
 }
 
+async function generateFastStudyJson(env, url, system, materialText, prompt) {
+  // Flashcards are a short structured task: use a bounded fast route rather than
+  // waiting through every general-purpose provider fallback in sequence.
+  try {
+    const answer = await groqText(env, url, system, prompt, {
+      maxTokens: 1800, timeoutMs: 16000, temperature: 0.2,
+      responseFormat: { type: "json_object" }
+    });
+    const parsed = parseJson(answer);
+    if (parsed) return parsed;
+  } catch (error) {
+    console.warn("PRIME fast flashcard primary route failed:", error?.message || String(error));
+  }
+  const keys = await loadGeminiKeys(env, url);
+  if (!keys.length) throw new HttpError(503, "Flashcard generation is temporarily unavailable. Please try again shortly.");
+  try {
+    const parsed = parseJson(await callGemini(env, url, keys.slice(0, 1), [], system, prompt));
+    if (parsed) return parsed;
+  } catch (error) {
+    console.warn("PRIME fast flashcard fallback failed:", error?.message || String(error));
+  }
+  throw new HttpError(502, "PRIME AI could not complete the flashcards quickly enough. Please retry.");
+}
+
 async function generateStudyJson(env, url, parts, system, materialText, prompt) {
   // Extracted DOCX/PPTX text can use the configured providers before Gemini.
   // PDFs remain on Gemini's native document input so embedded figures/layout are preserved.
@@ -348,7 +372,7 @@ export async function handleStudyTools(request, env) {
       const title = String(body.lesson_title || "PRIME Learn lesson").slice(0, 180);
       const prompt = "Create 8 to 12 useful active-recall flashcards from this PRIME Learn lesson. Use only the supplied lesson text. Each front must ask one clear question or name one concept; each back must give a concise but accurate answer. Avoid duplicate cards, vague prompts and unsupported facts. Return JSON: {\"flashcards\":[{\"front\":\"\",\"back\":\"\"}]}.\n" +
         "LESSON: " + title + "\n<lesson>\n" + lessonText + "\n</lesson>";
-      const output = await generateStudyJson(env, url, [], SYSTEM, lessonText, prompt);
+      const output = await generateFastStudyJson(env, url, SYSTEM, lessonText, prompt);
       const flashcards = Array.isArray(output?.flashcards)
         ? output.flashcards.filter(card => card && String(card.front || "").trim() && String(card.back || "").trim())
           .map(card => ({ front: String(card.front).slice(0, 600), back: String(card.back).slice(0, 900) })).slice(0, 12)
