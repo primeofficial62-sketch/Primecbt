@@ -5,7 +5,7 @@
   var supabaseUrl = "https://ibuqvaqlkpcqqreybiec.supabase.co";
   var supabaseKey = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   var client = null, launchChecked = false, launchIsLive = false, checkInFlight = false, libraryLoading = false, notice = null;
-  var premiumPage = /^\/(?:ai-tutor|ai-assistant|ai-learning-tools|gpa-cgpa-planner|offline)(?:\.html)?$/.test(path);
+  var premiumPage = /^\/(?:ai-tutor|ai-assistant|ai-learning-tools|gpa-cgpa-planner|offline|my-study-plan)(?:\.html)?$/.test(path);
 
   function closeNotice() { if (notice) notice.remove(); notice = null; }
   function showNotice() {
@@ -41,12 +41,12 @@
     if (!launchChecked || launchIsLive || premiumPage) return;
     var selectors = ['[data-premium-feature]', '[data-feature-key]', '[data-feature]',
       'a[href*="ai-tutor"]', 'a[href*="ai-assistant"]', 'a[href*="ai-learning-tools"]',
-      'a[href*="gpa-cgpa-planner"]', 'a[href*="revision"]', 'a[href*="flashcard"]',
+      'a[href*="gpa-cgpa-planner"]', 'a[href*="study-plan"]', 'a[href*="revision"]', 'a[href*="flashcard"]',
       'a[href*="insight"]', 'a[href*="offline"]', 'a[href*="audio"]', 'a', 'button', '[role="button"]'].join(",");
     var premiumText = /AI Tutor|AI Study Tools|Flashcards|Quiz Me|Mind Map|Audio Explainer|Audio Learning|PDF Explanation|Explain PDF|Explain Page|GPA Planner|CGPA Planner|Revision Planner|Performance Insights|Exam Insights|Mastery Test|Personalised Learning|Offline Downloads|Reading Progress|Video Recommendations|Image Understanding|Study Resources|Detailed Answer Explanations|Full PRIME Learn|Full Lessons/i;
     document.querySelectorAll(selectors).forEach(function (el) {
       var label = (el.textContent || "") + " " + (el.getAttribute("data-premium-feature") || "") + " " + (el.getAttribute("data-feature-key") || "") + " " + (el.getAttribute("data-feature") || "");
-      var explicit = el.matches('[data-premium-feature],[data-feature-key],[data-feature],a[href*="ai-tutor"],a[href*="ai-assistant"],a[href*="ai-learning-tools"],a[href*="gpa-cgpa-planner"],a[href*="revision"],a[href*="flashcard"],a[href*="insight"],a[href*="offline"],a[href*="audio"]');
+      var explicit = el.matches('[data-premium-feature],[data-feature-key],[data-feature],a[href*="ai-tutor"],a[href*="ai-assistant"],a[href*="ai-learning-tools"],a[href*="gpa-cgpa-planner"],a[href*="study-plan"],a[href*="revision"],a[href*="flashcard"],a[href*="insight"],a[href*="offline"],a[href*="audio"]');
       if ((!explicit && !premiumText.test(label)) || /practice|mock/i.test(label) || el.dataset.primeLaunchDecorated === "1") return;
       el.dataset.primeLaunchDecorated = "1"; el.classList.add("prime-premium-coming-soon");
       el.setAttribute("aria-disabled", "true");
