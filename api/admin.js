@@ -6065,11 +6065,20 @@ const actions = {
     const requestedMode = b.launch_mode === 'private' ? 'test' : String(b.launch_mode || 'off').toLowerCase();
     if (!['off', 'test', 'live'].includes(requestedMode)) throw new HttpError(400, 'Premium access can only be OFF, TEST or LIVE.');
     const launchMode = requestedMode;
-    const emails = Array.isArray(b.preview_emails) ? b.preview_emails : [];
-    if (emails.length > 500) throw new HttpError(400, 'You can allow up to 500 approved test accounts.');
-    const cleanEmails = Array.from(new Set(emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean)));
-    if (cleanEmails.some(function (email) { return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) {
-      throw new HttpError(400, 'Enter valid email addresses for approved test accounts.');
+    // The tester allowlist is independent of the public Premium launch. Only
+    // TEST mode edits/validates it; LIVE and OFF must never require a tester email.
+    const currentPreviewRows = (await sb('/rest/v1/admin_settings?select=value&key=eq.premium_preview_emails&limit=1')).data || [];
+    const currentPreviewEmails = Array.isArray(currentPreviewRows[0] && currentPreviewRows[0].value)
+      ? currentPreviewRows[0].value.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean)
+      : [];
+    let cleanEmails = currentPreviewEmails;
+    if (launchMode === 'test') {
+      const emails = Array.isArray(b.preview_emails) ? b.preview_emails : [];
+      if (emails.length > 500) throw new HttpError(400, 'You can allow up to 500 approved test accounts.');
+      cleanEmails = Array.from(new Set(emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean)));
+      if (cleanEmails.some(function (email) { return !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email); })) {
+        throw new HttpError(400, 'Enter valid email addresses for approved test accounts.');
+      }
     }
     const inputFlags = b.feature_flags && typeof b.feature_flags === 'object' ? b.feature_flags : {};
     const flags = {};
@@ -6110,15 +6119,17 @@ const actions = {
       });
     });
     const now = new Date().toISOString();
-    for (const row of [
-      { key: 'premium_preview_emails', value: cleanEmails },
+    const rowsToSave = [
       { key: 'premium_feature_flags', value: flags },
       { key: 'premium_plan_features', value: planFeatures },
       { key: 'premium_popup_enabled', value: popupEnabled },
       { key: 'premium_usage_limits', value: usageLimits },
-      { key: 'premium_launch_mode', value: launchMode },
-      { key: 'pro_mode', value: launchMode }
-    ]) {
+      { key: 'premium_launch_mode', value: launchMode }
+    ];
+    // Keep Paystack's global TEST/LIVE environment independent from Premium
+    // visibility. Account-level routing still decides which users use LIVE keys.
+    if (launchMode === 'test') rowsToSave.unshift({ key: 'premium_preview_emails', value: cleanEmails });
+    for (const row of rowsToSave) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates' },
