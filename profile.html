@@ -180,7 +180,7 @@
       try {
         const { data: launchAccess, error: launchError } = await sb.rpc('premium_access_status');
         if (launchError) throw launchError;
-        if (!launchAccess || launchAccess.launch_mode !== 'live') {
+        if (!launchAccess || (launchAccess.launch_mode !== 'live' && launchAccess.is_test !== true)) {
           if (badge) badge.hidden = true;
           return;
         }
