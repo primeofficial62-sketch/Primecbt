@@ -1,8 +1,8 @@
 // PRIME CBT performance worker: public static assets may be revalidated in the background;
 // HTML navigations and every API/authenticated response always go to the network.
 // Rotate only public scripts and styles; preserve image and offline-download caches.
-const VERSION = "v132-cbt-navigation-resilience-20261228";
-const STATIC_CACHE = "prime-static-v133-cbt-navigation-resilience";
+const VERSION = "v133-admin-inline-script-recovery-20261229";
+const STATIC_CACHE = "prime-static-v134-admin-inline-script-recovery";
 const IMAGE_CACHE = `prime-images-${VERSION}`;
 const OFFLINE_CACHE = `prime-offline-${VERSION}`;
 const OFFLINE_URL = "/offline";
