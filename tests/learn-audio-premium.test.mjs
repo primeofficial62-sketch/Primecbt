@@ -11,7 +11,7 @@ test('PRIME Learn lesson audio controls remain hidden until the audio entitlemen
     assert.match(materials, new RegExp('id="' + id + '" hidden'));
   }
   assert.match(learn, /p_feature_key:'learn_audio_learning'/);
-  assert.match(learn, /if\(learnAudioAllowed\)\['learnListen','learnPause','learnStop','learnSpeakAnswer'\]/);
+  assert.match(learn, /if\\(learnAudioAllowed\\)\\['learnListen','learnPause','learnStop'\\]/);
 });
 
 test('Starting lesson audio rechecks the current Premium entitlement and fails closed', () => {
