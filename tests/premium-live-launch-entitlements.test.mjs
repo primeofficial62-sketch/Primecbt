@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const api = readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../supabase/migrations/20261229214500_prime_premium_live_entitlement_guard.sql', import.meta.url), 'utf8');
+const visibilityMigration = readFileSync(new URL('../supabase/migrations/20261229220000_prime_premium_test_visibility_scope.sql', import.meta.url), 'utf8');
 const premiumPage = readFileSync(new URL('../premium.html', import.meta.url), 'utf8');
 const practiceSetup = readFileSync(new URL('../practice-setup.html', import.meta.url), 'utf8');
 
@@ -25,7 +26,7 @@ test('Premium LIVE lets every account view and buy plans without turning Basic i
   assert.match(migration, /or launch_mode=''live''/);
   assert.match(migration, /or \(launch_mode=''test'' and tester\)/);
   assert.match(migration, /is_preview'',\(premium_mode=''test'' and is_tester\)/);
-  assert.match(migration, /launch_mode=''live'' or \(launch_mode=''test'' and tester\) or unlimited_access/);
+  assert.match(visibilityMigration, /launch_mode=''live'' or \(launch_mode=''test'' and tester\) or unlimited_access/);
   assert.match(migration, /set value='"live"'::jsonb/);
   assert.match(premiumPage, /access\.is_unlimited===true/);
 });
