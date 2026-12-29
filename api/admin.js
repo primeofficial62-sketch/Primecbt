@@ -3730,9 +3730,15 @@ async function processPastQuestionImportJobs(limit) {
           const words = question.toLowerCase().match(/[a-z0-9]+/g)||[];
           const quoteWords = new Set(quote.toLowerCase().match(/[a-z0-9]+/g)||[]);
           const stemCoverage = words.length?words.filter(function(word){return quoteWords.has(word);}).length/words.length:0;
+          const optionCoverage = options.every(function(option){
+            const tokens=option.toLowerCase().match(/[a-z0-9]+/g)||[];
+            if(!tokens.length)return false;
+            const sourceWords=new Set(sourceChunk.toLowerCase().match(/[a-z0-9]+/g)||[]);
+            return tokens.filter(function(token){return sourceWords.has(token);}).length/tokens.length>=0.7;
+          });
           if(question.length<12||options.length<2||options.length>8||options.some(function(x){return !x;})||
              new Set(options.map(normQ)).size!==options.length||!Number.isInteger(correct)||correct<0||correct>=options.length||
-             explanation.length<20||quote.length<15||quote.length>200||!quoteKey||!sourceKey.includes(quoteKey)||stemCoverage<0.55) continue;
+             explanation.length<20||quote.length<15||quote.length>200||!quoteKey||!sourceKey.includes(quoteKey)||stemCoverage<0.55||!optionCoverage) continue;
           validInChunk++;
           if(known.has(questionKey)){duplicatesInChunk++;continue;}
           const clean = {course_id:String(course.id),question:question,options:options,correct_index:correct,
