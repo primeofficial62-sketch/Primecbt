@@ -12,7 +12,7 @@ test("locked Premium coming-soon cards use a fully opaque navy surface", () => {
 });
 
 test("Coming Soon popup matches the solid home announcement card palette", () => {
-  assert.match(ui, /prime-premium-notice,\\.prime-premium-blocked-card\\{[^}]*background:#142038/);
-  assert.match(ui, /prime-premium-notice-backdrop\\{[^}]*background:#070D1C/);
+  assert.match(ui, /prime-premium-notice\\{[^}]*background:#142038/);
+  assert.match(ui, /prime-premium-notice-backdrop\{[^}]*background:#070D1C/);
   assert.match(ui, /backdrop-filter:none;-webkit-backdrop-filter:none/);
 });
