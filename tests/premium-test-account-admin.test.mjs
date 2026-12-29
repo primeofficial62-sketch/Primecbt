@@ -68,17 +68,7 @@ test('Premium admin reports the actual Paystack payment environment', () => {
 
 test('Launching Premium LIVE does not require or rewrite test-account emails or Paystack mode', () => {
   const premiumSet = adminApi.slice(adminApi.indexOf('async premium_set'), adminApi.indexOf('// Theme rollout'));
-  assert.match(premiumSet, /if \\(launchMode === 'test'\\)/);
-  assert.match(premiumSet, /key: 'premium_preview_emails'/);
-  assert.match(premiumSet, /key: 'premium_launch_mode'/);
-  assert.doesNotMatch(premiumSet, /key: 'pro_mode'/);
-  assert.match(premiumSet, /currentPreviewEmails/);
-});
-
-
-test('Launching Premium LIVE does not require or rewrite test-account emails', () => {
-  const premiumSet = adminApi.slice(adminApi.indexOf('async premium_set'), adminApi.indexOf('// Theme rollout'));
-  assert.match(premiumSet, /if \\(launchMode === 'test'\\)/);
+  assert.match(premiumSet, /if \(launchMode === 'test'\)/);
   assert.match(premiumSet, /key: 'premium_preview_emails'/);
   assert.match(premiumSet, /key: 'premium_launch_mode'/);
   assert.doesNotMatch(premiumSet, /key: 'pro_mode'/);
