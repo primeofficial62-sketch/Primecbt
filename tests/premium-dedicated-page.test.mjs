@@ -113,6 +113,7 @@ test("student Profile Premium shortcut appears only when server confirms plan ma
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
   assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
   assert.match(profile, /premiumGate\.data\.can_manage === true/);
+  assert.match(profile, /premiumGate\.data\.premium_mode === 'live'/);
   assert.match(profile, /href="practice-history\.html"/);
   assert.match(profile, /My Year in Review/);
 });
