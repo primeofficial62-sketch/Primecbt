@@ -1923,11 +1923,11 @@ function hasPastQuestionContent(mat, documentText) {
   if (isPastQuestionCategory(mat.category) || isPastQuestionCategory(mat.material_type)) return true;
   const title = normText(mat.title || '');
   const text = String(documentText || '').slice(0,MAX_TEXT);
-  const titleSignal = /\\b(past questions?|previous examination questions?|exam questions?|question papers?)\\b/.test(title);
+  const titleSignal = /\b(past questions?|previous examination questions?|exam questions?|question papers?)\b/.test(title);
   const body = normText(text.slice(0,30000));
-  const bodySignal = /\\b(past questions?|past examination|previous examination questions?|answer key|question paper)\\b/.test(body);
-  const numbered = (text.slice(0,30000).match(/(?:^|\\n)\\s*(?:q(?:uestion)?\\s*)?\\d{1,3}[.)]\\s+[^\\n]{12,}/gi)||[]).length;
-  const options = (text.slice(0,30000).match(/(?:^|\\n)\\s*(?:A|a)[.)]\\s+[^\\n]{2,}\\n\\s*(?:B|b)[.)]\\s+/g)||[]).length;
+  const bodySignal = /\b(past questions?|past examination|previous examination questions?|answer key|question paper)\b/.test(body);
+  const numbered = (text.slice(0,30000).match(/(?:^|\n)\s*(?:q(?:uestion)?\s*)?\d{1,3}[.)]\s+[^\n]{12,}/gi)||[]).length;
+  const options = (text.slice(0,30000).match(/(?:^|\n)\s*(?:A|a)[.)]\s+[^\n]{2,}\n\s*(?:B|b)[.)]\s+/g)||[]).length;
   return titleSignal || (bodySignal && numbered>=2 && options>=2);
 }
 
