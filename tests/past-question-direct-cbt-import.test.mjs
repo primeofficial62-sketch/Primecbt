@@ -9,6 +9,7 @@ test('Past-question Add Material uses a durable, idempotent CBT import job', asy
   const admin = await read('api/admin.js');
   const migration = await read('supabase/migrations/20261229130000_past_question_direct_cbt_import_jobs.sql');
   const preserveMigration = await read('supabase/migrations/20261229131500_past_question_import_preserve_mixed_material_status.sql');
+  assert.match(preserveMigration, /preserve_material_status boolean not null default false/);
   assert.match(admin, /async function enqueuePastQuestionImportJob\(material, course\)/);
   assert.match(admin, /past_question_import_jobs\?on_conflict=material_id/);
   assert.match(admin, /async function processPastQuestionImportJobs\(limit\)/);
