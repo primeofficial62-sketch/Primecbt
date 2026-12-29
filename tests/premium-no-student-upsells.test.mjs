@@ -23,13 +23,13 @@ test("ordinary student flows contain no unsolicited Premium entry points", () =>
   }
 });
 
-test("exhausted AI quota presents the requested branded Pro and Elite upgrade card", () => {
+test("exhausted AI quota keeps a free reset card without exposing Premium plans", () => {
   const quota = studentFiles.find(([path]) => path === "quota.js")[1];
   assert.match(quota, /midnight \(Lagos time\)/);
   assert.match(quota, /primeQuotaUpgrade/);
-  assert.match(quota, /Explore Pro & Elite/);
+  assert.doesNotMatch(quota, /Explore Pro & Elite|premium\.html|Upgrade to Pro or Elite/);
   assert.match(quota, /Continue with my free access/);
-  assert.match(quota, /premium\.html/);
+  assert.doesNotMatch(quota, /premium\.html/);
 });
 
 test("restricted feature messages direct students back to ordinary learning", () => {
