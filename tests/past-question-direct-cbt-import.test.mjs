@@ -54,6 +54,7 @@ test('Students do not see past-question source PDFs in Materials; admin sees the
 test('Mixed summary-and-past-question PDFs import their exam questions while retaining the learning PDF', async () => {
   const admin = await read('api/admin.js');
   assert.match(admin, /function hasPastQuestionContent\(mat, documentText\)/);
+  assert.ok(admin.includes(String.raw`const titleSignal = /\b(past questions?`));
   assert.match(admin, /enqueuePastQuestionImportJob\(mat,course,\{preserveMaterialStatus:true\}\)/);
   assert.match(admin, /category !== 'Past questions' && !containsPastQuestionContent/);
   assert.match(admin, /if \(!job\.preserve_material_status\) await setStatus/);
