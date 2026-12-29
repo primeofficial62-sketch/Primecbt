@@ -53,10 +53,14 @@ test("Student Materials loads the complete all-plan PDF catalogue while course-t
   assert.match(learn, /file_type,category,topic,created_at/);
   assert.match(learn, /get_course_topics_catalog/);
   assert.match(learn, /courseTopicDisplayKey/);
+  assert.match(learn, /async function loadGeneralPdfMaterials\(\)/);
+  assert.match(learn, /Not linked to a course yet/);
+  assert.match(learn, /learnGeneralPdfMaterials/);
   assert.match(learn, /isPdfMaterial\(material\)/);
   assert.match(learn, /range\(offset,offset\+499\)/);
   assert.match(catalogMigration, /get_course_topics_catalog/);
   assert.match(catalogMigration, /jsonb_agg\(jsonb_build_object/);
+  assert.match(learn, /const merged=await db\.rpc\('get_course_topics_catalog'/);
 });
 
 
