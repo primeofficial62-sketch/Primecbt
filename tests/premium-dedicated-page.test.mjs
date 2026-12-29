@@ -50,6 +50,8 @@ test("student Profile exposes Premium only through a hidden server-gated tester 
   assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
   assert.match(profile, /premiumGate\.data\.can_manage === true/);
   assert.match(profile, /premiumGate\.data\.premium_mode === 'live'/);
+  assert.match(profile, /profilePlanBadge[^>]*hidden/);
+  assert.match(profile, /launchAccess\.launch_mode !== 'live'/);
   assert.match(profile, /href="practice-history\.html"/);
 });
 
