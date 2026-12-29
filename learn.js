@@ -331,7 +331,7 @@ async function getCourseMaterialsCatalog(ownerId){
   });
   const result={data:studentRows,error:null};
   if(String(user?.id||'')===ownerId){
-   materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:rows};
+   materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:studentRows};
   }
   return result;
  })().finally(()=>materialsCatalogRequests.delete(ownerId));
