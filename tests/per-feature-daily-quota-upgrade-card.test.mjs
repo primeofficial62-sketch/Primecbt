@@ -8,16 +8,16 @@ test("Basic AI allowances are independent per feature and use Lagos-day boundari
   const sql = await read("../supabase/migrations/20261228190000_prime_per_feature_daily_ai_quotas.sql");
   assert.match(sql, /prime_ai_feature_usage_count/);
   assert.match(sql, /feature_key=pool/);
-  assert.match(sql, /ai_feature:'?\\|\\|pool/);
+  assert.match(sql, /ai_feature:'?\|\|pool/);
   assert.match(sql, /Africa\/Lagos/);
   assert.match(sql, /ai_tutor','learn_ai_tutor/);
   assert.match(sql, /pool='ai_pdf_explanations'/);
   assert.match(sql, /status='reserved'/);
   const worker = await read("../src/index.mjs");
-  assert.match(worker, /course_explainer === true\\) return "learn_ai_summaries"/);
-  assert.match(worker, /action === "formula_library"\\) return "ai_summaries"/);
+  assert.match(worker, /course_explainer === true\) return "learn_ai_summaries"/);
+  assert.match(worker, /action === "formula_library"\) return "ai_summaries"/);
   assert.match(worker, /return "ai_summaries"/);
-  assert.match(worker, /return body\\.learning_mode === true \\? "learn_ai_tutor" : "ai_tutor"/);
+  assert.match(worker, /return body\.learning_mode === true \? "learn_ai_tutor" : "ai_tutor"/);
   assert.match(sql, /PREMIUM_USAGE_LIMIT_REACHED/);
 });
 
