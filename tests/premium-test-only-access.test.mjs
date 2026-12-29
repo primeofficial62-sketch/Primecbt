@@ -7,7 +7,6 @@ const launchMigration = readFileSync(new URL("../supabase/migrations/20261228230
 const privatePlanMigration = readFileSync(new URL("../supabase/migrations/20261229090000_lock_premium_plan_surfaces_until_live.sql", import.meta.url), "utf8");
 const metadataMigration = readFileSync(new URL("../supabase/migrations/20261229100000_hide_prelaunch_plan_metadata.sql", import.meta.url), "utf8");
 const transactions = readFileSync(new URL("../transactions.html", import.meta.url), "utf8");
-const metadataMigration = readFileSync(new URL("../supabase/migrations/20261229100000_hide_prelaunch_plan_metadata.sql", import.meta.url), "utf8");
 const adminApi = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 const premiumPage = readFileSync(new URL("../premium.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
