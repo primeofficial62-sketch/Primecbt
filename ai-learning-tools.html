@@ -1,6 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#070D1C"><title>PRIME AI Learning Studio | PRIME-CBT</title><link rel="stylesheet" href="/nav.css?v=20261225-uniform-nav-v1">
-<style>
+<script>
+(function(){try{
+ var tool=new URLSearchParams(location.search).get('tool');
+ var targets={'mastery-test':'courseMaterialTools','exam-insights':'courseMaterialTools','audio-explainer':'courseMaterialTools','video-recommendations':'courseMaterialTools','mind-maps':'courseMaterialTools','weakness-detector':'weaknessDetectorPanel','intelligence-workspace':'primeIntelligenceWorkspace','formula-library':'formulaLibraryPanel'};
+ if(tool&&targets[tool]){document.documentElement.classList.add('studio-tool-route');document.documentElement.setAttribute('data-studio-target',targets[tool]);}
+}catch(e){}})();
+</script>\n<style>
 :root{color-scheme:dark;--bg:#070D1C;--line:#263750;--muted:#9BAAC0;--text:#F4F7FB;--green:#31D3A2}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif}a{color:inherit}.wrap{max-width:900px;margin:auto;padding:20px 16px 48px}.top{display:flex;align-items:center;gap:12px;margin-bottom:24px}.back{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:13px;text-decoration:none}.top h1{font-size:18px;margin:0}.top p{font-size:12px;color:var(--muted);margin:2px 0 0}.intro{margin:20px 0 22px}.intro h2{font-size:clamp(25px,5vw,34px);letter-spacing:-.04em;margin:0 0 8px}.intro p{color:var(--muted);margin:0;max-width:620px}.panel{border:1px solid var(--line);border-radius:20px;background:#10192B;padding:18px;margin:16px 0;box-shadow:0 14px 38px #0002}.label{display:block;font-size:12px;color:#b8c5d5;margin:0 0 8px}select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#10192B;color:var(--text);font:inherit}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.action{border:1px solid var(--line);border-radius:13px;padding:13px;background:#142139;color:var(--text);font:600 14px inherit}.action.active,.primary{background:var(--green);border-color:var(--green);color:#05251d}.action:disabled,.primary:disabled{opacity:.5}.primary{border:0;border-radius:12px;padding:13px 18px;font-weight:700;margin-top:12px;width:100%}.status{color:var(--muted);font-size:13px;margin:12px 0 0}.question{font-size:18px;font-weight:650;margin:4px 0 16px}.option{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:13px;border:1px solid var(--line);border-radius:12px;background:#142139;color:var(--text);margin:8px 0;font:inherit}.option.selected{border-color:#31D3A2;background:#31D3A218}.option.correct{border-color:#34d399;background:#064e3b66}.option.wrong{border-color:#fb7185;background:#4c051966}.feedback{padding:13px;border-radius:12px;background:#ffffff08;margin-top:12px}.feedback.good{border:1px solid #34d39966}.feedback.bad{border:1px solid #fb718566}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}.muted{color:var(--muted);font-size:12px}.map-center{margin:12px auto 18px;padding:15px 20px;text-align:center;max-width:520px;border:1px solid #31D3A288;border-radius:16px;background:#31D3A218;font-weight:750;font-size:18px}.branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.branch{border:1px solid var(--line);border-radius:14px;padding:14px;background:#142139}.branch h3{margin:0 0 9px;color:#31D3A2;font-size:14px}.branch ul{padding-left:18px;margin:0;color:#d2dbe7;font-size:13px}.branch li{margin:6px 0}@media(max-width:520px){.wrap{padding:14px 13px 36px}.panel{padding:14px;border-radius:17px}.actions{gap:8px}.action{padding:12px 8px;font-size:12px}.question{font-size:16px}}
 .tool-directory{margin:0 0 18px}.tool-directory h2{font-size:14px;margin:0 0 9px}.tool-jump-nav{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}.tool-jump-nav a{flex:0 0 auto;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:#10192B;color:var(--text);font-size:12px;font-weight:700;text-decoration:none}.tool-jump-nav a:focus-visible,.tool-jump-nav a:hover{border-color:var(--green);color:var(--green);outline:none}
 /* PRIME AI Learning Studio — replacement experience */
@@ -28,6 +34,18 @@ body:not(.studio-tool-page) main.wrap>section.panel{display:none!important}
 .studio-tool-page #primeIntelligenceWorkspace .studio-legacy-tools,.studio-tool-page #formulaLibraryPanel .studio-legacy-tools{display:none!important}
 @media(min-width:700px){.prime-activity-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.formula-course-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:520px){.prime-activity{padding:12px}.formula-course-button{padding:12px;font-size:12px}}
+\n/* Prevent a full-page flash while a selected learning workspace is being revealed. */
+html.studio-tool-route body .studio-hero,
+html.studio-tool-route body .studio-explorer,
+html.studio-tool-route body .studio-workspace-heading,
+html.studio-tool-route body main.wrap>section.panel{display:none!important}
+html.studio-tool-route[data-studio-target="courseMaterialTools"] body main.wrap>section.panel:has(#courseMaterialTools),
+html.studio-tool-route[data-studio-target="weaknessDetectorPanel"] body main.wrap>section.panel:has(#weaknessDetectorPanel),
+html.studio-tool-route[data-studio-target="primeIntelligenceWorkspace"] body main.wrap>section.panel:has(#primeIntelligenceWorkspace),
+html.studio-tool-route[data-studio-target="formulaLibraryPanel"] body main.wrap>section.panel:has(#formulaLibraryPanel){display:block!important}
+html.studio-tool-route body main.wrap>*:not(.studio-header):not(section.panel){display:none!important}
+.formula-course-button{background:#10192B!important;border-color:#263750!important;color:#F4F7FB!important;box-shadow:none!important}
+.formula-course-button small{color:#9BAAC0!important}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><link rel="stylesheet" href="prime-motion.css?v=1">
 </head><body data-bottom-nav="off"><main class="wrap">
 <header class="studio-header">
