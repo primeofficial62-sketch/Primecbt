@@ -8135,13 +8135,12 @@ const actions = {
     await requireAuth(req);
     // All PRIME CBT test-account controls share the Premium-approved allowlist.
     // Keep the legacy Quiz Challenges key in sync, but never fall back to a hard-coded email.
-    const keys = 'premium_preview_emails,pro_test_emails,paystack_test_emails,quiz_challenge_visibility_mode';
+    const keys = 'premium_preview_emails,quiz_challenge_visibility_mode';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {}; rows.forEach(function (row) { values[row.key] = row.value; });
     const mode = values.quiz_challenge_visibility_mode === 'live' ? 'live' : 'test';
     const test_emails = Array.from(new Set([].concat(
-      values.premium_preview_emails || [], values.pro_test_emails || [],
-      values.paystack_test_emails || []
+      values.premium_preview_emails || []
     ).map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(function (email) {
       return email && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     })));
@@ -8425,7 +8424,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if (premiumWrite) {
         try {
           if (b.action === 'premium_set') {
-            const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,paystack_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
+            const keys = 'premium_launch_mode,premium_preview_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
             const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
             premiumAuditBefore = {}; rows.forEach(function(row){premiumAuditBefore[row.key]=row.value;});
             premiumAuditMeta = {category:'entitlements',target_type:'premium_settings',target_id:'global',action:'premium_controls_updated'};
@@ -8451,7 +8450,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
         try {
           let after = null;
           if (premiumAuditMeta.category === 'entitlements') {
-            const keys = 'premium_launch_mode,premium_preview_emails,pro_test_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
+            const keys = 'premium_launch_mode,premium_preview_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
             const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
             after = {}; rows.forEach(function(row){after[row.key]=row.value;});
           } else if (premiumAuditMeta.category === 'package') {
