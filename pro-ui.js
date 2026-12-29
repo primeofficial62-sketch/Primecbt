@@ -209,8 +209,8 @@
     if (popupAccessLoading && !force) return popupAccessLoading;
     popupAccessLoading = load(!!force).then(function (status) {
       var access = status || st;
-      // TEST remains limited to approved accounts. LIVE enables the dedicated plan
-      // page for all students; the database still enforces each plan's entitlements.
+      // Plan management remains private in OFF and TEST. LIVE enables the dedicated
+      // plan page for all students; the database still enforces each plan's entitlements.
       popupAllowed = !!(access && access.can_manage === true && access.premium_mode === 'live');
       return popupAllowed;
     }).catch(function (err) {
