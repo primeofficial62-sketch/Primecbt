@@ -36,7 +36,6 @@ test("Materials course PDF navigation continues to open the dedicated PDF reader
   const learn = await read("learn.js");
   const details = await read("material-details.html");
   const topics = await read("course-topics.html");
-  const catalogMigration = await read("supabase/migrations/20261229090000_lock_premium_plan_surfaces_until_live.sql");
   assert.match(learn, /pdf-reader\.html\?id=/);
   assert.match(details, /pdf-reader\.html\?id=/);
   assert.match(topics, /pdf-reader\.html\?id=/);
@@ -45,6 +44,7 @@ test("Materials course PDF navigation continues to open the dedicated PDF reader
 test("Student Materials loads the complete all-plan PDF catalogue while course-topic extraction uses current R2 PDFs", async () => {
   const learn = await read("learn.js");
   const topics = await read("course-topics.html");
+  const catalogMigration = await read("supabase/migrations/20261229090000_lock_premium_plan_surfaces_until_live.sql");
   assert.match(learn, /getCourseMaterialsCatalog\(ownerId\)/);
   assert.match(learn, /Show every course PDF to every authenticated student/);
   assert.match(learn, /Include both current PRIME-CBT Worker\/R2 URLs and supported legacy Supabase URLs/);
