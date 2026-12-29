@@ -5519,10 +5519,10 @@ const actions = {
   // Prime Pro: the switch, test emails, waitlist and paid counts for the Prime Pro page.
   async pro_get(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(premium_launch_mode,elite_semester,premium_preview_emails)')).data || [];
+    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(premium_launch_mode,pro_mode,elite_semester,premium_preview_emails)')).data || [];
     const set = {};
     rows.forEach(function (r) { set[r.key] = r.value; });
-    const unifiedMode = set.premium_launch_mode;
+    const unifiedMode = set.premium_launch_mode || set.pro_mode;
     const mode = ['off','test','live'].includes(unifiedMode) ? unifiedMode : 'off';
     const c = await Promise.all([
       countBy('pro_waitlist', 'user_id'),
@@ -5588,7 +5588,7 @@ const actions = {
     const mode = b.mode === 'coming_soon' ? 'off' : String(b.mode || '').toLowerCase();
     if (!['off', 'test', 'live'].includes(mode)) throw new HttpError(400, 'Choose OFF, TEST or LIVE for the unified Premium mode.');
     const now = new Date().toISOString();
-    for (const key of ['premium_launch_mode']) {
+    for (const key of ['premium_launch_mode', 'pro_mode']) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
         body: { key: key, value: mode, updated_at: now }
@@ -5770,7 +5770,7 @@ const actions = {
 
   async premium_get(req) {
     await requireAuth(req);
-    const keys = 'premium_launch_mode,premium_preview_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
+    const keys = 'premium_launch_mode,pro_mode,premium_preview_emails,premium_feature_flags,premium_plan_features,premium_popup_enabled,premium_usage_limits';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {};
     rows.forEach(function (r) { values[r.key] = r.value; });
@@ -6116,7 +6116,8 @@ const actions = {
       { key: 'premium_plan_features', value: planFeatures },
       { key: 'premium_popup_enabled', value: popupEnabled },
       { key: 'premium_usage_limits', value: usageLimits },
-      { key: 'premium_launch_mode', value: launchMode }
+      { key: 'premium_launch_mode', value: launchMode },
+      { key: 'pro_mode', value: launchMode }
     ]) {
       await sb('/rest/v1/admin_settings?on_conflict=key', {
         method: 'POST',
