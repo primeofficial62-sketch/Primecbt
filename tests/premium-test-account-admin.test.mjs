@@ -55,7 +55,7 @@ test('Premium launch visibility is independent of Paystack payment routing', () 
   assert.match(premiumSet, /premium_launch_mode/);
   assert.match(premiumSet, /launchMode === 'test'/);
   assert.doesNotMatch(premiumSet, /key: 'pro_mode'/);
-  assert.match(premiumSet, /Paystack's global TEST\\/LIVE environment independent/);
+  assert.ok(premiumSet.includes("Paystack's global TEST/LIVE environment independent"));
   assert.match(adminApi, /payment_mode: values\.pro_mode === 'test' \? 'test'/);
 });
 
