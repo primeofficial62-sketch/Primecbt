@@ -7,6 +7,7 @@ const launchMigration = readFileSync(new URL("../supabase/migrations/20261228230
 const privatePlanMigration = readFileSync(new URL("../supabase/migrations/20261229090000_lock_premium_plan_surfaces_until_live.sql", import.meta.url), "utf8");
 const metadataMigration = readFileSync(new URL("../supabase/migrations/20261229100000_hide_prelaunch_plan_metadata.sql", import.meta.url), "utf8");
 const testPlanSurfaceMigration = readFileSync(new URL("../supabase/migrations/20261229183924_prime_cbt_test_plan_surface_visibility.sql", import.meta.url), "utf8");
+const testerCatalogueMigration = readFileSync(new URL("../supabase/migrations/20261229223000_restore_test_plan_catalogue_visibility.sql", import.meta.url), "utf8");
 const transactions = readFileSync(new URL("../transactions.html", import.meta.url), "utf8");
 const launchUi = readFileSync(new URL("../premium-launch-ui.js", import.meta.url), "utf8");
 const adminApi = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
@@ -88,4 +89,14 @@ test("Transactions remain private to eligible users and approved testers in TEST
   assert.match(transactions, /eq\('user_id',user\.id\)/);
   assert.match(launchUi, /href\.indexOf\('transactions\.html'\)/);
   assert.match(metadataMigration, /'plan_name'',case when premium_mode=''live'' then/);
+});
+
+test("Approved testers can see and manage the plan catalogue in TEST without unlocking Premium features", () => {
+  assert.match(testerCatalogueMigration, /'is_test',\(tester and launch_mode=''test''\)/);
+  assert.match(testerCatalogueMigration, /'can_view_premium'',\(tester and launch_mode=''test''\)/);
+  assert.match(launchUi, /function setTestPlanAccess\(\)/);
+  assert.match(launchUi, /status\.launch_mode === "test" && status\.is_test === true/);
+  assert.match(launchUi, /setPlanEntryVisibility\(planLaunchLive \|\| planTestAccess\)/);
+  assert.match(launchUi, /decoratePremiumEntryPoints\(\)/);
+  assert.match(testerCatalogueMigration, /Basic users remain Basic/);
 });
