@@ -92,8 +92,8 @@ test("Transactions remain private to eligible users and approved testers in TEST
 });
 
 test("Approved testers can see and manage the plan catalogue in TEST without unlocking Premium features", () => {
-  assert.match(testerCatalogueMigration, /'is_test',\(tester and launch_mode=''test''\)/);
-  assert.match(testerCatalogueMigration, /'can_view_premium'',\(tester and launch_mode=''test''\)/);
+  assert.match(testerCatalogueMigration, /''is_test'',\\(tester and launch_mode=''test''\\)/);
+  assert.match(testerCatalogueMigration, /''can_view_premium'',\\(tester and launch_mode=''test''\\)/);
   assert.match(launchUi, /function setTestPlanAccess\(\)/);
   assert.match(launchUi, /status\.launch_mode === "test" && status\.is_test === true/);
   assert.match(launchUi, /setPlanEntryVisibility\(planLaunchLive \|\| planTestAccess\)/);
