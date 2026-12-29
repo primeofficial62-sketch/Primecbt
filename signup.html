@@ -148,7 +148,7 @@
           <div class="field" id="fieldCollege">
             <label class="field-label" for="regCollege">College</label>
             <select id="regCollege" name="college">
-              <option value="">Loading colleges…</option>
+              <option value="">Select your college</option>
             </select>
             <span class="field-error" role="alert">Please select your college</span>
           </div>
@@ -445,7 +445,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="analytics.js" defer></script>
 <script src="profile-gate.js"></script>
-<script src="academics.js?v=4"></script>
+<script src="academics.js?v=20261229"></script>
 <script>
 /* Nigerian institutions (universities, polytechnics, colleges). Compiled from public NUC / NBTE / NCCE lists.
    NOT an official register. Row format: [name, ownership F|S|P, state]. Edit this file to add or fix entries. */
@@ -1139,6 +1139,7 @@ switcher.dataset.mode = mode;
     if (lastAcadSchool !== regSchool.value) {
       lastAcadSchool = regSchool.value;
       regCollege.value = '';
+      regDept.value = '';
       fillColleges();
     }
     syncDropdowns();
@@ -1147,9 +1148,9 @@ switcher.dataset.mode = mode;
     function fillDepartments(collegeName, selected) {
     regDept.innerHTML = '';
     const col = (currentAcademics() || []).find(c => c.name === collegeName);
-    if (!col) {
+    if (!col || !Array.isArray(col.departments) || !col.departments.length) {
       const w = ((schoolCfg() && schoolCfg().label) || 'College').toLowerCase();
-      regDept.add(new Option('Select your ' + w + ' first', ''));
+      regDept.add(new Option(col ? 'No departments available for this ' + w.toLowerCase() : 'Select your ' + w + ' first', ''));
       regDept.disabled = true;
       return;
     }
@@ -1190,42 +1191,79 @@ switcher.dataset.mode = mode;
     applyPendingAcad();
   }
 
-  async function loadAcademics() {
-    // Render a usable local list immediately. A slow or blocked mobile-network
-    // request must never leave the College and Department fields spinning.
-    const fallback = () => FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments }));
-    academics = fallback();
-    fillColleges();
+  let academicsRefreshPromise = null;
+  let academicsRefreshTimer = null;
+  let academicsHasRemoteData = false;
 
-    let timeoutId;
-    try {
-      const request = Promise.all([
-        supabaseClient.from('colleges').select('id,name,sort_order').eq('is_active', true),
-        supabaseClient.from('departments').select('name,college_id,sort_order').eq('is_active', true)
-      ]);
-      const timeout = new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error('Academic lists timed out')), 8000);
-      });
-      const [c, d] = await Promise.race([request, timeout]);
-      if (c.error || d.error || !c.data || !c.data.length || !d.data) {
-        throw (c.error || d.error || new Error('Academic lists are unavailable'));
+  async function loadAcademics() {
+    // The versioned academics.js dataset is already on the page. It is the
+    // immediate source of truth for first paint; Supabase only refreshes it
+    // quietly in the background for FUNAAB's admin-managed lists.
+    if (!supabaseClient || typeof supabaseClient.from !== 'function') return;
+    if (academicsRefreshPromise) return academicsRefreshPromise;
+
+    academicsRefreshPromise = (async () => {
+      let timeoutId;
+      try {
+        const request = Promise.all([
+          supabaseClient.from('colleges').select('id,name,sort_order').eq('is_active', true),
+          supabaseClient.from('departments').select('name,college_id,sort_order').eq('is_active', true)
+        ]);
+        const timeout = new Promise((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error('Academic background refresh timed out')), 6000);
+        });
+        const [c, d] = await Promise.race([request, timeout]);
+        if (c.error || d.error || !Array.isArray(c.data) || !c.data.length || !Array.isArray(d.data)) {
+          throw (c.error || d.error || new Error('Academic lists are unavailable'));
+        }
+
+        const bySort = (a, b) =>
+          ((a.sort_order ?? 999) - (b.sort_order ?? 999)) ||
+          String(a.name || '').localeCompare(String(b.name || ''));
+        const departmentsByCollege = new Map();
+        d.data.forEach(department => {
+          if (!departmentsByCollege.has(department.college_id)) {
+            departmentsByCollege.set(department.college_id, []);
+          }
+          departmentsByCollege.get(department.college_id).push(department);
+        });
+
+        // Keep every active college in the result, even if its department
+        // list is temporarily empty; the UI will explain that state clearly.
+        const live = c.data.slice().sort(bySort).map(college => ({
+          name: college.name,
+          departments: (departmentsByCollege.get(college.id) || [])
+            .slice().sort(bySort).map(department => department.name)
+        }));
+        if (!live.length) throw new Error('No active colleges are available');
+
+        academics = live;
+        academicsHasRemoteData = true;
+        // Preserve the student's current selection while applying the refresh.
+        fillColleges(regCollege.value);
+      } catch (error) {
+        // The bundled institution/college/department data remains usable.
+        if (!academicsHasRemoteData) {
+          console.warn('PRIME CBT academic background refresh skipped; bundled data remains active.', error);
+        }
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
       }
-      const bySort = (a, b) => ((a.sort_order ?? 999) - (b.sort_order ?? 999)) || a.name.localeCompare(b.name);
-      const live = c.data.slice().sort(bySort)
-        .map(col => ({
-          name: col.name,
-          departments: d.data.filter(x => x.college_id === col.id).sort(bySort).map(x => x.name)
-        }))
-        .filter(col => col.departments.length);
-      if (!live.length) throw new Error('No active colleges with departments');
-      academics = live;
-      fillColleges();
-    } catch (e) {
-      // Keep the already-rendered fallback list available on this device.
-      console.warn('PRIME CBT academic lists: using built-in fallback.', e);
+    })();
+
+    try {
+      await academicsRefreshPromise;
     } finally {
-      if (timeoutId) clearTimeout(timeoutId);
+      academicsRefreshPromise = null;
     }
+  }
+
+  function scheduleAcademicsRefresh() {
+    if (academicsRefreshTimer) clearTimeout(academicsRefreshTimer);
+    academicsRefreshTimer = setTimeout(() => {
+      academicsRefreshTimer = null;
+      loadAcademics();
+    }, 450);
   }
 
   // ========== DROPDOWNS THAT ALWAYS OPEN DOWNWARD ==========
@@ -1237,26 +1275,24 @@ switcher.dataset.mode = mode;
   document.addEventListener('click', (e) => {
     openDropdowns.forEach(d => { if (!d.wrap.contains(e.target)) d.close(); });
   });
-    let lastW = window.innerWidth;
+  let lastW = window.innerWidth;
   window.addEventListener('resize', () => {
-    if (window.innerWidth !== lastW) {
-      lastW = window.innerWidth;
-      openDropdowns.forEach(d => d.close());
-    } else {
-      openDropdowns.forEach(d => d.close());
-    }
+    // Opening the mobile keyboard changes viewport height, not layout width.
+    // Do not close the searchable dropdown when that happens.
+    if (Math.abs(window.innerWidth - lastW) < 2) return;
+    lastW = window.innerWidth;
+    openDropdowns.forEach(dropdown => dropdown.close());
   });
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', () => openDropdowns.forEach(d => d.close()));
-    window.visualViewport.addEventListener('scroll', () => openDropdowns.forEach(d => d.close()));
-  }
-  document.addEventListener('scroll', (e) => {
-    openDropdowns.forEach(d => {
-      // don't close while the user is typing in this dropdown's search box
-      if (d.wrap.contains(document.activeElement)) return;
-      if (Date.now() - d.openedAt > 350 && !d.wrap.contains(e.target)) d.close();
+    // The on-screen keyboard changes the visual viewport. Recalculate the
+    // menu height instead of closing it and stealing focus from the search box.
+    window.visualViewport.addEventListener('resize', () => {
+      openDropdowns.forEach(dropdown => dropdown.resize());
     });
-  }, true);
+    window.visualViewport.addEventListener('scroll', () => {
+      openDropdowns.forEach(dropdown => dropdown.resize());
+    });
+  }
 
   function makeDropdown(select) {
     // Prevent duplicate custom controls if this initializer is ever run again.
@@ -1303,8 +1339,11 @@ switcher.dataset.mode = mode;
     searchLi.setAttribute('role', 'presentation');
     const search = document.createElement('input');
     search.type = 'text';
-    search.placeholder = 'Search…';
+    search.placeholder = 'Type institution name…';
     search.autocomplete = 'off';
+    search.setAttribute('inputmode', 'search');
+    search.setAttribute('enterkeyhint', 'search');
+    search.setAttribute('autocorrect', 'off');
     search.spellcheck = false;
     search.setAttribute('autocapitalize', 'off');
     search.setAttribute('aria-label', 'Search');
@@ -1373,32 +1412,41 @@ switcher.dataset.mode = mode;
       openDropdowns.add(api);
       api.openedAt = Date.now();
 
-      // Constrain the menu to the visible interior of the form card.
-      // Long institution/college/department lists scroll inside this boundary.
-      const card = wrap.closest('.auth-card');
-      const cardRect = card ? card.getBoundingClientRect() : null;
-      const btnRect = btn.getBoundingClientRect();
-      const inset = 18;
-      const gap = 7;
-      const below = cardRect ? Math.max(0, cardRect.bottom - btnRect.bottom - inset - gap) : Math.max(0, window.innerHeight - btnRect.bottom - 16);
-      const above = cardRect ? Math.max(0, btnRect.top - cardRect.top - inset - gap) : Math.max(0, btnRect.top - 16);
-      // All signup dropdowns open DOWN. Never flip a menu above its field.
-      // The list itself scrolls; the surrounding form/page can scroll normally.
-      const openBelow = true;
-      const available = Math.max(120, Math.min(280, below || (window.innerHeight - btnRect.bottom - 20)));
+      // Keep the list anchored below its trigger; its own scroll area can
+      // extend beyond the form card without being clipped.
       list.style.position = 'absolute';
       list.style.top = 'calc(100% + 7px)';
       list.style.bottom = 'auto';
       list.style.left = '0';
       list.style.right = '0';
       list.style.width = '100%';
-      list.style.maxHeight = available + 'px';
+      list.style.maxHeight = 'min(360px, 52dvh)';
       list.style.overflowY = 'auto';
 
+      // On short mobile viewports, bring the trigger into view before the
+      // keyboard opens so the search field and option list remain reachable.
+      if (searchable) {
+        const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        if (btn.getBoundingClientRect().bottom > viewportHeight - 210) {
+          btn.scrollIntoView({ block: 'start', behavior: 'auto' });
+        }
+      }
+      resizeMenu();
       const els = items();
       const sel = els.findIndex(el => el.getAttribute('aria-selected') === 'true');
       setActive(sel >= 0 ? sel : 0);
-      if (searchable && window.matchMedia('(pointer: fine)').matches) search.focus({ preventScroll: true });
+      // Focus is intentionally enabled on touch devices: this opens the
+      // keyboard and lets students type immediately after opening Institution.
+      if (searchable) search.focus({ preventScroll: true });
+    }
+
+    function resizeMenu() {
+      if (list.hidden) return;
+      const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const triggerBottom = btn.getBoundingClientRect().bottom;
+      const available = Math.max(140, Math.min(360, viewportHeight - triggerBottom - 14));
+      list.style.maxHeight = available + 'px';
+      list.style.overflowY = 'auto';
     }
 
     function close() {
@@ -1455,7 +1503,7 @@ switcher.dataset.mode = mode;
       });
     }
 
-    const api = { wrap, close, openedAt: 0 };
+    const api = { wrap, close, resize: resizeMenu, openedAt: 0 };
     select._ddRender = render;
     new MutationObserver(render).observe(select, { childList: true, attributes: true, attributeFilter: ['disabled'] });
     render();
@@ -1482,8 +1530,8 @@ switcher.dataset.mode = mode;
   if (supabaseClient && typeof supabaseClient.channel === 'function') {
     supabaseClient
       .channel('prime-auth-academic-lists')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'colleges' }, () => loadAcademics())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'departments' }, () => loadAcademics())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'colleges' }, scheduleAcademicsRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'departments' }, scheduleAcademicsRefresh)
       .subscribe();
   }
   // Avoid repeating two Supabase list queries on every app switch. Realtime
