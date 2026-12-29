@@ -33,10 +33,12 @@ test('Past-question extraction preserves source wording, validates answers/optio
 
 test('Past-question import has bounded resumable batches and records inserted and duplicate counts', async () => {
   const admin = await read('api/admin.js');
-  assert.match(admin, /processedThisPass<2/);
+  assert.match(admin, /processedThisPass<1/);
+  assert.match(admin, /Math\.ceil\(sourceText\.length\/6500\)/);
+  assert.match(admin, /another_past_question_import_is_active/);
   assert.match(admin, /inserted_count:insertedCount,duplicate_count:duplicateCount/);
   assert.match(admin, /status:'done',next_chunk:totalChunks/);
-  assert.match(admin, /processPastQuestionImportJobs\(1\)/);
+  assert.match(admin, /async run_past_question_imports\(req\)/);
 });
 
 test('Students do not see past-question source PDFs in Materials; admin sees the import report', async () => {
@@ -63,7 +65,8 @@ test('Mixed summary-and-past-question PDFs import their exam questions while ret
 
 test('PDF question-bank controls route past-question sources to direct CBT import instead', async () => {
   const admin = await read('api/admin.js');
-  const start = admin.slice(admin.indexOf('async pdf_question_bank_start_course'), admin.indexOf('async content_duplicates_scan'));
+  const worker = await read('src/index.mjs');
+  assert.match(worker, /action: \"run_past_question_imports\"/);\n  const start = admin.slice(admin.indexOf('async pdf_question_bank_start_course'), admin.indexOf('async content_duplicates_scan'));
   assert.match(start, /enqueuePastQuestionImportJob\(pastPdf,course\)/);
   assert.match(start, /past_import_queued/);
 });
