@@ -36,6 +36,7 @@ test("Materials course PDF navigation continues to open the dedicated PDF reader
   const learn = await read("learn.js");
   const details = await read("material-details.html");
   const topics = await read("course-topics.html");
+  const catalogMigration = await read("supabase/migrations/20261229090000_lock_premium_plan_surfaces_until_live.sql");
   assert.match(learn, /pdf-reader\.html\?id=/);
   assert.match(details, /pdf-reader\.html\?id=/);
   assert.match(topics, /pdf-reader\.html\?id=/);
@@ -53,6 +54,9 @@ test("Student Materials loads the complete all-plan PDF catalogue while course-t
   assert.match(learn, /get_course_topics_catalog/);
   assert.match(learn, /courseTopicDisplayKey/);
   assert.match(learn, /isPdfMaterial\(material\)/);
+  assert.match(learn, /range\(offset,offset\+499\)/);
+  assert.match(catalogMigration, /get_course_topics_catalog/);
+  assert.match(catalogMigration, /jsonb_agg\(jsonb_build_object/);
 });
 
 
