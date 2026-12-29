@@ -66,7 +66,8 @@ test('Mixed summary-and-past-question PDFs import their exam questions while ret
 test('PDF question-bank controls route past-question sources to direct CBT import instead', async () => {
   const admin = await read('api/admin.js');
   const worker = await read('src/index.mjs');
-  assert.match(worker, /action: \"run_past_question_imports\"/);\n  const start = admin.slice(admin.indexOf('async pdf_question_bank_start_course'), admin.indexOf('async content_duplicates_scan'));
+  assert.match(worker, /action: "run_past_question_imports"/);
+  const start = admin.slice(admin.indexOf('async pdf_question_bank_start_course'), admin.indexOf('async content_duplicates_scan'));
   assert.match(start, /enqueuePastQuestionImportJob\(pastPdf,course\)/);
   assert.match(start, /past_import_queued/);
 });
