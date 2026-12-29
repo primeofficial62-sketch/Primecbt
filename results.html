@@ -1123,8 +1123,6 @@ html body .app:not(#_):not(#__) .score-ring {
         <div class="stats-grid" id="statsGrid"></div>
 
         <div class="result-summary"><strong>Keep building on this result.</strong><p>Review the questions you missed, strengthen those topics, and keep practising.</p></div>
-        <section class="practice-upgrade-card" id="practiceUpgradeCard" hidden aria-labelledby="practiceUpgradeTitle"><div class="eyebrow">TAKE YOUR PREPARATION FURTHER</div><h2 id="practiceUpgradeTitle">Ready to practise beyond the basics?</h2><p>You’ve completed your 10-question session. Pro and Elite give you access to more questions and a more flexible practice experience, so you can build confidence without the Basic session cap.</p><a href="premium.html">Explore Pro & Elite plans</a></section>
-
         <div class="section" id="reviewSection" hidden>
           <h2 class="section-title">Answer review</h2>
           <div class="review-tools">
@@ -1186,9 +1184,6 @@ html body .app:not(#_):not(#__) .score-ring {
     let reviewFilter = 'wrong';
     let reviewQuery = '';
     let model = null;
-    let isBasicPlan = false;
-    let canViewPremiumPlans = false;
-
     function showStatus(msg) {
       $('statusText').innerHTML = '<strong>Problem:</strong> ' + esc(msg);
       $('statusBanner').hidden = false;
@@ -1280,10 +1275,6 @@ html body .app:not(#_):not(#__) .score-ring {
         `<div class="stat-card"><div class="stat-value">${esc(x.v)}</div><div class="stat-label">${esc(x.l)}</div></div>`).join('');
 
       const q = m.courseId ? `?course=${encodeURIComponent(m.courseId)}` : '';
-      const upgradeCard = $('practiceUpgradeCard');
-      if (upgradeCard) upgradeCard.hidden = !(canViewPremiumPlans && isBasicPlan && m.total >= 10);
-
-
       $('reviewSection').hidden = true;
       $('viewReviewBtn').textContent = 'View answer review';
       renderReview();
@@ -1388,21 +1379,6 @@ html body .app:not(#_):not(#__) .score-ring {
           showStatus(`${model.invalid} question(s) have no valid answer key and were counted as not correct.`);
         }
 
-        // Fetch optional plan metadata in the background, without delaying or
-        // hiding the result itself. Failure simply leaves the upgrade prompt hidden.
-        Promise.allSettled([
-          db.rpc('premium_access_status'),
-          db.rpc('pro_status')
-        ]).then(([planStatusResult, planManagementResult]) => {
-          const planStatus = planStatusResult.status === 'fulfilled' && !planStatusResult.value?.error
-            ? planStatusResult.value.data : null;
-          const planManagement = planManagementResult.status === 'fulfilled' && !planManagementResult.value?.error
-            ? planManagementResult.value.data : null;
-          isBasicPlan = !!(planStatus && planStatus.plan_tier === 'basic' && planStatus.is_unlimited !== true);
-          canViewPremiumPlans = !!(planManagement && planManagement.premium_mode === 'live' && planManagement.can_manage === true);
-          const upgradeCard = $('practiceUpgradeCard');
-          if (upgradeCard) upgradeCard.hidden = !(canViewPremiumPlans && isBasicPlan && model && model.total >= 10);
-        }).catch((planError) => console.warn('[results] optional plan metadata unavailable:', planError));
       } catch (e) {
         console.error('[results] load failed:', e);
         $('loadingState').hidden = true;
