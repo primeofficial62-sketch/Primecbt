@@ -53,7 +53,9 @@ test('Unified Premium mode saves the selected mode for both access and payment c
   assert.match(setMode, /premium_launch_mode/);
   assert.match(setMode, /pro_mode/);
   assert.match(premiumSet, /premium_launch_mode/);
-  assert.match(premiumSet, /pro_mode/);
+  assert.match(premiumSet, /launchMode === 'test'/);
+  assert.doesNotMatch(premiumSet, /key: 'pro_mode'/);
+  assert.match(premiumSet, /Paystack's global TEST\\/LIVE environment independent/);
   assert.match(adminApi, /payment_mode: values\.pro_mode === 'test' \? 'test'/);
 });
 
@@ -61,4 +63,14 @@ test('Premium admin reports the actual Paystack payment environment', () => {
   assert.match(adminUi, /id="premiumPaymentEnvironment"/);
   assert.match(adminUi, /TEST PAYMENTS — test credentials only/);
   assert.doesNotMatch(adminUi, /Paystack uses live charges/);
+});
+
+
+test('Launching Premium LIVE does not require or rewrite test-account emails or Paystack mode', () => {
+  const premiumSet = adminApi.slice(adminApi.indexOf('async premium_set'), adminApi.indexOf('// Theme rollout'));
+  assert.match(premiumSet, /if \\(launchMode === 'test'\\)/);
+  assert.match(premiumSet, /key: 'premium_preview_emails'/);
+  assert.match(premiumSet, /key: 'premium_launch_mode'/);
+  assert.doesNotMatch(premiumSet, /key: 'pro_mode'/);
+  assert.match(premiumSet, /currentPreviewEmails/);
 });
