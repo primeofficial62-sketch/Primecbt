@@ -1620,6 +1620,16 @@ document.addEventListener('DOMContentLoaded', function () {
   var inFlight = false;
   var queued = false;
 
+  function clear() {
+    [['topAvatar','profile-trigger'],['menuAvatar','avatar']].forEach(function (entry) {
+      var host = document.getElementById(entry[0]);
+      if (!host) return;
+      var badge = host.querySelector('.home-plan-badge');
+      if (badge) badge.remove();
+      host.removeAttribute('data-plan');
+    });
+  }
+
   function paint(tier) {
     tier = tier === 'elite' || tier === 'pro' ? tier : 'basic';
     [['topAvatar','profile-trigger'],['menuAvatar','avatar']].forEach(function (entry) {
@@ -1643,6 +1653,13 @@ document.addEventListener('DOMContentLoaded', function () {
     if (inFlight) { queued = true; return; }
     inFlight = true;
     try {
+      var accessResult = await client.rpc('premium_access_status');
+      if (accessResult.error) throw accessResult.error;
+      var access = accessResult.data;
+      if (!access || access.launch_mode !== 'live') {
+        clear();
+        return;
+      }
       var tier = 'basic';
       var result = await client.from('pro_subscriptions')
         .select('plan_code,status,ends_at,created_at')
@@ -1655,14 +1672,13 @@ document.addEventListener('DOMContentLoaded', function () {
       var sub = result.data;
       if (sub && (!sub.ends_at || Date.parse(sub.ends_at) > Date.now())) {
         tier = sub.plan_code === 'premium_3m' ? 'elite' : 'pro';
-      } else {
-        var access = await client.rpc('premium_access_status');
-        if (!access.error && access.data && access.data.is_unlimited === true) tier = 'elite';
+      } else if (access.is_unlimited === true) {
+        tier = 'elite';
       }
       paint(tier);
     } catch (error) {
       console.warn('[home] current plan badge could not be refreshed:', error);
-      paint('basic');
+      clear();
     } finally {
       inFlight = false;
       if (queued) { queued = false; refresh(); }
