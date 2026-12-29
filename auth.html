@@ -1190,23 +1190,41 @@ switcher.dataset.mode = mode;
   }
 
   async function loadAcademics() {
+    // Render a usable local list immediately. A slow or blocked mobile-network
+    // request must never leave the College and Department fields spinning.
+    const fallback = () => FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments }));
+    academics = fallback();
+    fillColleges();
+
+    let timeoutId;
     try {
-      const [c, d] = await Promise.all([
+      const request = Promise.all([
         supabaseClient.from('colleges').select('id,name,sort_order').eq('is_active', true),
         supabaseClient.from('departments').select('name,college_id,sort_order').eq('is_active', true)
       ]);
-      if (c.error || d.error || !c.data || !c.data.length) throw (c.error || d.error || new Error('empty'));
+      const timeout = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Academic lists timed out')), 8000);
+      });
+      const [c, d] = await Promise.race([request, timeout]);
+      if (c.error || d.error || !c.data || !c.data.length || !d.data) {
+        throw (c.error || d.error || new Error('Academic lists are unavailable'));
+      }
       const bySort = (a, b) => ((a.sort_order ?? 999) - (b.sort_order ?? 999)) || a.name.localeCompare(b.name);
-      academics = c.data.slice().sort(bySort)
+      const live = c.data.slice().sort(bySort)
         .map(col => ({
           name: col.name,
           departments: d.data.filter(x => x.college_id === col.id).sort(bySort).map(x => x.name)
-        }));
-      if (!academics.length) throw new Error('no colleges');
+        }))
+        .filter(col => col.departments.length);
+      if (!live.length) throw new Error('No active colleges with departments');
+      academics = live;
+      fillColleges();
     } catch (e) {
-      academics = FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments }));
+      // Keep the already-rendered fallback list available on this device.
+      console.warn('PRIME CBT academic lists: using built-in fallback.', e);
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
     }
-    fillColleges();
   }
 
   // ========== DROPDOWNS THAT ALWAYS OPEN DOWNWARD ==========
