@@ -1372,14 +1372,9 @@ html body .app:not(#_):not(#__) .score-ring {
           return location.replace(`${CONFIG.loginPage}?next=${encodeURIComponent(next)}`);
         }
 
-        const [planStatusResult, planManagementResult] = await Promise.all([
-          db.rpc('premium_access_status'),
-          db.rpc('pro_status').catch(() => ({ data: null, error: true }))
-        ]);
-        const planStatus = planStatusResult && planStatusResult.data;
-        const planManagement = planManagementResult && planManagementResult.data;
-        isBasicPlan = !!(planStatus && planStatus.plan_tier === 'basic' && planStatus.is_unlimited !== true);
-        canViewPremiumPlans = !!(planManagement && planManagement.premium_mode === 'live' && planManagement.can_manage === true);
+        // Load the actual attempt first. Premium-plan lookups are optional UI
+        // decoration and must never block results for students if a billing RPC
+        // is slow, unavailable, or misconfigured.
         const { data, error } = await db.rpc(CONFIG.RPC_NAME, { p_result_id: resultId });
         if (error) throw error;
         if (!data) return showEmpty('We couldn’t find that result. It may belong to another account.', 'Start a practice session', CONFIG.setupPage);
@@ -1392,6 +1387,22 @@ html body .app:not(#_):not(#__) .score-ring {
         if (model.invalid > 0) {
           showStatus(`${model.invalid} question(s) have no valid answer key and were counted as not correct.`);
         }
+
+        // Fetch optional plan metadata in the background, without delaying or
+        // hiding the result itself. Failure simply leaves the upgrade prompt hidden.
+        Promise.allSettled([
+          db.rpc('premium_access_status'),
+          db.rpc('pro_status')
+        ]).then(([planStatusResult, planManagementResult]) => {
+          const planStatus = planStatusResult.status === 'fulfilled' && !planStatusResult.value?.error
+            ? planStatusResult.value.data : null;
+          const planManagement = planManagementResult.status === 'fulfilled' && !planManagementResult.value?.error
+            ? planManagementResult.value.data : null;
+          isBasicPlan = !!(planStatus && planStatus.plan_tier === 'basic' && planStatus.is_unlimited !== true);
+          canViewPremiumPlans = !!(planManagement && planManagement.premium_mode === 'live' && planManagement.can_manage === true);
+          const upgradeCard = $('practiceUpgradeCard');
+          if (upgradeCard) upgradeCard.hidden = !(canViewPremiumPlans && isBasicPlan && model && model.total >= 10);
+        }).catch((planError) => console.warn('[results] optional plan metadata unavailable:', planError));
       } catch (e) {
         console.error('[results] load failed:', e);
         $('loadingState').hidden = true;
