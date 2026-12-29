@@ -47,7 +47,7 @@ test("Premium audit endpoints are admin-authorized and payment ledger remains un
   assert.match(api, /premium_admin_audit_list:'pro_view'/);
   assert.match(api, /async premium_admin_audit_list\(req\) \{\s*await requireAuth\(req\)/);
   assert.doesNotMatch(api, /pro_payments\?[^\n]*method: 'PATCH'/);
-  assert.match(admin, /Ordinary CBT practice and mock exams remain free and unlimited/);
+  assert.match(admin, /Basic practice and mock exams are free with a 10-question session cap/);
 });
 
 const priceSyncMigration = readFileSync(new URL("../supabase/migrations/20261227140000_prime_paystack_admin_price_sync.sql", import.meta.url), "utf8");
