@@ -56,7 +56,7 @@ test("Materials catalogue paginates R2 records and displays a retry state on loo
   const materials = await read("materials.html");
   assert.match(learn, /const pageSize=500,maxRows=50000,rows=\[\]/);
   assert.match(learn, /\.range\(offset,offset\+pageSize-1\)/);
-  assert.match(learn, /materialsCatalogCache=\{userId:ownerId,expiresAt:Date\.now\(\)\+45000,data:rows\}/);
+  assert.match(learn, /materialsCatalogCache=\{userId:ownerId,expiresAt:Date\.now\(\)\+45000,data:studentRows\}/);
   assert.match(learn, /Could not load this course’s PDFs/);
   assert.match(learn, /retry\.addEventListener\('click',\(\)=>loadCoursePdfMaterials\(\)\)/);
   assert.match(materials, /learn\.js\?v=20261229-complete-course-catalog-v1/);
