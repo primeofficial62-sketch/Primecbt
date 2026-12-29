@@ -176,6 +176,7 @@
     async function refreshProfilePlanBadge() {
       if (!sb || !uid) return;
       const badge = $('profilePlanBadge');
+      let tier = 'basic';
       try {
         const { data: launchAccess, error: launchError } = await sb.rpc('premium_access_status');
         if (launchError) throw launchError;
@@ -183,7 +184,6 @@
           if (badge) badge.hidden = true;
           return;
         }
-        let tier = 'basic';
         const { data: subscription, error } = await sb.from('pro_subscriptions')
           .select('plan_code,status,ends_at,created_at')
           .eq('user_id', uid)
