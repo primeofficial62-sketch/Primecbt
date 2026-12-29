@@ -28,7 +28,9 @@ test('Materials normalizes unwrapped formula lines into display math and preserv
 
 test('Lesson flashcards use a bounded fast provider path and a retry control', () => {
   assert.match(studyTools, /async function generateFastStudyJson/);
-  assert.match(studyTools, /timeoutMs: 16000/);
+  assert.match(studyTools, /timeoutMs: 22000/);
+  assert.match(studyTools, /keys\.slice\(0, 2\)/);
+  assert.match(studyTools, /env\.OPENAI_API_KEY/);
   assert.match(studyTools, /generateFastStudyJson\(env, url, SYSTEM, lessonText, prompt\)/);
   assert.match(learn, /retry\.textContent='Try again'/);
 });
@@ -39,4 +41,18 @@ test('The shared PRIME AI intelligence standard is applied across all major AI h
     const source = await readFile(new URL(path, import.meta.url), 'utf8');
     assert.match(source, /PRIME_AI_INTELLIGENCE_STANDARD/);
   }
+});
+
+
+test('Lesson summaries require exact mathematical fidelity and render formula-bearing revision lists', () => {
+  assert.match(studyTools, /MATHEMATICS PRESERVATION IS MANDATORY/);
+  assert.match(studyTools, /Key formulas and mathematical relationships/);
+  assert.match(learn, /li\.innerHTML=markdown\(String\(item\)\);renderMath\(li\)/);
+});
+
+test('Ask PRIME composer starts compact and grows only as the student types', () => {
+  assert.match(materials, /id="learnQuestion" rows="1"/);
+  assert.match(learn, /function resizeLearnQuestion\(\)/);
+  assert.match(learn, /Math\.min\(180,Math\.max\(48,learnQuestionInput\.scrollHeight\)\)/);
+  assert.match(styles, /#learnQuestion\{height:48px;min-height:48px;max-height:180px;resize:none/);
 });
