@@ -6427,7 +6427,9 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     // Selecting Premium LIVE immediately saves the central launch switch after confirmation.
     document.querySelectorAll('input[name="premiumLaunchMode"]').forEach(function (input) {
       input.addEventListener('change', function () {
-        if (input.checked && input.value === 'live') {
+        if (input.checked) {
+          // Persist every launch-mode choice immediately. Previously only LIVE auto-saved,
+          // so TEST appeared selected until refresh and then reverted to the stored mode.
           var saveButton = $('premiumSave');
           if (saveButton) saveButton.click();
         }
