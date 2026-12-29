@@ -49,6 +49,7 @@ test("student Profile exposes Premium only through a hidden server-gated tester 
   assert.doesNotMatch(profile, /My Plan|PrimePro\.init/);
   assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
   assert.match(profile, /premiumGate\.data\.can_manage === true/);
+  assert.match(profile, /premiumGate\.data\.premium_mode === 'live'/);
   assert.match(profile, /href="practice-history\.html"/);
 });
 
