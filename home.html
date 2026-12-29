@@ -498,7 +498,7 @@ document.addEventListener('DOMContentLoaded', () => {
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
   }
 
   // ----- Sheets -----
@@ -589,7 +589,7 @@ document.addEventListener('DOMContentLoaded', () => {
     popup.firstElementChild.textContent = TYPE_EMOJI[n.type] || '🔔';
     popup.classList.add('show');
     supabaseClient.from('notifications').update({ popup_shown: true }).eq('id', n.id).then(() => {});
-    popupTimer = setTimeout(closePopup, 8000);
+    popupTimer = setTimeout(closePopup, 3000);
   }
   function closePopup() {
     clearTimeout(popupTimer);
