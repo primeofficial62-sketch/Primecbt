@@ -322,7 +322,14 @@ async function getCourseMaterialsCatalog(ownerId){
    if(page.length<pageSize)break;
    if(offset+pageSize>=maxRows)return {data:null,error:new Error('The materials catalogue exceeded the safe pagination limit. Please contact support.')};
   }
-  const result={data:rows,error:null};
+  // Past-question PDFs are retained only as private import sources. Students practise
+  // the extracted questions from the course CBT bank, not by browsing the source PDF.
+  const studentRows=rows.filter(function(item){
+   const category=String(item.category||'').trim().toLowerCase();
+   const type=String(item.material_type||'').trim().toLowerCase();
+   return !/(^|\\s)past[\\s_-]*questions?(\\s|$)/i.test(category) && !/(^|\\s)past[\\s_-]*questions?(\\s|$)/i.test(type);
+  });
+  const result={data:studentRows,error:null};
   if(String(user?.id||'')===ownerId){
    materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:rows};
   }
