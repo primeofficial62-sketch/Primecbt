@@ -56,6 +56,9 @@ test("Student Materials loads the complete all-plan PDF catalogue while course-t
   assert.match(learn, /async function loadGeneralPdfMaterials\(\)/);
   assert.match(learn, /Not linked to a course yet/);
   assert.match(learn, /learnGeneralPdfMaterials/);
+  const materialsPage = await read("materials.html");
+  assert.match(materialsPage, /id="learnGeneralPdfMaterials"/);
+  assert.match(materialsPage, /Other PDF resources/);
   assert.match(learn, /isPdfMaterial\(material\)/);
   assert.match(learn, /range\(offset,offset\+499\)/);
   assert.match(catalogMigration, /get_course_topics_catalog/);
