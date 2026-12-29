@@ -964,4 +964,59 @@ html body .profile-dropdown #primeGoProEntry:focus-visible{
   outline-offset:2px!important;
 }
 
+/* HOME MOBILE WIDTH RECOVERY — override the legacy 720px app shell cap.
+   The cap was intended for the old centered phone mockup; on real phones it
+   leaves the dashboard occupying only the left portion of the viewport. */
+@media (max-width: 1023.98px) {
+  html,
+  body {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+    overflow-x: hidden !important;
+  }
 
+  html body .app#appRoot {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    left: auto !important;
+    right: auto !important;
+    transform: none !important;
+  }
+
+  html body .app#appRoot > .page,
+  html body .app#appRoot > .page > .topbar,
+  html body .app#appRoot > .page > main.content {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+  }
+
+  html body .app#appRoot > .page > main.content > :not([hidden]) {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  html body #appRoot #studentHero,
+  html body #appRoot #examPanel,
+  html body #appRoot #learnCard,
+  html body #appRoot #weakCard,
+  html body #appRoot .quick-actions-panel,
+  html body #appRoot #updatesSection {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    grid-column: auto !important;
+  }
+}
