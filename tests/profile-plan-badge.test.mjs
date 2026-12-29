@@ -18,7 +18,7 @@ test("profile plan badge stays hidden before LIVE and resolves paid tier only af
 
 test("profile plan badge does not mistake test preview access for a paid Pro plan", () => {
   assert.match(profile, /Do not use pro_status\(\) or plan_tier\(\) here/);
-  assert.match(profile, /access\.is_unlimited === true/);
+  assert.match(profile, /launchAccess\.is_unlimited === true/);
   assert.match(profile, /table: 'pro_subscriptions'/);
 });
 
