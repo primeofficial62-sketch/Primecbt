@@ -1197,3 +1197,24 @@ html body #primeWelcome.prime-welcome{position:relative!important;isolation:isol
 #primeWelcome .pcbt-dots button{background:rgba(49,211,162,.20)!important;border-color:rgba(49,211,162,.48)!important}
 #primeWelcome .pcbt-dots button.is-active{background:linear-gradient(145deg,#31D3A2,rgba(49,211,162,.78))!important;border-color:rgba(190,255,235,.9)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 14px rgba(49,211,162,.35)!important}
 #primeWelcome .pcbt-next:active,#primeWelcome .pcbt-start:active,#primeWelcome .pcbt-account a:active,#primeWelcome .pcbt-menu-toggle:active{transform:translateY(1px) scale(.985)}
+
+/* Welcome account entry: keep Get Started available on every slide and
+   make the sign-up/sign-in choice a real, keyboard-accessible page state. */
+#primeWelcome .pcbt-controls{flex-wrap:wrap;gap:14px}
+#primeWelcome .pcbt-start,#primeWelcome .pcbt-next{min-width:132px;min-height:48px}
+#primeWelcome .pcbt-account{width:min(100%,520px);padding:12px 0}
+#primeWelcome .pcbt-account a{min-height:54px;box-sizing:border-box}
+#primeWelcome .pcbt-account-back{
+  display:inline-flex;align-items:center;justify-content:center;min-height:42px;
+  margin:12px auto 0;padding:0 16px;border:1px solid #263957;border-radius:10px;
+  background:#10192B;color:#CBD5E1;font:700 12px 'DM Sans',sans-serif;cursor:pointer
+}
+#primeWelcome .pcbt-account-back:hover{border-color:var(--pcbt-mint);color:#fff}
+#primeWelcome.is-account-stage .pcbt-stage{display:flex;min-height:calc(100svh - 110px);align-items:center;justify-content:center}
+#primeWelcome.is-account-stage .pcbt-account{margin:0 auto}
+@media(max-width:640px){
+  #primeWelcome .pcbt-controls{width:100%;gap:10px}
+  #primeWelcome .pcbt-start,#primeWelcome .pcbt-next{flex:1 1 125px;min-width:0}
+  #primeWelcome .pcbt-dots{order:3;width:100%;justify-content:center}
+  #primeWelcome.is-account-stage .pcbt-stage{min-height:calc(100svh - 95px)}
+}
