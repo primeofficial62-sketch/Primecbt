@@ -4,6 +4,7 @@ import test from "node:test";
 
 const rpcMigration = readFileSync(new URL("../supabase/migrations/20261227201000_premium_tester_rpc_hardening.sql", import.meta.url), "utf8");
 const launchMigration = readFileSync(new URL("../supabase/migrations/20261228230000_premium_launch_lock_and_countdown.sql", import.meta.url), "utf8");
+const privatePlanMigration = readFileSync(new URL("../supabase/migrations/20261229090000_lock_premium_plan_surfaces_until_live.sql", import.meta.url), "utf8");
 const adminApi = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 const premiumPage = readFileSync(new URL("../premium.html", import.meta.url), "utf8");
 const proUi = readFileSync(new URL("../pro-ui.js", import.meta.url), "utf8");
@@ -40,11 +41,21 @@ test("LIVE opens the plan catalog and dedicated Manage Your Plan page", () => {
   assert.match(premiumPage, /access\.can_manage!==true/);
   assert.match(premiumPage, /access\.can_subscribe!==true/);
   assert.match(proUi, /access\.can_manage === true/);
-  assert.match(proUi, /access\.premium_mode === 'live' \|\| access\.mode === 'live'/);
+  assert.match(proUi, /access\.premium_mode === 'live'/);
+  assert.match(privatePlanMigration, /can_manage'',\(premium_mode=''live''\)/);
+  assert.match(privatePlanMigration, /launch_mode'' = ''live''/);
+  assert.match(privatePlanMigration, /allowed', v_mode = 'live'/);
 });
 test("Legacy grace-period, waitlist and test-purchase RPCs retain their tester checks", () => {
   assert.match(rpcMigration, /status ->> 'is_preview'/);
   assert.match(rpcMigration, /public\.premium_access_status\(\)->>'is_preview'/);
   assert.match(rpcMigration, /public\.pro_mode\(\) <> 'test'/);
   assert.match(rpcMigration, /revoke all on function public\.pro_test_purchase\(text\) from public, anon/);
+});
+
+test("TEST and OFF never expose plan prices or plan-management controls, even to testers and Unlimited accounts", () => {
+  assert.match(privatePlanMigration, /can_subscribe'',premium_mode=''live''/);
+  assert.match(privatePlanMigration, /plans'',case when premium_mode=''live''/);
+  assert.match(privatePlanMigration, /basic_benefits'',case when premium_mode=''live''/);
+  assert.match(privatePlanMigration, /get_course_topics_catalog/);
 });
