@@ -1,4 +1,5 @@
 import { groqText } from "../lib/ai-provider.mjs";
+import { PRIME_AI_INTELLIGENCE_STANDARD } from "../lib/prime-ai-standard.mjs";
 
 const learningProviderCache = new Map();
 const safeText = (value, max = 5000) => String(value ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -40,7 +41,7 @@ export async function learningText(env, url, system, prompt, options = {}) {
       status: details.status || null, code: details.code || null
     }));
   };
-  const answer = await groqText(env, url, system, prompt, {
+  const answer = await groqText(env, url, PRIME_AI_INTELLIGENCE_STANDARD + "\n\n" + system, prompt, {
     ...options,
     onProvider: (provider, outcome, details) => trace(provider, outcome, details)
   });
