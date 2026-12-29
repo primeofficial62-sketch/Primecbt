@@ -17,34 +17,18 @@
   var libraryLoading = false;
 
   function makeBanner() {
-    if (banner || !document.body) return;
-    banner = document.createElement("aside");
-    banner.id = "primePremiumLaunchCountdown";
-    banner.setAttribute("role", "status");
-    banner.setAttribute("aria-live", "polite");
-    banner.style.cssText = "position:relative;z-index:1000;width:100%;padding:10px 14px;background:#10192B;border-bottom:1px solid #263653;color:#F4F8FC;text-align:center;font:600 12px/1.5 Inter,system-ui,sans-serif;box-sizing:border-box";
-    var label = document.createElement("div");
-    label.textContent = "🔒 PRIME CBT PREMIUM · COMING SOON";
-    label.style.cssText = "color:#31D3A2;font-weight:800;letter-spacing:.06em;margin-bottom:3px";
-    var timer = document.createElement("div");
-    timer.id = "primePremiumCountdownValue";
-    timer.style.cssText = "font-variant-numeric:tabular-nums;font-size:14px";
-    banner.append(label, timer);
-    document.body.insertBefore(banner, document.body.firstChild);
+    // Keep countdown beside locked features, never in a page-wide banner.
     tick();
   }
 
   function tick() {
-    var el = document.getElementById("primePremiumCountdownValue");
-    if (!el) return;
     var remaining = Math.max(0, launchAt - Date.now());
     var days = Math.floor(remaining / 86400000);
     var hours = Math.floor((remaining % 86400000) / 3600000);
     var minutes = Math.floor((remaining % 3600000) / 60000);
     var seconds = Math.floor((remaining % 60000) / 1000);
-    el.textContent = remaining
-      ? "Launches in " + (days ? days + "d " : "") + String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0") + " · 9:00 p.m. WAT, 29 December"
-      : "Launch time reached · Waiting for PRIME CBT to go LIVE";
+    var value = remaining ? "Launches in " + (days ? days + "d " : "") + String(hours).padStart(2, "0") + ":" + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0") : "Launch time reached";
+    document.querySelectorAll(".prime-premium-countdown").forEach(function (el) { el.textContent = value; });
   }
 
   function startClock() {
@@ -55,6 +39,7 @@
   }
 
   function hideBanner() {
+    document.querySelectorAll(".prime-premium-countdown").forEach(function (el) { el.remove(); });
     if (banner) banner.remove();
     banner = null;
   }
@@ -70,6 +55,13 @@
       if (el.dataset.primeLaunchDecorated === "1") return;
       el.dataset.primeLaunchDecorated = "1";
       el.classList.add("prime-premium-coming-soon");
+      if (!el.querySelector(".prime-premium-countdown")) {
+        var countdown = document.createElement("span");
+        countdown.className = "prime-premium-countdown";
+        countdown.setAttribute("aria-label", "Premium launch countdown");
+        el.appendChild(countdown);
+        tick();
+      }
       if (el.tagName === "A") {
         el.title = "🔒 Coming Soon — PRIME CBT Premium launches 29 December at 9:00 p.m. WAT";
       } else if (el.tagName === "BUTTON") {
@@ -150,7 +142,7 @@
   }
 
   var style = document.createElement("style");
-  style.textContent = ".prime-premium-coming-soon{position:relative!important}.prime-premium-coming-soon:after{content:'🔒 Coming Soon';display:inline-block;margin-left:7px;padding:2px 6px;border:1px solid #263653;border-radius:999px;color:#31D3A2;font-size:10px;font-weight:800;line-height:1.4;vertical-align:middle}";
+  style.textContent = ".prime-premium-coming-soon{position:relative!important}.prime-premium-coming-soon:after{content:'🔒 Coming Soon';display:inline-block;margin-left:7px;padding:2px 6px;border:1px solid #263653;border-radius:999px;color:#31D3A2;font-size:10px;font-weight:800;line-height:1.4;vertical-align:middle}.prime-premium-countdown{display:inline-block;margin-left:7px;color:#31D3A2;font-size:10px;font-weight:700;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums}";
   document.head.appendChild(style);
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", checkLaunchMode, { once: true });
