@@ -74,7 +74,8 @@ const PREMIUM_LAUNCH_MODES = ['off', 'test', 'live'];
 function defaultPremiumPlanFeatures() {
   const result = { basic: {}, pro: {}, elite: {} };
   // Basic users keep the 10-question mock allowance and the metered daily
-  // trials. Unlimited practice, advanced modes and premium-only lessons remain
+  // trials; the backend verifies every entitlement and quota. Unlimited practice,
+  // advanced modes and premium-only lessons remain
   // paid entitlements; server-side quotas enforce the Basic trial limits.
   const basicTrialFeatures = new Set([
     'full_mock_exams',
