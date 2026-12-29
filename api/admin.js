@@ -1932,9 +1932,14 @@ function detectMaterialCategory(mat, documentText) {
   // study material unless the admin explicitly selects Past Questions.
   const studyContext = /\b(summary|lecture notes?|study material|study pdf|revision pack|revision notes?|course notes?|study guide)\b/;
   const hasStudyContext = studyContext.test(title);
-  const pastSignal = /\b(past examination questions?|past questions?|previous examination questions?|question paper|exam paper|supplementary examination)\b/;
+  const pastSignal = /\b(past examination questions?|past questions?|previous examination questions?|question paper|exam paper|supplementary examination|multiple choice examination)\b/;
+  const openingHasPastContext = pastSignal.test(opening.slice(0,12000));
+  const mcqNumberSignals = (String(documentText||'').slice(0,30000).match(/(?:^|\n)\s*(?:q(?:uestion)?\s*)?\d{1,3}[.)]\s+[^\n]{12,}/gi)||[]).length;
+  const mcqOptionSignals = (String(documentText||'').slice(0,30000).match(/(?:^|\n)\s*(?:A|a)[.)]\s+[^\n]{2,}\n\s*(?:B|b)[.)]\s+/g)||[]).length;
+  const looksLikeExamPaper = mcqNumberSignals>=3 && mcqOptionSignals>=2;
   if (!hasStudyContext && pastSignal.test(title)) return 'Past questions';
-  if (!hasStudyContext && pastSignal.test(opening.slice(0, 3500)) && !studyContext.test(opening.slice(0, 3500))) return 'Past questions';
+  if (!hasStudyContext && openingHasPastContext && !studyContext.test(opening.slice(0,12000))) return 'Past questions';
+  if (!hasStudyContext && looksLikeExamPaper && /\b(examination|exam|test|semester|session|year|answer key|instruction)\b/i.test(opening.slice(0,12000))) return 'Past questions';
   return 'Study Material';
 }
 
@@ -2094,7 +2099,7 @@ async function enqueuePastQuestionImportJob(material, course) {
   const existing = ((await sb('/rest/v1/past_question_import_jobs?material_id=eq.' + enc(material.id) + '&select=id,source_signature,status,inserted_count,extracted_count,duplicate_count&limit=1')).data || [])[0];
   if (existing && existing.source_signature === signature && existing.status === 'done') {
     await setStatus(material.id,{qgen_status:'done',qgen_count:Number(existing.inserted_count)||0,qgen_target:Number(existing.extracted_count)||0,qgen_error:null});
-    return {queued:false,already_done:true,job_id:existing.id};
+    return {queued:false,already_done:true,job_id:existing.id,inserted_count:Number(existing.inserted_count)||0,extracted_count:Number(existing.extracted_count)||0};
   }
   const body = {
     material_id:String(material.id),course_id:String(course.id),source_signature:signature,
@@ -7408,6 +7413,10 @@ const actions = {
     };
     const ids = materials.map(function(m){return String(m.id);});
     const materialIdFilter = ids.length ? 'in.(' + ids.map(enc).join(',') + ')' : '';
+    const pastImportJobs = ids.length ? ((await sb('/rest/v1/past_question_import_jobs?select=id,material_id,status,next_chunk,total_chunks,extracted_count,inserted_count,duplicate_count,error,updated_at&material_id='+materialIdFilter+'&order=updated_at.desc&limit=2000')).data||[]) : [];
+    const pastImportByMaterial = {};
+    pastImportJobs.forEach(function(job){const key=String(job.material_id);if(!pastImportByMaterial[key])pastImportByMaterial[key]=job;});
+
     const pdfBanks = ids.length ? ((await sb('/rest/v1/pdf_question_banks?select=id,material_id,status,generated_count,target_count,source_signature,last_error,updated_at&material_id=' + materialIdFilter + '&order=updated_at.desc&limit=2000')).data || []) : [];
     const matchingPdfBanks = pdfBanks.filter(function(bank){
       const material=materials.find(function(item){return String(item.id)===String(bank.material_id);});
@@ -7450,7 +7459,7 @@ const actions = {
     });
     const material_progress = materials.map(function(m){
       const id=String(m.id), job=jobByMaterial[id]||null, questions=questionCounts[id]||0;
-      const topics=topicCounts[id]||0, index=latestIndex[id]||null;
+      const topics=topicCounts[id]||0, index=latestIndex[id]||null, pastImport=pastImportByMaterial[id]||null;
       return {
         id:id,title:m.title||'Untitled material',course:m.course||'Course not assigned',category:m.category||'',
         qgen_status:m.qgen_status||'pending',qgen_count:Number(m.qgen_count)||0,qgen_error:m.qgen_error||null,
@@ -7459,6 +7468,13 @@ const actions = {
         index_error:index&&index.error||null,index_attempts:index?Number(index.attempts)||0:0,
         job_status:job?job.status:null,updated_at:job&&job.updated_at||m.created_at||null,
         question_job_id:job&&job.id||null,
+        past_import_status:pastImport&&pastImport.status||null,
+        past_import_extracted:Number(pastImport&&pastImport.extracted_count)||0,
+        past_import_inserted:Number(pastImport&&pastImport.inserted_count)||0,
+        past_import_duplicates:Number(pastImport&&pastImport.duplicate_count)||0,
+        past_import_error:pastImport&&pastImport.error||null,
+        past_import_next_chunk:Number(pastImport&&pastImport.next_chunk)||0,
+        past_import_total_chunks:Number(pastImport&&pastImport.total_chunks)||0,
         pdf_bank_status:(matchingPdfBanks.find(function(bank){return String(bank.material_id)===id;})||{}).status||null,
         pdf_questions:pdfQuestionCounts[String((matchingPdfBanks.find(function(bank){return String(bank.material_id)===id;})||{}).id||'')]||0,
         pdf_target:100,
