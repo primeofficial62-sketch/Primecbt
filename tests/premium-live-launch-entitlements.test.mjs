@@ -27,7 +27,7 @@ test('Premium LIVE lets every account view and buy plans without turning Basic i
   assert.match(migration, /or \(launch_mode=''test'' and tester\)/);
   assert.match(migration, /is_preview'',\(premium_mode=''test'' and is_tester\)/);
   assert.match(visibilityMigration, /launch_mode=''live'' or \(launch_mode=''test'' and tester\) or unlimited_access/);
-  assert.match(migration, /set value='"live"'::jsonb/);
+  assert.match(migration, /set value\s*=\s*'"live"'::jsonb/);
   assert.match(premiumPage, /access\.is_unlimited===true/);
 });
 
