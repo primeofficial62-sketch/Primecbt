@@ -3820,7 +3820,7 @@ async function processMaterialUploadJobs(limit) {
       const latest = ((await sb('/rest/v1/materials?id=eq.' + enc(materialId) + '&select=qgen_status,qgen_error,qgen_count')).data || [])[0] || {};
       const questionJobs = (await sb('/rest/v1/question_jobs?select=id,status&job_kind=eq.pdf&material_ids=cs.' + enc(JSON.stringify([materialId])) + '&limit=10')).data || [];
       if (latest.qgen_status === 'failed') throw new Error(String(latest.qgen_error || 'Material extraction failed.'));
-      const pastImportJobs = String(material.category||'').toLowerCase().includes('past') ? ((await sb('/rest/v1/past_question_import_jobs?select=id,status&material_id=eq.'+enc(materialId)+'&limit=1')).data||[]) : [];
+      const pastImportJobs = isPastQuestionMaterial(material) ? ((await sb('/rest/v1/past_question_import_jobs?select=id,status&material_id=eq.'+enc(materialId)+'&limit=1')).data||[]) : [];
       if (latest.qgen_status === 'done' || latest.qgen_status === 'skipped' || questionJobs.length || pastImportJobs.length) {
         await sb('/rest/v1/material_processing_jobs?id=eq.' + enc(job.id), {
           method:'PATCH', body:{status:'done',locked_until:null,retry_at:null,error:null,updated_at:new Date().toISOString()}
