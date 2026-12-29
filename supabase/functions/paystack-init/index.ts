@@ -23,9 +23,19 @@ Deno.serve(async (req) => {
   const { count } = await admin.from("pro_payments").select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", since);
   if ((count ?? 0) >= 8) return json({ error: "rate_limited" }, 429);
   const { data: st } = await userClient.rpc("pro_status");
-  const { data: modeRow } = await admin.from("admin_settings").select("value").eq("key", "pro_mode").maybeSingle();
+  const [{ data: modeRow }, { data: liveAllowlistRow }] = await Promise.all([
+    admin.from("admin_settings").select("value").eq("key", "pro_mode").maybeSingle(),
+    admin.from("admin_settings").select("value").eq("key", "paystack_live_emails").maybeSingle(),
+  ]);
   const modeValue = modeRow?.value;
-  const paymentMode = typeof modeValue === "string" ? modeValue : String(modeValue ?? "").replace(/^"|"$/g, "");
+  const globalPaymentMode = typeof modeValue === "string" ? modeValue : String(modeValue ?? "").replace(/^"|"$/g, "");
+  const allowlistValue = liveAllowlistRow?.value;
+  const liveEmails: string[] = Array.isArray(allowlistValue) ? allowlistValue.map((x) => String(x).trim().toLowerCase())
+    : typeof allowlistValue === "string" ? allowlistValue.split(/[,
+]/).map((x) => x.trim().toLowerCase()) : [];
+  // A narrowly scoped account override can use LIVE while every other student
+  // remains on the global TEST mode. The override never grants subscription access.
+  const paymentMode = liveEmails.includes(user.email.trim().toLowerCase()) ? "live" : globalPaymentMode;
   const PSK = paymentMode === "test" ? Deno.env.get("PAYSTACK_TEST_SECRET_KEY")
     : paymentMode === "live" ? Deno.env.get("PAYSTACK_SECRET_KEY") : null;
   if (!PSK) return json({ error: "payments_not_configured_for_mode" }, 503);
