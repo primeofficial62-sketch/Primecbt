@@ -327,7 +327,9 @@ async function getCourseMaterialsCatalog(ownerId){
   const studentRows=rows.filter(function(item){
    const category=String(item.category||'').trim().toLowerCase();
    const type=String(item.material_type||'').trim().toLowerCase();
-   return !/past[\s_-]*questions?/i.test(category) && !/past[\s_-]*questions?/i.test(type);
+   const title=String(item.title||'');
+   const titleOnlyPast=/past[\s_-]*questions?/i.test(title)&&!/\b(summary|lecture notes?|study material|revision|study guide)\b/i.test(title);
+   return !/past[\s_-]*questions?/i.test(category) && !/past[\s_-]*questions?/i.test(type) && !titleOnlyPast;
   });
   const result={data:studentRows,error:null};
   if(String(user?.id||'')===ownerId){
