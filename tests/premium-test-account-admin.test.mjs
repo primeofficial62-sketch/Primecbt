@@ -49,3 +49,12 @@ test('Premium admin reports the actual Paystack payment environment and does not
   assert.match(adminUi, /TEST PAYMENTS — test credentials only/);
   assert.doesNotMatch(adminUi, /Paystack uses live charges/);
 });
+
+
+test('Quiz Challenges has no duplicate test-account editor and reads the shared approved tester list', () => {
+  const adminPage = fs.readFileSync(path.join(root, 'admin/admin.html'), 'utf8');
+  const get = adminApi.slice(adminApi.indexOf('async quiz_challenge_visibility_get'), adminApi.indexOf('async quiz_challenge_visibility_set'));
+  assert.match(get, /premium_preview_emails,pro_test_emails,paystack_test_emails/);
+  assert.doesNotMatch(adminPage, /id="qcTestEmail"|id="qcTestAdd"|quiz_challenge_test_accounts_set/);
+  assert.match(adminPage, /Approved in Premium Access Control/);
+});
