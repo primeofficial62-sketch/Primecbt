@@ -1,5 +1,8 @@
-import { groqChat, groqText } from "../lib/ai-provider.mjs";
+import { groqChat, groqText as providerGroqText } from "../lib/ai-provider.mjs";
+import { PRIME_AI_INTELLIGENCE_STANDARD } from "../lib/prime-ai-standard.mjs";
 import { extractOfficeText, readMaterialBytes } from "./study-tools.mjs";
+
+const groqText = (env, url, system, prompt, options = {}) => providerGroqText(env, url, PRIME_AI_INTELLIGENCE_STANDARD + "\n\n" + system, prompt, options);
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
