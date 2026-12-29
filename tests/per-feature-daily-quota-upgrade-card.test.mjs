@@ -42,6 +42,6 @@ test("Basic users see a premium upgrade card after completing a 10-question sess
 test("Tutor, Studio and Materials load the shared quota-card handler", async () => {
   for (const path of ["../ai-tutor.html", "../ai-learning-tools.html", "../materials.html", "../lessons.html", "../material-details.html"]) {
     const page = await read(path);
-    assert.match(page, /quota\\.js\\?v=20261229-private-plan-lock-v1/);
+    assert.match(page, /quota\.js\?v=20261229-private-plan-lock-v1/);
   }
 });
