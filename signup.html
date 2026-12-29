@@ -1412,26 +1412,15 @@ switcher.dataset.mode = mode;
       openDropdowns.add(api);
       api.openedAt = Date.now();
 
-      // Constrain the menu to the visible interior of the form card.
-      // Long institution/college/department lists scroll inside this boundary.
-      const card = wrap.closest('.auth-card');
-      const cardRect = card ? card.getBoundingClientRect() : null;
-      const btnRect = btn.getBoundingClientRect();
-      const inset = 18;
-      const gap = 7;
-      const below = cardRect ? Math.max(0, cardRect.bottom - btnRect.bottom - inset - gap) : Math.max(0, window.innerHeight - btnRect.bottom - 16);
-      const above = cardRect ? Math.max(0, btnRect.top - cardRect.top - inset - gap) : Math.max(0, btnRect.top - 16);
-      // All signup dropdowns open DOWN. Never flip a menu above its field.
-      // The list itself scrolls; the surrounding form/page can scroll normally.
-      const openBelow = true;
-      const available = Math.max(120, Math.min(280, below || (window.innerHeight - btnRect.bottom - 20)));
+      // Keep the list anchored below its trigger; its own scroll area can
+      // extend beyond the form card without being clipped.
       list.style.position = 'absolute';
       list.style.top = 'calc(100% + 7px)';
       list.style.bottom = 'auto';
       list.style.left = '0';
       list.style.right = '0';
       list.style.width = '100%';
-      list.style.maxHeight = available + 'px';
+      list.style.maxHeight = 'min(360px, 52dvh)';
       list.style.overflowY = 'auto';
 
       // On short mobile viewports, bring the trigger into view before the
@@ -1542,7 +1531,7 @@ switcher.dataset.mode = mode;
     supabaseClient
       .channel('prime-auth-academic-lists')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'colleges' }, scheduleAcademicsRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'departments' }, () => loadAcademics())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'departments' }, scheduleAcademicsRefresh)
       .subscribe();
   }
   // Avoid repeating two Supabase list queries on every app switch. Realtime
