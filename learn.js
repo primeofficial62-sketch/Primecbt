@@ -80,8 +80,21 @@ function ensureLessonRenderer(){
  }
  return lessonRendererPromise;
 }
+function normalizeMathSource(value){
+ const lines=String(value??'').replace(/\\r\\n/g,'\\n').split('\\n');
+ let inFence=false;
+ return lines.map(line=>{
+  if(/^\\s*```/.test(line)){inFence=!inFence;return line;}
+  if(inFence)return line;
+  const trimmed=line.trim();
+  if(!trimmed||/^\\$\\$|^\\\\\\[|^\\\\\\(|^\\$/.test(trimmed))return line;
+  const rawLatex=/^\\\\(?:frac|sqrt|sum|int|lim|prod|begin|mathrm|text|alpha|beta|theta|pi|times|cdot|left|right|overline|underline|Delta|pm|leq|geq|neq|approx|partial)\\b/.test(trimmed);
+  const equation=trimmed.length<=180&&/=/.test(trimmed)&&/(?:\\d|[×*/^]|\\b[xX]\\b|\\\\(?:times|cdot|frac|sqrt|sum|int|pi|theta))/.test(trimmed)&&!/^[-*#>]\\s/.test(trimmed);
+  return rawLatex||equation?'$'+trimmed+'$':line;
+ }).join('\\n');
+}
 function markdown(s){
- const source=String(s??'');
+ const source=normalizeMathSource(s);
  const imagePrompts=[];
  const withSlots=source.replace(/\[\[PRIME_IMAGE:\s*([\s\S]*?)\]\]/g,(_,prompt)=>{const i=imagePrompts.push(String(prompt).trim())-1;return '<span class="prime-image-slot" data-image-index="'+i+'">Preparing educational illustration…</span>';});
  window.__primeLessonImagePrompts=imagePrompts;
@@ -551,7 +564,7 @@ $('learnGenerateFlashcards').addEventListener('click',async()=>{
    card.append(label,content);card.addEventListener('click',()=>{const flipped=card.getAttribute('aria-pressed')!=='true';card.setAttribute('aria-pressed',flipped?'true':'false');card.classList.toggle('is-flipped',flipped);label.textContent=flipped?'Answer · Tap to return':'Question · Tap to reveal';content.innerHTML=markdown(String(flipped?item.back:item.front||''));renderMath(content);});output.append(card);
   });
   output.hidden=false;status.textContent=(data.flashcards||[]).length+' flashcards ready. Tap each card to reveal its answer.'+(data.clipped?' Lesson text was shortened to fit.':'');
- }catch(error){status.textContent=error.message||'Could not create flashcards. Please try again.';}
+ }catch(error){status.textContent=error.message||'Could not create flashcards. Please try again.';const retry=document.createElement('button');retry.type='button';retry.className='course-library-tab';retry.textContent='Try again';retry.addEventListener('click',()=>button.click());status.append(' ',retry);}
  finally{button.disabled=false;button.textContent='Create lesson flashcards';}
 });
 $('learnListen').onclick=()=>speak(lessonText);$('learnPause').onclick=()=>{const synth=window.speechSynthesis;if(!synth)return;if(synth.paused){synth.resume();syncSpeechControls('playing');$('learnProgressLabel').textContent='Audio resumed.';}else if(synth.speaking){synth.pause();syncSpeechControls('paused');$('learnProgressLabel').textContent='Audio paused. Tap Pause again to continue.';}else{$('learnProgressLabel').textContent='Start the lesson audio before pausing.';}};$('learnStop').onclick=()=>stopLessonSpeech(true);
