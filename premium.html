@@ -29,7 +29,7 @@
     @media(prefers-reduced-motion:reduce){.premium-loader{animation:none}}
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/pro-ui.js?v=20261228-paystack-verification-history-v2" defer></script>
+  <script src="/pro-ui.js?v=20261229-private-plan-lock-v1" defer></script>
   <link rel="stylesheet" href="/nav.css?v=20261225-uniform-nav-v1">
 </head>
 <body data-prime-premium-page data-bottom-nav="off">
@@ -77,7 +77,7 @@
             if(accessResult.error) throw accessResult.error;
             var access=accessResult.data||{};
             var paymentReturn = new URLSearchParams(window.location.search).has('payment_ref');
-            if(access.can_manage!==true || (!paymentReturn && access.can_subscribe!==true && access.is_pro!==true && access.is_unlimited!==true)){
+            if(access.premium_mode!=='live' || access.can_manage!==true || (!paymentReturn && access.can_subscribe!==true && access.is_pro!==true && access.is_unlimited!==true)){
               window.location.replace('home.html');
               return;
             }

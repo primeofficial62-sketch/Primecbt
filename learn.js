@@ -222,25 +222,26 @@ async function extractMaterialTopics(url){
  try{raw=await Promise.race([work,timeout]);}
  finally{clearTimeout(timeoutId);try{if(pdf)await pdf.destroy();else await loadingTask.destroy();}catch(_){}}
  const stop=/^(contents?|table of contents|references?|bibliography|index|preface|foreword|acknowledg\w*|summary|conclusions?|objectives?|review questions?|exercises?|answers?|appendix.*|further reading|abstract|glossary)$/i,seen=new Set(),out=[];
- raw.forEach(value=>{let t=String(value||'').replace(/\s+/g,' ').replace(/^\s*((chapter|topic|unit|module|lesson|section)\s*)?([0-9]+(\.[0-9]+)*|[ivxl]+)[.):\-\s]+/i,'').replace(/[.:\s]+$/,'').trim();const k=topicKey(t);if(t.length>=4&&t.length<=100&&!stop.test(t)&&/[a-z]/i.test(t)&&k&&!seen.has(k)){seen.add(k);out.push(t);}});
- return out.slice(0,50);
+ raw.forEach(value=>{let t=String(value||'').replace(/\s+/g,' ').replace(/^\s*((chapter|topic|unit|module|lesson|section)\s*)?([0-9]+(\.[0-9]+)*|[ivxl]+)[.):\-\s]+/i,'').replace(/[.:\s]+$/,'').trim();const k=materialTopicDbKey(t);if(t.length>=2&&t.length<=100&&!stop.test(t)&&/[a-z]/i.test(t)&&k&&!seen.has(k)){seen.add(k);out.push(t);}});
+ return out.slice(0,120);
 }
+function materialTopicDbKey(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
 function normalizeExtractedMaterialTopics(values){
  const seen=new Set(),valid=[];
  (Array.isArray(values)?values:[]).forEach(value=>{
-  const topic=String(value||'').replace(/\\s+/g,' ').trim();
-  const key=topicKey(topic);
+  const topic=String(value||'').replace(/\s+/g,' ').trim();
+  const key=materialTopicDbKey(topic);
   // Match the material_topics INSERT policy before sending any batch to Supabase.
-  if(topic.length<4||topic.length>80||!key||!isReadableLearnTopic(topic)||seen.has(key))return;
+  if(topic.length<2||topic.length>80||!key||!isReadableLearnTopic(topic)||seen.has(key))return;
   seen.add(key);valid.push(topic);
  });
- return valid.slice(0,50);
+ return valid.slice(0,120);
 }
 function renderCoursePdfMaterials(){
   const box=$('learnPdfMaterials');if(!box)return;box.replaceChildren();
   // Course PDFs are learning resources, not a paid-plan entitlement.
   // Keep this catalogue visible to every authenticated student.
-  if(!courseMaterials.length)return;
+  if(!courseMaterials.length){const empty=document.createElement('p');empty.className='learn-status';empty.textContent='No PDF materials are currently available for this course.';box.append(empty);return;}
   const query=$('searchInput')?.value.trim().toLowerCase()||'';
   const visible=courseMaterials.filter(m=>[m.title,m.topic].join(' ').toLowerCase().includes(query));
   if(!visible.length){const empty=document.createElement('p');empty.className='learn-status';empty.textContent='No matching PDF materials.';box.append(empty);return;}
@@ -258,6 +259,34 @@ function renderCoursePdfMaterials(){
   });
 }
 function normalizeMaterialCourse(value){return String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function isPdfMaterial(material){const url=String(material&&material.file_url||'').split(/[?#]/)[0],type=String(material&&material.file_type||'').toLowerCase();return !!material?.file_url&&(/\.pdf$/i.test(url)||/\/api\/material-pdf\//i.test(url)||/application\/pdf|(^|[^a-z])pdf($|[^a-z])/i.test(type));}
+function courseTopicDisplayKey(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();}
+async function loadGeneralPdfMaterials(){
+ const section=$('learnGeneralPdfMaterials'),box=$('learnGeneralPdfGrid');
+ if(!section||!box||!user)return;
+ try{
+  const result=await getCourseMaterialsCatalog(String(user.id));
+  if(result.error)throw result.error;
+  const query=$('searchInput')?.value.trim().toLowerCase()||'';
+  const unassigned=(result.data||[]).filter(m=>isPdfMaterial(m)&&!normalizeMaterialCourse(m.course))
+   .filter(m=>!query||String(m.title||'').toLowerCase().includes(query))
+   .sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),undefined,{numeric:true,sensitivity:'base'}));
+  box.replaceChildren();
+  if(!unassigned.length){section.hidden=true;return;}
+  section.hidden=false;
+  unassigned.forEach(m=>{
+   const card=document.createElement('article');card.className='learn-pdf-card';
+   const head=document.createElement('div');head.className='learn-pdf-head';
+   const title=document.createElement('b');title.className='learn-pdf-title';title.textContent=String(m.title||'PDF material').trim();
+   const open=document.createElement('button');open.type='button';open.className='learn-pdf-open';open.textContent='Open PDF';
+   open.setAttribute('aria-label','Open '+String(m.title||'PDF material'));
+   open.addEventListener('click',()=>{location.href='pdf-reader.html?id='+encodeURIComponent(m.id);});
+   head.append(title,open);card.append(head);
+   const status=document.createElement('small');status.textContent='Not linked to a course yet';status.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';card.append(status);
+   box.append(card);
+  });
+ }catch(error){section.hidden=true;console.warn('Other PDF resources could not be loaded:',error);}
+}
 const materialsCatalogRequests=new Map();
 let materialsCatalogCache={userId:null,expiresAt:0,data:null};
 async function getCourseMaterialsCatalog(ownerId){
@@ -271,7 +300,7 @@ async function getCourseMaterialsCatalog(ownerId){
   // so older course PDFs do not silently disappear as the library grows.
   const pageSize=500,maxRows=50000,rows=[];
   for(let offset=0;offset<maxRows;offset+=pageSize){
-   const result=await db.from('materials').select('id,title,course,file_url,topic,created_at')
+   const result=await db.from('materials').select('id,title,course,file_url,file_type,category,topic,created_at')
     .order('created_at',{ascending:true})
     .range(offset,offset+pageSize-1);
    if(result.error)return {data:null,error:result.error};
@@ -307,8 +336,7 @@ async function loadCoursePdfMaterials(){
  }
  if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
  courseMaterials=(r.data||[]).filter(m=>
-  normalizeMaterialCourse(m.course)===courseKey &&
-  m.file_url && /\.pdf(\?|#|$)/i.test(m.file_url)
+  normalizeMaterialCourse(m.course)===courseKey && isPdfMaterial(m)
  ).sort((a,b)=>{
   // Compare numbered Part / Module / Unit / Chapter labels by their actual
   // numbers first, then use a natural title comparison for the remaining text.
@@ -331,9 +359,9 @@ async function loadCoursePdfMaterials(){
   if(byTitle)return byTitle;
   return String(a.created_at||'').localeCompare(String(b.created_at||''));
  });
- if(!courseMaterials.length)return;
+ if(!courseMaterials.length){renderCoursePdfMaterials();return;}
  const ids=courseMaterials.map(m=>String(m.id));
- try{const t=await db.from('material_topics').select('material_id,topic').in('material_id',ids);if(!t.error)(t.data||[]).forEach(row=>{const id=String(row.material_id);if(!materialTopics.has(id))materialTopics.set(id,[]);if(row.topic&&!materialTopics.get(id).includes(row.topic))materialTopics.get(id).push(row.topic);});}catch(e){console.warn('PDF topic lookup:',e.message);}
+ try{let offset=0;while(offset<50000){const t=await db.from('material_topics').select('material_id,topic').in('material_id',ids).order('material_id',{ascending:true}).order('topic',{ascending:true}).range(offset,offset+499);if(t.error)throw t.error;const page=t.data||[];page.forEach(row=>{const id=String(row.material_id);if(!materialTopics.has(id))materialTopics.set(id,[]);if(row.topic&&!materialTopics.get(id).includes(row.topic))materialTopics.get(id).push(row.topic);});if(page.length<500)break;offset+=500;}}catch(e){console.warn('PDF topic lookup:',e.message);}
  if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
  renderCoursePdfMaterials();
  // Process at most two PDFs concurrently. A navigation to another course invalidates this run.
@@ -348,7 +376,7 @@ async function loadCoursePdfMaterials(){
     const found=normalizeExtractedMaterialTopics(await extractMaterialTopics(m.file_url));
     if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
     if(found.length){
-     const rows=found.map(topic=>({material_id:String(m.id),course:courseCode,course_key:courseKey,topic,topic_key:topicKey(topic)}));
+     const rows=found.map(topic=>({material_id:String(m.id),course:courseCode,course_key:courseKey,topic,topic_key:materialTopicDbKey(topic)}));
      const saved=await db.from('material_topics').upsert(rows,{onConflict:'material_id,topic_key',ignoreDuplicates:true});
      if(saved.error)throw saved.error;
      if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
@@ -362,10 +390,10 @@ async function loadCoursePdfMaterials(){
  await Promise.all([extractWorker(),extractWorker()]);
 }
 const topicCacheKey=c=>'primecbt_learn_topics_v2:'+String(c.id);
-function isReadableLearnTopic(value){const s=String(value||'').trim();if(s.length<4)return false;if(/^(in|of|and|or|the|to|with|from|for|by|as|at|on|is|are|was|were|into|between|because|which|that|but|it|they|he|she)\b/i.test(s))return false;if(/\b(of|and|or|the|for|to|with|between|by|from|into|during|if|because|which|that|but|as|on|in|at|must|known|making|people|italicized|be)$/i.test(s))return false;if(/^(godspeed|poseidon|presido|midzzy|study tip|likely examination areas|learning objectives?|course contents?|chapter (one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+)|module|section|ikenweiwe bolatito|nafisat)$/i.test(s))return false;if(/^[a-z]/.test(s))return false;return true;}
+function isReadableLearnTopic(value){const s=String(value||'').trim();if(s.length<2)return false;if(/^(godspeed|poseidon|presido|midzzy|study tip|likely examination areas|learning objectives?|course contents?|chapter (one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+)|module|section|ikenweiwe bolatito|nafisat)(\b|$)/i.test(s))return false;if(/^(at the end of this class|students should be able to|and you.?re capable of achieving|common types and examples|importance|how it is studied|concise course summary)$/i.test(s))return false;return true;}
 function mergeCourseTopicRows(baseRows,sourceRows,extraRows){
  const merged=new Map();
- const add=row=>{const title=String(row?.title||row?.topic||'').trim(),key=topicKey(title);if(!key||!isReadableLearnTopic(title))return;const current=merged.get(key);if(!current){merged.set(key,{...row,id:String(row.id||row.topic_key||key),title,source:row.source||'course'});return;}if((!current.description||current.description==='Open detailed lesson, examples and revision notes')&&row.description)current.description=row.description;};
+ const add=row=>{const title=String(row?.title||row?.topic||'').trim(),key=courseTopicDisplayKey(title);if(!key||!isReadableLearnTopic(title))return;const current=merged.get(key);if(!current){merged.set(key,{...row,id:String(row.id||row.topic_key||key),title,source:row.source||'course'});return;}if((!current.description||current.description==='Open detailed lesson, examples and revision notes')&&row.description)current.description=row.description;};
  (baseRows||[]).forEach(add);(sourceRows||[]).forEach(add);(extraRows||[]).forEach(title=>add({title,source:'pdf'}));
  return Array.from(merged.values());
 }
@@ -374,14 +402,14 @@ async function refreshMergedCourseTopics(extraRows=[],expectedCourseId=null){
  if(!targetCourse||(expectedCourseId&&String(targetCourse.id)!==String(expectedCourseId)))return;
  const targetId=String(targetCourse.id);
  let sourceRows=[];
- try{const r=await db.rpc('get_course_topics',{p_code:targetCourse.code||targetCourse.title});if(r.error)throw r.error;sourceRows=(r.data||[]).map(x=>({id:x.topic_key||x.topic,title:x.topic,description:Number(x.question_count)>0?Number(x.question_count)+' practice questions · complete lesson available':(Number(x.material_count)>0?'From '+Number(x.material_count)+' PDF material(s)':'Open detailed lesson, examples and revision notes'),source:'pdf'}));}
+ try{const r=await db.rpc('get_course_topics_catalog',{p_code:targetCourse.code||targetCourse.title});if(r.error)throw r.error;sourceRows=(r.data||[]).map(x=>({id:x.topic_key||x.topic,title:x.topic,description:Number(x.question_count)>0?Number(x.question_count)+' practice questions · complete lesson available':(Number(x.material_count)>0?'From '+Number(x.material_count)+' PDF material(s)':'Open detailed lesson, examples and revision notes'),source:'pdf'}));}
  catch(e){console.warn('Merged course topics:',e.message);}
  if(String(selectedCourse?.id)!==targetId)return;
  topics=mergeCourseTopicRows(topics,sourceRows,extraRows);
  localStorage.setItem(topicCacheKey(targetCourse),JSON.stringify({topics,departmentCourse}));
  renderTopics();
 }
-async function openCourse(id,options={}){pdfExtractionRun++;selectedCourse=courses.find(c=>String(c.id)===String(id));if(!selectedCourse)return;selectedTopic=null;show('learnTopics',options);scrollLearnToTop();loadCoursePdfMaterials();$('learnTopicHeading').textContent='Topics';$('learnTopicIntro').textContent=[selectedCourse.code,selectedCourse.title].filter(Boolean).join(' · ')+' — choose a topic to open its complete lesson.';const cached=localStorage.getItem(topicCacheKey(selectedCourse));if(cached){try{const v=JSON.parse(cached);topics=v.topics||[];departmentCourse=v.departmentCourse||null;renderTopics();}catch(_){$('learnTopicGrid').innerHTML='<div class="learn-status">Loading topics…</div>';}}else $('learnTopicGrid').innerHTML='<div class="learn-status">Loading topics…</div>';try{const [d,p]=await Promise.all([db.from('department_courses').select('id,course_id,course_code,course_title,level,department_key,department,semester').eq('course_id',selectedCourse.id),db.from('profiles').select('department').eq('id',user.id).maybeSingle()]);if(d.error)throw d.error;const rows=d.data||[],dept=String(p.data?.department||'').trim().toLowerCase();departmentCourse=rows.find(x=>String(x.department_key||x.department||'').trim().toLowerCase()===dept)||rows[0]||null;let fresh=[];if(departmentCourse){const t=await db.from('learning_topics').select('id,title,description,sort_order').eq('department_course_id',departmentCourse.id).eq('status','published').order('sort_order',{ascending:true});if(t.error)throw t.error;fresh=(t.data||[]).map(x=>({...x,source:'lesson'}));}let sourceRows=[];const merged=await db.rpc('get_course_topics',{p_code:selectedCourse.code||selectedCourse.title});if(merged.error)throw merged.error;sourceRows=(merged.data||[]).map(x=>({id:x.topic_key||x.topic,title:x.topic,description:Number(x.question_count)>0?Number(x.question_count)+' practice questions · complete lesson available':(Number(x.material_count)>0?'From '+Number(x.material_count)+' PDF material(s)':'Open detailed lesson, examples and revision notes'),source:'pdf'}));topics=mergeCourseTopicRows(fresh,sourceRows);localStorage.setItem(topicCacheKey(selectedCourse),JSON.stringify({topics,departmentCourse}));renderTopics();scrollLearnToTop();}catch(e){if(!cached){const box=$('learnTopicGrid');box.replaceChildren();const status=document.createElement('div');status.className='learn-status';status.textContent='Could not load topics. '+String(e.message||'Please try again.');const retry=document.createElement('button');retry.type='button';retry.className='state-btn';retry.textContent='Try again';retry.addEventListener('click',()=>openCourse(String(selectedCourse.id)));status.append(retry);box.append(status);}}}
+async function openCourse(id,options={}){pdfExtractionRun++;selectedCourse=courses.find(c=>String(c.id)===String(id));if(!selectedCourse)return;selectedTopic=null;show('learnTopics',options);scrollLearnToTop();loadCoursePdfMaterials();$('learnTopicHeading').textContent='Topics';$('learnTopicIntro').textContent=[selectedCourse.code,selectedCourse.title].filter(Boolean).join(' · ')+' — choose a topic to open its complete lesson.';const cached=localStorage.getItem(topicCacheKey(selectedCourse));if(cached){try{const v=JSON.parse(cached);topics=v.topics||[];departmentCourse=v.departmentCourse||null;renderTopics();}catch(_){$('learnTopicGrid').innerHTML='<div class="learn-status">Loading topics…</div>';}}else $('learnTopicGrid').innerHTML='<div class="learn-status">Loading topics…</div>';try{const [d,p]=await Promise.all([db.from('department_courses').select('id,course_id,course_code,course_title,level,department_key,department,semester').eq('course_id',selectedCourse.id),db.from('profiles').select('department').eq('id',user.id).maybeSingle()]);if(d.error)throw d.error;const rows=d.data||[],dept=String(p.data?.department||'').trim().toLowerCase();departmentCourse=rows.find(x=>String(x.department_key||x.department||'').trim().toLowerCase()===dept)||rows[0]||null;let fresh=[];if(departmentCourse){const t=await db.from('learning_topics').select('id,title,description,sort_order').eq('department_course_id',departmentCourse.id).eq('status','published').order('sort_order',{ascending:true});if(t.error)throw t.error;fresh=(t.data||[]).map(x=>({...x,source:'lesson'}));}let sourceRows=[];const merged=await db.rpc('get_course_topics_catalog',{p_code:selectedCourse.code||selectedCourse.title});if(merged.error)throw merged.error;sourceRows=(merged.data||[]).map(x=>({id:x.topic_key||x.topic,title:x.topic,description:Number(x.question_count)>0?Number(x.question_count)+' practice questions · complete lesson available':(Number(x.material_count)>0?'From '+Number(x.material_count)+' PDF material(s)':'Open detailed lesson, examples and revision notes'),source:'pdf'}));topics=mergeCourseTopicRows(fresh,sourceRows);localStorage.setItem(topicCacheKey(selectedCourse),JSON.stringify({topics,departmentCourse}));renderTopics();scrollLearnToTop();}catch(e){if(!cached){const box=$('learnTopicGrid');box.replaceChildren();const status=document.createElement('div');status.className='learn-status';status.textContent='Could not load topics. '+String(e.message||'Please try again.');const retry=document.createElement('button');retry.type='button';retry.className='state-btn';retry.textContent='Try again';retry.addEventListener('click',()=>openCourse(String(selectedCourse.id)));status.append(retry);box.append(status);}}}
 function renderTopics(){const q=$('searchInput').value.trim().toLowerCase(),a=topics.filter(t=>(t.title+' '+(t.description||'')).toLowerCase().includes(q));$('learnTopicCount').textContent=a.length+' topics';$('learnTopicGrid').innerHTML=a.length?a.map((t,i)=>'<article class="learn-choice-card learn-topic-card" data-open-topic="'+esc(t.id)+'" role="button" tabindex="0" aria-label="Open '+esc(t.title)+' lesson"><span class="learn-choice-icon topic-number" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h7a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H3z"/><path d="M21 5h-7a3 3 0 0 0-1 0v15a3 3 0 0 1 3-3h5z"/></svg><b>'+String(i+1).padStart(2,'0')+'</b></span><span class="learn-choice-copy"><strong>'+esc(t.title)+'</strong><small>'+esc(t.description||'Open detailed lesson, examples and revision notes')+'</small></span></article>').join(''):'<div class="learn-status">No topics have been published or registered for this course yet.</div>';document.querySelectorAll('[data-open-topic]').forEach(card=>{const open=()=>openTopic(card.dataset.openTopic);card.onclick=open;card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};});}
 function makeLessonParts(){
 const base='Create a rigorous, detailed university-level teaching chapter for this exact course topic. Teach for genuine understanding, not a short summary. Explain technical terms, build ideas from foundations to advanced understanding, use clear Markdown headings, and never invent course-specific facts. Include relevant equations with units and derivations. Write all mathematics as valid LaTeX: use $...$ for inline equations and \\[...\\] on separate lines for display equations, including fractions, exponents, subscripts, roots, matrices, summations and chemical equations. Do not write mathematical formulas as ordinary prose. Use proper GitHub-flavoured Markdown tables with a header row and separator row whenever tabular comparison or data presentation improves understanding. Where an accurate scientific, anatomical, biological, chemical, physical or process illustration is genuinely needed to teach the concept, insert a standalone marker in this exact format: [[PRIME_IMAGE: detailed description of the visual to generate]]. Use no more than two essential images per complete lesson. Do not replace a necessary visual with ASCII art or a text-only description. Keep generated images free of labels and lettering; explain the illustration in the surrounding lesson. Use realistic examples. Course: '+selectedCourse.code+' — '+selectedCourse.title+'. Academic level: '+currentLevel+' level. Topic: '+selectedTopic.title+'. Topic description: '+(selectedTopic.description||'Not supplied')+'.';
@@ -532,7 +560,7 @@ $('learnDone').onclick=async()=>{const ok=await saveProgress(true);if(ok){$('lea
 $('learnAskForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('learnQuestion').value.trim();if(!q)return;if(!lessonText){$('learnChat').innerHTML='<div class="learn-status">Open or generate the lesson first.</div>';return;}const b=$('learnAskButton');b.disabled=true;b.textContent='Thinking…';const prompt='You are Ask PRIME AI, a patient and highly capable university tutor. Teach accurately and in depth. Treat the supplied lesson as the primary source. Explain in plain language first, then build to university-level depth. Use step-by-step explanations, worked examples, analogies, equations or tables when useful. Answer follow-up questions using conversation context. Correct misconceptions gently. Do not merely repeat the lesson. If the lesson lacks information, say so rather than inventing course-specific facts. COURSE: '+selectedCourse.code+' — '+selectedCourse.title+'. LEVEL: '+currentLevel+'. TOPIC: '+selectedTopic.title+'. LESSON CONTEXT:\n'+lessonText.slice(0,18000)+'\nSTUDENT QUESTION: '+q;chatHistory.push({role:'user',content:prompt});$('learnChat').innerHTML+='<div class="learn-chat-message user"><b>You</b>'+esc(q)+'</div><section class="learn-ai-answer-card" id="learnPending" aria-live="polite"><div class="learn-ai-answer-heading"><b>PRIME AI RESPONSE</b><span class="learn-ai-live-dot">●</span></div><div class="learn-ai-answer-content">Thinking…</div></section>';try{const out=await ai(chatHistory,part=>{const p=$('learnPending');if(p){const body=p.querySelector('.learn-ai-answer-content');if(body){body.innerHTML=markdown(part);renderMath(body);}}},'ask_prime_ai');if(!out.trim())throw new Error('No answer returned.');answerText=out;chatHistory.push({role:'assistant',content:out});const p=$('learnPending');if(p){const body=p.querySelector('.learn-ai-answer-content');if(body){body.innerHTML=markdown(out);renderMath(body);}}$('learnQuestion').value='';}catch(err){const p=$('learnPending');if(p){p.classList.add('is-error');const body=p.querySelector('.learn-ai-answer-content');if(body)body.textContent=err.message||'Could not reach PRIME AI.';}chatHistory.pop();}finally{b.disabled=false;b.textContent='Ask PRIME AI';}});
 $('learnClearChat').onclick=()=>{chatHistory=[];answerText='';$('learnChat').innerHTML='<p class="course-library-intro">Conversation cleared. Ask another question about this lesson.</p>';};
 $('learnBackLevels').onclick=()=>{if(history.state?.primeMaterialsRoute)history.back();else{show('learnLevels',{historyMode:'none'});renderLevels();}};$('learnCourseScopeTabs').addEventListener('click',event=>{const button=event.target.closest('[data-learn-course-scope]');if(!button)return;courseScope=button.dataset.learnCourseScope;courseScopeTouched=true;renderCourses();});$('learnBackCourses').onclick=()=>{pdfExtractionRun++;if(history.state?.primeMaterialsRoute)history.back();else{show('learnCourses',{historyMode:'none'});renderCourses();}};$('learnBackTopics').onclick=()=>{if(history.state?.primeMaterialsRoute)history.back();else{show('learnTopics',{historyMode:'none'});renderTopics();}};
-$('searchInput').addEventListener('input',()=>{if(!$('learnCourses').hidden)renderCourses();else if(!$('learnTopics').hidden){renderTopics();renderCoursePdfMaterials();}else if(!$('learnLevels').hidden)renderLevels();});
-async function init(){if(!window.supabase?.createClient)throw new Error('The learning service did not load. Check your connection and tap Try again.');db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);const x=await db.auth.getSession();session=x.data.session;if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}user=session.user;learnResourcesAllowed=true;const accessTasks=Promise.all([db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_summaries'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_flashcards'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_audio_learning'})]);const catalogueTask=db.from('courses').select('id,title,code,description').order('code',{ascending:true});const scopeTask=loadStudentCourseScope();const [access,r]=await Promise.all([accessTasks,catalogueTask,scopeTask]);const [summaryAccess,flashcardAccess,audioAccess]=access;if(!summaryAccess.error&&summaryAccess.data===true)$('learnSummaryToolPanel').hidden=false;if(!flashcardAccess.error&&flashcardAccess.data===true)$('learnFlashcardToolPanel').hidden=false;learnAudioAllowed=!audioAccess.error&&audioAccess.data===true;learnAudioCheckError=audioAccess.error?.message||'';if(learnAudioAllowed)['learnListen','learnPause','learnStop','learnSpeakAnswer'].forEach(id=>$(id).hidden=false);if(r.error)throw r.error;courses=r.data||[];renderLevels();const route=routeFromUrl();if(route.courseId){const c=courses.find(v=>String(v.id)===String(route.courseId));if(c)route.level=levelOf(c)||route.level;else route.courseId=null;}if(!history.state?.primeMaterialsRoute)seedLearnHistory(route);await restoreLearnRoute(route);}
+$('searchInput').addEventListener('input',()=>{if(!$('learnCourses').hidden){renderCourses();loadGeneralPdfMaterials();}else if(!$('learnTopics').hidden){renderTopics();renderCoursePdfMaterials();}else if(!$('learnLevels').hidden){renderLevels();loadGeneralPdfMaterials();}});
+async function init(){if(!window.supabase?.createClient)throw new Error('The learning service did not load. Check your connection and tap Try again.');db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);const x=await db.auth.getSession();session=x.data.session;if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}user=session.user;learnResourcesAllowed=true;const accessTasks=Promise.all([db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_summaries'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_flashcards'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_audio_learning'})]);const catalogueTask=db.from('courses').select('id,title,code,description').order('code',{ascending:true});const scopeTask=loadStudentCourseScope();const [access,r]=await Promise.all([accessTasks,catalogueTask,scopeTask]);const [summaryAccess,flashcardAccess,audioAccess]=access;if(!summaryAccess.error&&summaryAccess.data===true)$('learnSummaryToolPanel').hidden=false;if(!flashcardAccess.error&&flashcardAccess.data===true)$('learnFlashcardToolPanel').hidden=false;learnAudioAllowed=!audioAccess.error&&audioAccess.data===true;learnAudioCheckError=audioAccess.error?.message||'';if(learnAudioAllowed)['learnListen','learnPause','learnStop','learnSpeakAnswer'].forEach(id=>$(id).hidden=false);if(r.error)throw r.error;courses=r.data||[];renderLevels();await loadGeneralPdfMaterials();const route=routeFromUrl();if(route.courseId){const c=courses.find(v=>String(v.id)===String(route.courseId));if(c)route.level=levelOf(c)||route.level;else route.courseId=null;}if(!history.state?.primeMaterialsRoute)seedLearnHistory(route);await restoreLearnRoute(route);}
 try{await init();}catch(e){console.error('PRIME Materials failed to initialise:',e);['learnCourses','learnTopics','learnReaderSection'].forEach(id=>$(id).hidden=true);$('learnLevels').hidden=false;$('learnLevelGrid').innerHTML='<div class="learn-load-error"><span class="learn-load-error-icon" aria-hidden="true">!</span><strong>Materials could not load</strong><p>'+esc(e.message||'Please check your connection and try again.')+'</p><button type="button" id="learnRetryLoad">Try again</button></div>';$('learnRetryLoad').onclick=()=>location.reload();}
 })();

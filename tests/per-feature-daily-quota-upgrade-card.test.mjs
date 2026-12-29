@@ -21,11 +21,10 @@ test("Basic AI allowances are independent per feature and use Lagos-day boundari
   assert.match(sql, /PREMIUM_USAGE_LIMIT_REACHED/);
 });
 
-test("AI exhaustion uses a PRIME CBT Pro and Elite upgrade display card", async () => {
+test("AI exhaustion keeps the free reset card without exposing Premium plans before LIVE", async () => {
   const quota = await read("../quota.js");
   assert.match(quota, /primeQuotaUpgrade/);
-  assert.match(quota, /Explore Pro & Elite/);
-  assert.match(quota, /premium\.html/);
+  assert.doesNotMatch(quota, /Explore Pro & Elite|premium\.html|Upgrade to Pro or Elite/);
   assert.match(quota, /Continue with my free access/);
   assert.match(quota, /PREMIUM_USAGE_LIMIT_REACHED/);
 });
@@ -33,15 +32,16 @@ test("AI exhaustion uses a PRIME CBT Pro and Elite upgrade display card", async 
 test("Basic users see a premium upgrade card after completing a 10-question session", async () => {
   const results = await read("../results.html");
   assert.match(results, /practiceUpgradeCard/);
-  assert.match(results, /m\.total >= 10/);
+  assert.match(results, /canViewPremiumPlans && isBasicPlan && m\.total >= 10/);
   assert.match(results, /planStatus\.plan_tier === 'basic'/);
   assert.match(results, /You’ve completed your 10-question session/);
   assert.match(results, /Explore Pro & Elite plans/);
+  assert.match(results, /planManagement\.premium_mode === 'live'/);
 });
 
 test("Tutor, Studio and Materials load the shared quota-card handler", async () => {
   for (const path of ["../ai-tutor.html", "../ai-learning-tools.html", "../materials.html", "../lessons.html", "../material-details.html"]) {
     const page = await read(path);
-    assert.match(page, /quota\.js\?v=20261228-per-feature-upgrade-card/);
+    assert.match(page, /quota\.js\?v=20261229-private-plan-lock-v1/);
   }
 });

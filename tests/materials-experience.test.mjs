@@ -44,12 +44,26 @@ test("Materials course PDF navigation continues to open the dedicated PDF reader
 test("Student Materials loads the complete all-plan PDF catalogue while course-topic extraction uses current R2 PDFs", async () => {
   const learn = await read("learn.js");
   const topics = await read("course-topics.html");
+  const catalogMigration = await read("supabase/migrations/20261229090000_lock_premium_plan_surfaces_until_live.sql");
   assert.match(learn, /getCourseMaterialsCatalog\(ownerId\)/);
   assert.match(learn, /Show every course PDF to every authenticated student/);
   assert.match(learn, /Include both current PRIME-CBT Worker\/R2 URLs and supported legacy Supabase URLs/);
   assert.doesNotMatch(learn, /\.like\(['"]file_url['"]/);
-  assert.match(learn, /m\.file_url\s*&&\s*\/\\\.pdf/);
-  assert.match(topics, /like\(\s*'file_url'\s*,\s*'%\/api\/material-pdf\/%'\s*\)/);
+  assert.match(learn, /isPdfMaterial\(m\)/);
+  assert.match(learn, /file_type,category,topic,created_at/);
+  assert.match(learn, /get_course_topics_catalog/);
+  assert.match(learn, /courseTopicDisplayKey/);
+  assert.match(learn, /async function loadGeneralPdfMaterials\(\)/);
+  assert.match(learn, /Not linked to a course yet/);
+  assert.match(learn, /learnGeneralPdfMaterials/);
+  const materialsPage = await read("materials.html");
+  assert.match(materialsPage, /id="learnGeneralPdfMaterials"/);
+  assert.match(materialsPage, /Other PDF resources/);
+  assert.match(learn, /isPdfMaterial\(material\)/);
+  assert.match(learn, /range\(offset,offset\+499\)/);
+  assert.match(catalogMigration, /get_course_topics_catalog/);
+  assert.match(catalogMigration, /jsonb_agg\(jsonb_build_object/);
+  assert.match(learn, /const merged=await db\.rpc\('get_course_topics_catalog'/);
 });
 
 
@@ -79,12 +93,12 @@ test("Materials library cards use the shared navy-and-mint design without inline
 
 test("PDF topic extraction validates candidates against the material_topics insert policy", async () => {
   const learn = await read("learn.js");
-  const supabase = await read("tests/materials-experience.test.mjs");
+  const supabase = await read("supabase/migrations/20261229091500_allow_short_academic_material_topics.sql");
   assert.match(learn, /function normalizeExtractedMaterialTopics\(values\)/);
-  assert.match(learn, /topic\.length<4\|\|topic\.length>80\|\|!key\|\|!isReadableLearnTopic\(topic\)\|\|seen\.has\(key\)/);
+  assert.match(learn, /topic\.length<2\|\|topic\.length>80\|\|!key\|\|!isReadableLearnTopic\(topic\)\|\|seen\.has\(key\)/);
   assert.match(learn, /normalizeExtractedMaterialTopics\(await extractMaterialTopics\(m\.file_url\)\)/);
-  assert.match(learn, /topic_key:topicKey\(topic\)/);
-  assert.match(supabase, /PDF topic extraction validates candidates/);
+  assert.match(learn, /topic_key:materialTopicDbKey\(topic\)/);
+  assert.match(supabase, /length\(btrim\(topic\)\) >= 2/);
 });
 
 test("Materials course library filters profile-selected courses per level and falls back to the full catalogue", async () => {

@@ -21,7 +21,7 @@
         return;
       }
 
-      // Keep the tester-only route available even when the optional welcome popup is off.
+      // Keep the LIVE plan route available even when the optional welcome popup is off.
       await window.PrimePro.init(client, { intro: false });
       if (entry) {
         entry.hidden = false;

@@ -1187,6 +1187,7 @@ html body .app:not(#_):not(#__) .score-ring {
     let reviewQuery = '';
     let model = null;
     let isBasicPlan = false;
+    let canViewPremiumPlans = false;
 
     function showStatus(msg) {
       $('statusText').innerHTML = '<strong>Problem:</strong> ' + esc(msg);
@@ -1280,7 +1281,7 @@ html body .app:not(#_):not(#__) .score-ring {
 
       const q = m.courseId ? `?course=${encodeURIComponent(m.courseId)}` : '';
       const upgradeCard = $('practiceUpgradeCard');
-      if (upgradeCard) upgradeCard.hidden = !(isBasicPlan && m.total >= 10);
+      if (upgradeCard) upgradeCard.hidden = !(canViewPremiumPlans && isBasicPlan && m.total >= 10);
 
 
       $('reviewSection').hidden = true;
@@ -1371,8 +1372,14 @@ html body .app:not(#_):not(#__) .score-ring {
           return location.replace(`${CONFIG.loginPage}?next=${encodeURIComponent(next)}`);
         }
 
-        const { data: planStatus } = await db.rpc('premium_access_status');
+        const [planStatusResult, planManagementResult] = await Promise.all([
+          db.rpc('premium_access_status'),
+          db.rpc('pro_status').catch(() => ({ data: null, error: true }))
+        ]);
+        const planStatus = planStatusResult && planStatusResult.data;
+        const planManagement = planManagementResult && planManagementResult.data;
         isBasicPlan = !!(planStatus && planStatus.plan_tier === 'basic' && planStatus.is_unlimited !== true);
+        canViewPremiumPlans = !!(planManagement && planManagement.premium_mode === 'live' && planManagement.can_manage === true);
         const { data, error } = await db.rpc(CONFIG.RPC_NAME, { p_result_id: resultId });
         if (error) throw error;
         if (!data) return showEmpty('We couldn’t find that result. It may belong to another account.', 'Start a practice session', CONFIG.setupPage);

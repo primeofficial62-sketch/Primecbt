@@ -49,6 +49,15 @@ async function boot(){
   const {data,error}=await sb.auth.getSession();if(error)throw error;
   if(!data.session){location.replace('auth.html');return}
   const user=data.session.user;
+  const roleResult=await sb.rpc('role_system_access_status');
+  if(roleResult.error)throw roleResult.error;
+  const role=String(roleResult.data&&roleResult.data.primary_role||'student').toLowerCase();
+  if(role==='admin'||role==='super_admin'||role==='owner'){location.replace('admin/admin.html');return;}
+  if(role!=='student'){location.replace('staff-profile.html');return;}
+  const planAccessResult=await sb.rpc('pro_status');
+  if(planAccessResult.error)throw planAccessResult.error;
+  const planAccess=planAccessResult.data||{};
+  if(planAccess.premium_mode!=='live'||planAccess.can_manage!==true){location.replace('home.html');return;}
   await window.PrimePro.init(sb,{intro:false});
   const [{data:profile},{data:subs,error:se},{data:pays,error:pe}]=await Promise.all([
    sb.from('profiles').select('plan,plan_code,plan_expires_at').eq('id',user.id).maybeSingle(),

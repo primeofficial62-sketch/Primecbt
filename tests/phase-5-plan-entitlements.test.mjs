@@ -92,7 +92,7 @@ test('AI and other Premium APIs continue to use the central server-side feature 
   assert.doesNotMatch(proUi, /alwaysFreeFeatures = \['unlimited_practice'/);
   assert.doesNotMatch(home, /pro-ui\\.js|prime-pro-popup\\.js|primeGoProEntry/);
   assert.doesNotMatch(profile, /pro-ui\\.js|planShortcut|My Plan/);
-  assert.match(premiumPage, /pro-ui\.js\?v=20261228-paystack-verification-history-v2/);
+  assert.match(premiumPage, /pro-ui\.js\?v=20261229-private-plan-lock-v1/);
 });
 
 test('Quota status reports actual plan entitlement and Basic session limits', () => {
