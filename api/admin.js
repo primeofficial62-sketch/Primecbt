@@ -2101,6 +2101,10 @@ async function enqueuePastQuestionImportJob(material, course) {
     await setStatus(material.id,{qgen_status:'done',qgen_count:Number(existing.inserted_count)||0,qgen_target:Number(existing.extracted_count)||0,qgen_error:null});
     return {queued:false,already_done:true,job_id:existing.id,inserted_count:Number(existing.inserted_count)||0,extracted_count:Number(existing.extracted_count)||0};
   }
+  if (existing && existing.source_signature === signature && ['pending','running'].includes(existing.status)) {
+    await setStatus(material.id,{qgen_status:'pending',qgen_count:Number(existing.inserted_count)||0,qgen_target:Number(existing.extracted_count)||0,qgen_error:null});
+    return {queued:true,already_queued:true,job_id:existing.id,inserted_count:Number(existing.inserted_count)||0,extracted_count:Number(existing.extracted_count)||0};
+  }
   const body = {
     material_id:String(material.id),course_id:String(course.id),source_signature:signature,
     status:'pending',next_chunk:0,total_chunks:0,extracted_count:0,inserted_count:0,duplicate_count:0,
@@ -3743,7 +3747,6 @@ async function processPastQuestionImportJobs(limit) {
           if(known.has(questionKey)){duplicatesInChunk++;continue;}
           const clean = {course_id:String(course.id),question:question,options:options,correct_index:correct,
             explanation:explanation,ai_generated:false,is_active:true,source_material_id:materialId,source_quote:quote};
-          if(String(item.topic||'').trim())clean.topic=String(item.topic).trim().slice(0,120);
           accepted.push(clean);
           known.add(questionKey);
         }
