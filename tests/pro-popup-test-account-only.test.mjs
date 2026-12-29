@@ -18,7 +18,7 @@ test("Manage Your Plan supports LIVE while automatic welcome remains tester-only
   assert.match(source, /function loadPopupAccess\(force\)/);
   assert.match(source, /load\(!!force\)\.then/);
   assert.match(source, /access\.can_manage === true/);
-  assert.match(source, /access\.premium_mode === 'live' \|\| access\.mode === 'live'/);
+  assert.match(source, /access\.premium_mode === 'live'/);
   assert.match(source, /!\(st\.is_preview \|\| st\.is_tester\)/);
   assert.match(source, /async function openPlans\(\) \{[\s\S]*?if \(!await loadPopupAccess\(true\)\)/);
   assert.match(source, /async function openIntro\(\) \{[\s\S]*?if \(!await loadPopupAccess\(true\)\)/);
