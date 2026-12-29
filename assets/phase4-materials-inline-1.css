@@ -1131,3 +1131,7 @@ html body #learnLevels { border-color: transparent !important; }
   .learn-ask-form button{width:auto;min-height:44px;padding:9px 12px;font-size:12px}
   .learn-chat-message.user{max-width:94%}
 }
+
+/* Compact, content-growing Ask PRIME AI composer. */
+#learnQuestion{height:48px;min-height:48px;max-height:180px;resize:none;overflow-y:hidden;box-sizing:border-box}
+#learnQuestion::placeholder{opacity:.78}
