@@ -39,6 +39,6 @@ test("Results remain public and never show a Premium upgrade card", async () => 
 test("Tutor, Studio and Materials load the shared quota-card handler", async () => {
   for (const path of ["../ai-tutor.html", "../ai-learning-tools.html", "../materials.html", "../lessons.html", "../material-details.html"]) {
     const page = await read(path);
-    assert.match(page, /quota\\.js\\?v=20261229-private-plan-lock-v1/);
+    assert.match(page, /quota\.js\?v=20261229-private-plan-lock-v1/);
   }
 });
