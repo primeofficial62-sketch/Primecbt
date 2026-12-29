@@ -48,3 +48,23 @@ test("Formula Library batches all selected course documents behind one AI usage 
   assert.doesNotMatch(scan, /action:"index_existing_material"/);
   assert.match(worker, /if \(action === "formula_library"\) return "ai_summaries"/);
 });
+
+test("Formula Library reads signed PRIME R2 materials through the shared bucket reader", async () => {
+  const handler = await read("src/handlers/ai-intelligence.mjs");
+  const reader = await read("src/handlers/study-tools.mjs");
+  assert.match(handler, /import \{ extractOfficeText, readMaterialBytes \} from "\.\/study-tools\.mjs"/);
+  assert.match(handler, /readMaterialBytes\(material,env\)/);
+  assert.match(reader, /export async function readMaterialBytes\(mat, env\)/);
+  assert.match(reader, /env\.PDF_BUCKET\.get\(key\)/);
+  assert.match(handler, /This material is not stored on a trusted PRIME file host/);
+});
+
+test("AI Learning Studio opens tool routes without first painting the full directory", async () => {
+  const page = await read("ai-learning-tools.html");
+  const bootstrap = page.indexOf("document.documentElement.classList.add('studio-tool-route')");
+  const stylesheet = page.indexOf("<style>");
+  assert.ok(bootstrap >= 0 && bootstrap < stylesheet, "workspace route must be identified before first paint");
+  assert.match(page, /html\.studio-tool-route body \.studio-hero/);
+  assert.match(page, /data-studio-target="formulaLibraryPanel"/);
+  assert.match(page, /\.formula-course-button\{background:#10192B!important/);
+});
