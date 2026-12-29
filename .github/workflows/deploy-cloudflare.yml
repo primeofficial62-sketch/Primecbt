@@ -111,7 +111,7 @@ jobs:
               status, home = get(base, "/home.html")
               print("HOME", base, status, len(home))
               assert status == 200, "Home page failed"
-              assert b"prime-unified-theme.css?v=11" in home, "Unified app theme was not injected on Home"
+              assert b"prime-unified-theme.css?v=12" in home, "Unified app theme was not injected on Home"
               assert b"year-review-prompt.js" in home, "Year in Review first-entry prompt was not injected on Home"
 
               # AI Learning Tools must work via its .html and clean URLs.
