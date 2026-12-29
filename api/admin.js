@@ -6061,7 +6061,7 @@ const actions = {
   async premium_set(req, res, b) {
     await requireAuth(req);
     // OFF locks every Premium feature and disables checkout. TEST is limited to approved testers.
-    // LIVE activates verified plan entitlements and the configured live checkout environment.
+    // LIVE opens Premium to all students; payment routing remains independently configured.
     const requestedMode = b.launch_mode === 'private' ? 'test' : String(b.launch_mode || 'off').toLowerCase();
     if (!['off', 'test', 'live'].includes(requestedMode)) throw new HttpError(400, 'Premium access can only be OFF, TEST or LIVE.');
     const launchMode = requestedMode;
