@@ -132,7 +132,7 @@
     try {
       client = client || window.supabase.createClient(supabaseUrl, supabaseKey);
       client.rpc("premium_access_status").then(function (result) {
-        if (!result.error && result.data && result.data.launch_mode === "live") setLive();
+        if (!result.error && result.data && (result.data.launch_mode === "live" || result.data.is_unlimited === true)) setLive();
         else setLocked();
       }).catch(setLocked).finally(function () { checkInFlight = false; });
     } catch (_) {
