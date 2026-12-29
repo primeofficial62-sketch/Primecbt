@@ -1074,3 +1074,60 @@ html body #learnLevels { border-color: transparent !important; }
   }
   html body .material-card{padding:11px 12px!important;gap:10px!important;border-radius:14px!important}
 }
+
+
+/* PRIME Materials refinement: compact lesson controls, separated AI tools and chat-style Ask PRIME. */
+#learnReaderSection .learn-reader-tools{
+  display:flex;flex-wrap:wrap;align-items:center;gap:7px;
+  margin:8px 0 16px;padding:7px;
+  border:1px solid var(--border);border-radius:13px;
+  background:#10192B;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+#learnReaderSection .learn-reader-tools .course-library-tab{
+  flex:0 0 auto;min-height:34px;padding:7px 11px;
+  border:1px solid var(--border);border-radius:9px;
+  background:#17233A;color:var(--text);font-size:12px;font-weight:600;
+  letter-spacing:0;box-shadow:none;transform:none;
+}
+#learnReaderSection .learn-reader-tools .course-library-tab:hover,
+#learnReaderSection .learn-reader-tools .course-library-tab:active{transform:none;box-shadow:none}
+#learnReaderSection .learn-reader-tools .course-library-tab.is-active{background:var(--emerald);color:#06101A;border-color:var(--emerald)}
+#learnSummaryToolPanel,#learnFlashcardToolPanel,#learnReaderSection>.learn-ai-panel{
+  margin-top:22px;margin-bottom:22px;padding:17px;
+  border:1px solid var(--border);border-radius:17px;
+}
+#learnSummaryToolPanel + #learnFlashcardToolPanel{margin-top:26px}
+#learnFlashcardToolOutput{margin-top:16px;gap:13px}
+.learn-flashcard{min-height:132px;padding:17px;overflow-wrap:anywhere}
+.learn-flashcard span{display:block;line-height:1.7}
+.learn-chat{display:flex;flex-direction:column;gap:13px;width:100%;min-height:72px;max-height:none;overflow:visible;margin:8px 0 14px}
+.learn-chat-message.user{
+  align-self:flex-end;display:flex;flex-direction:column;gap:5px;
+  width:fit-content;max-width:min(90%,720px);padding:12px 15px;
+  border:1px solid rgba(49,211,162,.2);border-radius:15px 15px 4px 15px;
+  background:#17233A;color:var(--text);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.learn-chat-message.user b{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--emerald)}
+.learn-chat .learn-ai-answer-card{align-self:stretch;width:100%;margin:0}
+.learn-ai-answer-card[aria-busy="true"] .learn-ai-live-dot{display:inline-block}
+.learn-ai-answer-card[aria-busy="false"] .learn-ai-live-dot{display:none}
+.learn-ask-form{display:flex;flex-direction:row;align-items:flex-end;gap:9px;margin-top:12px}
+.learn-ask-form textarea{
+  flex:1 1 auto;width:100%;min-width:0;min-height:48px;max-height:180px;
+  resize:vertical;padding:12px 14px;border-radius:13px;
+  border:1px solid var(--border);background:#0b1424;color:var(--text);
+  font:inherit;font-size:16px;line-height:1.5;
+}
+.learn-ask-form textarea:focus{outline:0;border-color:var(--emerald);box-shadow:0 0 0 3px rgba(49,211,162,.1)}
+.learn-ask-form button{flex:0 0 auto;width:auto;min-height:44px;padding:10px 15px}
+.learn-ai-actions{margin-top:10px}
+.learn-reader .katex-display,.learn-ai-answer-content .katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:8px 2px}
+.learn-ai-answer-content .katex{font-size:1.04em}
+@media(max-width:520px){
+  #learnReaderSection .learn-reader-tools{gap:6px;padding:6px}
+  #learnReaderSection .learn-reader-tools .course-library-tab{min-height:32px;padding:6px 9px;font-size:11px}
+  #learnSummaryToolPanel,#learnFlashcardToolPanel,#learnReaderSection>.learn-ai-panel{padding:14px;margin-top:18px;margin-bottom:18px}
+  .learn-ask-form{flex-direction:row;align-items:flex-end}
+  .learn-ask-form button{width:auto;min-height:44px;padding:9px 12px;font-size:12px}
+  .learn-chat-message.user{max-width:94%}
+}
