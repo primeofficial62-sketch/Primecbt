@@ -55,7 +55,7 @@ export async function extractOfficeText(bytes) {
   if (document) return xmlText(await document.async("string"));
   throw new HttpError(400, "This file could not be read. Use a PDF, PowerPoint (.pptx) or Word (.docx) file.");
 }
-async function readMaterialBytes(mat, env) {
+export async function readMaterialBytes(mat, env) {
   const rawUrl = String(mat && mat.file_url || "").trim();
   if (!rawUrl) throw new HttpError(404, "This material has no file URL.");
   const fileUrl = new URL(rawUrl);
