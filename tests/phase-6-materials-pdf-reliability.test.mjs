@@ -91,7 +91,7 @@ test("PDF Practice uses the main CBT question primitives and a working question 
 });
 test("PDF study tools read signed course PDFs from the Cloudflare R2 binding and retry transient gateway errors", async () => {
   const handler = await read("src/handlers/study-tools.mjs");
-  assert.match(handler, /async function readMaterialBytes\(mat, env\)/);
+  assert.match(handler, /export async function readMaterialBytes\(mat, env\)/);
   assert.match(handler, /env\.PDF_BUCKET\.get\(key\)/);
   assert.match(handler, /HMAC/);
   assert.match(handler, /\[522, 520, 521, 524, 502, 503, 504\]/);
