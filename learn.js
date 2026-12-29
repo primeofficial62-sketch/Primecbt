@@ -553,8 +553,8 @@ $('learnGenerateSummary').addEventListener('click',async()=>{
   if(!response.ok)throw new Error(data.error||'Could not generate the lesson summary.');
   const title=document.createElement('h3');title.textContent='Revision summary';output.append(title);
   const summary=document.createElement('div');summary.className='learn-ai-answer-content';summary.innerHTML=markdown(data.summary||'');renderMath(summary);output.append(summary);
-  if(Array.isArray(data.key_points)&&data.key_points.length){const h=document.createElement('h3');h.textContent='Key points';const list=document.createElement('ul');data.key_points.forEach(item=>{const li=document.createElement('li');li.textContent=String(item);list.append(li);});output.append(h,list);}
-  if(Array.isArray(data.likely_questions)&&data.likely_questions.length){const h=document.createElement('h3');h.textContent='Revision questions';const list=document.createElement('ol');data.likely_questions.forEach(item=>{const li=document.createElement('li');li.textContent=String(item);list.append(li);});output.append(h,list);}
+  if(Array.isArray(data.key_points)&&data.key_points.length){const h=document.createElement('h3');h.textContent='Key points';const list=document.createElement('ul');data.key_points.forEach(item=>{const li=document.createElement('li');li.innerHTML=markdown(String(item));renderMath(li);list.append(li);});output.append(h,list);}
+  if(Array.isArray(data.likely_questions)&&data.likely_questions.length){const h=document.createElement('h3');h.textContent='Revision questions';const list=document.createElement('ol');data.likely_questions.forEach(item=>{const li=document.createElement('li');li.innerHTML=markdown(String(item));renderMath(li);list.append(li);});output.append(h,list);}
   output.hidden=false;status.textContent=data.clipped?'Summary generated from the first 16,000 characters of this lesson.':'Summary generated from the selected lesson.';
  }catch(error){status.textContent=error.message||'Could not generate the summary. Please try again.';}
  finally{button.disabled=false;button.textContent='Generate lesson summary';}
@@ -564,7 +564,7 @@ $('learnGenerateFlashcards').addEventListener('click',async()=>{
  if(!lessonText||lessonText.trim().length<80){status.textContent='Open or generate the lesson first, then create flashcards.';return;}
  button.disabled=true;button.textContent='Creating flashcards…';status.textContent='PRIME AI is building active-recall cards from this lesson…';output.hidden=true;output.replaceChildren();
  try{
-  const response=await fetch('/api/study-tools',{method:'POST',signal:AbortSignal.timeout(60000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'learn_flashcards',lesson_text:lessonText.slice(0,16000),lesson_title:lesson?.title||selectedTopic?.title||'PRIME Learn lesson',course_code:selectedCourse?.code||'',topic:selectedTopic?.title||''})});
+  const response=await fetch('/api/study-tools',{method:'POST',signal:AbortSignal.timeout(90000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'learn_flashcards',lesson_text:lessonText.slice(0,16000),lesson_title:lesson?.title||selectedTopic?.title||'PRIME Learn lesson',course_code:selectedCourse?.code||'',topic:selectedTopic?.title||''})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||'Could not create lesson flashcards.');
   (Array.isArray(data.flashcards)?data.flashcards:[]).forEach((item,index)=>{
@@ -579,6 +579,10 @@ $('learnGenerateFlashcards').addEventListener('click',async()=>{
 $('learnListen').onclick=()=>speak(lessonText);$('learnPause').onclick=()=>{const synth=window.speechSynthesis;if(!synth)return;if(synth.paused){synth.resume();syncSpeechControls('playing');$('learnProgressLabel').textContent='Audio resumed.';}else if(synth.speaking){synth.pause();syncSpeechControls('paused');$('learnProgressLabel').textContent='Audio paused. Tap Pause again to continue.';}else{$('learnProgressLabel').textContent='Start the lesson audio before pausing.';}};$('learnStop').onclick=()=>stopLessonSpeech(true);
 $('learnBookmark').onclick=async()=>{if(lesson?.id){if(bookmarked){const r=await db.from('learning_bookmarks').delete().eq('user_id',user.id).eq('lesson_id',lesson.id);if(r.error){$('learnProgressLabel').textContent='Bookmark could not be removed. '+r.error.message;return;}}else{const r=await db.from('learning_bookmarks').insert({user_id:user.id,lesson_id:lesson.id});if(r.error){$('learnProgressLabel').textContent='Bookmark could not be saved. '+r.error.message;return;}}}else{if(bookmarked)localStorage.removeItem(bookmarkLocalKey());else localStorage.setItem(bookmarkLocalKey(),'1');}bookmarked=!bookmarked;$('learnBookmark').textContent=bookmarked?'★ Bookmarked':'☆ Bookmark';setControlActive('learnBookmark',bookmarked);$('learnProgressLabel').textContent=bookmarked?'Lesson bookmarked.':'Bookmark removed.';};
 $('learnDone').onclick=async()=>{const ok=await saveProgress(true);if(ok){$('learnDone').textContent='✓ Completed';$('learnProgressLabel').textContent='Lesson completed and progress saved.';}};$('learnReader').addEventListener('scroll',()=>{clearTimeout(progressTimer);progressTimer=setTimeout(()=>{updateProgress();saveProgress(false);},850);});
+const learnQuestionInput=$('learnQuestion');
+function resizeLearnQuestion(){if(!learnQuestionInput)return;learnQuestionInput.style.height='48px';learnQuestionInput.style.height=Math.min(180,Math.max(48,learnQuestionInput.scrollHeight))+'px';learnQuestionInput.style.overflowY=learnQuestionInput.scrollHeight>180?'auto':'hidden';}
+learnQuestionInput?.addEventListener('input',resizeLearnQuestion);
+learnQuestionInput?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('learnAskForm').requestSubmit();}});
 $('learnAskForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const input=$('learnQuestion'),q=input.value.trim(),chat=$('learnChat');
@@ -598,7 +602,7 @@ $('learnAskForm').addEventListener('submit',async e=>{
  const live=document.createElement('span');live.className='learn-ai-live-dot';live.textContent='●';heading.append(headingText,live);
  const body=document.createElement('div');body.className='learn-ai-answer-content';body.textContent='Thinking…';answer.append(heading,body);
  chat.append(question,answer);
- input.value='';input.style.height='';chat.scrollTo({top:chat.scrollHeight,behavior:'smooth'});
+ input.value='';resizeLearnQuestion();chat.scrollTo({top:chat.scrollHeight,behavior:'smooth'});
  try{
   const out=await ai(chatHistory,part=>{body.innerHTML=markdown(part);renderMath(body);chat.scrollTo({top:chat.scrollHeight,behavior:'smooth'});},'ask_prime_ai');
   if(!out.trim())throw new Error('PRIME AI returned an empty answer. Please try again.');
