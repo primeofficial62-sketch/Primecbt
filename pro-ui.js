@@ -214,7 +214,7 @@
       var liveAccess = access && access.premium_mode === 'live';
       var testAccess = access && access.premium_mode === 'test' &&
         (access.is_tester === true || access.is_preview === true);
-      popupAllowed = !!(access && access.can_manage === true && (liveAccess || testAccess));
+      popupAllowed = !!(access && access.can_manage === true && (liveAccess || testAccess) && access.popup_enabled === true);
       return popupAllowed;
     }).catch(function (err) {
       popupAllowed = false;
@@ -321,7 +321,7 @@
     o.innerHTML =
       '<style>' +
       '#pp-intro{position:fixed;inset:0;z-index:3060;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,7,18,.78);}' +
-      '#pp-intro .prime-intro-card{position:relative;width:min(100%,420px);padding:30px 24px 22px;border:1px solid #20304E;border-radius:24px;background:#10192B;color:#FFFFFF;box-shadow:0 24px 70px rgba(0,0,0,.48);text-align:center;}' +
+      '#pp-intro .prime-intro-card{position:relative;width:min(100%,420px);min-height:46vh;display:flex;flex-direction:column;justify-content:center;padding:30px 24px 22px;border:1px solid #20304E;border-radius:24px;background:#10192B!important;color:#FFFFFF;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 24px 70px rgba(0,0,0,.48);text-align:center;}' +
       '#pp-intro .prime-intro-mark{width:62px;height:62px;margin:0 auto 17px;border:1px solid rgba(49,211,162,.48);border-radius:19px;background:#070D1C;color:#31D3A2;display:grid;place-items:center;font-size:30px;}' +
       '#pp-intro h2{margin:0;color:#FFFFFF;font-size:1.35rem;line-height:1.25;font-weight:800;}' +
       '#pp-intro p{margin:10px 0 0;color:#B8B8B8;font-size:.88rem;line-height:1.6;}' +
@@ -351,13 +351,14 @@
   /* Show Manage Your Plan only once for this signed-in user, on their first eligible site entry. */
   var introScheduled = false;
   function autoIntro() {
-    if (introScheduled || !popupAllowed || !introOn || !st || st.premium_mode !== 'live' || !st.can_subscribe || st.is_pro || !(st.is_preview || st.is_tester)) return;
+    if (introScheduled || !popupAllowed || !introOn || !st || st.premium_mode !== 'live' || st.plan !== 'basic' || !st.can_subscribe || st.is_pro || st.is_unlimited) return;
     if (!db || !db.auth || !db.auth.getUser) return;
     introScheduled = true;
     db.auth.getUser().then(function (result) {
       var user = result && result.data && result.data.user;
       if (!user || !user.id) return;
-      var key = 'prime_pro_intro_seen:' + String(user.id);
+      var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      var key = 'prime_pro_intro_seen:' + String(user.id) + ':' + day;
       try { if (localStorage.getItem(key) === '1') return; } catch (e) { /* continue if storage is unavailable */ }
       setTimeout(function () {
         if (document.querySelector('.pp-ov, .pp-sc')) return;
