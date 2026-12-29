@@ -25,12 +25,13 @@ test('Premium test-account admin actions validate, deduplicate and update both a
   assert.match(adminApi, /premium_test_account_remove:'pro_manage'/);
 });
 
-test('Quiz Challenges reuses the shared approved PRIME CBT test-account list', () => {
-  const get = adminApi.slice(adminApi.indexOf('async quiz_challenge_visibility_get'), adminApi.indexOf('async quiz_challenge_test_accounts_set'));
-  const set = adminApi.slice(adminApi.indexOf('async quiz_challenge_test_accounts_set'), adminApi.indexOf('async quiz_challenge_visibility_set'));
+test('Quiz Challenges reads the shared approved testers and has no second email pipeline', () => {
+  const get = adminApi.slice(adminApi.indexOf('async quiz_challenge_visibility_get'), adminApi.indexOf('async quiz_challenge_visibility_set'));
   assert.match(get, /premium_preview_emails,pro_test_emails,paystack_test_emails/);
   assert.doesNotMatch(get, /imodumicheal519@gmail\.com/);
-  assert.match(set, /premium_preview_emails', 'pro_test_emails', 'paystack_test_emails', 'quiz_challenge_test_emails/);
+  assert.doesNotMatch(adminApi, /quiz_challenge_test_accounts_set/);
+  assert.doesNotMatch(adminUi, /id="qcTestEmail"|id="qcTestAdd"/);
+  assert.match(adminUi, /Approved in Premium Access Control/);
 });
 
 test('Premium admin UI exposes individual add and remove controls for test accounts', () => {
