@@ -260,29 +260,51 @@ async function callGemini(env, url, keys, parts, system, prompt) {
 }
 
 async function generateFastStudyJson(env, url, system, materialText, prompt) {
-  // Flashcards are a short structured task: use a bounded fast route rather than
-  // waiting through every general-purpose provider fallback in sequence.
+  // Keep flashcard creation bounded, but use more than one configured route
+  // before returning a timeout to the student.
   try {
     const answer = await groqText(env, url, system, prompt, {
-      maxTokens: 1800, timeoutMs: 16000, temperature: 0.2,
+      maxTokens: 2200, timeoutMs: 22000, temperature: 0.15,
       responseFormat: { type: "json_object" }
     });
     const parsed = parseJson(answer);
     if (parsed) return parsed;
   } catch (error) {
-    console.warn("PRIME fast flashcard primary route failed:", error?.message || String(error));
+    console.warn("PRIME fast flashcard Groq route failed:", error?.message || String(error));
   }
   const keys = await loadGeminiKeys(env, url);
-  if (!keys.length) throw new HttpError(503, "Flashcard generation is temporarily unavailable. Please try again shortly.");
-  try {
-    const parsed = parseJson(await callGemini(env, url, keys.slice(0, 1), [], system, prompt));
-    if (parsed) return parsed;
-  } catch (error) {
-    console.warn("PRIME fast flashcard fallback failed:", error?.message || String(error));
+  if (keys.length) {
+    try {
+      const parsed = parseJson(await callGemini(env, url, keys.slice(0, 2), [], system, prompt));
+      if (parsed) return parsed;
+    } catch (error) {
+      console.warn("PRIME fast flashcard Gemini fallback failed:", error?.message || String(error));
+    }
   }
-  throw new HttpError(502, "PRIME AI could not complete the flashcards quickly enough. Please retry.");
+  if (env.OPENAI_API_KEY) {
+    try {
+      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + env.OPENAI_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: env.OPENAI_STUDY_MODEL || env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini",
+          messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
+          response_format: { type: "json_object" }, max_tokens: 2200, temperature: 0.2
+        }),
+        signal: AbortSignal.timeout(22000)
+      });
+      if (response.ok) {
+        const data = await response.json();
+        const parsed = parseJson(data.choices?.[0]?.message?.content);
+        if (parsed) return parsed;
+      }
+      console.warn("PRIME fast flashcard OpenAI fallback returned:", response.status);
+    } catch (error) {
+      console.warn("PRIME fast flashcard OpenAI fallback failed:", error?.message || String(error));
+    }
+  }
+  throw new HttpError(502, "PRIME AI could not complete the flashcards with the available providers. Please try again.");
 }
-
 async function generateStudyJson(env, url, parts, system, materialText, prompt) {
   // Extracted DOCX/PPTX text can use the configured providers before Gemini.
   // PDFs remain on Gemini's native document input so embedded figures/layout are preserved.
@@ -347,10 +369,11 @@ export async function handleStudyTools(request, env) {
       const title = String(body.lesson_title || "PRIME Learn lesson").slice(0, 180);
       const course = String(body.course_code || "").slice(0, 40);
       const topic = String(body.topic || "").slice(0, 180);
-      const prompt = "Create a revision summary of this PRIME Learn lesson. Use only the supplied lesson text. Do not add facts that are not supported by it.\n" +
-        "LESSON: " + title + (course ? "\nCOURSE: " + course : "") + (topic ? "\nTOPIC: " + topic : "") + "\n" +
-        "Return JSON: {\"summary\":\"3 to 5 concise paragraphs in clear Markdown\",\"key_points\":[\"8 to 12 important points\"],\"likely_questions\":[\"5 to 8 revision questions based only on the lesson\"]}.\n" +
-        "<lesson>\n" + lessonText + "\n</lesson>";
+      const prompt = "Create a mathematically faithful revision summary of this PRIME Learn lesson. Use only the supplied lesson text. Do not add facts that are not supported by it.\\n" +
+        "MATHEMATICS PRESERVATION IS MANDATORY: inspect the source line by line for every equation, formula, mathematical symbol, variable, exponent, subscript, fraction, root, matrix, summation, inequality, unit and worked calculation. Preserve each expression exactly in meaning and all numerical values; never paraphrase, simplify, approximate, omit or silently correct an equation. Reproduce formulas in valid LaTeX using $...$ inline and $$...$$ on separate lines. Keep original variable names, signs, brackets, powers, indices and units. If an expression is ambiguous in the source, flag it as unclear instead of guessing. Include a dedicated 'Key formulas and mathematical relationships' subsection whenever the lesson contains mathematics, and show source calculation steps in order. Do not replace formulas with verbal descriptions.\\n" +
+        "LESSON: " + title + (course ? "\\nCOURSE: " + course : "") + (topic ? "\\nTOPIC: " + topic : "") + "\\n" +
+        "Return JSON: {\\"summary\\":\\"3 to 5 concise paragraphs in clear Markdown, including exact supported formulas\\",\\"key_points\\":[\\"8 to 12 important points; keep mathematical expressions in LaTeX\\"],\\"likely_questions\\":[\\"5 to 8 revision questions based only on the lesson; preserve mathematical notation\\"]}.\\n" +
+        "<lesson>\\n" + lessonText + "\\n</lesson>";
       const output = await generateStudyJson(env, url, [], SYSTEM, lessonText, prompt);
       if (!output?.summary) throw new HttpError(502, "The assistant sent an unreadable summary. Please try again.");
       return json({
