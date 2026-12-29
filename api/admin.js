@@ -3693,6 +3693,8 @@ async function processMaterialIndexJobs() {
 async function processPastQuestionImportJobs(limit) {
   const now = new Date().toISOString();
   const maxJobs = Math.min(Math.max(parseInt(limit,10)||1,1),2);
+  const activeImports = (await sb('/rest/v1/past_question_import_jobs?select=id&status=eq.running&locked_until=gt.'+enc(now)+'&limit=1')).data || [];
+  if (activeImports.length) return {processed:0,skipped:'another_past_question_import_is_active',results:[]};
   const jobs = (await sb('/rest/v1/past_question_import_jobs?select=*&status=in.(pending,running)&or=(locked_until.is.null,locked_until.lt.'+enc(now)+')&or=(retry_at.is.null,retry_at.lte.'+enc(now)+')&order=created_at.asc&limit='+maxJobs)).data || [];
   const results = [];
   for (const candidate of jobs) {
@@ -3714,7 +3716,7 @@ async function processPastQuestionImportJobs(limit) {
       if (!course) throw new Error('The selected course no longer exists.');
       const sourceText = String(await withStageTimeout(loadMaterialText(material),120000,'past-question PDF extraction')||'').slice(0,MAX_TEXT);
       if (sourceText.replace(/\\s/g,'').length < 100) throw new Error('Not enough readable question text was extracted. A clearer PDF or scan is required.');
-      const chunks = splitText(sourceText,Math.max(1,Math.ceil(sourceText.length/10000)));
+      const chunks = splitText(sourceText,Math.max(1,Math.ceil(sourceText.length/6500)));
       const totalChunks = chunks.length;
       let nextChunk = Math.min(totalChunks,Math.max(0,Number(job.next_chunk)||0));
       let extractedCount = Math.max(0,Number(job.extracted_count)||0);
@@ -3727,9 +3729,9 @@ async function processPastQuestionImportJobs(limit) {
         if(existing.length<1000)break;
         if(offset>=49000)throw new Error('This course question bank is too large to scan safely for duplicates.');
       }
-      const deadline = Date.now()+95000;
+      const deadline = Date.now()+90000;
       let processedThisPass = 0;
-      while(nextChunk<totalChunks && processedThisPass<2 && Date.now()<deadline-30000){
+      while(nextChunk<totalChunks && processedThisPass<1 && Date.now()<deadline-20000){
         const sourceChunk = String(chunks[nextChunk]||'').trim();
         const prompt =
           'You are PRIME CBT’s past-examination question extractor. Extract existing examination questions from the source exactly; do NOT invent new questions, paraphrase stems, or create practice questions.\\n'+
@@ -7567,6 +7569,13 @@ const actions = {
     return await processPdfQuestionBankJobs(1);
   },
 
+  // Separate one-at-a-time worker for source past-question imports. This keeps
+  // extraction resumable and prevents it from competing with course generation.
+  async run_past_question_imports(req) {
+    if (!req.cronOk) await requireAuth(req);
+    return await processPastQuestionImportJobs(1);
+  },
+
   // Explicit admin fallback for the scheduled PDF practice-bank worker.
   // Processes at most one due bank and returns its verified outcome to the queue UI.
   async process_pdf_question_banks_now(req) {
@@ -7583,7 +7592,6 @@ const actions = {
     let material_processing = { completed:0, failed:0, retried:0 };
     let material_processing_requeued = 0;
     let material_indexes_enqueued = 0;
-    let past_question_imports = {processed:0,results:[]};
     try { material_processing_requeued = await enqueueStalledR2MaterialJobs(); }
     catch (error) { console.warn('Stalled R2 material sweep failed:', error && error.message || String(error)); }
     try { material_indexes_enqueued = await enqueueMissingR2MaterialIndexes(); }
@@ -7594,12 +7602,10 @@ const actions = {
     if (!result.skipped && Number(result.worked || 0) === 0 && Number(result.queued || 0) === 0 && Number(result.running || 0) === 0) {
       try { material_processing = await processMaterialUploadJobs(1); }
       catch (error) { console.error('Durable material processing pass failed:', error && error.message || String(error)); }
-      try { past_question_imports = await processPastQuestionImportJobs(1); }
-      catch (error) { console.error('Past-question CBT import pass failed:',error&&error.message||String(error)); }
       // Similarity indexing is lower priority than question generation and material extraction.
       background(processMaterialIndexJobs());
     }
-    return Object.assign({}, result, { material_processing:material_processing, past_question_imports:past_question_imports, material_processing_requeued:material_processing_requeued, material_indexes_enqueued:material_indexes_enqueued });
+    return Object.assign({}, result, { material_processing:material_processing, material_processing_requeued:material_processing_requeued, material_indexes_enqueued:material_indexes_enqueued });
   },
 
   // Legacy question quality review: creates AI-suggested drafts only. Live questions are never changed here.
@@ -8412,7 +8418,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       // Only the Worker adapter can mark its private scheduled invocation as internal.
       // Public requests still need a valid admin session; optional CRON_SECRET remains
       // supported for a separately configured trusted scheduler.
-      if (['run_jobs','run_pdf_question_banks'].includes(b.action) && req.internalCron === true) req.cronOk = true;
+      if (['run_jobs','run_pdf_question_banks','run_past_question_imports'].includes(b.action) && req.internalCron === true) req.cronOk = true;
       else if (b.action === 'run_jobs' && cronSecret()) {
         const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(cronSecret());
         if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
