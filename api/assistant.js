@@ -1,10 +1,10 @@
 // OpenAI is the sole generative provider for PRIME AI Tutor.
 import { retrieveCourseKnowledge } from "../src/handlers/ai-intelligence.mjs";
 import { PRIME_AI_INTELLIGENCE_STANDARD } from "../src/lib/prime-ai-standard.mjs";
-// Cloudflare Worker module: /api/assistant (Groq-powered PRIME CBT AI Tutor)
+// Cloudflare Worker module: /api/assistant (OpenAI-powered PRIME CBT AI Tutor)
 // Save as:  api/assistant.js
 //
-// Groq API keys are loaded server-side from the existing Supabase api_keys pool or Worker secret.
+// OpenAI API access is server-side through the OPENAI_API_KEY Worker secret.
 
 
 export default function createAssistantHandler(env) {
@@ -824,7 +824,7 @@ return async function handler(request) {
     }
     image = body.image;
   }
-  if (body.document) return json({ error: 'Please reattach this PDF so PRIME CBT can extract its text for Groq.' }, 400);
+  if (body.document) return json({ error: 'Please attach a supported PDF or paste its extracted text so PRIME CBT can send it to OpenAI for document understanding.' }, 400);
 
   // No per-student daily usage cap for implemented AI assistant features.
   const quotaPromise = Promise.resolve({ allowed: true });
