@@ -91,7 +91,7 @@ jobs:
             echo "- Live public-route audit: ${{ steps.live.outcome }}"
             echo "- Browser diagnostics: ${{ steps.browser.outcome }}"
             echo "- Authenticated student test: ${{ steps.student.outcome }}"
-            echo "- Authenticated admin test: ${{ steps.admin.outcome }}"
+            echo "- Authenticated admin test: ${{ steps.admin.outputs.result || steps.admin.outcome }}"
             echo "- Admin test uses only the dedicated least-privilege sub-admin login and verifies session persistence; no admin mutations are performed."
             echo "- Scope note: public pages, unauthenticated browser checks, and optional isolated student/admin sessions. No live customer credentials or data are used."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -106,7 +106,7 @@ jobs:
           retention-days: 30
 
       - name: Open or update an issue when checks fail
-        if: steps.syntax.outcome == 'failure' || steps.regression.outcome == 'failure' || steps.live.outcome == 'failure' || steps.browser.outcome == 'failure' || steps.student.outcome == 'failure' || steps.admin.outcome == 'failure'
+        if: steps.syntax.outcome == 'failure' || steps.regression.outcome == 'failure' || steps.live.outcome == 'failure' || steps.browser.outcome == 'failure' || steps.student.outcome == 'failure' || steps.admin.outputs.result == 'failed' || steps.admin.outcome == 'failure'
         uses: actions/github-script@v7
         with:
           script: |
@@ -119,7 +119,7 @@ jobs:
               "- Live public-route audit: ${{ steps.live.outcome }}",
               "- Browser diagnostics: ${{ steps.browser.outcome }}",
               "- Authenticated student test: ${{ steps.student.outcome }}",
-              "- Authenticated admin test: ${{ steps.admin.outcome }}",
+              "- Authenticated admin test: ${{ steps.admin.outputs.result || steps.admin.outcome }}",
               "- Workflow run: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
               "",
               "Download the workflow artifact for the detailed report. This alert does not authorize automatic production changes."
