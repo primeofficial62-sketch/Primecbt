@@ -593,12 +593,15 @@ test('admin sign-up lists can manage colleges and their departments', async () =
 
 test('FUNAAB Auth college and department dropdowns use admin-managed live records', () => {
   assert.match(auth, /if \(regSchool\.value === FUNAAB_SCHOOL\) return academics/);
+  assert.match(auth, /from\('institutions'\)\s*\.select\('name,label,faculties'\)/);
+  assert.match(auth, /\.eq\('name', FUNAAB_SCHOOL\)/);
+  assert.match(auth, /table: 'institutions'/);
   assert.match(auth, /from\('colleges'\)\.select\('id,name,sort_order'\)/);
   assert.match(auth, /from\('departments'\)\.select\('name,college_id,sort_order'\)/);
   assert.match(auth, /table: 'colleges'/);
   assert.match(auth, /table: 'departments'/);
   assert.doesNotMatch(auth, /\.filter\(col => col\.departments\.length\)/);
-  assert.match(academics, /College of Biosciences', \['Biochemistry', 'Microbiology', 'Public Health'/);
+  assert.match(auth, /College of Biosciences', \['Biochemistry', 'Biotechnology', 'Microbiology', 'Public Health'/);
 });
 
 test('authentication institution search remains typeable when the mobile keyboard opens', () => {
