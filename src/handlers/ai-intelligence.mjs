@@ -159,7 +159,7 @@ export { semanticSearch as retrieveCourseKnowledge };
 
 
 async function extractVisualText(env, dataUrl, prompt) {
-  const match = /^data:(application\\/pdf|image\\/(?:jpeg|png|webp)|audio\\/(?:mpeg|mp3|mp4|wav|x-wav|ogg|flac|webm)|video\\/(?:mp4|webm));base64,([A-Za-z0-9+/=]+)$/i.exec(String(dataUrl || ""));
+  const match = /^data:(application\/pdf|image\/(?:jpeg|png|webp)|audio\/(?:mpeg|mp3|mp4|wav|x-wav|ogg|flac|webm)|video\/(?:mp4|webm));base64,([A-Za-z0-9+/=]+)$/i.exec(String(dataUrl || ""));
   if (!match || match[2].length > 11200000) throw new Error("Attach a supported PDF, image, audio or short video file smaller than 8 MB.");
   const apiKey = env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("OpenAI is not configured for PRIME document and image understanding. Set the OPENAI_API_KEY Worker secret.");
