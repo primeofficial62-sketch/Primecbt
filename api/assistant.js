@@ -54,7 +54,7 @@ async function groqSearchStream(env, messages, maxTokens, deepResearch) {
   const answer = data?.choices?.[0]?.message?.content;
   if (typeof answer !== 'string' || !answer.trim()) return null;
   const encoder = new TextEncoder();
-  const chunks = answer.match(/[\s\\S]{1,100}/g) || [answer];
+  const chunks = answer.match(/[\s\S]{1,100}/g) || [answer];
   const stream = new ReadableStream({
     start(controller) {
       controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\n\n'));
@@ -241,7 +241,7 @@ async function openAiSearchStream(env, messages, maxTokens, deepResearch) {
     if (!response.ok) { console.error('OpenAI web search failed:', response.status, data?.error?.message || 'unknown error'); return null; }
     const answer = (data.output || []).flatMap(item => item.content || []).filter(item => item.type === 'output_text').map(item => item.text || '').join('\n').trim();
     if (!answer) return null;
-    const encoder = new TextEncoder(), chunks = answer.match(/[\\s\\S]{1,100}/g) || [answer];
+    const encoder = new TextEncoder(), chunks = answer.match(/[\s\S]{1,100}/g) || [answer];
     const stream = new ReadableStream({ start(controller) {
       controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\n\n'));
       for (const chunk of chunks) controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\n\n'));
