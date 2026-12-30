@@ -1,0 +1,96 @@
+name: PRIME CBT LIVE GUARDIAN
+
+on:
+  schedule:
+    - cron: "0 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: prime-cbt-live-guardian
+  cancel-in-progress: false
+
+jobs:
+  live-health-audit:
+    name: Live website health audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run backend regression tests
+        id: regression
+        continue-on-error: true
+        run: node --test tests/*.test.mjs
+
+      - name: Run live public-route health audit
+        id: live
+        continue-on-error: true
+        env:
+          GUARDIAN_BASE_URLS: "https://prime-cbt.name.ng,https://primecbt.imodumicheal519.workers.dev"
+        run: node scripts/live-guardian-smoke.mjs
+
+      - name: Write audit summary
+        if: always()
+        run: |
+          {
+            echo "## PRIME CBT LIVE GUARDIAN"
+            echo ""
+            echo "- Scheduled cadence: every 2 hours (UTC)"
+            echo "- Backend regression tests: ${{ steps.regression.outcome }}"
+            echo "- Live public-route audit: ${{ steps.live.outcome }}"
+            echo "- Scope note: unauthenticated public-route and repository regression checks only. Authenticated student/admin workflows and privileged backend diagnostics require dedicated test accounts and scoped credentials."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload detailed audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prime-cbt-live-guardian-${{ github.run_id }}
+          path: guardian-report.md
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Open or update an issue when checks fail
+        if: steps.regression.outcome == 'failure' || steps.live.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = "[LIVE GUARDIAN] Automated health audit failed";
+            const body = [
+              "An automated PRIME CBT health audit reported failures.",
+              "",
+              "- Backend regression tests: ${{ steps.regression.outcome }}",
+              "- Live public-route audit: ${{ steps.live.outcome }}",
+              "- Workflow run: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
+              "",
+              "Download the workflow artifact for the detailed report. This alert does not authorize automatic production changes."
+            ].join("\n");
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: "open", per_page: 100
+            });
+            const existing = issues.find(i => i.title === title && !i.pull_request);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: existing.number, body
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo,
+                title, body, labels: []
+              });
+            }
