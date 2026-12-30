@@ -70,6 +70,15 @@ jobs:
           GUARDIAN_STUDENT_PASSWORD: ${{ secrets.GUARDIAN_STUDENT_PASSWORD }}
         run: node scripts/live-guardian-student.mjs
 
+      - name: Run authenticated admin smoke test (optional dedicated least-privilege sub-admin)
+        id: admin
+        continue-on-error: true
+        env:
+          GUARDIAN_BROWSER_BASE_URL: "https://prime-cbt.name.ng"
+          GUARDIAN_ADMIN_EMAIL: ${{ secrets.GUARDIAN_ADMIN_EMAIL }}
+          GUARDIAN_ADMIN_PIN: ${{ secrets.GUARDIAN_ADMIN_PIN }}
+        run: node scripts/live-guardian-admin.mjs
+
       - name: Write audit summary
         if: always()
         run: |
@@ -82,8 +91,9 @@ jobs:
             echo "- Live public-route audit: ${{ steps.live.outcome }}"
             echo "- Browser diagnostics: ${{ steps.browser.outcome }}"
             echo "- Authenticated student test: ${{ steps.student.outcome }}"
-            echo "- Admin authenticated journey: not enabled; requires a dedicated least-privilege test-admin sign-in path."
-            echo "- Scope note: public pages and unauthenticated browser checks plus optional isolated student login. No live customer credentials or data are used."
+            echo "- Authenticated admin test: ${{ steps.admin.outcome }}"
+            echo "- Admin test uses only the dedicated least-privilege sub-admin login and verifies session persistence; no admin mutations are performed."
+            echo "- Scope note: public pages, unauthenticated browser checks, and optional isolated student/admin sessions. No live customer credentials or data are used."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload detailed audit report
@@ -96,7 +106,7 @@ jobs:
           retention-days: 30
 
       - name: Open or update an issue when checks fail
-        if: steps.syntax.outcome == 'failure' || steps.regression.outcome == 'failure' || steps.live.outcome == 'failure' || steps.browser.outcome == 'failure' || steps.student.outcome == 'failure'
+        if: steps.syntax.outcome == 'failure' || steps.regression.outcome == 'failure' || steps.live.outcome == 'failure' || steps.browser.outcome == 'failure' || steps.student.outcome == 'failure' || steps.admin.outcome == 'failure'
         uses: actions/github-script@v7
         with:
           script: |
@@ -109,6 +119,7 @@ jobs:
               "- Live public-route audit: ${{ steps.live.outcome }}",
               "- Browser diagnostics: ${{ steps.browser.outcome }}",
               "- Authenticated student test: ${{ steps.student.outcome }}",
+              "- Authenticated admin test: ${{ steps.admin.outcome }}",
               "- Workflow run: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
               "",
               "Download the workflow artifact for the detailed report. This alert does not authorize automatic production changes."
@@ -134,7 +145,7 @@ jobs:
         if: always()
         run: |
           failed=0
-          for outcome in "${{ steps.syntax.outcome }}" "${{ steps.regression.outcome }}" "${{ steps.live.outcome }}" "${{ steps.browser.outcome }}" "${{ steps.student.outcome }}"; do
+          for outcome in "${{ steps.syntax.outcome }}" "${{ steps.regression.outcome }}" "${{ steps.live.outcome }}" "${{ steps.browser.outcome }}" "${{ steps.student.outcome }}" "${{ steps.admin.outcome }}"; do
             if [ "$outcome" = "failure" ]; then failed=1; fi
           done
           if [ "$failed" -eq 1 ]; then
