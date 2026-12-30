@@ -103,13 +103,12 @@ test('Basic full lessons use the effective Basic feature flag without requiring 
   assert.match(premiumCentralMigration, /learn_full_lessons/);
 });
 
-test('PRIME AI web search and deep research use grounded providers with a safe fallback', () => {
-  assert.ok(assistant.includes('async function groqSearchStream'));
-  assert.ok(assistant.includes('async function geminiSearchStream'));
-  assert.ok(assistant.includes("tools: [{ type: 'browser_search' }]"));
-  assert.ok(assistant.includes("tools: [{ googleSearch: {} }]"));
-  assert.ok(assistant.includes("'openai/gpt-oss-120b'"));
-  assert.ok(assistant.includes('await geminiSearchStream(env, providerMessages, maxTokens, deepResearch)'));
+test('PRIME AI web search and deep research use OpenAI Responses web search', () => {
+  assert.match(assistant, /async function openAiSearchStream/);
+  assert.match(assistant, /web_search_preview/);
+  assert.match(assistant, /OPENAI_API_KEY/);
+  assert.match(assistant, /webSearchMode === 'deep'/);
+  assert.match(assistant, /Grounded web research is temporarily unavailable/);
   assert.ok(assistant.includes('Never silently answer a requested web search with an ungrounded chat completion.'));
   assert.ok(assistant.includes("webSearchMode === 'deep'"));
 });
@@ -151,9 +150,9 @@ test('PRIME AI composer exposes voice, camera, image creation and web research c
   assert.match(aiChat, /function startVoiceMode/);
   assert.match(aiChat, /async function speakVoiceAnswer/);
   assert.match(aiChat, /action: 'speech'/);
-  assert.match(aiChat, /speakBrowserVoiceFallback/);
-  assert.match(aiChat, /Groq voice is unavailable\. Switching to your device voice/);
-  assert.match(aiProvider, /canopylabs\/orpheus-v1-english/);
+  assert.doesNotMatch(aiChat, /speakBrowserVoiceFallback|Groq voice is unavailable/);
+  assert.match(assistant, /api\.openai\.com\/v1\/audio\/speech/);
+  assert.match(assistant, /OPENAI_API_KEY/);
   assert.match(assistant, /body\.action === 'speech'/);
   assert.match(aiChat, /double-tap or long-press/i);
   assert.match(aiChat, /Edit your message/);
@@ -322,11 +321,11 @@ test('assistant limits oversized requests before expensive work', () => {
   assert.match(assistant, /\}, 413\)/);
 });
 
-test('assistant extracts PDF text in the browser before sending document context to Groq', () => {
+test('assistant extracts PDF text in the browser before sending document context to OpenAI', () => {
   assert.ok(aiChat.includes('pdfjsLib.getDocument'));
   assert.ok(aiChat.includes('EXTRACTED DOCUMENT CONTENT'));
   assert.ok(assistant.includes('body.document_context'));
-  assert.ok(assistant.includes('Please reattach this PDF so PRIME CBT can extract its text for Groq'));
+  assert.ok(assistant.includes('Please attach a supported PDF or paste its extracted text so PRIME CBT can send it to OpenAI for document understanding.'));
 });
 
 test('assistant routes image uploads through Groq vision', () => {
@@ -638,16 +637,14 @@ test('admin dashboard refresh never starts automatic PDF question generation', (
   assert.ok(!block.includes('autoGenerate('));
 });
 
-test('assistant routes academic tasks across Gemini, Groq and OpenRouter while keeping research grounded', () => {
+test('assistant routes academic tasks through OpenAI while keeping research grounded', () => {
   assert.ok(assistant.includes('OpenAI is the first-choice model'));
-  assert.ok(assistant.includes("['openai', 'gemini', 'groq', 'openrouter']"));
-  assert.ok(assistant.includes("['openai', 'groq', 'gemini', 'openrouter']"));
-  assert.ok(assistant.includes("providerChatStream('gemini'"));
-  assert.ok(assistant.includes('loadProviderKeys(provider)'));
-  assert.ok(assistant.includes('AI_PROVIDERS_UNAVAILABLE'));
-  assert.ok(assistant.includes('groqChatDetailed(env, SUPABASE_URL, providerMessages'));
-  assert.ok(assistant.includes('async function groqSearchStream'));
-  assert.ok(assistant.includes('async function geminiSearchStream'));
+  assert.match(assistant, /async function openAiStream/);
+  assert.match(assistant, /async function openAiSearchStream/);
+  assert.match(assistant, /const key = env\.OPENAI_API_KEY/);
+  assert.match(assistant, /web_search_preview/);
+  assert.match(assistant, /if \(provider === 'openai'\)/);
+  assert.doesNotMatch(assistant, /providerChatStream\('gemini'|groqChatDetailed\(env, SUPABASE_URL, providerMessages/);
   assert.ok(assistant.includes('Never silently answer a requested web search with an ungrounded chat completion.'));
 });
 
@@ -1015,19 +1012,15 @@ test('Course explainer does not resend stale scanned-page images with later text
   assert.match(chat, /options\.courseExplainer/);
 });
 
-test('Groq TTS preserves chat keys on speech-model 403 and reports actionable failures', async () => {
+test('OpenAI TTS reports actionable failures', async () => {
   const provider = await readFile(new URL('../src/lib/ai-provider.mjs', import.meta.url), 'utf8');
   const assistant = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
-  assert.match(provider, /response\.status === 403 \|\| response\.status >= 500/);
-  assert.doesNotMatch(provider, /response\.status === 401 \|\| response\.status === 403/);
-  assert.match(provider, /no_enabled_groq_keys/);
-  assert.match(assistant, /No active Groq API key is available/);
-  assert.match(assistant, /Groq denied TTS access/);
-  assert.match(provider, /env\.GROQ_TTS_MODEL/);
-  assert.match(provider, /const voices = \[preferredVoice/);
-  assert.match(provider, /if \(response\.status === 400 && \/voice\/i\.test\(message\)\) continue/);
-  assert.match(assistant, /provider_status: status/);
-  assert.match(assistant, /providerMessage/);
+  assert.match(assistant, /body\.action === 'speech'/);
+  assert.match(assistant, /api\.openai\.com\/v1\/audio\/speech/);
+  assert.match(assistant, /const apiKey = env\.OPENAI_API_KEY/);
+  assert.match(assistant, /OPENAI_TTS_FAILED/);
+  assert.match(assistant, /OPENAI_TTS_UNAVAILABLE/);
+  assert.doesNotMatch(assistant, /Groq denied TTS access|No active Groq API key is available/);
 });
 test('Speak again replays the last Groq voice response', async () => {
   const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
@@ -1257,11 +1250,10 @@ test('PRIME AI Tutor branding uses the PRIME navy and mint palette', async () =>
   assert.doesNotMatch(tutorHtml, /#C75B12|#F29A55|#1A130F|#15100D/);
 });
 
-test('PRIME AI Tutor tries the configured OpenAI Worker secret first and retains provider fallbacks', () => {
+test('PRIME AI Tutor uses the configured OpenAI Worker secret without silent fallbacks', () => {
   assert.ok(assistant.includes('async function openAiStream(env, messages, maxTokens)'));
   assert.ok(assistant.includes('const key = env.OPENAI_API_KEY'));
-  assert.ok(assistant.includes("? ['openai', 'gemini', 'groq', 'openrouter']"));
-  assert.ok(assistant.includes(": ['openai', 'groq', 'gemini', 'openrouter']"));
+  assert.doesNotMatch(assistant, /providerOrder.*gemini|providerOrder.*groq|providerOrder.*openrouter/);
   assert.ok(assistant.includes("if (provider === 'openai')"));
   assert.ok(assistant.includes('openAiStream(env, providerMessages, maxTokens)'));
   assert.ok(assistant.includes("streamHeaders('openai')"));
