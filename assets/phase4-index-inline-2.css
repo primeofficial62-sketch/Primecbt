@@ -1218,3 +1218,27 @@ html body #primeWelcome.prime-welcome{position:relative!important;isolation:isol
   #primeWelcome .pcbt-dots{order:3;width:100%;justify-content:center}
   #primeWelcome.is-account-stage .pcbt-stage{min-height:calc(100svh - 95px)}
 }
+
+
+/* Welcome flow correction: Get Started appears only after the final slide. */
+#primeWelcome .pcbt-next{min-width:150px;min-height:50px}
+#primeWelcome .pcbt-account-visual{width:min(330px,78vw);height:190px;margin:0 auto 8px;display:grid;place-items:center}
+#primeWelcome .pcbt-account-visual svg{display:block;width:100%;height:100%;overflow:visible}
+#primeWelcome .pcbt-account-visual .pcbt-orbit{transform-box:fill-box;transform-origin:center;animation:pcbt-orbit 18s linear infinite,pcbt-orbit-glow 3.8s ease-in-out infinite}
+#primeWelcome .pcbt-account-visual .pcbt-float{transform-box:fill-box;transform-origin:center;animation:pcbt-float 3.8s ease-in-out infinite}
+#primeWelcome .pcbt-account-visual .pcbt-cap{transform-box:fill-box;transform-origin:center;animation:pcbt-cap 3.1s ease-in-out infinite}
+#primeWelcome .pcbt-account-visual .pcbt-spark{animation:pcbt-spark 1.8s ease-in-out infinite}
+#primeWelcome .pcbt-account-visual .pcbt-spark.delay{animation-delay:.9s}
+#primeWelcome .pcbt-account-visual .pcbt-check{stroke-dasharray:30;stroke-dashoffset:30;animation:pcbt-check-draw 2.2s ease-in-out infinite}
+#primeWelcome .pcbt-account-visual .pcbt-book{transform-box:fill-box;transform-origin:center;animation:pcbt-book-breathe 3.4s ease-in-out infinite}
+#primeWelcome .pcbt-account-visual .pcbt-lines{animation:pcbt-lines-shimmer 2.6s ease-in-out infinite}
+#primeWelcome .pcbt-account-back{display:none!important}
+#primeWelcome.is-account-stage .pcbt-stage{display:flex;min-height:calc(100svh - 110px);align-items:center;justify-content:center}
+#primeWelcome.is-account-stage .pcbt-account{margin:0 auto}
+@media(max-width:640px){
+  #primeWelcome .pcbt-account-visual{height:160px;margin-bottom:2px}
+  #primeWelcome.is-account-stage .pcbt-stage{min-height:calc(100svh - 95px)}
+}
+@media(prefers-reduced-motion:reduce){
+  #primeWelcome .pcbt-account-visual *{animation:none!important}
+}
