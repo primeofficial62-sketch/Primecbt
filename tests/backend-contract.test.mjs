@@ -701,12 +701,14 @@ test('student lessons have no hidden Premium upsell or client-side entitlement g
 });
 
 test('welcome page always exposes a working Get Started path to sign-up and sign-in', () => {
-  assert.match(welcomePage, /id="pcbtGetStarted"/);
+  assert.doesNotMatch(welcomePage, /id="pcbtGetStarted"|class="pcbt-start"/);
   assert.match(welcomePage, /id="pcbtAccount"[^>]*hidden/);
   assert.match(welcomePage, /href="\/signup\.html" class="pcbt-account-signup"/);
   assert.match(welcomePage, /href="\/login\.html\?mode=login" class="pcbt-account-signin"/);
-  assert.match(welcomePage, /getStarted\.addEventListener\('click',showAccount\)/);
-  assert.match(welcomePage, /accountBack\.addEventListener\('click',hideAccount\)/);
+  assert.match(welcomePage, /finalSlideVisible\?'Get Started/);
+  assert.match(welcomePage, /if\(active===slides\.length-1\)\{showAccount\(\);return;\}/);
+  assert.doesNotMatch(welcomePage, /pcbtAccountBack|pcbt-account-back|Back to welcome/i);
+  assert.match(welcomePage, /class="pcbt-account-visual"/);
   assert.match(welcomePage, /root\.classList\.add\('is-account-stage'\)/);
   assert.match(welcomePage, /window\.setTimeout\(reveal,4200\)/);
   assert.match(welcomePage, /try \{ animateLogo\(\); \} catch\(error\)/);
