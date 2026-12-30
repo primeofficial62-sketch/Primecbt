@@ -1,0 +1,69 @@
+import fs from "node:fs";
+import { chromium } from "playwright";
+
+const email = process.env.GUARDIAN_ADMIN_EMAIL || "";
+const pin = process.env.GUARDIAN_ADMIN_PIN || "";
+const base = process.env.GUARDIAN_BROWSER_BASE_URL || "https://prime-cbt.name.ng";
+const lines = ["", "## Authenticated admin smoke test", ""];
+
+if (!email || !pin) {
+  lines.push("SKIPPED — configure GUARDIAN_ADMIN_EMAIL and GUARDIAN_ADMIN_PIN as GitHub Actions secrets for a dedicated least-privilege sub-admin account. No admin login was attempted.");
+  fs.appendFileSync("guardian-report.md", lines.join("\n") + "\n");
+  console.log("Admin authenticated test skipped: dedicated sub-admin credentials are not configured.");
+  process.exit(0);
+}
+
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext();
+const page = await context.newPage();
+const errors = [];
+page.on("pageerror", error => errors.push(String(error)));
+let failure = null;
+
+try {
+  await page.goto(new URL("/admin/admin.html", base).toString(), {
+    waitUntil: "domcontentloaded",
+    timeout: 30000
+  });
+  await page.locator("#subLoginOpen").waitFor({ state: "visible", timeout: 20000 });
+  await page.locator("#subLoginOpen").click();
+  await page.locator("#subLoginEmail").fill(email);
+  await page.locator("#subLoginPin").fill(pin);
+  await page.locator("#subLoginBtn").click();
+
+  await page.waitForFunction(() => {
+    const app = document.querySelector("#app");
+    const lock = document.querySelector("#lock");
+    return Boolean(app && !app.hidden && lock && lock.hidden);
+  }, null, { timeout: 25000 });
+
+  const initialTitle = (await page.locator("#pageTitle").textContent().catch(() => "") || "").trim();
+  if (!initialTitle) throw new Error("Admin panel opened without a visible page title.");
+
+  // Reload verifies that the server-issued admin session cookie persists.
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.waitForFunction(() => {
+    const app = document.querySelector("#app");
+    const lock = document.querySelector("#lock");
+    return Boolean(app && !app.hidden && lock && lock.hidden);
+  }, null, { timeout: 20000 });
+
+  const finalTitle = (await page.locator("#pageTitle").textContent().catch(() => "") || "").trim();
+  if (!finalTitle) throw new Error("Admin session did not restore a usable panel after reload.");
+  if (errors.length) throw new Error("Uncaught admin browser exceptions: " + errors.join(" | "));
+
+  lines.push("- Result: PASS");
+  lines.push("- Dedicated least-privilege sub-admin sign-in, server session creation, admin panel rendering, and session persistence after reload passed.");
+  lines.push("- Test scope is read-only: no student records, payments, subscriptions, entitlements, settings, or admin data were changed.");
+  console.log(JSON.stringify({ result: "PASS", panelLoaded: true, sessionReload: true, pageErrors: errors }));
+} catch (error) {
+  failure = String(error);
+  lines.push("- Result: FAIL");
+  lines.push("- Failure: " + failure);
+  lines.push("- Uncaught browser exceptions: " + errors.join(" | "));
+  console.error("Authenticated admin test failed:", failure);
+} finally {
+  await browser.close();
+  fs.appendFileSync("guardian-report.md", lines.join("\n") + "\n");
+}
+if (failure) process.exitCode = 1;
