@@ -934,8 +934,8 @@ return async function handler(request) {
   const maxTokens = webSearchMode === 'deep' ? 7000 : webSearchMode === 'search' ? 5000 : (isLessonPreview ? 1800 : isLearnAsk ? 5000 : learningMode ? (isLessonSection ? 6500 : 7000) : 4000);
   const timeoutMs = learningMode || webSearchMode ? 90000 : 35000;
 
-  // Role-based routing: Groq handles fast conversational turns; Gemini handles academic depth,
-  // maths, statistics and document-grounded explanations. OpenRouter is the cross-provider backup.
+  // OpenAI is the first-choice model for every normal AI Tutor turn. Existing providers remain
+  // ordered fallbacks; grounded web-search requests retain their dedicated search-capable providers.
   if (webSearchMode) {
     const deepResearch = webSearchMode === 'deep';
     const searchResponse = await groqSearchStream(env, providerMessages, maxTokens, deepResearch)
@@ -949,14 +949,17 @@ return async function handler(request) {
   const academicTask = learningMode || !!body.document_context || !!image ||
     /\\b(math|mathematics|calculus|algebra|statistics|statistical|derive|proof|equation|calculate|solve|explain|teach|lecture|course|academic|question generation|generate questions|study notes|summari[sz]e|pdf|document)\\b/i.test(last.content);
   const providerOrder = image
-    ? ['gemini', 'groq', 'openrouter']
+    ? ['openai', 'gemini', 'groq', 'openrouter']
     : academicTask
-      ? ['gemini', 'groq', 'openrouter']
-      : ['groq', 'gemini', 'openrouter'];
+      ? ['openai', 'gemini', 'groq', 'openrouter']
+      : ['openai', 'groq', 'gemini', 'openrouter'];
 
   for (const provider of providerOrder) {
     let response = null;
-    if (provider === 'groq') {
+    if (provider === 'openai') {
+      const openAiResponse = await openAiStream(env, providerMessages, maxTokens);
+      if (openAiResponse) response = new Response(openAiResponse.body, { headers: streamHeaders('openai') });
+    } else if (provider === 'groq') {
       const groqModel = image ? (env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b') : (env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-120b');
       const result = await groqChatDetailed(env, SUPABASE_URL, providerMessages, {
         model: groqModel, maxTokens, timeoutMs, stream: true, temperature: image ? 0.4 : 0.5,
