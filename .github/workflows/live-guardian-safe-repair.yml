@@ -1,0 +1,95 @@
+name: PRIME CBT LIVE GUARDIAN — Safe Auto Repair
+
+on:
+  schedule:
+    - cron: "15 */2 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: prime-cbt-live-guardian-repair
+  cancel-in-progress: false
+
+jobs:
+  safe-repair:
+    name: Allowlisted repair, validate, propose and auto-merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Apply exact-match allowlisted repairs only
+        id: repair
+        run: node scripts/live-guardian-safe-repair.mjs
+
+      - name: Upload repair audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prime-cbt-safe-repair-${{ github.run_id }}
+          path: guardian-safe-repair-report.md
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop when no repair was needed
+        if: success()
+        run: |
+          if ! grep -q 'SAFE_REPAIRS_APPLIED=[1-9]' "$GITHUB_STEP_SUMMARY" 2>/dev/null; then
+            if ! git diff --quiet; then echo "Unexpected working tree changes"; exit 1; fi
+            echo "No allowlisted repairs were needed."
+          fi
+
+      - name: Validate JavaScript syntax across the repository
+        if: success() && !cancelled()
+        run: node scripts/live-guardian-static-js.mjs
+
+      - name: Install project dependencies
+        if: success() && !cancelled()
+        run: npm install --no-audit --no-fund
+
+      - name: Run complete backend regression suite
+        if: success() && !cancelled()
+        run: node --test tests/*.test.mjs
+
+      - name: Stage assets and validate Cloudflare Worker bundle
+        if: success() && !cancelled()
+        run: |
+          mkdir -p public
+          rsync -a --exclude='.git/' --exclude='.wrangler/' --exclude='.github/' --exclude='node_modules/' --exclude='api/' --exclude='src/' --exclude='supabase/' --exclude='public/' --exclude='package.json' --exclude='package-lock.json' --exclude='wrangler.jsonc' --exclude='.assetsignore' --exclude='.dev.vars*' ./ public/
+          npx --yes wrangler@4 deploy --dry-run
+
+      - name: Create a repair pull request
+        if: success() && !cancelled() && !git diff --quiet
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          branch="guardian/safe-repair-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add ai-tutor-phase4.js api/_generate.js nav.js gpa-cgpa-planner.html guardian-safe-repair-report.md
+          git commit -m "fix: apply validated LIVE GUARDIAN safe repairs"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "LIVE GUARDIAN: validated low-risk syntax repairs" --body "Automated allowlisted syntax-only repairs. Validation completed before PR creation: repository-wide JavaScript syntax scan, full backend regression suite, and Cloudflare Worker dry-run. No database, student, payment, entitlement, or authentication data was changed."
+          gh pr merge "$branch" --squash --auto --delete-branch
+
+      - name: Explain merge protection behavior
+        if: failure()
+        run: |
+          echo "Safe repair validation or PR auto-merge did not complete. No direct push to production was attempted."
+          echo "If the PR is open but awaiting auto-merge, repository auto-merge and required-check settings may need to be enabled once."
