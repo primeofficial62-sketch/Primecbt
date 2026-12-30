@@ -1257,6 +1257,15 @@ test('PRIME AI Tutor branding uses the PRIME navy and mint palette', async () =>
   assert.doesNotMatch(tutorHtml, /#C75B12|#F29A55|#1A130F|#15100D/);
 });
 
+test('PRIME AI Tutor tries the configured OpenAI Worker secret first and retains provider fallbacks', () => {
+  assert.match(assistant, /async function openAiStream\\(env, messages, maxTokens\\)/);
+  assert.match(assistant, /const key = env\\.OPENAI_API_KEY/);
+  assert.match(assistant, /const providerOrder = image[\\s\\S]*?\\['openai', 'gemini', 'groq', 'openrouter'\\]/);
+  assert.match(assistant, /if \\(provider === 'openai'\\)[\\s\\S]*?openAiStream\\(env, providerMessages, maxTokens\\)/);
+  assert.match(assistant, /streamHeaders\\('openai'\\)/);
+  assert.match(assistant, /AI_PROVIDERS_UNAVAILABLE/);
+});
+
 test('PRIME AI provider routing returns request correlation IDs and records fallback diagnostics', async () => {
   const handler = await readFile(new URL('../api/assistant.js', import.meta.url), 'utf8');
   const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
