@@ -129,3 +129,15 @@ jobs:
                 title, body
               });
             }
+
+      - name: Mark the audit run failed after preserving reports and alerts
+        if: always()
+        run: |
+          failed=0
+          for outcome in "${{ steps.syntax.outcome }}" "${{ steps.regression.outcome }}" "${{ steps.live.outcome }}" "${{ steps.browser.outcome }}" "${{ steps.student.outcome }}"; do
+            if [ "$outcome" = "failure" ]; then failed=1; fi
+          done
+          if [ "$failed" -eq 1 ]; then
+            echo "::error::One or more LIVE GUARDIAN checks failed. The report artifact and issue alert were processed above."
+            exit 1
+          fi
