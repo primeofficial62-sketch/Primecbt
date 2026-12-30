@@ -26,7 +26,6 @@ try {
   await page.waitForFunction(() => !/\/login(?:\.html)?(?:[?#]|$)/i.test(location.pathname + location.search), null, { timeout: 25000 });
   const afterLogin = page.url();
   if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(afterLogin).pathname)) throw new Error("Student login did not leave the login page.");
-  const storageKey = "sb-ibuqvaqlkpcqqreybiec-auth-token";
   const readPersistedSession = async () => page.evaluate((expectedEmail) => {
     const raw = window.localStorage.getItem("sb-ibuqvaqlkpcqqreybiec-auth-token");
     if (!raw) return { present: false, accountMatches: false };
