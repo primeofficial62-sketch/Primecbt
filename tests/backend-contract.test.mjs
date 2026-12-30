@@ -638,10 +638,10 @@ test('admin dashboard refresh never starts automatic PDF question generation', (
   assert.ok(!block.includes('autoGenerate('));
 });
 
-test('assistant routes academic tasks across Gemini, Groq and OpenRouter while keeping research grounded', () => {
-  assert.ok(assistant.includes('Role-based routing'));
-  assert.ok(assistant.includes("['gemini', 'groq', 'openrouter']"));
-  assert.ok(assistant.includes("['groq', 'gemini', 'openrouter']"));
+test('assistant routes academic and general tasks across OpenAI, Gemini, Groq and OpenRouter while keeping research grounded', () => {
+  assert.ok(assistant.includes('PRIME AI role routing:'));
+  assert.ok(assistant.includes("['openai', 'gemini', 'groq', 'openrouter']"));
+  assert.ok(assistant.includes("['openai', 'groq', 'gemini', 'openrouter']"));
   assert.ok(assistant.includes("providerChatStream('gemini'"));
   assert.ok(assistant.includes('loadProviderKeys(provider)'));
   assert.ok(assistant.includes('AI_PROVIDERS_UNAVAILABLE'));
@@ -650,7 +650,6 @@ test('assistant routes academic tasks across Gemini, Groq and OpenRouter while k
   assert.ok(assistant.includes('async function geminiSearchStream'));
   assert.ok(assistant.includes('Never silently answer a requested web search with an ungrounded chat completion.'));
 });
-
 
 test('home dashboard paints cached identity and avatar before network refresh', () => {
   assert.match(home, /if \(sn\.avatar\)[\s\S]*?topAvatarPhoto/);
@@ -1258,11 +1257,11 @@ test('PRIME AI Tutor branding uses the PRIME navy and mint palette', async () =>
 });
 
 test('PRIME AI Tutor tries the configured OpenAI Worker secret first and retains provider fallbacks', () => {
-  assert.match(assistant, /async function openAiStream\\(env, messages, maxTokens\\)/);
-  assert.match(assistant, /const key = env\\.OPENAI_API_KEY/);
-  assert.match(assistant, /const providerOrder = image[\\s\\S]*?\\['openai', 'gemini', 'groq', 'openrouter'\\]/);
-  assert.match(assistant, /if \\(provider === 'openai'\\)[\\s\\S]*?openAiStream\\(env, providerMessages, maxTokens\\)/);
-  assert.match(assistant, /streamHeaders\\('openai'\\)/);
+  assert.match(assistant, /async function openAiStream\(env, messages, maxTokens\)/);
+  assert.match(assistant, /const key = env\.OPENAI_API_KEY/);
+  assert.match(assistant, /const providerOrder = image[\s\S]*?\['openai', 'gemini', 'groq', 'openrouter'\]/);
+  assert.match(assistant, /if \(provider === 'openai'\)[\s\S]*?openAiStream\(env, providerMessages, maxTokens\)/);
+  assert.match(assistant, /streamHeaders\('openai'\)/);
   assert.match(assistant, /AI_PROVIDERS_UNAVAILABLE/);
 });
 
