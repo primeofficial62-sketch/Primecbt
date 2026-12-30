@@ -159,40 +159,48 @@ export { semanticSearch as retrieveCourseKnowledge };
 
 
 async function extractVisualText(env, dataUrl, prompt) {
-  const match = /^data:(application\/pdf|image\/(?:jpeg|png|webp)|audio\/(?:mpeg|mp3|mp4|wav|x-wav|ogg|flac|webm)|video\/(?:mp4|webm));base64,([A-Za-z0-9+/=]+)$/i.exec(String(dataUrl || ""));
+  const match = /^data:(application\\/pdf|image\\/(?:jpeg|png|webp)|audio\\/(?:mpeg|mp3|mp4|wav|x-wav|ogg|flac|webm)|video\\/(?:mp4|webm));base64,([A-Za-z0-9+/=]+)$/i.exec(String(dataUrl || ""));
   if (!match || match[2].length > 11200000) throw new Error("Attach a supported PDF, image, audio or short video file smaller than 8 MB.");
+  const apiKey = env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("OpenAI is not configured for PRIME document and image understanding. Set the OPENAI_API_KEY Worker secret.");
   const mimeType = match[1].toLowerCase();
-  const defaultInstruction = mimeType.startsWith("audio/") ? "Transcribe the audio faithfully. Preserve speaker turns when distinguishable, meaningful pauses, technical terms and numbers. Add timestamps at clear topic or speaker changes when possible. Mark uncertain words instead of guessing; do not summarise in place of transcription." : mimeType.startsWith("video/") ? "Analyze this short video lecture in time order. Transcribe spoken content where possible, capture on-screen text, explain visible diagrams and charts, and attach approximate timestamps to key points. Separate what is visible from what is inferred; mark uncertain speech instead of guessing." : "Transcribe all readable text faithfully. Preserve headings, numbered lists, equations, tables, labels, units and page order. For handwriting, mark uncertain words rather than guessing. Describe charts, diagrams and figures with their visible labels and relationships. Do not add facts that are not visible. Add page markers only when the source makes page boundaries clear.";
-  const instruction = text(prompt, 1800) || defaultInstruction;
-  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""));
-  if (!keys.length) throw new Error("Visual document extraction needs an active Gemini key in PRIME's existing key pool.");
-  const model = env.GEMINI_VISION_MODEL || env.GEMINI_MODEL || "gemini-3.8-flash";
-  let lastStatus = 0;
-  for (const key of keys.slice(0, 3)) {
-    try {
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-        method: "POST",
-        headers: { "x-goog-api-key": key.key, "content-type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [
-            { inlineData: { mimeType, data: match[2] } },
-            { text: instruction }
-          ] }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 8000 }
-        }),
-        signal: AbortSignal.timeout(90000)
-      });
-      const data = await response.json().catch(() => ({}));
-      if (response.ok) {
-        const output = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
-        if (output) { await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, false, ""); return output; }
-      }
-      lastStatus = response.status;
-      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, true, data?.error?.message || "");
-      if (![403,429,503].includes(response.status)) break;
-    } catch (error) { console.warn("PRIME visual extraction request failed:", error?.message || String(error)); }
+  const instruction = text(prompt, 1800) || (mimeType.startsWith("audio/")
+    ? "Transcribe this audio faithfully. Preserve technical terms, numbers and speaker turns; mark uncertain words instead of guessing."
+    : "Transcribe all readable text faithfully. Preserve headings, lists, equations, tables, labels, units and page order. Describe visible charts and diagrams using only their visible information.");
+  const bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0));
+  if (mimeType.startsWith("audio/")) {
+    const extension = mimeType.includes("wav") ? "wav" : mimeType.includes("ogg") ? "ogg" : mimeType.includes("flac") ? "flac" : mimeType.includes("mp4") ? "m4a" : "mp3";
+    const form = new FormData();
+    form.append("model", env.OPENAI_TRANSCRIPTION_MODEL || "gpt-4o-mini-transcribe");
+    form.append("prompt", instruction.slice(0, 800));
+    form.append("file", new Blob([bytes], { type: mimeType }), "prime-audio." + extension);
+    const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+      method: "POST", headers: { Authorization: "Bearer " + apiKey }, body: form,
+      signal: AbortSignal.timeout(90000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error("OpenAI audio transcription failed: " + String(data?.error?.message || response.status).slice(0, 220));
+    return String(data.text || "").trim();
   }
-  throw new Error("The visual extraction service could not read this file (status " + lastStatus + "). Try a clearer scan or a smaller file.");
+  if (mimeType.startsWith("video/")) throw new Error("OpenAI video understanding is not enabled for this file type yet. Extract the audio or upload key video frames as images.");
+  const content = mimeType === "application/pdf"
+    ? [{ type: "input_file", filename: "prime-material.pdf", file_data: "data:application/pdf;base64," + match[2] }, { type: "input_text", text: instruction }]
+    : [{ type: "input_image", image_url: "data:" + mimeType + ";base64," + match[2], detail: "high" }, { type: "input_text", text: instruction }];
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST", headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: env.OPENAI_VISION_MODEL || env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini",
+      input: [{ role: "user", content }],
+      max_output_tokens: 8000
+    }),
+    signal: AbortSignal.timeout(90000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("OpenAI document understanding failed: " + String(data?.error?.message || response.status).slice(0, 220));
+  const output = (data.output || []).flatMap(item => item.content || [])
+    .filter(item => item.type === "output_text").map(item => item.text || "").join("\\n").trim();
+  if (!output) throw new Error("OpenAI did not return readable content for this file. Try a clearer scan or a smaller file.");
+  return output;
 }
 
 function calculateExpression(expression) {
