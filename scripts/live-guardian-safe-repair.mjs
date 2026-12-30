@@ -39,11 +39,11 @@ for (const repair of repairs) {
   changed.push({ file: repair.file, reason: repair.reason });
 }
 fs.writeFileSync("guardian-safe-repair-report.md",
-  "# LIVE GUARDIAN safe-repair report\\n\\n" +
-  (changed.length ? changed.map(x => `- ${x.file}: ${x.reason}`).join("\\n") : "No allowlisted syntax defects were present.") +
-  "\\n");
+  "# LIVE GUARDIAN safe-repair report\n\n" +
+  (changed.length ? changed.map(x => `- ${x.file}: ${x.reason}`).join("\n") : "No allowlisted syntax defects were present.") +
+  "\n");
 if (process.env.GITHUB_OUTPUT) {
-  fs.appendFileSync(process.env.GITHUB_OUTPUT, `has_repairs=${changed.length ? "true" : "false"}\\n`);
+  fs.appendFileSync(process.env.GITHUB_OUTPUT, `has_repairs=${changed.length ? "true" : "false"}\n`);
 }
 for (const item of changed) console.log(`REPAIRED ${item.file}: ${item.reason}`);
 console.log(`SAFE_REPAIRS_APPLIED=${changed.length}`);
