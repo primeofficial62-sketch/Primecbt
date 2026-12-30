@@ -1,4 +1,4 @@
-import { groqChat, groqChatDetailed, groqSpeech } from "../src/lib/ai-provider.mjs";
+// OpenAI is the sole generative provider for PRIME AI Tutor.
 import { retrieveCourseKnowledge } from "../src/handlers/ai-intelligence.mjs";
 import { PRIME_AI_INTELLIGENCE_STANDARD } from "../src/lib/prime-ai-standard.mjs";
 // Cloudflare Worker module: /api/assistant (Groq-powered PRIME CBT AI Tutor)
@@ -220,6 +220,37 @@ async function geminiSearchStream(env, messages, maxTokens, deepResearch) {
 
 // OpenAI is the preferred assistant provider. A failed/limited request is not retried
 // across multiple OpenAI keys; the request moves to the next provider instead.
+async function openAiSearchStream(env, messages, maxTokens, deepResearch) {
+  const key = env.OPENAI_API_KEY;
+  if (!key) return null;
+  const system = messages.find(message => message.role === 'system')?.content || 'You are PRIME CBT AI.';
+  const input = messages.filter(message => message.role !== 'system').map(message => ({
+    role: message.role === 'assistant' ? 'assistant' : 'user',
+    content: typeof message.content === 'string' ? message.content : JSON.stringify(message.content)
+  }));
+  input.unshift({ role: 'system', content: system + (deepResearch
+    ? '\n\nPerform deep research using web search. Compare credible sources, cite source URLs, and disclose evidence gaps.'
+    : '\n\nUse web search for current information where relevant. Cite source URLs and distinguish sourced facts from background knowledge.') });
+  try {
+    const response = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: env.OPENAI_RESEARCH_MODEL || env.OPENAI_ASSISTANT_MODEL || 'gpt-4o-mini', input, tools: [{ type: 'web_search_preview' }], max_output_tokens: maxTokens }),
+      signal: AbortSignal.timeout(90000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) { console.error('OpenAI web search failed:', response.status, data?.error?.message || 'unknown error'); return null; }
+    const answer = (data.output || []).flatMap(item => item.content || []).filter(item => item.type === 'output_text').map(item => item.text || '').join('\n').trim();
+    if (!answer) return null;
+    const encoder = new TextEncoder(), chunks = answer.match(/[\\s\\S]{1,100}/g) || [answer];
+    const stream = new ReadableStream({ start(controller) {
+      controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }) + '\n\n'));
+      for (const chunk of chunks) controller.enqueue(encoder.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: chunk } }] }) + '\n\n'));
+      controller.enqueue(encoder.encode('data: [DONE]\n\n')); controller.close();
+    }});
+    return new Response(stream, { headers: streamHeaders('openai-web-search') });
+  } catch (error) { console.error('OpenAI web search unavailable:', error?.message || String(error)); return null; }
+}
+
 async function openAiStream(env, messages, maxTokens) {
   const key = env.OPENAI_API_KEY;
   if (!key) return null;
@@ -731,24 +762,25 @@ return async function handler(request) {
   if (body.action === 'speech') {
     const speechText = typeof body.text === 'string' ? body.text.trim() : '';
     if (!speechText || speechText.length > 200) return json({ error: 'Speech text must be between 1 and 200 characters.' }, 400);
-    const voice = ['autumn','diana','hannah','austin','daniel','troy'].includes(body.voice) ? body.voice : 'hannah';
-    const audio = await groqSpeech(env, SUPABASE_URL, speechText, { voice });
-    if (!audio || !audio.ok || !audio.body) {
-      const status = Number(audio?.status) || 503;
-      const providerMessage = String(audio?.message || '').replace(/[\\r\\n]+/g, ' ').slice(0, 220);
-      console.error('Groq TTS unavailable:', { status, code: audio?.code || 'unknown', model: audio?.model || env.GROQ_TTS_MODEL || 'canopylabs/orpheus-v1-english', voice: audio?.voice || voice, message: providerMessage });
-      const message = audio?.code === 'no_enabled_groq_keys'
-        ? 'No active Groq API key is available for voice playback. Please check the Groq key pool in PRIME CBT Admin.'
-        : status === 403
-          ? 'Groq denied TTS access for the available API keys. Check model access and billing in the Groq Console.'
-          : status === 429
-            ? 'Groq speech is rate-limited. Please try again shortly.'
-            : status === 400 || status === 404
-              ? 'Groq rejected the TTS request' + (providerMessage ? ': ' + providerMessage : '. Verify the model and voice settings.')
-              : 'Groq speech is temporarily unavailable' + (providerMessage ? ': ' + providerMessage : '. Please try again shortly.');
-      return json({ error: message, code: audio?.code || 'groq_tts_unavailable', provider_status: status }, 503);
+    const apiKey = env.OPENAI_API_KEY;
+    if (!apiKey) return json({ error: 'OpenAI is not configured for PRIME voice. Set the OPENAI_API_KEY Worker secret.' }, 503);
+    try {
+      const response = await fetch('https://api.openai.com/v1/audio/speech', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: env.OPENAI_TTS_MODEL || 'gpt-4o-mini-tts', voice: 'alloy', input: speechText, response_format: 'mp3' }),
+        signal: AbortSignal.timeout(45000),
+      });
+      if (!response.ok) {
+        const detail = (await response.text()).slice(0, 240);
+        console.error('OpenAI speech request failed:', response.status, detail);
+        return json({ error: 'OpenAI voice generation failed. Please try again shortly.', code: 'OPENAI_TTS_FAILED', provider_status: response.status }, 503);
+      }
+      return withRequestId(new Response(response.body, { status: 200, headers: { 'Content-Type': response.headers.get('content-type') || 'audio/mpeg', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Prime-AI-Provider': 'openai' } }));
+    } catch (error) {
+      console.error('OpenAI speech request failed:', error?.message || String(error));
+      return json({ error: 'OpenAI voice generation is temporarily unavailable. Please try again.', code: 'OPENAI_TTS_UNAVAILABLE' }, 503);
     }
-    return withRequestId(new Response(audio.body, { status: 200, headers: { 'Content-Type': audio.contentType || 'audio/wav', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Prime-TTS-Voice': audio.voice || voice } }));
   }
 
   const learningMode = body.learning_mode === true;
@@ -938,21 +970,16 @@ return async function handler(request) {
   // ordered fallbacks; grounded web-search requests retain their dedicated search-capable providers.
   if (webSearchMode) {
     const deepResearch = webSearchMode === 'deep';
-    const searchResponse = await groqSearchStream(env, providerMessages, maxTokens, deepResearch)
-      || await geminiSearchStream(env, providerMessages, maxTokens, deepResearch);
+    const searchResponse = await openAiSearchStream(env, providerMessages, maxTokens, deepResearch);
     if (searchResponse) return withRequestId(searchResponse);
-    console.warn('PRIME AI grounded search unavailable:', { requestId, providersTried: ['groq-browser-search', 'gemini-google-search'] });
+    console.warn('PRIME AI grounded search unavailable:', { requestId, providersTried: ['openai-web-search'] });
     // Never silently answer a requested web search with an ungrounded chat completion.
     return withRequestId(json({ error: 'Grounded web research is temporarily unavailable. No unverified answer was generated; please try again shortly.', code: 'AI_SEARCH_PROVIDERS_UNAVAILABLE', request_id: requestId }, 503));
   }
 
   const academicTask = learningMode || !!body.document_context || !!image ||
     /\\b(math|mathematics|calculus|algebra|statistics|statistical|derive|proof|equation|calculate|solve|explain|teach|lecture|course|academic|question generation|generate questions|study notes|summari[sz]e|pdf|document)\\b/i.test(last.content);
-  const providerOrder = image
-    ? ['openai', 'gemini', 'groq', 'openrouter']
-    : academicTask
-      ? ['openai', 'gemini', 'groq', 'openrouter']
-      : ['openai', 'groq', 'gemini', 'openrouter'];
+  const providerOrder = ['openai'];
 
   for (const provider of providerOrder) {
     let response = null;
@@ -981,7 +1008,7 @@ return async function handler(request) {
 
   console.error('PRIME AI all providers unavailable:', { requestId, providersTried: providerOrder, code: 'AI_PROVIDERS_UNAVAILABLE' });
   return withRequestId(json({
-    error: 'PRIME AI is temporarily unavailable. The active Gemini, Groq and OpenRouter keys were tried automatically; please try again shortly.',
+    error: 'PRIME AI is temporarily unavailable. OpenAI did not complete the request. Check the OPENAI_API_KEY Worker secret and OpenAI API availability, then try again.',
     code: 'AI_PROVIDERS_UNAVAILABLE',
     request_id: requestId
   }, 503));
