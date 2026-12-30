@@ -592,6 +592,8 @@ test('admin sign-up lists can manage colleges and their departments', async () =
 });
 
 test('FUNAAB Auth college and department dropdowns use admin-managed live records', () => {
+  assert.match(admin, /institutions: \{ cols: \['name', 'type', 'ownership', 'state', 'label', 'faculties', 'is_active', 'updated_at'\]/);
+  assert.match(admin, /institutions:'universities'/);
   assert.match(auth, /if \(regSchool\.value === FUNAAB_SCHOOL\) return academics/);
   assert.match(auth, /from\('institutions'\)\s*\.select\('name,label,faculties'\)/);
   assert.match(auth, /\.eq\('name', FUNAAB_SCHOOL\)/);
