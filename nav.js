@@ -206,7 +206,7 @@
     const a = e.target.closest('a.pn-item, a.pn-link');
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || (e.button != null && e.button > 0)) return;
     const href = (a.getAttribute('href') || '').toLowerCase();
-    if (!href || href === here || /^(#|javascript:|https?:\\/\\/)/i.test(href)) return;
+    if (!href || href === here || /^(#|javascript:|https?:\/\/)/i.test(href)) return;
 
     // Paint the destination on pointer-down, before the browser begins navigation.
     b.querySelectorAll('.pn-bottom a.pn-item, .pn-drawer a.pn-link').forEach((item) => {
