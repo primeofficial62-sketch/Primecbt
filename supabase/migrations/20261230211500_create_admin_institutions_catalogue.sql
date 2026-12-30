@@ -40,7 +40,29 @@ begin
 end
 $$;
 
-do $$
+-- Seed the current FUNAAB structure only when no admin-managed record exists.
+-- This preserves any existing admin edits and ensures Biotechnology is available.
+insert into public.institutions
+  (name, type, ownership, state, label, faculties, is_active)
+values
+  ('Federal University of Agriculture, Abeokuta', 'university', 'F', 'Ogun', 'College',
+   '[
+     {"name":"College of Agricultural Management and Rural Development","departments":["Agricultural Administration","Agricultural Economics and Farm Management","Agricultural Extension and Rural Development"]},
+     {"name":"College of Animal Science and Livestock Production","departments":["Animal Breeding and Genetics","Animal Nutrition","Animal Physiology","Animal Production and Health","Pasture and Range Management"]},
+     {"name":"College of Biosciences","departments":["Biochemistry","Biotechnology","Microbiology","Public Health","Pure and Applied Botany","Pure and Applied Zoology"]},
+     {"name":"College of Computing Sciences","departments":["Computer Science","Software Engineering and Information Systems","Information Technology and Information Communication Technology","Cyber Security and Data Science"]},
+     {"name":"College of Engineering","departments":["Agricultural and Bio-Resources Engineering","Civil Engineering","Electrical Electronics Engineering","Mechanical Engineering","Mechatronics Engineering"]},
+     {"name":"College of Entrepreneurial and Development Studies","departments":["Accounting","Banking and finance","Entrepreneurial Studies","Library and Information Science"]},
+     {"name":"College of Environmental Resources Management","departments":["Aquaculture and Fisheries Management","Environmental Management and Toxicology","Forestry and Wildlife Management","Water Resources Management and Agricultural Meteorology","Geology"]},
+     {"name":"College of Food Science and Human Ecology","departments":["Food Science and Technology","Home Science and Management","Hospitality and Tourism Management","Nutrition and Dietetics"]},
+     {"name":"College of Physical Sciences","departments":["Chemistry","Mathematics","Physics","Statistics"]},
+     {"name":"College of Plant Science and Crop Production","departments":["Crop Protection","Horticulture","Plant Breeding and Seed Technology","Plant Physiology and Crop Production","Soil Science and Land Management"]},
+     {"name":"College of Veterinary Medicine","departments":["Veterinary Anatomy","Veterinary Medicine","Veterinary Microbiology","Veterinary Parasitology and Entomology","Veterinary Pathology","Veterinary Pharmacology and Toxicology","Veterinary Physiology and Biochemistry","Veterinary Public Health and Preventive Medicine","Veterinary Surgery and Theriogenology"]}
+   ]'::jsonb,
+   true)
+on conflict (name) do nothing;
+
+do $
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
      and not exists (
