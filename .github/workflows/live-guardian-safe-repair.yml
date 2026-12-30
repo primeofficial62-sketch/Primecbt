@@ -45,35 +45,27 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Stop when no repair was needed
-        if: success()
-        run: |
-          if ! grep -q 'SAFE_REPAIRS_APPLIED=[1-9]' "$GITHUB_STEP_SUMMARY" 2>/dev/null; then
-            if ! git diff --quiet; then echo "Unexpected working tree changes"; exit 1; fi
-            echo "No allowlisted repairs were needed."
-          fi
-
       - name: Validate JavaScript syntax across the repository
-        if: success() && !cancelled()
+        if: steps.repair.outputs.has_repairs == 'true'
         run: node scripts/live-guardian-static-js.mjs
 
       - name: Install project dependencies
-        if: success() && !cancelled()
+        if: steps.repair.outputs.has_repairs == 'true'
         run: npm install --no-audit --no-fund
 
       - name: Run complete backend regression suite
-        if: success() && !cancelled()
+        if: steps.repair.outputs.has_repairs == 'true'
         run: node --test tests/*.test.mjs
 
       - name: Stage assets and validate Cloudflare Worker bundle
-        if: success() && !cancelled()
+        if: steps.repair.outputs.has_repairs == 'true'
         run: |
           mkdir -p public
           rsync -a --exclude='.git/' --exclude='.wrangler/' --exclude='.github/' --exclude='node_modules/' --exclude='api/' --exclude='src/' --exclude='supabase/' --exclude='public/' --exclude='package.json' --exclude='package-lock.json' --exclude='wrangler.jsonc' --exclude='.assetsignore' --exclude='.dev.vars*' ./ public/
           npx --yes wrangler@4 deploy --dry-run
 
-      - name: Create a repair pull request
-        if: success() && !cancelled() && !git diff --quiet
+      - name: Create a repair pull request and enable guarded auto-merge
+        if: steps.repair.outputs.has_repairs == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -88,8 +80,12 @@ jobs:
           gh pr create --base main --head "$branch" --title "LIVE GUARDIAN: validated low-risk syntax repairs" --body "Automated allowlisted syntax-only repairs. Validation completed before PR creation: repository-wide JavaScript syntax scan, full backend regression suite, and Cloudflare Worker dry-run. No database, student, payment, entitlement, or authentication data was changed."
           gh pr merge "$branch" --squash --auto --delete-branch
 
-      - name: Explain merge protection behavior
+      - name: Report no-op audit
+        if: steps.repair.outputs.has_repairs != 'true'
+        run: echo "No allowlisted syntax repairs were needed in this cycle."
+
+      - name: Explain failure behavior
         if: failure()
         run: |
-          echo "Safe repair validation or PR auto-merge did not complete. No direct push to production was attempted."
+          echo "Safe repair validation or guarded PR auto-merge did not complete. No direct push to production was attempted."
           echo "If the PR is open but awaiting auto-merge, repository auto-merge and required-check settings may need to be enabled once."
