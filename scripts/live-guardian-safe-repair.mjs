@@ -9,8 +9,8 @@ const repairs = [
   },
   {
     file: "api/_generate.js",
-    before: "'8. Skip tables of contents, references, acknowledgements and blank or unreadable parts.'\\n  '9.",
-    after: "'8. Skip tables of contents, references, acknowledgements and blank or unreadable parts.',\\n  '9.",
+    before: "'8. Skip tables of contents, references, acknowledgements and blank or unreadable parts.'\n  '9.",
+    after: "'8. Skip tables of contents, references, acknowledgements and blank or unreadable parts.',\n  '9.",
     reason: "Restore the missing comma between adjacent prompt strings."
   },
   {
@@ -42,5 +42,8 @@ fs.writeFileSync("guardian-safe-repair-report.md",
   "# LIVE GUARDIAN safe-repair report\\n\\n" +
   (changed.length ? changed.map(x => `- ${x.file}: ${x.reason}`).join("\\n") : "No allowlisted syntax defects were present.") +
   "\\n");
+if (process.env.GITHUB_OUTPUT) {
+  fs.appendFileSync(process.env.GITHUB_OUTPUT, `has_repairs=${changed.length ? "true" : "false"}\\n`);
+}
 for (const item of changed) console.log(`REPAIRED ${item.file}: ${item.reason}`);
 console.log(`SAFE_REPAIRS_APPLIED=${changed.length}`);
