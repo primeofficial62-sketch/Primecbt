@@ -76,7 +76,7 @@
 <link rel="stylesheet" href="/assets/phase4-index-inline-1.css?v=20261224">
 <link rel="stylesheet" href="prime-motion.css?v=1">
 
-<link rel="stylesheet" href="/assets/phase4-index-inline-2.css?v=20261229-get-started">
+<link rel="stylesheet" href="/assets/phase4-index-inline-2.css?v=20261230-welcome-flow-v2">
 
 
 
@@ -186,19 +186,33 @@
         </article>
       </div>
       <div class="pcbt-controls">
-        <button class="pcbt-start" id="pcbtGetStarted" type="button">Get Started <span aria-hidden="true">→</span></button>
         <div class="pcbt-dots" id="pcbtDots" aria-label="Welcome slides">
           <button type="button" class="is-active" data-go-slide="0" aria-label="Slide 1"></button><button type="button" data-go-slide="1" aria-label="Slide 2"></button><button type="button" data-go-slide="2" aria-label="Slide 3"></button><button type="button" data-go-slide="3" aria-label="Slide 4"></button><button type="button" data-go-slide="4" aria-label="Slide 5"></button>
         </div>
         <button class="pcbt-next" id="pcbtNext" type="button">Next <span aria-hidden="true">→</span></button>
       </div>
       <section class="pcbt-account" id="pcbtAccount" aria-labelledby="pcbtAccountTitle" tabindex="-1" hidden>
+        <div class="pcbt-account-visual" aria-hidden="true">
+          <svg viewBox="0 0 420 230" role="img" aria-label="Animated graduation cap and open book">
+            <circle class="pcbt-orbit" cx="210" cy="112" r="88"/>
+            <g class="pcbt-float">
+              <path class="pcbt-book" d="M92 132q58-26 118 8 60-34 118-8v61q-58-19-118 11-60-30-118-11z"/>
+              <path class="pcbt-lines" d="M210 140v63m-99-44q43-14 86 8m112-8q-43-14-86 8"/>
+            </g>
+            <g class="pcbt-cap">
+              <path d="m142 75 68-34 68 34-68 34z"/>
+              <path d="M163 86v25q47 27 94 0V86m21-11v45"/>
+            </g>
+            <circle class="pcbt-spark" cx="105" cy="58" r="7"/>
+            <circle class="pcbt-spark delay" cx="316" cy="67" r="6"/>
+            <path class="pcbt-check" d="m323 151 7 7 14-17"/>
+          </svg>
+        </div>
         <span class="pcbt-kicker">YOUR NEXT STEP STARTS HERE</span>
         <h2 id="pcbtAccountTitle">Get started with PRIME CBT</h2>
         <p>Create an account to begin learning, or sign in to continue your journey.</p>
         <a href="/signup.html" class="pcbt-account-signup">Create your account <span aria-hidden="true">→</span></a>
         <a href="/login.html?mode=login" class="pcbt-account-signin">Sign in to your account <span aria-hidden="true">→</span></a>
-        <button class="pcbt-account-back" id="pcbtAccountBack" type="button">Back to welcome</button>
       </section>
     </div>
 
@@ -232,9 +246,7 @@ if ("serviceWorker" in navigator) {
   var intro=document.getElementById('pcbtLogoIntro'),main=document.getElementById('pcbtMain');
   var slides=Array.from(root.querySelectorAll('.pcbt-slide')),dots=Array.from(root.querySelectorAll('[data-go-slide]'));
   var next=document.getElementById('pcbtNext');
-  var getStarted=document.getElementById('pcbtGetStarted');
   var account=document.getElementById('pcbtAccount');
-  var accountBack=document.getElementById('pcbtAccountBack');
   var menuButton=document.getElementById('pcbtMenuToggle'),menu=document.getElementById('pcbtMenu');
   var active=0,timer=null,started=false;
   function animateLogo(){
@@ -305,7 +317,7 @@ if ("serviceWorker" in navigator) {
   // Web Animations API. The logo animation is decorative, never a page gate.
   window.setTimeout(reveal,4200);
   try { animateLogo(); } catch(error) { console.warn('PRIME CBT logo animation unavailable; showing welcome page normally.',error); }
-  function show(index){active=Math.max(0,Math.min(index,slides.length-1));slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});animateActiveSlide(slides[active]);var finalSlideVisible=active===slides.length-1;root.classList.toggle('is-final-slide',finalSlideVisible);next.innerHTML=finalSlideVisible?'Continue <span aria-hidden="true">→</span>':'Next <span aria-hidden="true">→</span>';}
+  function show(index){active=Math.max(0,Math.min(index,slides.length-1));slides.forEach(function(slide,i){slide.classList.toggle('is-active',i===active)});dots.forEach(function(dot,i){dot.classList.toggle('is-active',i===active)});animateActiveSlide(slides[active]);var finalSlideVisible=active===slides.length-1;root.classList.toggle('is-final-slide',finalSlideVisible);next.innerHTML=finalSlideVisible?'Get Started <span aria-hidden="true">→</span>':'Next <span aria-hidden="true">→</span>';}
   function play(){if(timer)clearInterval(timer);timer=setInterval(function(){if(active<slides.length-1)show(active+1);else{clearInterval(timer);timer=null}},7200);}
   function showAccount(){
     if(timer){clearInterval(timer);timer=null;}
@@ -313,15 +325,7 @@ if ("serviceWorker" in navigator) {
     account.hidden=false;
     account.focus({preventScroll:true});
   }
-  function hideAccount(){
-    root.classList.remove('is-account-stage');
-    account.hidden=true;
-    show(active);
-    play();
-  }
   dots.forEach(function(dot){dot.addEventListener('click',function(){reveal();show(Number(dot.dataset.goSlide));play()})});
-  getStarted.addEventListener('click',showAccount);
-  accountBack.addEventListener('click',hideAccount);
   next.addEventListener('click',function(){if(active===slides.length-1){showAccount();return;}show(active+1);play()});
   menuButton.addEventListener('click',function(){var open=menu.classList.toggle('is-open');menuButton.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-hidden',String(!open));});
   document.addEventListener('click',function(e){if(menu.classList.contains('is-open')&&!menu.contains(e.target)&&!menuButton.contains(e.target)){menu.classList.remove('is-open');menuButton.setAttribute('aria-expanded','false');menu.setAttribute('aria-hidden','true')}});
