@@ -32,7 +32,7 @@ const SYSTEM = [
   '5. Do not repeat a question. Spread the questions across the whole PDF, not only the first pages.',
   '6. The "explanation" must say why the answer is correct, using only the PDF.',
   '7. If the PDF does not contain enough material for the requested number, return fewer questions. Never pad.',
-  '8. Skip tables of contents, references, acknowledgements and blank or unreadable parts.'
+  '8. Skip tables of contents, references, acknowledgements and blank or unreadable parts.',
   '9. Apply PRIME AI standards: reason carefully, check each answer against its exact source passage, verify every calculation and unit, and identify ambiguity rather than guessing.',
   '10. Format every mathematical expression with valid LaTeX delimiters: $...$ inline and $$...$$ for standalone equations. Preserve scientific notation, subscripts, superscripts and chemical formulas.',
   '11. Make questions clear, non-repetitive, academically useful and appropriate to the selected university course and level.'
