@@ -68,7 +68,8 @@ test("Google profile setup remains limited to newly created Google accounts", ()
 test("public entry and authentication pages expose only PRIME CBT University", () => {
   const landing = read("index.html");
   assert.ok(landing.includes('href="/signup.html"'));
-  assert.ok(landing.includes("getStarted.addEventListener('click',showAccount)"));
+  assert.ok(landing.includes("finalSlideVisible?'Get Started"));
+  assert.ok(!landing.includes('id="pcbtGetStarted"'));
   assert.ok(landing.includes('href="/signup.html" class="pcbt-account-signup"'));
   assert.ok(landing.includes('href="/login.html?mode=login" class="pcbt-account-signin"'));
   assert.ok(landing.includes("university learning, course-based practice and academic resources"));
