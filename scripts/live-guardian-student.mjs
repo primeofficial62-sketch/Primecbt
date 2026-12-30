@@ -26,11 +26,31 @@ try {
   await page.waitForFunction(() => !/\/login(?:\.html)?(?:[?#]|$)/i.test(location.pathname + location.search), null, { timeout: 25000 });
   const afterLogin = page.url();
   if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(afterLogin).pathname)) throw new Error("Student login did not leave the login page.");
-  const sessionBeforeReload = await page.evaluate(() => Boolean(window.PrimeAuth && window.PrimeAuth.client));
-  if (!sessionBeforeReload) throw new Error("Shared PrimeAuth client was not initialized after login.");
+  const storageKey = "sb-ibuqvaqlkpcqqreybiec-auth-token";
+  const readPersistedSession = async () => page.evaluate((expectedEmail) => {
+    const raw = window.localStorage.getItem("sb-ibuqvaqlkpcqqreybiec-auth-token");
+    if (!raw) return { present: false, accountMatches: false };
+    try {
+      const session = JSON.parse(raw);
+      return {
+        present: Boolean(session.access_token && session.refresh_token),
+        accountMatches: String(session.user && session.user.email || "").toLowerCase() === String(expectedEmail).toLowerCase()
+      };
+    } catch {
+      return { present: false, accountMatches: false };
+    }
+  }, email);
+  const sessionBeforeReload = await readPersistedSession();
+  if (!sessionBeforeReload.present || !sessionBeforeReload.accountMatches) {
+    throw new Error("A persisted Supabase session for the dedicated Guardian student was not found after login.");
+  }
   await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
   await page.waitForTimeout(1500);
   if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(page.url()).pathname)) throw new Error("Student session did not survive a page reload.");
+  const sessionAfterReload = await readPersistedSession();
+  if (!sessionAfterReload.present || !sessionAfterReload.accountMatches) {
+    throw new Error("The dedicated Guardian student's Supabase session did not persist after reload.");
+  }
   const journey = [];
   for (const path of ["/home", "/practice", "/materials"]) {
     const response = await page.goto(new URL(path, base).toString(), { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -40,7 +60,7 @@ try {
     if (!ok) throw new Error("Authenticated student route failed: " + path + " (HTTP " + (response?.status() || 0) + ", final " + finalPath + ")");
   }
   lines.push("- Result: PASS");
-  lines.push("- Login, session persistence after reload, and Home / Practice / Materials route access passed.");
+  lines.push("- Login, persisted Supabase session for the dedicated test account, session persistence after reload, and Home / Practice / Materials route access passed.");
   lines.push("- Routes: " + journey.map(x => x.path + " (" + x.status + ")").join(", "));
   console.log(JSON.stringify({ result: "PASS", journey, pageErrors: errors }));
   if (errors.length) throw new Error("Uncaught browser exceptions during student session: " + errors.join(" | "));
