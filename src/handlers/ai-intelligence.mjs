@@ -27,67 +27,27 @@ async function supa(url, key, token, path, options = {}) {
 }
 const errorText = (r, fallback) => r?.data?.message || r?.data?.details || r?.data?.hint || fallback;
 
-async function activeGeminiKeys(env, url) {
-  const keys = [];
-  const service = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (service) {
-    try {
-      const r = await fetch(url + "/rest/v1/api_keys?select=id,key,provider,exhausted_until,uses&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst", {
-        headers: { apikey: service, ...(service.startsWith("eyJ") ? { authorization: "Bearer " + service } : {}) },
-        signal: AbortSignal.timeout(6000)
-      });
-      if (r.ok) {
-        for (const row of await r.json()) {
-          if (row.key && (!row.provider || row.provider === "gemini") && (!row.exhausted_until || Date.parse(row.exhausted_until) <= Date.now())) keys.push({id:row.id,key:row.key,uses:Number(row.uses)||0});
-        }
-      }
-    } catch (error) { console.warn("PRIME embedding key-pool lookup failed:", error?.message || String(error)); }
-  }
-  if (env.GEMINI_API_KEY && !keys.some(item => item.key === env.GEMINI_API_KEY)) keys.push({id:null,key:env.GEMINI_API_KEY,uses:0});
-  return keys;
-}
-
-async function updateGeminiKey(env, url, key, limited, detail) {
-  const service = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (!service || !key?.id) return;
-  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ""));
-  const until = new Date(Date.now() + (daily ? 12 * 60 * 60 * 1000 : 60 * 1000)).toISOString();
-  const patch = limited
-    ? { exhausted_until: until, last_error: String(detail || "Gemini rate limited this key").slice(0,180) }
-    : { last_used: new Date().toISOString(), uses: (key.uses || 0) + 1, last_error: null };
-  try {
-    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
-      method:"PATCH",headers:{apikey:service,...(service.startsWith("eyJ")?{authorization:"Bearer "+service}:{}),"content-type":"application/json",Prefer:"return=minimal"},
-      body:JSON.stringify(patch),signal:AbortSignal.timeout(5000)
-    });
-  } catch (error) { console.warn("PRIME embedding key bookkeeping failed:",error?.message||String(error)); }
-}
-
 async function embed(env, url, value, taskType) {
-  const keys = await activeGeminiKeys(env, url);
-  if (!keys.length) throw new Error("Semantic search needs an active Gemini embedding key. Add one to the existing Gemini key pool or configure GEMINI_API_KEY.");
-  let lastStatus = 0;
-  for (const key of keys.slice(0, 3)) {
-    try {
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent", {
-        method: "POST",
-        headers: { "x-goog-api-key": key.key, "content-type": "application/json" },
-        body: JSON.stringify({
-          model: "models/gemini-embedding-001",
-          content: { parts: [{ text: value }] },
-          taskType,
-          outputDimensionality: 768
-        }),
-        signal: AbortSignal.timeout(20000)
-      });
-      const data = await response.json().catch(() => ({}));
-      if (response.ok && Array.isArray(data.embedding?.values) && data.embedding.values.length === 768) { await updateGeminiKey(env,url,key,false,""); return data.embedding.values; }
-      lastStatus = response.status;
-      if ([403,429,503].includes(response.status)) await updateGeminiKey(env,url,key,true,data?.error?.message || "");
-      if (response.status !== 429 && response.status !== 403 && response.status !== 503) break;
-    } catch (error) { console.warn("PRIME embedding request failed:", error?.message || String(error)); }
+  const apiKey = env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("OpenAI is not configured for PRIME semantic search. Set the OPENAI_API_KEY Worker secret.");
+  const response = await fetch("https://api.openai.com/v1/embeddings", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small",
+      input: String(value || "").slice(0, 20000),
+      dimensions: 768,
+      encoding_format: "float"
+    }),
+    signal: AbortSignal.timeout(30000)
+  });
+  const data = await response.json().catch(() => ({}));
+  const vector = data?.data?.[0]?.embedding;
+  if (!response.ok || !Array.isArray(vector) || vector.length !== 768 || vector.some(n => !Number.isFinite(n))) {
+    console.error("PRIME OpenAI embedding failed:", response.status, data?.error?.message || "Invalid 768-dimension vector");
+    throw new Error("OpenAI could not create a valid 768-dimension semantic-search vector (status " + response.status + ").");
   }
-  throw new Error("The embedding service did not return a valid 768-dimension vector (status " + lastStatus + ").");
+  return vector;
 }
 
 function chunkText(input, size = 1100, overlap = 140) {
