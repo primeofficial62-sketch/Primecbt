@@ -56,6 +56,15 @@ jobs:
           GUARDIAN_BROWSER_BASE_URL: "https://prime-cbt.name.ng"
         run: node scripts/live-guardian-browser.mjs
 
+      - name: Run authenticated student smoke test (optional dedicated test account)
+        id: student
+        continue-on-error: true
+        env:
+          GUARDIAN_BROWSER_BASE_URL: "https://prime-cbt.name.ng"
+          GUARDIAN_STUDENT_EMAIL: ${{ secrets.GUARDIAN_STUDENT_EMAIL }}
+          GUARDIAN_STUDENT_PASSWORD: ${{ secrets.GUARDIAN_STUDENT_PASSWORD }}
+        run: node scripts/live-guardian-student.mjs
+
       - name: Write audit summary
         if: always()
         run: |
@@ -66,7 +75,9 @@ jobs:
             echo "- Backend regression tests: ${{ steps.regression.outcome }}"
             echo "- Live public-route audit: ${{ steps.live.outcome }}"
             echo "- Browser diagnostics: ${{ steps.browser.outcome }}"
-            echo "- Scope note: public pages and unauthenticated browser checks only. Authenticated student/admin workflows and privileged backend diagnostics require dedicated isolated test accounts and scoped credentials."
+            echo "- Authenticated student test: ${{ steps.student.outcome }}"
+            echo "- Admin authenticated journey: not enabled; requires a dedicated least-privilege test-admin sign-in path."
+            echo "- Scope note: public pages and unauthenticated browser checks plus optional isolated student login. No live customer credentials or data are used."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload detailed audit report
@@ -79,7 +90,7 @@ jobs:
           retention-days: 30
 
       - name: Open or update an issue when checks fail
-        if: steps.regression.outcome == 'failure' || steps.live.outcome == 'failure' || steps.browser.outcome == 'failure'
+        if: steps.regression.outcome == 'failure' || steps.live.outcome == 'failure' || steps.browser.outcome == 'failure' || steps.student.outcome == 'failure'
         uses: actions/github-script@v7
         with:
           script: |
@@ -90,10 +101,11 @@ jobs:
               "- Backend regression tests: ${{ steps.regression.outcome }}",
               "- Live public-route audit: ${{ steps.live.outcome }}",
               "- Browser diagnostics: ${{ steps.browser.outcome }}",
+              "- Authenticated student test: ${{ steps.student.outcome }}",
               "- Workflow run: " + context.serverUrl + "/" + context.repo.owner + "/" + context.repo.repo + "/actions/runs/" + context.runId,
               "",
               "Download the workflow artifact for the detailed report. This alert does not authorize automatic production changes."
-            ].join("\\n");
+            ].join("\n");
             const { data: issues } = await github.rest.issues.listForRepo({
               owner: context.repo.owner, repo: context.repo.repo,
               state: "open", per_page: 100
