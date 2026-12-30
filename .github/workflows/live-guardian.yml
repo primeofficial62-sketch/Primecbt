@@ -37,6 +37,11 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
 
+      - name: Run repository JavaScript syntax audit
+        id: syntax
+        continue-on-error: true
+        run: node scripts/live-guardian-static-js.mjs
+
       - name: Run backend regression tests
         id: regression
         continue-on-error: true
@@ -72,6 +77,7 @@ jobs:
             echo "## PRIME CBT LIVE GUARDIAN"
             echo ""
             echo "- Scheduled cadence: every 2 hours (UTC)"
+            echo "- Repository JavaScript syntax audit: ${{ steps.syntax.outcome }}"
             echo "- Backend regression tests: ${{ steps.regression.outcome }}"
             echo "- Live public-route audit: ${{ steps.live.outcome }}"
             echo "- Browser diagnostics: ${{ steps.browser.outcome }}"
@@ -98,6 +104,7 @@ jobs:
             const body = [
               "An automated PRIME CBT health audit reported failures.",
               "",
+              "- Repository JavaScript syntax audit: ${{ steps.syntax.outcome }}",
               "- Backend regression tests: ${{ steps.regression.outcome }}",
               "- Live public-route audit: ${{ steps.live.outcome }}",
               "- Browser diagnostics: ${{ steps.browser.outcome }}",
