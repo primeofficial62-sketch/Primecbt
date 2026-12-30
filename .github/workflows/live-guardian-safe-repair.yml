@@ -78,7 +78,8 @@ jobs:
           git commit -m "fix: apply validated LIVE GUARDIAN safe repairs"
           git push origin "$branch"
           gh pr create --base main --head "$branch" --title "LIVE GUARDIAN: validated low-risk syntax repairs" --body "Automated allowlisted syntax-only repairs. Validation completed before PR creation: repository-wide JavaScript syntax scan, full backend regression suite, and Cloudflare Worker dry-run. No database, student, payment, entitlement, or authentication data was changed."
-          gh pr merge "$branch" --squash --auto --delete-branch
+          gh pr checks "$branch" --watch --fail-fast
+          gh pr merge "$branch" --squash --delete-branch
 
       - name: Report no-op audit
         if: steps.repair.outputs.has_repairs != 'true'
@@ -88,4 +89,4 @@ jobs:
         if: failure()
         run: |
           echo "Safe repair validation or guarded PR auto-merge did not complete. No direct push to production was attempted."
-          echo "If the PR is open but awaiting auto-merge, repository auto-merge and required-check settings may need to be enabled once."
+          echo "If the PR is open but awaiting auto-merge, required checks may be blocking the merge. The PR remains open; no production bypass is attempted."
