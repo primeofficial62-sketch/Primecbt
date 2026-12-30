@@ -90,7 +90,7 @@ jobs:
           retention-days: 30
 
       - name: Open or update an issue when checks fail
-        if: steps.regression.outcome == 'failure' || steps.live.outcome == 'failure' || steps.browser.outcome == 'failure' || steps.student.outcome == 'failure'
+        if: steps.syntax.outcome == 'failure' || steps.regression.outcome == 'failure' || steps.live.outcome == 'failure' || steps.browser.outcome == 'failure' || steps.student.outcome == 'failure'
         uses: actions/github-script@v7
         with:
           script: |
