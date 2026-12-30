@@ -644,7 +644,9 @@ test('assistant routes academic tasks through OpenAI while keeping research grou
   assert.match(assistant, /const key = env\.OPENAI_API_KEY/);
   assert.match(assistant, /web_search_preview/);
   assert.match(assistant, /if \(provider === 'openai'\)/);
-  assert.doesNotMatch(assistant, /providerChatStream\('gemini'|groqChatDetailed\(env, SUPABASE_URL, providerMessages/);
+  const routingBlock = assistant.slice(assistant.indexOf('const providerOrder ='), assistant.indexOf('for (const provider of providerOrder)'));
+  assert.match(routingBlock, /const providerOrder = \['openai'\]/);
+  assert.doesNotMatch(routingBlock, /gemini|groq|openrouter/i);
   assert.ok(assistant.includes('Never silently answer a requested web search with an ungrounded chat completion.'));
 });
 
