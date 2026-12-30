@@ -240,6 +240,7 @@ const TABLES = {
   community_rejected_items: { cols: ['status','review_category','review_note','reviewed_by','reviewed_at'], search: ['title','source_name','rejection_reason'], order: 'created_at', del: false },
   discussion_replies: { cols: [], search: ['body'], order: 'created_at', asc: true, del: true },
   test_results: { cols: [], search: ['course_title', 'course_code'], order: 'created_at', del: false },
+  institutions: { cols: ['name', 'type', 'ownership', 'state', 'label', 'faculties', 'is_active', 'updated_at'], search: ['name', 'state'], order: 'name', asc: true, del: true },
   schools: { cols: ['name', 'institution_type', 'unit_label', 'sort_order'], search: ['name'], order: 'sort_order', asc: true, del: true },
   colleges: { cols: ['name', 'sort_order', 'is_active'], search: ['name'], order: 'sort_order', asc: true, del: true },
   departments: { cols: ['school_id', 'faculty_id', 'college_id', 'name', 'sort_order', 'is_active'], search: ['name'], order: 'sort_order', asc: true, del: true },
@@ -449,7 +450,7 @@ async function authorizeSubadmin(actor, b) {
   if (['staff_pending_summary','staff_application_review','staff_application_bulk_approve','subadmin_lookup','subadmin_invite_create','subadmin_list','subadmin_update','subadmin_suspend','subadmin_remove','subadmin_activity_list','setup','change_pin','upgrade_pin','storage_usage_snapshot'].includes(action)) throw new HttpError(403,'This action is available to the main administrator only.');
   const allowed = actor.permissions || [];
   const has = (key) => allowed.includes(key) || allowed.includes(key.replace(/_(view|add|edit|delete)$/,'_manage')) || (key === 'pro_view' && allowed.includes('pro_unlimited_grant'));
-  const tableSections = {support_tickets:'support',reviews:'reviews',courses:'courses',materials:'materials',material_topics:'topics',questions:'questions',achievements:'achievements',discussion_posts:'posts',discussion_replies:'posts',connect_live_classes:'connect-classes',connect_campus_posts:'campus-feed',connect_campus_events:'campus-events',community_categories:'community-categories',community_opportunity_sources:'announcement-sources',community_news_sync_runs:'announcement-logs',community_rejected_items:'announcement-review',connect_groups:'connectgroups',connect_message_reports:'connectreports',test_results:'results',schools:'schools',colleges:'colleges',departments:'departments',faculties:'universities',levels:'levels',app_settings:'security',material_levels:'levels',api_keys:'apikeys',pro_packages:'pro',learning_topics:'learningstudio',learning_lessons:'learningstudio',learning_question_drafts:'learningstudio'};
+  const tableSections = {support_tickets:'support',reviews:'reviews',courses:'courses',materials:'materials',material_topics:'topics',questions:'questions',achievements:'achievements',discussion_posts:'posts',discussion_replies:'posts',connect_live_classes:'connect-classes',connect_campus_posts:'campus-feed',connect_campus_events:'campus-events',community_categories:'community-categories',community_opportunity_sources:'announcement-sources',community_news_sync_runs:'announcement-logs',community_rejected_items:'announcement-review',connect_groups:'connectgroups',connect_message_reports:'connectreports',test_results:'results',schools:'schools',institutions:'universities',colleges:'colleges',departments:'departments',faculties:'universities',levels:'levels',app_settings:'security',material_levels:'levels',api_keys:'apikeys',pro_packages:'pro',learning_topics:'learningstudio',learning_lessons:'learningstudio',learning_question_drafts:'learningstudio'};
   let permission = null;
   if (['list','save','remove'].includes(action)) {
     const table=String(b.table||'');
@@ -460,8 +461,8 @@ async function authorizeSubadmin(actor, b) {
     else if (section) permission=section+'_'+(action==='list'?'view':action==='remove'?'delete':(b.id?'edit':'add'));
     if (table==='courses' && action==='list' && (has('materials_add') || has('materials_view') || has('materials_bulk_import') || has('materials_drive_import') || has('courses_merge_duplicates') || has('questions_generate'))) return;
     if (table==='schools' && action==='list' && (has('campus-feed_view') || has('campus-feed_add') || has('campus-feed_edit') || has('campus-events_view') || has('campus-events_add') || has('campus-events_edit'))) return;
-    if (['schools','departments','faculties'].includes(table) && action==='list' && has('universities_view')) return;
-    if (['schools','departments','faculties'].includes(table) && action!=='list' && has('universities_manage')) return;
+    if (['schools','institutions','departments','faculties'].includes(table) && action==='list' && has('universities_view')) return;
+    if (['schools','institutions','departments','faculties'].includes(table) && action!=='list' && has('universities_manage')) return;
     if (table==='test_results' && action==='list' && has('results_export')) return;
     if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to '+action+' '+(section||'this data')+'.');
     return;
