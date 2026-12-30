@@ -15,7 +15,7 @@ try {
     const errors = [];
     const consoleErrors = [];
     const failedRequests = [];
-    page.on("pageerror", error => errors.push(String(error)));
+    page.on("pageerror", error => errors.push({ message: String(error), stack: error.stack || "" }));
     page.on("console", message => {
       if (message.type() === "error") consoleErrors.push(message.text());
     });
@@ -75,9 +75,9 @@ const lines = [
     `#### ${r.path}`,
     `- Final URL: ${r.final_url}`,
     ...(r.navigation_error ? [`- Navigation: ${r.navigation_error}`] : []),
-    ...r.page_errors.map(e => `- Uncaught JavaScript exception: ${e}`),
+    ...r.page_errors.map(e => `- Uncaught JavaScript exception: ${e.message}\\n  Stack: ${e.stack}`),
     ...r.console_errors.slice(0, 10).map(e => `- Console error: ${e}`),
-    ...r.failed_first_party_requests.map(e => `- First-party request failed: ${e.url} — ${e.error}`),
+    ...r.failed_first_party_requests.filter(e => e.error !== "net::ERR_ABORTED").map(e => `- First-party request failed: ${e.url} — ${e.error}`),
     ...(r.page_errors.length || r.console_errors.length || r.failed_first_party_requests.length ? [] : ["- No browser errors recorded."]),
     ""
   ]),
