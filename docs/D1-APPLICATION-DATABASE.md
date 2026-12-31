@@ -42,3 +42,10 @@ No old-Supabase export is assumed. Existing user identities continue to authenti
 `migrations/0005_admin_panel_control_plane.sql` adds the D1-owned control-plane tables required by the PIN-authenticated Admin Panel: PIN hash and lockout state, key/value settings and flags, sub-admin grants and invitations, activity history, unlimited-access grants, and premium subscription audit history. It is additive and deliberately does not seed a PIN or copy any user/payment records. The PIN is provisioned through a secure server-side setup flow and is never committed to source control.
 
 This migration is only the schema foundation. The Admin API still requires a route-by-route D1 data-access replacement and parity tests before the Worker can switch away from legacy PostgREST. Do not remove its current database dependency until that replacement is complete and verified.
+
+
+## Academic catalogue phase 1 additions
+
+- `migrations/0006_content_studio_catalogue.sql` preserves departmental course identities and native learning topics/lessons separately from canonical question-bank courses.
+- `migrations/0007_course_syllabus_topics.sql` adds the distinct canonical syllabus-topic catalogue used by Practice and Materials. PDF-derived material topics remain a separate source and are not collapsed into syllabus or learning topics.
+- These are schema and API foundations only. They do not represent a historical row transfer. Course, syllabus-topic, learning-topic and lesson data still require a verified source export, import and count reconciliation before cutover.
