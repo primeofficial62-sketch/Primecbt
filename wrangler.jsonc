@@ -19,7 +19,8 @@
     {
       "binding": "DB",
       "database_name": "primecbt",
-      "database_id": "05d9fd38-018b-49a8-b58c-4667b656ad29"
+      "database_id": "05d9fd38-018b-49a8-b58c-4667b656ad29",
+      "migrations_dir": "migrations"
     }
   ],
   "r2_buckets": [
