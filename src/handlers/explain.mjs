@@ -117,15 +117,14 @@ async function cloudflareExplanation(env, prompt, system = SYSTEM) {
 export async function handleExplain(request, env, ctx) {
   const cfg = settings(env);
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  const authHeader = request.headers.get("authorization") || "";
+  const token = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : authHeader.trim();
+  if (!token) return json({ error: "Please log in to use AI explanations." }, 401);
   if (!cfg.publicKey || cfg.url !== AUTH_URL || !cfg.db || typeof cfg.db.prepare !== "function") {
     return json({ error: "PDF AI is not connected to the current Auth and D1 services.", code: "AI_CONFIGURATION_MISSING" }, 503);
   }
 
-  let token = "";
   try {
-    token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-    if (!token) return json({ error: "Please log in to use AI explanations." }, 401);
-
     const authResponse = await fetch(AUTH_URL + "/auth/v1/user", {
       headers: { apikey: cfg.publicKey, Authorization: "Bearer " + token },
       signal: AbortSignal.timeout(7000)
