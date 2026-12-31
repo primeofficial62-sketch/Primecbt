@@ -532,7 +532,7 @@ test('PDF explanations use a shared refundable daily allowance while Premium byp
   assert.match(explain, /page_explanations/);
   assert.match(explain, /D1 Gemini key lookup failed/);
   assert.doesNotMatch(explain, /prime_premium_feature_allowed|reserve_ai_explanation|finish_ai_explanation|studentRpc/);
-  assert.match(explain, /crypto\.randomUUID\(\)/);
+  assert.match(workerEntry, /crypto\\.randomUUID\\(\\)/);
   assert.match(study, /maxOutputTokens: 3000/);
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
@@ -1085,7 +1085,7 @@ test('Speak again replays the last Groq voice response', async () => {
 test('Groq TTS recovers only keys disabled by the legacy 403 misclassification', async () => {
   const provider = await readFile(new URL('../src/lib/ai-provider.mjs', import.meta.url), 'utf8');
   assert.match(provider, /\[Groq TTS 403\] Invalid or revoked key/);
-  assert.match(provider, /enabled=eq\.false/);
+  assert.match(provider, /enabled=0/);
   assert.match(provider, /enabled=1,last_error=NULL/);
   assert.match(provider, /if \(stale\.length\) cache\.clear\(\)/);
 });
