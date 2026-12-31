@@ -118,3 +118,35 @@ test("OAuth callback pages hide the sign-in UI until callback routing completes"
     assert.match(source, /document\.documentElement\.style\.visibility = ''/);
   }
 });
+
+
+test("legacy existing users are provisioned with the entered password and must verify email", () => {
+  const login = read("login.html");
+  assert.match(login, /Existing students are being onboarded to the fresh Auth project/);
+  assert.match(login, /supabaseClient\.auth\.signUp\(\{/);
+  assert.match(login, /options: \{ emailRedirectTo: window\.location\.origin \+ '\/auth\.html\?mode=login' \}/);
+  assert.match(login, /We created your new PRIME CBT login/);
+  assert.match(login, /verifyOtp\(\{[\s\S]*?type: 'signup'/);
+});
+
+test("an existing Auth identity is never mistaken for a newly provisioned legacy account", () => {
+  const login = read("login.html");
+  assert.match(login, /data\.user && Array\.isArray\(data\.user\.identities\) && data\.user\.identities\.length === 0/);
+  assert.match(login, /resetPasswordForEmail\(email\)/);
+  assert.match(login, /type: 'recovery'/);
+});
+
+test("new email registrations require OTP verification before entering the app", () => {
+  const signup = read("signup.html");
+  assert.match(signup, /auth\.signUp\(\{/);
+  assert.match(signup, /data\.session[\s\S]*?Email confirmation is required/);
+  assert.match(signup, /verifyOtp\(\{[\s\S]*?type: 'signup'/);
+});
+
+test("email verification routes immediately after Supabase returns a verified session", () => {
+  for (const name of ["login.html", "signup.html"]) {
+    const source = read(name);
+    assert.match(source, /verifyOtp\(\{[\s\S]*?type: 'signup'/);
+    assert.doesNotMatch(source, /setTimeout\(\(\) => routeAfterAuth\(verifiedData\.session\), 700\)/);
+  }
+});
