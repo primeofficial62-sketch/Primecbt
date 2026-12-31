@@ -6,8 +6,8 @@ export default function createLessonImageHandler(env) {
     if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
     const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Please sign in to generate lesson illustrations." }, 401);
-    const supabaseUrl = env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co";
-    const supabaseKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+    const supabaseUrl = env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+    const supabaseKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
     try {
       const who = await fetch(supabaseUrl + "/auth/v1/user", {
         headers: { apikey: supabaseKey, Authorization: "Bearer " + token },
