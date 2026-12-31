@@ -7,7 +7,7 @@
   if (!root || root.PrimeLocalStore) return;
   var DB_NAME = "prime-cbt-browser-cache-v1", DB_VERSION = 1, STORE = "entries";
   var DEFAULT_TTL = 15 * 60 * 1000, MAX_TTL = 24 * 60 * 60 * 1000;
-  var MAX_RECORD_BYTES = 2 * 1024 * 1024, dbPromise = null, memory = new Map();
+  var MAX_RECORD_BYTES = 2 * 1024 * 1024, MAX_ENTRIES = 250, dbPromise = null, memory = new Map();
   var allowedNamespaces = new Set(["catalog","courses","topics","question-bank","materials-index","dashboard-summary","public-announcements","learning-reference"]);
   var safePreferenceKeys = new Set(["theme","sound","reduced-motion","last-opened-tab"]);
   function cleanPart(value) { return String(value == null ? "" : value).trim().replace(/[^a-zA-Z0-9._:-]/g, "").slice(0,180); }

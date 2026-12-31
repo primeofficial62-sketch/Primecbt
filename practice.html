@@ -165,6 +165,14 @@ function courseLevel(course) {
   const match = String(course.code || course.title || '').match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);
   return match ? Number(match[1]) * 100 : 0;
 }
+// Cache only public course metadata and published learning content. Personal
+// course selections, profile data, exam attempts and entitlements stay live.
+async function getLocalCachedValue(namespace, key, loader, ttlMs) {
+  const cache = window.PrimeLocalStore;
+  if (!cache || typeof cache.getOrFetch !== 'function') return loader();
+  const result = await cache.getOrFetch(namespace, key, loader, { ttlMs });
+  return result.value;
+}
 async function loadStudentCourseScope() {
   const { data: authData, error: authError } = await sb.auth.getSession();
   currentUser = authData && authData.session && authData.session.user;
@@ -241,7 +249,7 @@ async function loadCourses() {
   });
   // Question totals are secondary, but never silently turn a slow response
   // into permanent zero counts. Retry transient network/timeout failures.
-  const countsPromise = (async () => {
+  const countsPromise = getLocalCachedValue('question-bank', 'question-counts', async () => {
     let lastError = null;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
@@ -253,27 +261,28 @@ async function loadCourses() {
       }
       if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 900));
     }
-    console.error('[practice] question_counts failed after retries:', lastError);
+    throw lastError || new Error('Question counts could not be loaded');
+  }, 60 * 1000).catch(error => {
+    console.error('[practice] question_counts failed after retries:', error);
     return null;
-  })();
-  let catalogueResult;
+  });
+  let catalogueRows;
   try {
-    catalogueResult = await sb.from('courses')
-      .select('id,title,code,description')
-      .order('code', { ascending: true });
+    catalogueRows = await getLocalCachedValue('catalog', 'courses', async () => {
+      const result = await sb.from('courses')
+        .select('id,title,code,description')
+        .order('code', { ascending: true });
+      if (result.error) throw result.error;
+      return result.data || [];
+    }, 5 * 60 * 1000);
   } catch (error) {
     loaded = true; courses = []; render();
     showHomeError(error && error.message ? error.message : 'Could not load the course catalogue.');
     return;
   }
-  if (catalogueResult.error) {
-    loaded = true; courses = []; render();
-    showHomeError(catalogueResult.error.message || 'Could not load the course catalogue.');
-    return;
-  }
 
   const pick = (r, ks) => { for (const k of ks) if (r[k] != null && r[k] !== '') return r[k]; return ''; };
-  catalogueCourses = (catalogueResult.data || []).map(c => ({
+  catalogueCourses = (catalogueRows || []).map(c => ({
     ...c,
     title: pick(c, ['title','name','course_name','course_title','subject']) || 'Untitled course',
     code: pick(c, ['code','course_code']),
@@ -399,36 +408,47 @@ async function loadTopics(course) {
   // courses and PDF topics were requested one after another, multiplying delay
   // on mobile data. Each source is bounded and optional.
   const jobs = [];
+  const idsKey = ids.map(String).sort().join('-');
   if (ids.length && !['agr207','frm211'].includes(String(code||'').toLowerCase().replace(/[^a-z0-9]+/g,''))) {
-    jobs.push(sb.from('course_syllabus_topics')
-      .select('id,course_id,title,description,sort_order').in('course_id', ids)
-      .eq('status', 'published').order('sort_order', { ascending: true })
-      .then(result => {
-        if (result.error) throw result.error;
-        (result.data || []).forEach(t => add({ topic:t.title, description:t.description||'', topic_key:t.id, question_count:0, focused_count:0, syllabus_topic_id:t.id }, 'syllabus'));
-      }).catch(e => console.warn('Could not load course syllabus topics.', e)));
+    jobs.push(getLocalCachedValue('topics', 'syllabus-' + idsKey, async () => {
+      const result = await sb.from('course_syllabus_topics')
+        .select('id,course_id,title,description,sort_order').in('course_id', ids)
+        .eq('status', 'published').order('sort_order', { ascending: true });
+      if (result.error) throw result.error;
+      return result.data || [];
+    }, 10 * 60 * 1000).then(topics => {
+      (topics || []).forEach(t => add({ topic:t.title, description:t.description||'', topic_key:t.id, question_count:0, focused_count:0, syllabus_topic_id:t.id }, 'syllabus'));
+    }).catch(e => console.warn('Could not load course syllabus topics.', e)));
 
-    jobs.push(sb.from('department_courses')
-      .select('id,course_id,course_code,course_title').in('course_id', ids)
-      .then(async result => {
-        if (result.error) throw result.error;
-        const departments = result.data || [];
-        if (!departments.length) return;
-        const topicResult = await sb.from('learning_topics')
-          .select('id,department_course_id,title,description,sort_order')
-          .in('department_course_id', departments.map(x=>x.id))
-          .eq('status','published').order('sort_order',{ascending:true});
-        if (topicResult.error) throw topicResult.error;
-        const dcById = new Map(departments.map(x=>[String(x.id),x]));
-        (topicResult.data||[]).forEach(t=>add({topic:t.title,description:t.description||'',topic_key:t.id,question_count:0,focused_count:0,lesson_topic_id:t.id,department_course_id:t.department_course_id,department_course:dcById.get(String(t.department_course_id))},'lessons'));
-      }).catch(e => console.warn('Could not load native learning topics.', e)));
+    jobs.push(getLocalCachedValue('topics', 'native-' + idsKey, async () => {
+      const result = await sb.from('department_courses')
+        .select('id,course_id,course_code,course_title').in('course_id', ids);
+      if (result.error) throw result.error;
+      const departments = result.data || [];
+      if (!departments.length) return [];
+      const topicResult = await sb.from('learning_topics')
+        .select('id,department_course_id,title,description,sort_order')
+        .in('department_course_id', departments.map(x=>x.id))
+        .eq('status','published').order('sort_order',{ascending:true});
+      if (topicResult.error) throw topicResult.error;
+      const dcById = new Map(departments.map(x=>[String(x.id),x]));
+      return (topicResult.data || []).map(t => ({
+        topic:t.title, description:t.description||'', topic_key:t.id, question_count:0,
+        focused_count:0, lesson_topic_id:t.id, department_course_id:t.department_course_id,
+        department_course:dcById.get(String(t.department_course_id))
+      }));
+    }, 10 * 60 * 1000).then(topics => {
+      (topics || []).forEach(t => add(t, 'lessons'));
+    }).catch(e => console.warn('Could not load native learning topics.', e)));
   }
   if (code) {
-    jobs.push(rpcWithRetry('get_course_topics', { p_code: code })
-      .then(({ data, error }) => {
-        if (error) throw error;
-        (data || []).forEach(t => add(t, 'pdf'));
-      }).catch(e => console.warn('Could not load PDF-derived course topics.', e)));
+    jobs.push(getLocalCachedValue('topics', 'pdf-' + code.toLowerCase().replace(/[^a-z0-9]+/g,''), async () => {
+      const result = await rpcWithRetry('get_course_topics', { p_code: code });
+      if (result.error) throw result.error;
+      return result.data || [];
+    }, 10 * 60 * 1000).then(topics => {
+      (topics || []).forEach(t => add(t, 'pdf'));
+    }).catch(e => console.warn('Could not load PDF-derived course topics.', e)));
   }
   await Promise.allSettled(jobs);
   topicCache[cacheKey] = { state: rows.length ? 'ready' : 'error', rows: rows, source: rows.map(x=>x.source).filter((x,i,a)=>a.indexOf(x)===i).join('+') || 'none', error: rows.length ? '' : 'No topics or readable course PDF topics are available yet.' };
@@ -596,12 +616,19 @@ $('backBtn').addEventListener('click', event => {
 // One popstate listener owns both the on-screen arrow and the device Back action.
 window.addEventListener('popstate', restorePracticeRoute);
 
-let rt; const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1500); };
+let rt; const refetch = () => {
+  const cache = window.PrimeLocalStore;
+  if (cache && typeof cache.remove === 'function') cache.remove('catalog', 'courses').catch(() => {});
+  clearTimeout(rt);
+  rt = setTimeout(loadCourses, 1500);
+};
 sb.channel('practice-live')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refetch)
   .on('postgres_changes', { event: '*', schema: 'public', table: 'student_department_courses', filter: currentUser ? 'user_id=eq.' + currentUser.id : undefined }, refetch)
   .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
-loadCourses();
+// Deferred shared cache scripts are ready before DOMContentLoaded.
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadCourses, { once: true });
+else loadCourses();
 </script>
 
 
