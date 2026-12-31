@@ -79,7 +79,7 @@ async function auditR2MaterialInventory() {
       for (const object of objects) {
         const key = String(object.key || "").toLowerCase();
         if (key.endsWith(".pdf")) pdf++;
-        else if (/\\.(pptx?|docx?|txt)$/.test(key)) otherDocs++;
+        else if ([".ppt",".pptx",".doc",".docx",".txt"].some(ext => key.endsWith(ext))) otherDocs++;
         bytes += Number(object.size || 0);
       }
       cursor = payload.result_info?.is_truncated ? (payload.result_info?.cursor || "") : "";
