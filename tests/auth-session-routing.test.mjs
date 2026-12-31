@@ -39,6 +39,13 @@ test("signup email verification returns through the shared auth callback page", 
   assert.match(auth, /routeAfterAuth\(session\)/);
 });
 
+test("Google sign-in from login always clears stale next destinations and opens the dashboard", () => {
+  const login = read("login.html");
+  assert.match(login, /urlParams\.get\(\x27oauth\x27\) === \x271\x27/);
+  assert.match(login, /sessionStorage\.removeItem\(NEXT_KEY\)/);
+  assert.match(login, /window\.location\.replace\(\x27\/home\.html\x27\)/);
+});
+
 test("Google sign-in redirects back to the page that initiated authentication", () => {
   const login = read("login.html");
   const signup = read("signup.html");
