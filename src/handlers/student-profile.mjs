@@ -8,9 +8,9 @@ class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 async function authenticate(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) throw new HttpError(401, "Sign in to access your student profile.");
-  const url = String(env.SUPABASE_AUTH_URL || env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const url = String(env.SUPABASE_AUTH_URL || env.SUPABASE_URL || "").replace(/\/$/, "");
   const publicKey = env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || "";
   if (!url || !publicKey) throw new HttpError(503, "Authentication verification is temporarily unavailable.");
   const response = await fetch(url + "/auth/v1/user", {
@@ -30,6 +30,7 @@ async function ensureProfile(db, user) {
   if (!profile || profile.profile_status !== "active") throw new HttpError(403, "This student profile is not active.");
   return profile;
 }
+// Never accept verification_status or profile_status from a student-controlled request.
 const PROFILE_FIELDS = new Set([
   "institution_id", "faculty_id", "department_id", "programme_id", "academic_level_id",
   "matriculation_number", "display_name", "phone_number"
