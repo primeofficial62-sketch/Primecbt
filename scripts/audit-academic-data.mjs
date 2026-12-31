@@ -83,6 +83,67 @@ async function auditDirectoryParity() {
   console.log("TURSO_CONTENT_EXTERNAL_ID_GROUPS:", JSON.stringify(externalMappings.rows.map(row => Object.fromEntries(Object.entries(row)))));
 }
 
+async function auditDirectoryIdParity() {
+  const tables = {
+    institutions: ["id", "name", "slug"],
+    faculties: ["id", "institution_id", "name", "slug"],
+    departments: ["id", "institution_id", "faculty_id", "name", "slug"],
+    programmes: ["id", "institution_id", "department_id", "name", "slug", "status"],
+    academic_levels: ["id", "institution_id", "level_code", "level_name", "sort_order"],
+  };
+  const d1 = {}, remote = {};
+  for (const [table, fields] of Object.entries(tables)) {
+    d1[table] = await d1Query(`SELECT ${fields.join(",")} FROM "${table}"`);
+    const result = await turso.execute(`SELECT ${fields.join(",")} FROM "${table}"`);
+    remote[table] = result.rows.map(row => Object.fromEntries(Object.entries(row)));
+  }
+  const parity = {};
+  for (const [table, fields] of Object.entries(tables)) {
+    const d1ById = new Map(d1[table].map(row => [String(row.id), row]));
+    const remoteById = new Map(remote[table].map(row => [String(row.id), row]));
+    const commonIds = [...d1ById.keys()].filter(id => remoteById.has(id));
+    const mismatches = commonIds.filter(id => fields.some(field => String(d1ById.get(id)[field] ?? "") !== String(remoteById.get(id)[field] ?? "")));
+    const missingRows = remote[table].filter(row => !d1ById.has(String(row.id)));
+    const d1SlugKeys = new Set(d1[table].filter(row => row.institution_id && row.slug).map(row => String(row.institution_id) + "|" + String(row.slug)));
+    const slugConflicts = table === "faculties" || table === "departments"
+      ? missingRows.filter(row => d1SlugKeys.has(String(row.institution_id) + "|" + String(row.slug))).length
+      : 0;
+    parity[table] = {
+      d1_count: d1[table].length,
+      turso_count: remote[table].length,
+      shared_ids: commonIds.length,
+      missing_in_d1: missingRows.length,
+      missing_in_turso: d1[table].filter(row => !remoteById.has(String(row.id))).length,
+      shared_row_mismatches: mismatches.length,
+      d1_unique_slug_conflicts: slugConflicts,
+    };
+  }
+  const d1InstitutionIds = new Set(d1.institutions.map(row => String(row.id)));
+  const tursoFacultyIds = new Set(remote.faculties.map(row => String(row.id)));
+  const tursoDepartmentIds = new Set(remote.departments.map(row => String(row.id)));
+  const d1DepartmentIds = new Set(d1.departments.map(row => String(row.id)));
+  const refs = {
+    turso_faculties_missing_d1_institution: remote.faculties.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,
+    turso_departments_missing_d1_institution: remote.departments.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,
+    turso_departments_missing_turso_faculty: remote.departments.filter(row => row.faculty_id && !tursoFacultyIds.has(String(row.faculty_id))).length,
+    d1_programmes_missing_d1_department: d1.programmes.filter(row => !d1DepartmentIds.has(String(row.department_id))).length,
+    turso_programmes_missing_turso_department: remote.programmes.filter(row => !tursoDepartmentIds.has(String(row.department_id))).length,
+  };
+  const pass = parity.institutions.missing_in_d1 === 0 &&
+    parity.institutions.missing_in_turso === 0 &&
+    parity.institutions.shared_row_mismatches === 0 &&
+    parity.faculties.missing_in_turso === 0 &&
+    parity.departments.missing_in_turso === 0 &&
+    parity.faculties.shared_row_mismatches === 0 &&
+    parity.departments.shared_row_mismatches === 0 &&
+    parity.faculties.d1_unique_slug_conflicts === 0 &&
+    parity.departments.d1_unique_slug_conflicts === 0 &&
+    Object.values(refs).every(value => value === 0);
+  console.log("DIRECTORY_ID_PARITY:", JSON.stringify(parity));
+  console.log("DIRECTORY_FOREIGN_KEY_PREFLIGHT:", JSON.stringify(refs));
+  console.log("DIRECTORY_BACKFILL_PREFLIGHT:", pass ? "PASS" : "REVIEW_REQUIRED");
+}
+
 async function auditR2MaterialInventory() {
   const base = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/prime-cbt-pdfs/objects`;
   let cursor = "";
@@ -132,6 +193,7 @@ try {
     return result.rows.map(row => Object.fromEntries(Object.entries(row)));
   });
   await auditDirectoryParity();
+  await auditDirectoryIdParity();
   console.log("\nAUDIT_MODE: READ_ONLY");
   console.log("No INSERT, UPDATE, DELETE, schema changes, student rows, or record contents were requested.");
 } finally {
