@@ -390,68 +390,86 @@ function parseObject(value) {
   try { return JSON.parse(String(value || '{}')); } catch { return {}; }
 }
 
-async function studentData(user, token, today) {
-  const meta = user.user_metadata || {};
+async function studentData(user, today) {
   const lines = [
     `Today is ${new Date(dayMs(today)).toLocaleDateString('en-GB', {
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
     })} (${today}).`,
   ];
-
-  // Profile: name, school, department, level, XP, streak
-  let prof = {};
+  const db = env.DB;
+  if (!db || typeof db.prepare !== "function") {
+    lines.push("Student profile and study-plan context is temporarily unavailable.");
+    return lines.join("\n");
+  }
   try {
-    const rows = await getRows(`profiles?select=*&id=eq.${user.id}&limit=1`, token);
-    prof = rows[0] || {};
-  } catch (err) {
-    console.error('profile lookup failed:', err);
+    const profile = await db.prepare(`
+      SELECT sp.display_name,sp.metadata_json,
+        i.name AS institution_name,d.name AS department_name,
+        p.name AS programme_name,al.level_code AS level_code
+      FROM student_profiles sp
+      LEFT JOIN institutions i ON i.id=sp.institution_id
+      LEFT JOIN departments d ON d.id=sp.department_id
+      LEFT JOIN programmes p ON p.id=sp.programme_id
+      LEFT JOIN academic_levels al ON al.id=sp.academic_level_id
+      WHERE sp.auth_user_id=?1 LIMIT 1
+    `).bind(user.id).first();
+    const meta = parseObject(profile?.metadata_json);
+    const name = profile?.display_name || user.user_metadata?.full_name || user.user_metadata?.name;
+    if (name) lines.push(`Student name: ${name}`);
+    const school = profile?.institution_name || meta.institution || meta.school;
+    if (school) lines.push(`University: ${school}`);
+    const department = profile?.department_name || meta.department;
+    if (department) lines.push(`Department: ${department}`);
+    const programme = profile?.programme_name || meta.programme;
+    if (programme) lines.push(`Programme: ${programme}`);
+    const level = profile?.level_code || meta.level;
+    if (level) lines.push(`Level: ${level}`);
+    if (meta.xp != null) lines.push(`XP: ${meta.xp}`);
+    if (meta.streak != null) lines.push(`Study streak: ${plural(Number(meta.streak) || 0, 'day')}`);
+    const examDate = [meta.exam_date, user.user_metadata?.exam_date].find(d => typeof d === "string" && DATE_RE.test(d.slice(0,10)));
+    if (examDate) {
+      const d = examDate.slice(0,10);
+      const left = Math.round((dayMs(d) - dayMs(today)) / 86400000);
+      lines.push(`Exam date: ${d} (${left >= 0 ? plural(left, 'day') + ' away' : 'already passed'})`);
+    } else lines.push("Exam date: not set yet.");
+
+    const planRow = await db.prepare("SELECT id,title,metadata_json FROM study_plans WHERE auth_user_id=?1 AND status='active' ORDER BY updated_at DESC LIMIT 1")
+      .bind(user.id).first();
+    if (planRow) {
+      const planMeta = parseObject(planRow.metadata_json);
+      const plan = planMeta.study_plan || planMeta.plan || planMeta;
+      const bits = [];
+      if (plan.target_score) bits.push(`target score ${plan.target_score}`);
+      if (plan.daily_time) bits.push(`${plan.daily_time} per study day`);
+      if (Array.isArray(plan.days) && plan.days.length) bits.push(`study days: ${plan.days.join(', ')}`);
+      lines.push(`Study plan: ${planRow.title || bits.join('; ') || 'active'}`);
+      const summary = await db.prepare(`
+        SELECT
+          SUM(CASE WHEN completed_at IS NOT NULL THEN 1 ELSE 0 END) AS done,
+          SUM(CASE WHEN completed_at IS NULL AND substr(scheduled_for,1,10)>=?2 THEN 1 ELSE 0 END) AS upcoming,
+          SUM(CASE WHEN completed_at IS NULL AND substr(scheduled_for,1,10)<?2 THEN 1 ELSE 0 END) AS overdue
+        FROM study_plan_items WHERE study_plan_id=?1
+      `).bind(planRow.id,today).first();
+      const done = Number(summary?.done || 0), upcoming = Number(summary?.upcoming || 0), overdue = Number(summary?.overdue || 0);
+      lines.push(`Study sessions: ${done} completed, ${upcoming} upcoming, ${overdue} overdue (not done and past due).`);
+      const next = await db.prepare("SELECT scheduled_for,title FROM study_plan_items WHERE study_plan_id=?1 AND completed_at IS NULL AND scheduled_for>=?2 ORDER BY scheduled_for ASC,sort_order ASC LIMIT 5")
+        .bind(planRow.id,today).all();
+      if (next.results?.length) lines.push(`Next sessions: ${next.results.map(t => `${String(t.scheduled_for || '').slice(0,10)} - ${t.title}`).join('; ')}`);
+    } else {
+      const fallbackPlan = meta.study_plan;
+      if (fallbackPlan && typeof fallbackPlan === "object") {
+        const bits = [];
+        if (fallbackPlan.target_score) bits.push(`target score ${fallbackPlan.target_score}`);
+        if (fallbackPlan.daily_time) bits.push(`${fallbackPlan.daily_time} per study day`);
+        if (Array.isArray(fallbackPlan.days) && fallbackPlan.days.length) bits.push(`study days: ${fallbackPlan.days.join(', ')}`);
+        lines.push(`Study plan: ${bits.join('; ') || 'created'}`);
+      } else lines.push("Study plan: not created yet.");
+    }
+  } catch (error) {
+    console.warn("D1 student context lookup failed:", error?.message || String(error));
+    lines.push("Some student profile or study-plan context could not be loaded right now.");
   }
-
-  const name = prof.full_name || prof.name || meta.full_name || meta.name;
-  if (name) lines.push(`Student name: ${name}`);
-  const school = prof.institution || prof.school;
-  if (school) lines.push(`University: ${school}`);
-  if (prof.department) lines.push(`Department: ${prof.department}`);
-  if (prof.level) lines.push(`Level: ${prof.level}`);
-  if (prof.xp) lines.push(`XP: ${prof.xp}`);
-  if (prof.streak) lines.push(`Study streak: ${plural(Number(prof.streak) || 0, 'day')}`);
-
-  const examDate = [meta.exam_date, prof.exam_date].find((d) => typeof d === 'string' && DATE_RE.test(d.slice(0, 10)));
-  if (examDate) {
-    const d = examDate.slice(0, 10);
-    const left = Math.round((dayMs(d) - dayMs(today)) / 86400000);
-    lines.push(`Exam date: ${d} (${left >= 0 ? plural(left, 'day') + ' away' : 'already passed'})`);
-  } else {
-    lines.push('Exam date: not set yet.');
-  }
-
-  const p = meta.study_plan;
-  if (p && typeof p === 'object') {
-    const bits = [];
-    if (p.target_score) bits.push(`target score ${p.target_score}`);
-    if (p.daily_time) bits.push(`${p.daily_time} per study day`);
-    if (Array.isArray(p.days) && p.days.length) bits.push(`study days: ${p.days.join(', ')}`);
-    lines.push(`Study plan: ${bits.join('; ') || 'created'}`);
-  } else {
-    lines.push('Study plan: not created yet.');
-  }
-
-  try {
-    const base = `study_tasks?select=id&user_id=eq.${user.id}`;
-    const [done, upcoming, overdue, next] = await Promise.all([
-      countRows(`${base}&is_done=eq.true`, token),
-      countRows(`${base}&is_done=eq.false&due_date=gte.${today}`, token),
-      countRows(`${base}&is_done=eq.false&due_date=lt.${today}`, token),
-      getRows(`study_tasks?select=due_date,title&user_id=eq.${user.id}&is_done=eq.false&due_date=gte.${today}&order=due_date.asc&limit=5`, token),
-    ]);
-    lines.push(`Study sessions: ${done} completed, ${upcoming} upcoming, ${overdue} overdue (not done and past due).`);
-    if (next.length) lines.push(`Next sessions: ${next.map((t) => `${t.due_date} - ${t.title}`).join('; ')}`);
-  } catch (err) {
-    console.error('study_tasks lookup failed:', err);
-    lines.push('Study sessions: could not be loaded right now.');
-  }
-
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 // Recent test results. Every plain field of each row is passed on, so it works with your table as it is.
