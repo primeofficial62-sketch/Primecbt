@@ -7,11 +7,10 @@
     (function () {
       var params = new URLSearchParams(window.location.search);
       if (params.get('oauth') === '1' || params.has('code')) {
-        document.documentElement.classList.add('prime-oauth-return');
+        document.documentElement.style.visibility = 'hidden';
       }
     })();
   </script>
-  <style>html.prime-oauth-return body { visibility: hidden !important; }</style>
 <meta name="robots" content="noindex, nofollow">
   <title>PRIME CBT — Sign In</title>
   <link rel="icon" type="image/svg+xml" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
@@ -2330,7 +2329,7 @@ resendResetLink.addEventListener('click', async (e) => {
     goNext(true);
   }
   // Auth UI is visible immediately; session restoration runs in the background.
-  const showPage = () => { document.documentElement.classList.remove('prime-oauth-return'); };
+  const showPage = () => { document.documentElement.style.visibility = ''; };
 
   // Detect a return from Google (PKCE "?code=" or implicit "#access_token=" or an error)
   const returnParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
