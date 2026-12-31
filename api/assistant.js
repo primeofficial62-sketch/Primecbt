@@ -44,7 +44,7 @@ async function groqSearchStream(env, messages, maxTokens, deepResearch) {
     ? '\n\nDEEP RESEARCH MODE: Research the question using the browser search tool. Investigate multiple relevant angles, compare credible sources, identify uncertainty and disagreements, and produce a structured report with an executive summary, key findings, evidence, limitations and conclusion. Include source URLs and do not invent citations.'
     : '\n\nWEB SEARCH MODE: Use the browser search tool for current information where useful. Answer directly, distinguish current facts from background knowledge, and include source URLs. Do not invent citations or claim to have searched if no sources were returned.';
   const searchMessages = [{ role: 'system', content: base + instructions }, ...messages.filter((m) => m.role !== 'system')];
-  const response = await groqChat(env, SUPABASE_URL, searchMessages, {
+  const response = await groqChat(env, AUTH_URL, searchMessages, {
     model: env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-120b', maxTokens, timeoutMs: 90000, stream: false, reasoningEffort: env.GROQ_REASONING_EFFORT || 'high',
     temperature: 0.3, tools: [{ type: 'browser_search' }]
   });
@@ -363,7 +363,7 @@ async function providerChatStream(provider, messages, maxTokens, requestId = '')
       });
       if (response.ok && response.body) {
         if (key.id && SUPABASE_SERVICE_KEY) {
-          fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
+          fetch(`${AUTH_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
             method: 'PATCH',
             headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
             body: JSON.stringify({ last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null })
@@ -378,14 +378,14 @@ async function providerChatStream(provider, messages, maxTokens, requestId = '')
         const patch = response.status === 429
           ? { exhausted_until: new Date(Date.now() + 60000).toISOString(), last_error: '[' + provider + ' ' + response.status + '] ' + detail }
           : { last_error: '[' + provider + ' ' + response.status + '] ' + detail };
-        fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
+        fetch(`${AUTH_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
           method: 'PATCH',
           headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
           body: JSON.stringify(patch)
         }).catch(() => {});
       }
       if (response.status === 401 && key.id && SUPABASE_SERVICE_KEY) {
-        fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
+        fetch(`${AUTH_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
           method: 'PATCH',
           headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
           body: JSON.stringify({ enabled: false, last_error: '[' + provider + ' 401] Invalid or revoked key' })
@@ -402,9 +402,9 @@ const dayMs = (s) => Date.parse(`${s}T00:00:00Z`);
 
 // ---------- Supabase helpers (use the student's own token, so RLS applies) ----------
 async function countRows(path, token) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+  const r = await fetch(`${AUTH_URL}/rest/v1/${path}`, {
     method: 'HEAD',
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, Prefer: 'count=exact' },
+    headers: { apikey: AUTH_KEY, Authorization: `Bearer ${token}`, Prefer: 'count=exact' },
     signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) throw new Error(`count ${r.status}`);
@@ -413,8 +413,8 @@ async function countRows(path, token) {
 }
 
 async function getRows(path, token) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+  const r = await fetch(`${AUTH_URL}/rest/v1/${path}`, {
+    headers: { apikey: AUTH_KEY, Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) throw new Error(`rows ${r.status}`);
@@ -425,9 +425,9 @@ async function getRows(path, token) {
 // apply a per-isolate fallback so a database outage does not disable the assistant.
 async function useQuota(token, limit = DAILY_LIMIT, userId = 'unknown') {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ai_use_quota`, {
+    const r = await fetch(`${AUTH_URL}/rest/v1/rpc/ai_use_quota`, {
       method: 'POST',
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { apikey: AUTH_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_limit: Math.max(1, Number(limit) || DAILY_LIMIT) }),
       signal: AbortSignal.timeout(6000),
     });
@@ -663,8 +663,8 @@ return async function handler(request) {
   let user;
   let whoResponse;
   try {
-    whoResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+    whoResponse = await fetch(`${AUTH_URL}/auth/v1/user`, {
+      headers: { apikey: AUTH_KEY, Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(8000),
     });
     if (!whoResponse.ok) return json({ error: 'Your session has expired. Please sign in again.' }, 401);
@@ -697,7 +697,7 @@ return async function handler(request) {
     const speechText = typeof body.text === 'string' ? body.text.trim() : '';
     if (!speechText || speechText.length > 200) return json({ error: 'Speech text must be between 1 and 200 characters.' }, 400);
     const voice = ['autumn','diana','hannah','austin','daniel','troy'].includes(body.voice) ? body.voice : 'hannah';
-    const audio = await groqSpeech(env, SUPABASE_URL, speechText, { voice });
+    const audio = await groqSpeech(env, AUTH_URL, speechText, { voice });
     if (!audio || !audio.ok || !audio.body) {
       const status = Number(audio?.status) || 503;
       const providerMessage = String(audio?.message || '').replace(/[\\r\\n]+/g, ' ').slice(0, 220);
@@ -769,8 +769,8 @@ return async function handler(request) {
   const asksForCourseSources = !!courseCode || /\b(uploaded|lecture|course material|course notes|pdf|source passage|according to my notes|from the material)\b/i.test(last.content);
   const learningMemoryPromise = (async () => {
     try {
-      const response = await fetch(SUPABASE_URL + '/rest/v1/ai_learning_profiles?select=profile&user_id=eq.' + encodeURIComponent(user.id) + '&limit=1', {
-        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token },
+      const response = await fetch(AUTH_URL + '/rest/v1/ai_learning_profiles?select=profile&user_id=eq.' + encodeURIComponent(user.id) + '&limit=1', {
+        headers: { apikey: AUTH_KEY, Authorization: 'Bearer ' + token },
         signal: AbortSignal.timeout(5000)
       });
       if (!response.ok) return 'No saved adaptive learning profile is available yet.';
@@ -801,13 +801,13 @@ return async function handler(request) {
           (asksForCourseSources || asksForPersonalContext) && last.content.length > 12 ? (async () => {
             const [quoted, semanticCourse, semanticMemory] = await Promise.all([
               asksForCourseSources ? (courseCode && !courseId ? Promise.resolve('') : excerpts(last.content, token, courseId).catch(() => '')) : Promise.resolve(''),
-              asksForCourseSources ? retrieveCourseKnowledge(env, SUPABASE_URL, SUPABASE_KEY, token, user.id, last.content, {
+              asksForCourseSources ? retrieveCourseKnowledge(env, AUTH_URL, AUTH_KEY, token, user.id, last.content, {
                 kind: 'course_material', course_code: courseCode, limit: 8
               }).catch((error) => {
                 console.warn('PRIME semantic course retrieval unavailable; using existing excerpts:', error?.message || String(error));
                 return [];
               }) : Promise.resolve([]),
-              asksForPersonalContext ? retrieveCourseKnowledge(env, SUPABASE_URL, SUPABASE_KEY, token, user.id, last.content, {
+              asksForPersonalContext ? retrieveCourseKnowledge(env, AUTH_URL, AUTH_KEY, token, user.id, last.content, {
                 kind: 'conversation_memory', limit: 5
               }).catch((error) => {
                 console.warn('PRIME saved academic memory retrieval unavailable:', error?.message || String(error));
@@ -926,7 +926,7 @@ return async function handler(request) {
       if (openAiResponse) response = new Response(openAiResponse.body, { headers: streamHeaders('openai') });
     } else if (provider === 'groq') {
       const groqModel = image ? (env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b') : (env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-120b');
-      const result = await groqChatDetailed(env, SUPABASE_URL, providerMessages, {
+      const result = await groqChatDetailed(env, AUTH_URL, providerMessages, {
         model: groqModel, maxTokens, timeoutMs, stream: true, temperature: image ? 0.4 : 0.5,
         reasoningEffort: env.GROQ_REASONING_EFFORT || 'high'
       });
