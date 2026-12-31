@@ -68,6 +68,21 @@ async function audit(label, query) {
 }
 
 
+async function auditDirectoryParity() {
+  console.log("\nDIRECTORY_ROW_PARITY (D1 is the target application authority; Turso is the current comparison source):");
+  for (const table of ["institutions", "faculties", "departments", "programmes", "academic_levels"]) {
+    const d1Rows = await d1Query(`SELECT COUNT(*) AS row_count FROM "${table}"`);
+    const tursoRows = await turso.execute(`SELECT COUNT(*) AS row_count FROM "${table}"`);
+    console.log(table + ": D1=" + Number(d1Rows[0]?.row_count || 0) + ", Turso=" + Number(tursoRows.rows[0]?.row_count || 0));
+  }
+  const materialRows = await turso.execute("SELECT status,COUNT(*) AS row_count FROM course_materials GROUP BY status ORDER BY status");
+  console.log("TURSO_COURSE_MATERIALS_STATUS:", JSON.stringify(materialRows.rows.map(row => Object.fromEntries(Object.entries(row)))));
+  const materialMapping = await turso.execute("SELECT COUNT(*) AS total, SUM(CASE WHEN course_id IS NULL THEN 1 ELSE 0 END) AS unmapped, SUM(CASE WHEN status='duplicate' THEN 1 ELSE 0 END) AS duplicate, COUNT(DISTINCT source_etag) AS unique_etags FROM course_materials");
+  console.log("TURSO_COURSE_MATERIALS_MAPPING:", JSON.stringify(materialMapping.rows.map(row => Object.fromEntries(Object.entries(row)))));
+  const externalMappings = await turso.execute("SELECT source_system,source_table,target_table,COUNT(*) AS mapping_count FROM content_external_ids GROUP BY source_system,source_table,target_table ORDER BY source_system,source_table,target_table");
+  console.log("TURSO_CONTENT_EXTERNAL_ID_GROUPS:", JSON.stringify(externalMappings.rows.map(row => Object.fromEntries(Object.entries(row)))));
+}
+
 async function auditR2MaterialInventory() {
   const base = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/prime-cbt-pdfs/objects`;
   let cursor = "";
@@ -116,6 +131,7 @@ try {
     const result = await turso.execute(sql);
     return result.rows.map(row => Object.fromEntries(Object.entries(row)));
   });
+  await auditDirectoryParity();
   console.log("\nAUDIT_MODE: READ_ONLY");
   console.log("No INSERT, UPDATE, DELETE, schema changes, student rows, or record contents were requested.");
 } finally {

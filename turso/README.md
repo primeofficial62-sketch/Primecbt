@@ -4,20 +4,15 @@ Turso is the authoritative database for academic catalogue and assessment conten
 
 ## Ownership boundary
 
-Turso is the dedicated source of truth for academic course and assessment content used by Practice, Mock Exams, Materials topic navigation and question generation. It stores:
-- canonical course codes, titles, descriptions, credits and prerequisites;
-- course offerings by programme, academic level, session and semester;
-- course syllabus topics and subtopics;
-- questions, answer options, correct answers and explanations;
-- past-question sources and examination metadata;
-- practice, revision, quiz and mock-exam question sets;
-- categories, source references, import batches and source-to-target ID mappings.
+Turso is the dedicated academic-content database for course offerings, syllabus topics/subtopics, question banks/options/explanations, past-question sources and question sets used by Practice, Mock Exams, Materials topic navigation and question generation. It also currently contains the R2 course-material registry metadata. PDF binaries remain in Cloudflare R2.
 
-**D1 remains the main application database.** D1 owns student profiles and academic attributes, matriculation numbers, the authoritative institutional directory (institutions, faculties, departments, programmes and levels), course selections/registrations/enrolments, payments, subscriptions, entitlements, admin permissions, community, notifications, study plans, learning progress, exam history, AI usage, provider-key configuration, settings and audit records. D1 is authoritative for institutional directory rows; Turso may hold reference copies for academic-content foreign keys. Any minimal D1 course rows needed for student registration are operational projections, not a second authority for questions or syllabus content.
+**D1 is the intended main application database.** D1 owns student profiles and academic attributes, matriculation numbers, course selections/registrations/enrolments, payments, subscriptions, entitlements, admin permissions, community, notifications, study plans, learning progress, exam history, AI usage, provider-key configuration, settings and audit records. D1 is the target authority for the operational institution directory and application-facing material metadata.
 
-Supabase is authentication-only. R2 stores PDF/file binaries. D1 stores material metadata and R2 object references; Turso stores verified structured academic content extracted from those files. Turso does not own student identities, sessions, payments, subscriptions, entitlements, exam attempts or student progress.
+**The live directory and material metadata are not yet reconciled.** D1 currently has 377 institutions, 11 faculties and 54 departments. Turso has 377 institutions, 1,997 faculties and 9,855 departments. D1 and Turso both have 56 programmes and 6 academic levels. Turso currently holds 139 `course_materials` registry rows and 11,787 `content_external_ids` mappings, while D1's `materials` table has 0 rows. Do not treat the Turso directory or registry as a second long-term authority; reconcile stable IDs and relationships, then backfill verified operational directory and material metadata into D1 without deleting source rows.
 
-The schema migration has been applied, but the read-only production audit on 2026-12-31 found no imported institution/course/topic/question content in Turso; only seeded question categories were present. D1's institutional directory contains 377 institutions, 11 faculties, 54 departments, 56 programmes and 6 academic levels. The audited D1 course/content tables were empty. Do not switch live Practice, Mock Exams, Materials or question-generation reads to Turso until verified source content has been imported and reconciled. The retired old Supabase project is not a migration source and must never be accessed.
+The 2026-12-31 read-only audit found no courses, offerings, topics, subtopics or questions in Turso; it found 4 seeded question categories and 2 content import batches. The 139 R2 PDF objects total 395,265,208 bytes with 110 unique ETags. Original R2 objects and duplicates are retained. Course-code/title candidates must be reviewed before any course or question records are created.
+
+Supabase is authentication-only. Turso does not own student identities, sessions, payments, subscriptions, entitlements, exam attempts or student progress. The retired old Supabase project is not a migration source and must never be accessed.
 
 ## Apply schema
 
