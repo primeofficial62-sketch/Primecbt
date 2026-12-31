@@ -26,7 +26,7 @@
   var initialSettled = false;
   var initialSession = new Promise(function (resolve) { resolveInitial = resolve; });
   var authSubscription = client.auth.onAuthStateChange(function (event, session) {
-    if (!initialSettled && (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT')) {
+    if (!initialSettled && event === 'INITIAL_SESSION') {
       initialSettled = true;
       resolveInitial({ event: event, session: session || null });
     }
