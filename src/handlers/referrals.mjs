@@ -38,8 +38,8 @@ async function sha256(value) {
 export async function handleReferrals(request, env) {
   try {
     if (request.method !== "GET" && request.method !== "POST") throw new HttpError(405, "Method not allowed.");
-    const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-    const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+    const url = String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+    const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
     const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
     if (request.method === "GET") {
       await authenticate(request, url, publicKey);
