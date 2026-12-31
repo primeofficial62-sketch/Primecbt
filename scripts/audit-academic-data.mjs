@@ -139,6 +139,8 @@ async function auditDirectoryIdParity() {
     parity.departments.missing_in_turso === 0 &&
     parity.faculties.shared_row_mismatches === 0 &&
     parity.departments.shared_row_mismatches === 0 &&
+    parity.programmes.missing_in_d1 === 0 && parity.programmes.missing_in_turso === 0 && parity.programmes.shared_row_mismatches === 0 &&
+    parity.academic_levels.missing_in_d1 === 0 && parity.academic_levels.missing_in_turso === 0 && parity.academic_levels.shared_row_mismatches === 0 &&
     parity.faculties.d1_unique_slug_conflicts === 0 &&
     parity.departments.d1_unique_slug_conflicts === 0 &&
     Object.values(refs).every(value => value === 0);
