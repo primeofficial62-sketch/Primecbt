@@ -1,3 +1,4 @@
+export { PrimeCBT } from "./durable-objects/prime-cbt.mjs";
 import createAssistantHandler from "../api/assistant.js";
 import createLessonImageHandler from "../api/lesson-image.js";
 import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
