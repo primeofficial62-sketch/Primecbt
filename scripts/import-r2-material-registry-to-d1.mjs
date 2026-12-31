@@ -137,6 +137,9 @@ for (const row of sourceRows) {
     if (!original || String(original.status) === "duplicate") {
       throw new Error(`Duplicate link for registry row ${row.id} is unresolved or chained; no writes performed.`);
     }
+    if (normalizeEtag(original.source_etag) !== normalizeEtag(row.source_etag)) {
+      throw new Error(`Duplicate link for registry row ${row.id} does not share its original ETag; no writes performed.`);
+    }
   }
 }
 const duplicateCount = sourceRows.filter(row => String(row.status) === "duplicate").length;
