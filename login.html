@@ -2298,6 +2298,13 @@ resendResetLink.addEventListener('click', async (e) => {
     if (routed || !session?.user) return;
     routed = true;
     markReturningUser();
+    // Google sign-in from the login page must always enter the dashboard.
+    // Clear any stale protected-page destination left in this browser session.
+    if (urlParams.get('oauth') === '1') {
+      try { sessionStorage.removeItem(NEXT_KEY); } catch (error) {}
+      window.location.replace('/home.html');
+      return;
+    }
     // Fresh-account login: do not query the old Supabase profile/role tables
     // or block a valid Supabase Auth session on a missing legacy profile.
     goNext(true);
