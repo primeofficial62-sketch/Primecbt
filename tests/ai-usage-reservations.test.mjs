@@ -4,11 +4,11 @@ import { readFile } from "node:fs/promises";
 import { groqChatDetailed } from "../src/lib/ai-provider.mjs";
 const read=path=>readFile(new URL(path,import.meta.url),"utf8");
 test("AI reservations share one Lagos-day counter and failed generations are refunded",async()=>{
- const migration=await read("../supabase/migrations/20261227155031_gpa_cgpa_cloud_sync_and_ai_usage_reservations.sql"),worker=await read("../src/index.mjs");
+ const migration=await read("../supabase/migrations/20261227155031_gpa_cgpa_cloud_sync_and_ai_usage_reservations.sql"),worker=await read("../src/index.mjs"),usage=await read("../src/handlers/ai-usage.mjs");
  assert.match(migration,/create table if not exists public\.ai_tool_usage_reservations/);assert.match(migration,/enable row level security/);
  assert.match(migration,/pg_advisory_xact_lock/);assert.match(migration,/public\.premium_usage_events/);assert.match(migration,/public\.ai_quota_ledger/);
  assert.match(migration,/status='reserved'/);assert.match(migration,/status='failed'/);assert.match(migration,/status='success'/);
- assert.match(worker,/prime_reserve_ai_usage/);assert.match(worker,/prime_finish_ai_usage/);assert.match(worker,/p_success: response\.ok/);
+ assert.match(worker,/reserveAiUsage/);assert.match(worker,/finishAiUsageReservationD1/);assert.match(worker,/settleAiUsageResponse/);assert.match(usage,/ai_usage_reservations/);assert.match(usage,/ai_usage_events/);assert.match(usage,/Africa\/Lagos/);assert.doesNotMatch(usage,/ibuqvaqlkpcqqreybiec|prime_reserve_ai_usage|prime_finish_ai_usage/);
 });
 test("Groq provider rotation retries another key after an invalid first key",async()=>{
  const original=globalThis.fetch,calls=[],base="https://rotation-"+Date.now()+".supabase.co";
