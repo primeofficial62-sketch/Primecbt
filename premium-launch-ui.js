@@ -2,8 +2,8 @@
   "use strict";
   var path = (location.pathname || "").toLowerCase().replace(/\/$/, "");
   if (/^\/(?:practice|cbt|mock|results)(?:[-/]|\.|$)/.test(path) || path.indexOf("/admin") === 0 || /^\/(?:login|signup|auth|premium)(?:\.html)?$/.test(path)) return;
-  var supabaseUrl = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-  var supabaseKey = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  var supabaseUrl = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+  var supabaseKey = "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   var client = null, launchChecked = false, launchIsLive = false, planLaunchLive = false, planTestAccess = false, checkInFlight = false, libraryLoading = false, notice = null;
   var premiumPage = /^\/(?:ai-tutor|ai-assistant|ai-learning-tools|gpa-cgpa-planner|offline|my-study-plan)(?:\.html)?$/.test(path);
 

@@ -398,7 +398,7 @@ async function handlePost(url, key, challenge, user, body) {
   }
 }
 export async function processEndedChallenges(env) {
-  const url = (env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
+  const url = (env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY || "";
   if (!url || !key) throw new Error("Quiz challenge service credentials are missing.");
   const now = nowIso();
@@ -442,8 +442,8 @@ export async function processEndedChallenges(env) {
 export async function handleChallenges(request, env) {
   try {
     if (request.method !== "GET" && request.method !== "POST") throw new HttpError(405, "Method not allowed.");
-    const url = (env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-    const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+    const url = (env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+    const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
     const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
     if (!url || !publicKey || !serviceKey) throw new HttpError(503, "Quiz Challenges are not configured yet.");
     const user = await authenticate(request, url, publicKey);

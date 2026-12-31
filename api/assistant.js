@@ -8,8 +8,8 @@ import { PRIME_AI_INTELLIGENCE_STANDARD } from "../src/lib/prime-ai-standard.mjs
 
 
 export default function createAssistantHandler(env) {
-const SUPABASE_URL = env.SUPABASE_URL || 'https://ibuqvaqlkpcqqreybiec.supabase.co';
-const SUPABASE_KEY = env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+const SUPABASE_URL = env.SUPABASE_URL || 'https://ndwoatgzmrsvedvgbrpe.supabase.co';
+const SUPABASE_KEY = env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y';
 const SUPABASE_SERVICE_KEY = env.SUPABASE_SERVICE_ROLE_KEY || '';
 // Use currently supported Gemini Developer API model IDs. Older 2.5 IDs were retired
 // on October 20, 2026 and returned 404s in production.

@@ -28,7 +28,7 @@
   }
   function savedAccessToken(){
     try{
-      var key='sb-ibuqvaqlkpcqqreybiec-auth-token';
+      var key='sb-ndwoatgzmrsvedvgbrpe-auth-token';
       var saved=JSON.parse(localStorage.getItem(key)||'null');
       var session=saved&&(saved.currentSession||saved);
       return session&&session.access_token||'';

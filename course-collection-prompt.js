@@ -7,8 +7,8 @@
   if (window.__primeCourseCollectionStarted) return;
   window.__primeCourseCollectionStarted = true;
 
-  const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+  const SUPABASE_URL = 'https://ndwoatgzmrsvedvgbrpe.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y';
   const SUPABASE_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
   const empty = (value) => !value || !String(value).trim();
 

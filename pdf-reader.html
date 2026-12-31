@@ -8,7 +8,7 @@
 
   <!-- Start network connections immediately -->
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  <link rel="preconnect" href="https://ibuqvaqlkpcqqreybiec.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://ndwoatgzmrsvedvgbrpe.supabase.co" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="responsive.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css">
@@ -211,8 +211,8 @@
 
   <!-- Inline modules are deferred, so this runs right after pdf.js has loaded -->
   <script type="module">
-    const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+    const SUPABASE_URL = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
     const SB_SCRIPTS = [
       "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
       "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"
@@ -494,7 +494,7 @@
     }
     function cachedReaderToolsUserId() {
       try {
-        const session = JSON.parse(localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token') || 'null');
+        const session = JSON.parse(localStorage.getItem('sb-ndwoatgzmrsvedvgbrpe-auth-token') || 'null');
         return session && session.user && typeof session.user.id === 'string' ? session.user.id : null;
       } catch { return null; }
     }

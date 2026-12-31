@@ -1,4 +1,4 @@
--- PRIME CBT Connect messaging completion. Applied to Supabase project ibuqvaqlkpcqqreybiec.
+-- PRIME CBT Connect messaging completion. Applied to Supabase project ndwoatgzmrsvedvgbrpe.
 -- Message attachments/replies/moderation, group administration, invitations, read receipts.
 alter table public.connect_group_messages add column if not exists attachment_url text, add column if not exists attachment_name text, add column if not exists attachment_type text, add column if not exists reply_to_id uuid references public.connect_group_messages(id) on delete set null, add column if not exists edited_at timestamptz, add column if not exists deleted_at timestamptz;
 alter table public.messages add column if not exists attachment_url text, add column if not exists attachment_name text, add column if not exists attachment_type text, add column if not exists reply_to_id uuid references public.messages(id) on delete set null, add column if not exists edited_at timestamptz, add column if not exists deleted_at timestamptz, add column if not exists delivered_at timestamptz default now();

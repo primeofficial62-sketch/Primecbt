@@ -9,8 +9,8 @@
   var activeFlags = {};
   if (!tutorPage && !toolsPage && !readerPage && !materialsPage && !hasTutorLink) return;
 
-  var URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-  var KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  var URL = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+  var KEY = "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   function loadSupabase() {
     if (window.supabase && window.supabase.createClient) return Promise.resolve(window.supabase);
     return new Promise(function (resolve, reject) {

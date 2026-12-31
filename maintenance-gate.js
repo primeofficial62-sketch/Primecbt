@@ -1,7 +1,7 @@
 (function () {
-  var REF = 'ibuqvaqlkpcqqreybiec';
+  var REF = 'ndwoatgzmrsvedvgbrpe';
   var RPC = 'https://' + REF + '.supabase.co/rest/v1/rpc/site_access';
-  var KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+  var KEY = 'sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y';
 
   // never block the login page or the admin panel
   if (/(^|\/)(auth|admin)(\.html)?\/?$/i.test(location.pathname)) return;

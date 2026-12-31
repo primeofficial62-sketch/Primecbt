@@ -125,12 +125,15 @@ test('lesson-only third-party libraries load on demand rather than at Materials 
   assert.match(learn, /const rendererReady=ensureLessonRenderer\(\)/);
 });
 
-test('authentication and PDF reader critical scripts retain their original execution mode', () => {
+test('authentication pages reuse the single PRIME Auth client and preserve critical script modes', () => {
   assert.match(home, /prime-auth\.js[\s\S]*?profile-gate\.js/);
+  for (const page of authPages.slice(0, 3)) {
+    assert.match(page, /prime-auth\.js/);
+    assert.match(page, /window\.PrimeAuth && window\.PrimeAuth\.client/);
+    assert.doesNotMatch(page, /window\.supabase\.createClient\s*\(/);
+    assert.doesNotMatch(page, /SUPABASE_URL\s*=/);
+  }
   assert.match(authPages[0], /Nigerian institutions/);
-  assert.match(authPages[0], /SUPABASE_URL/);
-  assert.match(authPages[1], /SUPABASE_URL/);
-  assert.match(authPages[2], /SUPABASE_URL/);
   assert.match(authPages[3], /<script type="module">[\s\S]*loadMaterial\(\)/);
   assert.doesNotMatch(home + authPages.join(' '), /phase4-(?:home-dashboard|signup|login|auth|pdf-reader)-runtime\.js/);
   assert.ok(home.length < 100000);

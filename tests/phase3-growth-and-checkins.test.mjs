@@ -178,7 +178,7 @@ test("Home, Profile and admin expose Phase 3 features without mixing check-in po
   assert.match(checkinApi, /prime_daily_checkin/);
   assert.doesNotMatch(checkinApi, /profiles.*xp|xp.*profiles/);
   assert.match(sharedNav, /daily-checkin\.js/);
-  assert.match(dailyCheckin, /sb-ibuqvaqlkpcqqreybiec-auth-token/);
+  assert.match(dailyCheckin, /sb-ndwoatgzmrsvedvgbrpe-auth-token/);
   assert.match(dailyCheckin, /sessionStorage/);
 });
 

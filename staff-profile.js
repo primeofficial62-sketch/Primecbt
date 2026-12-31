@@ -1,6 +1,6 @@
 (()=>{'use strict';
-const URL='https://ibuqvaqlkpcqqreybiec.supabase.co';
-const KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+const URL='https://ndwoatgzmrsvedvgbrpe.supabase.co';
+const KEY='sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y';
 const $=id=>document.getElementById(id);
 const clean=v=>String(v??'').trim();
 const escapeText=v=>clean(v)||'Not provided';
