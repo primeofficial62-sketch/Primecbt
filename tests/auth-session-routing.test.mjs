@@ -5,20 +5,19 @@ import test from "node:test";
 const read = (name) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const authPages = ["auth.html", "login.html", "signup.html"];
 
-test("OAuth auth-state callbacks defer routing until outside Supabase's internal lock", () => {
+test("Auth pages use one shared INITIAL_SESSION gate and avoid competing route listeners", () => {
   for (const name of authPages) {
     const source = read(name);
-    assert.match(source, /onAuthStateChange\(\(event, session\) => \{[\s\S]*?window\.setTimeout\(function \(\) \{ routeAfterAuth\(session\); \}, 0\);/, name);
-    const callback = source.match(/onAuthStateChange\(\(event, session\) => \{([\s\S]*?)\n\s*\}\);/);
-    assert.ok(callback, name + " must have a bounded auth-state callback");
-    assert.doesNotMatch(callback[1].replace(/window\.setTimeout\(function \(\) \{ routeAfterAuth\(session\); \}, 0\);/, ""), /routeAfterAuth\(session\)/);
+    assert.match(source, /PrimeAuth\.waitForInitialSession\(\)\.then/ , name);
+    assert.match(source, /window\.setTimeout\(function \(\) \{ routeAfterAuth\(initial\.session\); \}, 0\)/, name);
+    assert.doesNotMatch(source, /supabaseClient\.auth\.onAuthStateChange\(\(event, session\)/, name);
   }
 });
 
-test("OAuth return handling routes both INITIAL_SESSION and SIGNED_IN events", () => {
+test("OAuth return handling waits for the shared initial session before routing", () => {
   for (const name of authPages) {
     const source = read(name);
-    assert.match(source, /event === 'SIGNED_IN' \|\| event === 'INITIAL_SESSION'/, name);
+    assert.match(source, /isOAuthReturn/, name);
     assert.match(source, /urlParams\.has\('code'\)/, name);
     assert.match(source, /returnParams\.has\('access_token'\)/, name);
   }
@@ -43,8 +42,11 @@ test("signup email verification returns through the shared auth callback page", 
 test("Google sign-in redirects back to the page that initiated authentication", () => {
   const login = read("login.html");
   const signup = read("signup.html");
-  assert.match(login, /redirectTo: 'https:\/\/prime-cbt\.name\.ng\/login\.html\?oauth=1'/);
-  assert.match(signup, /redirectTo: 'https:\/\/prime-cbt\.name\.ng\/signup\.html\?oauth=1'/);
+  assert.match(login, /PrimeAuth\.signInWithGoogle\('\/login\.html\?oauth=1'\)/);
+  assert.match(signup, /PrimeAuth\.signInWithGoogle\('\/signup\.html\?oauth=1'\)/);
+  const shared = read('prime-auth.js');
+  assert.match(shared, /PRODUCTION_ORIGIN = 'https:\/\/prime-cbt\.name\.ng'/);
+  assert.match(shared, /redirectTo: oauthRedirect\(path\)/);
 });
 
 test("authentication next destinations reject external origins and executable URLs", () => {
