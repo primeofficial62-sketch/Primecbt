@@ -56,6 +56,21 @@ const topicBindingMigration = await readFile(new URL('../supabase/migrations/202
 
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
+test('AI usage, provider keys and PDF explanation cache are D1-backed with Supabase Auth-only verification', () => {
+  assert.match(workerEntry, /reserveAiUsage/);
+  assert.match(workerEntry, /finishAiUsageReservationD1/);
+  assert.match(workerEntry, /settleAiUsageResponse/);
+  assert.match(aiUsageHandler, /SUPABASE_AUTH_URL/);
+  assert.match(aiUsageHandler, /ai_usage_reservations/);
+  assert.match(aiUsageHandler, /ai_usage_events/);
+  assert.match(aiUsageHandler, /premium_unlimited_users/);
+  assert.match(aiUsageHandler, /Africa\\/Lagos/);
+  assert.doesNotMatch(aiUsageHandler, /ibuqvaqlkpcqqreybiec|\\/rest\\/v1\\/|prime_reserve_ai_usage|prime_finish_ai_usage/);
+  assert.doesNotMatch(explainHandler, /ibuqvaqlkpcqqreybiec|\\/rest\\/v1\\/|studentRpc|reserve_ai_explanation/);
+  assert.doesNotMatch(aiProvider, /SUPABASE_SERVICE_ROLE_KEY|\\/rest\\/v1\\/api_keys/);
+  assert.match(explainHandler, /page_explanations/);
+});
+
 test('student-facing AI routes enforce the matching Premium feature entitlement', () => {
   assert.match(workerEntry, /AI_PROTECTED_PATHS/);
   assert.match(workerEntry, /reserveAiUsage/);
