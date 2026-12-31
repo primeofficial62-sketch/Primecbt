@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+const source=await readFile(new URL("../prime-local-storage.js",import.meta.url),"utf8");
+const worker=await readFile(new URL("../src/index.mjs",import.meta.url),"utf8");
+test("browser cache helper parses and exposes its shared API",()=>{assert.doesNotThrow(()=>new vm.Script(source));for(const name of ["get:get","set:set","remove:remove","clearUser:clearUser","getOrFetch:getOrFetch","cleanup:cleanup","estimate:estimate"])assert.ok(source.includes(name));});
+test("cache is allowlisted and excludes sensitive record categories",()=>{assert.match(source,/allowedNamespaces/);assert.match(source,/question-bank/);assert.match(source,/dashboard-summary/);assert.match(source,/not approved for browser caching/);assert.match(source,/safePreferenceKeys/);assert.doesNotMatch(source,/access_token|refresh_token|payment|subscription|entitlement|exam_results|private messages/);});
+test("cache records expire and are scoped to a student account",()=>{assert.match(source,/expiresAt/);assert.match(source,/userId/);assert.match(source,/function clearUser\(userId\)/);assert.match(source,/MAX_TTL/);});
+test("Worker injects the cache helper into application pages",()=>{assert.match(worker,/prime-local-storage\.js\?v=20261231-browser-cache-v1/);});
