@@ -51,6 +51,11 @@ async function accessState(db, user) {
   const now = new Date().toISOString();
   await db.prepare("INSERT INTO student_profiles (auth_user_id,display_name) VALUES (?1,?2) ON CONFLICT(auth_user_id) DO NOTHING")
     .bind(user.id, String(user.user_metadata?.full_name || user.user_metadata?.name || "").slice(0,160) || null).run();
+  const profile = await db.prepare("SELECT profile_status,deleted_at FROM student_profiles WHERE auth_user_id=?1 LIMIT 1")
+    .bind(user.id).first();
+  if (!profile || profile.profile_status !== "active" || profile.deleted_at) {
+    return { tier: "basic", enabled: false, limit: 0, unlimited: false };
+  }
   const subscription = await db.prepare(
     "SELECT plan_code FROM subscriptions WHERE auth_user_id=?1 AND status='active' AND (starts_at IS NULL OR starts_at<=?2) AND (ends_at IS NULL OR ends_at>?2) ORDER BY COALESCE(ends_at,'9999-12-31T23:59:59.999Z') DESC, created_at DESC LIMIT 1"
   ).bind(user.id, now).first();
@@ -198,7 +203,10 @@ export async function settleAiUsageResponse(response, access, request, env) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
   if (!access.reservationId) return response;
-  await finishReservation(request, env, access.reservationId, response.ok);
+  const settled = await finishReservation(request, env, access.reservationId, response.ok);
+  if (!settled.ok && response.ok) {
+    return json({ error: "PRIME could not record this AI use safely. Please retry in a moment.", code: "USAGE_SETTLEMENT_FAILED" }, 503);
+  }
   return response;
 }
 export { reserveAiUsage };
