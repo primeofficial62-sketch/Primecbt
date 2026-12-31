@@ -1,4 +1,5 @@
 // PRIME-CBT admin API. Runtime configuration is supplied through Cloudflare Worker environment bindings.
+const { adminPinD1 } = require('./admin-pin-d1');
 // Keep all secrets in Cloudflare Worker Secrets; never commit keys to this file.
 //   SUPABASE_URL                 e.g. https://ibuqvaqlkpcqqreybiec.supabase.co
 //   SUPABASE_SERVICE_ROLE_KEY    Supabase > Settings > API Keys > secret / service_role key
@@ -259,6 +260,11 @@ class HttpError extends Error { constructor(status, msg) { super(msg); this.stat
 /* ---------- Supabase REST (server-side, service key) ---------- */
 async function sb(path, opts) {
   opts = opts || {};
+  // The main administrator PIN configuration is owned by Cloudflare D1. Route this
+  // resource locally before any legacy Supabase request can be attempted.
+  const workerEnv = configCtx.getStore() || {};
+  const pinD1Result = await adminPinD1(path, opts, workerEnv.DB);
+  if (pinD1Result) return pinD1Result;
   const requestSignal = opts.signal || null;
   const controller = new AbortController();
   if (requestSignal) {
@@ -8417,16 +8423,25 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
     return executionCtx.run(cloudflareContext || null, async function () {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed.' }); return; }
-    if (!supabaseUrl() || !serviceKey() || !adminSecret() || adminSecret().length < 20) {
-      res.status(500).json({ error: 'Admin is not set up on the server yet. Configure SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ADMIN_SESSION_SECRET as Cloudflare Worker secrets, then deploy.' });
-      return;
-    }
     try {
       req.workerEnv = workerEnv || {};
       let b = req.body;
       if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
       b = b || {};
       if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
+      // Main-admin PIN entry/status/logout are D1-only. They must remain available
+      // even when the retired Supabase database key is invalid or unavailable.
+      const d1PinActions = ['status','setup','login','logout'];
+      if (d1PinActions.includes(b.action)) {
+        if (!workerEnv || !workerEnv.DB || typeof workerEnv.DB.prepare !== 'function') {
+          throw new HttpError(503, 'Admin PIN service is temporarily unavailable (Cloudflare D1 binding missing).');
+        }
+        if (b.action !== 'logout' && (!adminSecret() || adminSecret().length < 20)) {
+          throw new HttpError(500, 'Admin session signing is not configured on the Cloudflare Worker.');
+        }
+      } else if (!supabaseUrl() || !serviceKey() || !adminSecret() || adminSecret().length < 20) {
+        throw new HttpError(503, 'This Admin Panel feature is not yet available on the D1-only service. Please use the main administrator PIN screen or try again after the Admin migration is complete.');
+      }
       // Only the Worker adapter can mark its private scheduled invocation as internal.
       // Public requests still need a valid admin session; optional CRON_SECRET remains
       // supported for a separately configured trusted scheduler.
