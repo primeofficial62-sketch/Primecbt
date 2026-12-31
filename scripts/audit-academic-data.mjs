@@ -54,9 +54,47 @@ async function audit(label, query) {
   }
 }
 
+
+async function auditR2MaterialInventory() {
+  const base = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/prime-cbt-pdfs/objects`;
+  let cursor = "";
+  let total = 0;
+  let pdf = 0;
+  let otherDocs = 0;
+  let bytes = 0;
+  try {
+    do {
+      const url = new URL(base);
+      url.searchParams.set("per_page", "1000");
+      url.searchParams.set("prefix", "course-materials/");
+      if (cursor) url.searchParams.set("cursor", cursor);
+      const response = await fetch(url, { headers: { Authorization: `Bearer ${apiToken}` } });
+      const payload = await response.json();
+      if (!response.ok || payload.success !== true) {
+        console.log("R2 course-material inventory unavailable:", JSON.stringify(payload.errors || []));
+        return;
+      }
+      const objects = payload.result || [];
+      total += objects.length;
+      for (const object of objects) {
+        const key = String(object.key || "").toLowerCase();
+        if (key.endsWith(".pdf")) pdf++;
+        else if (/\\.(pptx?|docx?|txt)$/.test(key)) otherDocs++;
+        bytes += Number(object.size || 0);
+      }
+      cursor = payload.result_info?.is_truncated ? (payload.result_info?.cursor || "") : "";
+      if (payload.result_info?.is_truncated && !cursor) throw new Error("R2 pagination was truncated without a cursor.");
+    } while (cursor);
+    console.log(`R2 course-material objects: ${total}; PDFs: ${pdf}; other documents: ${otherDocs}; total bytes: ${bytes}`);
+  } catch (error) {
+    console.log("R2 course-material inventory unavailable:", error?.message || String(error));
+  }
+}
+
 const turso = createClient({ url: tursoUrl, authToken: tursoToken });
 try {
   await audit("Cloudflare D1", d1Query);
+  await auditR2MaterialInventory();
   await audit("Turso", async sql => {
     const result = await turso.execute(sql);
     return result.rows.map(row => Object.fromEntries(Object.entries(row)));
