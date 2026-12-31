@@ -111,12 +111,12 @@ for (const row of tursoFaculties) {
   if (!institutionIds.has(key(row.institution_id))) throw new Error("A Turso faculty references an institution absent from D1; no writes performed.");
 }
 for (const row of tursoDepartments) {
-  if (!institutionIds.has(key(row.institution_id)) || !tursoFacultyIds.has(key(row.faculty_id))) {
+  if (!institutionIds.has(key(row.institution_id)) || (row.faculty_id && !tursoFacultyIds.has(key(row.faculty_id)))) {
     throw new Error("A Turso department has an unresolved institution/faculty reference; no writes performed.");
   }
 }
 for (const row of d1Departments) {
-  if (!d1FacultyIds.has(key(row.faculty_id))) throw new Error("An existing D1 department references a missing D1 faculty; no writes performed.");
+  if (row.faculty_id && !d1FacultyIds.has(key(row.faculty_id))) throw new Error("An existing D1 department references a missing D1 faculty; no writes performed.");
 }
 if (d1Departments.some(row => !tursoDepartments.some(source => key(source.id) === key(row.id)))) {
   throw new Error("An existing D1 department is absent from Turso; no writes performed.");
@@ -124,10 +124,10 @@ if (d1Departments.some(row => !tursoDepartments.some(source => key(source.id) ==
 if (d1Faculties.some(row => !tursoFaculties.some(source => key(source.id) === key(row.id)))) {
   throw new Error("An existing D1 faculty is absent from Turso; no writes performed.");
 }
-if (missingDepartments.some(row => !tursoFacultyIds.has(key(row.faculty_id)))) {
+if (missingDepartments.some(row => row.faculty_id && !tursoFacultyIds.has(key(row.faculty_id)))) {
   throw new Error("A missing department references a faculty absent from Turso; no writes performed.");
 }
-if (missingDepartments.some(row => !d1FacultyIds.has(key(row.faculty_id)) && !missingFaculties.some(faculty => key(faculty.id) === key(row.faculty_id)))) {
+if (missingDepartments.some(row => row.faculty_id && !d1FacultyIds.has(key(row.faculty_id)) && !missingFaculties.some(faculty => key(faculty.id) === key(row.faculty_id)))) {
   throw new Error("A missing department references a faculty that will not exist in D1 after this import; no writes performed.");
 }
 
