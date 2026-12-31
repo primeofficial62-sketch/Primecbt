@@ -78,7 +78,19 @@
     try { var value=root.localStorage.getItem("prime-cbt-pref:"+key); return value==null?fallback:value; } catch(_) { return fallback; }
   }
   function cleanup() {
-    return transact("readwrite",function(store){var request=store.openCursor();request.onsuccess=function(){var cursor=request.result;if(!cursor)return;if(!cursor.value || cursor.value.expiresAt<=Date.now())cursor.delete();cursor.continue();};return true;}).catch(function(){return false;});
+    return transact("readwrite",function(store) {
+      var request=store.getAll();
+      request.onsuccess=function() {
+        var entries=request.result || [], now=Date.now();
+        entries.sort(function(a,b){return (a.updatedAt||0)-(b.updatedAt||0);});
+        var live=entries.filter(function(entry){return entry && entry.expiresAt>now;});
+        var removeCount=Math.max(0,live.length-MAX_ENTRIES);
+        entries.forEach(function(entry,index) {
+          if(!entry || entry.expiresAt<=now || (live.indexOf(entry)>=0 && index<removeCount)) store.delete(entry.id);
+        });
+      };
+      return true;
+    }).catch(function(){return false;});
   }
   function estimate() {
     if(!root.navigator || !root.navigator.storage || !root.navigator.storage.estimate) return Promise.resolve(null);
