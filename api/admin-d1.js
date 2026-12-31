@@ -34,6 +34,7 @@ const IDENT = /^[a-z_][a-z0-9_]*$/;
 function fail(message, status = 400) { const e = new Error(message); e.status = status; throw e; }
 function parseFilter(value) {
   if (value.startsWith('eq.')) return { op: '=', value: value.slice(3) };
+  if (value.startsWith('lt.')) return { op: '<', value: value.slice(3) };
   if (value === 'is.null') return { op: 'IS NULL' };
   if (value === 'not.is.null') return { op: 'IS NOT NULL' };
   if (value.startsWith('in.(') && value.endsWith(')')) {
@@ -47,11 +48,25 @@ function whereClause(params, columns) {
   const clauses = [], values = [];
   for (const [key, raw] of params.entries()) {
     if (['select','order','limit','offset','on_conflict'].includes(key)) continue;
+    if (key === 'or') {
+      const alternatives = raw.replace(/^\\(|\\)$/g, '').split(',');
+      if (!alternatives.length || alternatives.length > 12) fail('Invalid D1 OR filter.');
+      const parts = [];
+      for (const item of alternatives) {
+        const m = item.match(/^([a-z_]+)\\.(is\\.null|not\\.is\\.null|eq\\..+|lt\\..+)$/);
+        if (!m || !columns.includes(m[1])) fail('Unsupported D1 OR filter.');
+        const f = parseFilter(m[2]);
+        if (f.op === 'IS NULL' || f.op === 'IS NOT NULL') parts.push(m[1] + ' ' + f.op);
+        else { parts.push(m[1] + ' ' + f.op + ' ?'); values.push(f.value); }
+      }
+      clauses.push('(' + parts.join(' OR ') + ')');
+      continue;
+    }
     if (!columns.includes(key)) fail('Unsupported D1 filter column: ' + key);
     const f = parseFilter(raw);
     if (f.op === 'IS NULL' || f.op === 'IS NOT NULL') clauses.push(key + ' ' + f.op);
     else if (f.op === 'IN') { clauses.push(key + ' IN (' + f.values.map(() => '?').join(',') + ')'); values.push(...f.values); }
-    else { clauses.push(key + ' = ?'); values.push(f.value); }
+    else { clauses.push(key + ' ' + f.op + ' ?'); values.push(f.value); }
   }
   return { sql: clauses.length ? ' WHERE ' + clauses.join(' AND ') : '', values };
 }
@@ -95,9 +110,14 @@ async function adminD1(path, opts, db) {
   const order = params.get('order');
   let orderSql = '';
   if (order) {
-    const m = order.match(/^([a-z_]+)(?:\.(asc|desc))?$/i);
-    if (!m || !columns.includes(m[1])) fail('Unsupported D1 order clause.');
-    orderSql = ' ORDER BY ' + m[1] + ' ' + String(m[2] || 'asc').toUpperCase();
+    const terms = order.split(',');
+    if (!terms.length || terms.length > 5) fail('Unsupported D1 order clause.');
+    const parsed = terms.map(term => {
+      const m = term.match(/^([a-z_]+)(?:\\.(asc|desc))?(?:\\.(nullsfirst|nullslast))?$/i);
+      if (!m || !columns.includes(m[1])) fail('Unsupported D1 order clause.');
+      return m[1] + ' ' + String(m[2] || 'asc').toUpperCase() + (m[3] ? ' NULLS ' + (m[3].toLowerCase() === 'nullsfirst' ? 'FIRST' : 'LAST') : '');
+    });
+    orderSql = ' ORDER BY ' + parsed.join(', ');
   }
   const limitRaw = params.get('limit');
   const limit = limitRaw == null ? null : Number(limitRaw);
