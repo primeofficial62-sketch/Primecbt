@@ -86,7 +86,10 @@ test('Content Studio resources have separate D1 tables and preserve departmental
   assert.match(migration, /course_id TEXT REFERENCES courses\(id\) ON DELETE SET NULL/);
   assert.match(migration, /department_course_id TEXT NOT NULL REFERENCES department_courses\(id\) ON DELETE CASCADE/);
   assert.match(migration, /topic_id TEXT NOT NULL REFERENCES learning_topics\(id\) ON DELETE CASCADE/);
-  assert.match(migration, /lesson_id TEXT NOT NULL REFERENCES learning_lessons\(id\) ON DELETE CASCADE/);\n  assert.match(migration, /CREATE TABLE IF NOT EXISTS learning_lesson_progress/);\n  assert.doesNotMatch(migration, /CREATE TABLE IF NOT EXISTS learning_progress/);\n  assert.match(adapter, /table === 'learning_progress' \? 'learning_lesson_progress'/);
+  assert.match(migration, /lesson_id TEXT NOT NULL REFERENCES learning_lessons\(id\) ON DELETE CASCADE/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS learning_lesson_progress/);
+  assert.doesNotMatch(migration, /CREATE TABLE IF NOT EXISTS learning_progress/);
+  assert.match(adapter, /table === 'learning_progress' \? 'learning_lesson_progress'/);
   assert.match(adapter, /learning_question_drafts: \['options'\]/);
 });
 
