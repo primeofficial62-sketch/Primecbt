@@ -345,6 +345,33 @@ export default {
     }
     if (incomingUrl.pathname === "/api/internal/turso-health") return handleTursoHealth(request, env);
     if (incomingUrl.pathname === "/api/internal/d1-health") return handleD1Health(request, env);
+    if (incomingUrl.pathname === "/api/internal/r2-health") {
+      if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed." }), {
+        status: 405,
+        headers: { "content-type": "application/json; charset=utf-8", Allow: "GET", "cache-control": "no-store" }
+      });
+      try {
+        if (!env.PDF_BUCKET) throw new Error("PDF_BUCKET binding is not configured.");
+        // List at most one key without returning object names or metadata.
+        await env.PDF_BUCKET.list({ limit: 1 });
+        return new Response(JSON.stringify({
+          ok: true,
+          service: "primecbt-r2",
+          status: "connected",
+          check: "list",
+          readOnly: true
+        }), {
+          status: 200,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+        });
+      } catch (error) {
+        console.error("PRIME CBT R2 health check failed:", error?.message || String(error));
+        return new Response(JSON.stringify({ ok: false, service: "primecbt-r2", status: "unavailable" }), {
+          status: 503,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+        });
+      }
+    }
     if (incomingUrl.pathname === "/api/internal/durable-object-health") {
       if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed." }), {
         status: 405,
