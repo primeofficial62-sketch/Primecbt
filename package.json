@@ -7,7 +7,8 @@
     "cfb": "1.2.2",
     "jszip": "3.10.1",
     "pdf-lib": "1.17.1",
-    "pdf-parse": "1.1.1"
+    "pdf-parse": "1.1.1",
+    "@libsql/client": "^0.15.15"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
