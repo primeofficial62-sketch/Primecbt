@@ -35,7 +35,7 @@ test("AI Tutor and other metered AI paths reserve quota server-side", () => {
   assert.match(worker, /reserveAiUsage/);
   assert.match(worker, /finishAiUsageReservationD1/);
   assert.match(sharedMigration, /reserve_ai_explanation\(text\)/);
-  assert.match(pdf, /reserve_ai_explanation/);
+  assert.match(pdf, /page_explanations/);
   assert.match(sharedMigration, /feature_flags''->>''ai_pdf_explanations/);
 });
 
