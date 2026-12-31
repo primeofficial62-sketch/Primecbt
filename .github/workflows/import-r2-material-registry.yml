@@ -1,0 +1,51 @@
+name: PRIME CBT R2 Material Registry Import
+
+on:
+  workflow_run:
+    workflows:
+      - Deploy PRIME CBT Worker
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply verified additive metadata inserts (default is dry-run)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prime-cbt-r2-material-registry-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout deployed main
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Import verified R2 metadata into D1
+        env:
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PRIME_CBT_D1_ID: 05d9fd38-018b-49a8-b58c-4667b656ad29
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          PRIME_CBT_D1_MATERIAL_REGISTRY_IMPORT: ${{ github.event_name == 'workflow_run' && 'APPLY' || (inputs.apply == true && 'APPLY') || 'DRY_RUN' }}
+        run: node scripts/import-r2-material-registry-to-d1.mjs
