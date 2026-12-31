@@ -138,6 +138,7 @@ test('authentication and PDF reader critical scripts retain their original execu
   assert.match(sharedAuth, /flowType: 'pkce'/);
   assert.match(sharedAuth, /PRODUCTION_ORIGIN = 'https:\/\/prime-cbt\.name\.ng'/);
   assert.match(sharedAuth, /function signInWithGoogle\(path\)/);
+  assert.match(sharedAuth, /!initialSettled && event === 'INITIAL_SESSION'/);
   for (const page of authPages.slice(0, 3)) {
     assert.match(page, /PrimeAuth\.signInWithGoogle\(/);
     assert.match(page, /waitForInitialSession\(\)\.then/);
