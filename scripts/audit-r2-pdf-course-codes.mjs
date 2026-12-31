@@ -1,10 +1,11 @@
 import { createClient } from "@libsql/client";
-import pdfParseModule from "pdf-parse";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 const apiToken = process.env.CLOUDFLARE_API_TOKEN;
 for (const [name, value] of Object.entries({ accountId, apiToken })) if (!value) throw new Error(`Missing ${name}`);
-const pdfParse = pdfParseModule;
+const pdfParse = require("pdf-parse");
 const base = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/prime-cbt-pdfs/objects`;
 
 async function listObjects() {
