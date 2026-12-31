@@ -473,22 +473,20 @@ async function studentData(user, today) {
 }
 
 // Recent test results. Every plain field of each row is passed on, so it works with your table as it is.
-async function resultsBlock(user, token) {
+async function resultsBlock(user) {
   try {
-    const rows = await getRows(`test_results?select=score,total_questions,course_title,course_code,created_at&user_id=eq.${user.id}&order=created_at.desc&limit=20`, token);
-    if (!rows.length) return 'Test results: the student has not taken any test yet.';
-    const skip = new Set(['id', 'user_id', 'created_at', 'course_title', 'course_code', 'course_id']);
-    const lines = rows.map((r) => {
-      const extra = Object.keys(r)
-        .filter((k) => !skip.has(k) && r[k] !== null && typeof r[k] !== 'object')
-        .map((k) => `${k}=${String(r[k]).slice(0, 40)}`)
-        .join(', ');
-      return `- ${(r.created_at || '').slice(0, 10)} | ${r.course_title || r.course_code || 'Unknown course'} | ${extra}`;
-    });
-    return `Recent test results (newest first):\n${lines.join('\n')}`;
-  } catch (err) {
-    console.error('test_results lookup failed:', err);
-    return 'Test results: could not be loaded right now.';
+    if (!env.DB) return "Test results: unavailable right now.";
+    const result = await env.DB.prepare("SELECT score,total_questions,course_title,course_code,created_at,correct_count FROM test_results WHERE user_id=?1 ORDER BY created_at DESC LIMIT 20")
+      .bind(user.id).all();
+    const rows = result.results || [];
+    if (!rows.length) return "Test results: the student has not taken any test yet.";
+    const lines = rows.map(row =>
+      `- ${String(row.created_at || "").slice(0,10)} | ${row.course_title || row.course_code || "Unknown course"} | score=${row.score ?? "n/a"} | correct=${row.correct_count ?? "n/a"}/${row.total_questions ?? "n/a"}`
+    );
+    return `Recent test results (newest first):\n${lines.join("\n")}`;
+  } catch (error) {
+    console.warn("D1 test-results lookup failed:", error?.message || String(error));
+    return "Test results: could not be loaded right now.";
   }
 }
 
@@ -499,29 +497,37 @@ function keywords(text) {
   const words = (String(text).toLowerCase().match(/[a-z0-9]{4,}/g) || []).filter((w) => !STOP.has(w));
   return [...new Set(words)].sort((a, b) => b.length - a.length).slice(0, 4);
 }
-async function excerpts(text, token, courseId) {
+async function excerpts(text, courseId) {
   const kws = keywords(text);
-  if (!kws.length) return '';
+  if (!kws.length || !env.DB) return "";
   try {
-    const cond = kws.map((k) => `source_quote.ilike.*${k}*`).join(',');
-    const courseFilter = courseId ? `&course_id=eq.${encodeURIComponent(courseId)}` : '';
-    const rows = await getRows(`questions?select=explanation,source_quote,source_material_id&source_quote=not.is.null${courseFilter}&or=(${cond})&limit=6`, token);
-    if (!rows.length) return '';
-    const ids = [...new Set(rows.map((r) => r.source_material_id).filter(Boolean))];
-    const titles = {};
-    if (ids.length) {
-      try {
-        (await getRows(`materials?select=id,title&id=in.(${ids.map(encodeURIComponent).join(',')})`, token))
-          .forEach((m) => { titles[m.id] = m.title; });
-      } catch { /* titles are optional */ }
-    }
-    return rows.map((r) =>
-      `- [${titles[r.source_material_id] || 'Course material'}] ${String(r.source_quote).slice(0, 300)}` +
-      (r.explanation ? ` (note: ${String(r.explanation).slice(0, 200)})` : '')
-    ).join('\n');
-  } catch (err) {
-    console.error('excerpt lookup failed:', err);
-    return '';
+    const conditions = kws.map(() => "json_extract(qb.metadata_json,'$.source_quote') LIKE ?").join(" OR ");
+    const courseClause = courseId ? " AND qb.course_id=?" : "";
+    const sql = `
+      SELECT json_extract(qb.metadata_json,'$.source_quote') AS source_quote,
+        qb.explanation,qb.material_id,m.title AS material_title
+      FROM question_bank qb
+      LEFT JOIN materials m ON m.id=qb.material_id
+      WHERE qb.status='published'
+        AND json_extract(qb.metadata_json,'$.source_quote') IS NOT NULL
+        AND (m.status IS NULL OR m.status='published')
+        ${courseClause}
+        AND (${conditions})
+      ORDER BY qb.updated_at DESC LIMIT 6
+    `;
+    const params = [];
+    if (courseId) params.push(courseId);
+    params.push(...kws.map(word => "%" + word + "%"));
+    const result = await env.DB.prepare(sql).bind(...params).all();
+    const rows = result.results || [];
+    if (!rows.length) return "";
+    return rows.map(row =>
+      `- [${row.material_title || "Course material"}] ${String(row.source_quote || "").slice(0,300)}` +
+      (row.explanation ? ` (note: ${String(row.explanation).slice(0,200)})` : "")
+    ).join("\n");
+  } catch (error) {
+    console.warn("D1 course excerpt lookup failed:", error?.message || String(error));
+    return "";
   }
 }
 
