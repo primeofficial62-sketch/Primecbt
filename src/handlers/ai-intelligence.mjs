@@ -1,3 +1,4 @@
+import { listD1ProviderKeys, updateD1ProviderKey } from "../lib/d1-provider-keys.mjs";
 import { groqChat, groqText as providerGroqText } from "../lib/ai-provider.mjs";
 import { PRIME_AI_INTELLIGENCE_STANDARD } from "../lib/prime-ai-standard.mjs";
 import { extractOfficeText, readMaterialBytes } from "./study-tools.mjs";
@@ -29,38 +30,27 @@ const errorText = (r, fallback) => r?.data?.message || r?.data?.details || r?.da
 
 async function activeGeminiKeys(env, url) {
   const keys = [];
-  const service = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (service) {
-    try {
-      const r = await fetch(url + "/rest/v1/api_keys?select=id,key,provider,exhausted_until,uses&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst", {
-        headers: { apikey: service, ...(service.startsWith("eyJ") ? { authorization: "Bearer " + service } : {}) },
-        signal: AbortSignal.timeout(6000)
-      });
-      if (r.ok) {
-        for (const row of await r.json()) {
-          if (row.key && (!row.provider || row.provider === "gemini") && (!row.exhausted_until || Date.parse(row.exhausted_until) <= Date.now())) keys.push({id:row.id,key:row.key,uses:Number(row.uses)||0});
-        }
+  try {
+    const rows = await listD1ProviderKeys(env, "gemini", { limit: 40 });
+    for (const row of rows) {
+      if (row.key && (!row.exhausted_until || Date.parse(row.exhausted_until) <= Date.now())) {
+        keys.push({ id: row.id, key: row.key, uses: Number(row.uses) || 0 });
       }
-    } catch (error) { console.warn("PRIME embedding key-pool lookup failed:", error?.message || String(error)); }
-  }
+    }
+  } catch (error) { console.warn("PRIME D1 embedding key-pool lookup failed:", error?.message || String(error)); }
   if (env.GEMINI_API_KEY && !keys.some(item => item.key === env.GEMINI_API_KEY)) keys.push({id:null,key:env.GEMINI_API_KEY,uses:0});
   return keys;
 }
 
 async function updateGeminiKey(env, url, key, limited, detail) {
-  const service = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (!service || !key?.id) return;
+  if (!key?.id) return;
   const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ""));
   const until = new Date(Date.now() + (daily ? 12 * 60 * 60 * 1000 : 60 * 1000)).toISOString();
   const patch = limited
     ? { exhausted_until: until, last_error: String(detail || "Gemini rate limited this key").slice(0,180) }
     : { last_used: new Date().toISOString(), uses: (key.uses || 0) + 1, last_error: null };
-  try {
-    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
-      method:"PATCH",headers:{apikey:service,...(service.startsWith("eyJ")?{authorization:"Bearer "+service}:{}),"content-type":"application/json",Prefer:"return=minimal"},
-      body:JSON.stringify(patch),signal:AbortSignal.timeout(5000)
-    });
-  } catch (error) { console.warn("PRIME embedding key bookkeeping failed:",error?.message||String(error)); }
+  try { await updateD1ProviderKey(env, key, patch); }
+  catch (error) { console.warn("PRIME D1 embedding key bookkeeping failed:",error?.message||String(error)); }
 }
 
 async function embed(env, url, value, taskType) {
