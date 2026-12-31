@@ -91,7 +91,7 @@ async function reserveAiUsage(request, env, featureKey, reservationId) {
       .bind(nowIso, auth.user.id).run();
 
     // Course Explainer reuses its own live reservation across section requests.
-    const existing = await db.prepare("SELECT id,feature_key,status,expires_at FROM ai_usage_reservations WHERE id=?1 LIMIT 1")
+    const existing = await db.prepare("SELECT id,auth_user_id,feature_key,status,expires_at FROM ai_usage_reservations WHERE id=?1 LIMIT 1")
       .bind(reservationId).first();
     if (existing) {
       if (existing.auth_user_id !== auth.user.id || existing.feature_key !== featureKey) {
@@ -114,7 +114,7 @@ async function reserveAiUsage(request, env, featureKey, reservationId) {
             AND feature_key IN (${featureSlots}))
         +
         (SELECT COUNT(*) FROM ai_usage_reservations
-          WHERE auth_user_id=?2 AND period_key=?4 AND status='reserved' AND expires_at>?7)
+          WHERE auth_user_id=?2 AND period_key=?4 AND status='reserved' AND expires_at>?24)
         < ?${AI_FEATURES.length + 8}
       ON CONFLICT(id) DO NOTHING
     `;
