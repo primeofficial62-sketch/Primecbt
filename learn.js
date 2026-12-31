@@ -324,8 +324,8 @@ async function getCourseMaterialsCatalog(ownerId){
    const category=String(item.category||'').trim().toLowerCase();
    const type=String(item.material_type||'').trim().toLowerCase();
    const title=String(item.title||'');
-   const titleOnlyPast=/past[\\s_-]*questions?/i.test(title)&&!/\\b(summary|lecture notes?|study material|revision|study guide)\\b/i.test(title);
-   return !/past[\\s_-]*questions?/i.test(category) && !/past[\\s_-]*questions?/i.test(type) && !titleOnlyPast;
+   const titleOnlyPast=/past[\s_-]*questions?/i.test(title)&&!/\b(summary|lecture notes?|study material|revision|study guide)\b/i.test(title);
+   return !/past[\s_-]*questions?/i.test(category) && !/past[\s_-]*questions?/i.test(type) && !titleOnlyPast;
   };
   for(let offset=0;offset<maxRows;offset+=pageSize){
    let page;
@@ -344,7 +344,7 @@ async function getCourseMaterialsCatalog(ownerId){
   }
   const result={data:rows,error:null};
   if(String(user?.id||'')===ownerId){
-   materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:studentRows};
+   materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:rows};
   }
   return result;
  })().finally(()=>materialsCatalogRequests.delete(ownerId));
