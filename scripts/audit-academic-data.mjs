@@ -119,13 +119,13 @@ async function auditDirectoryIdParity() {
     };
   }
   const d1InstitutionIds = new Set(d1.institutions.map(row => String(row.id)));
-  const tursoFacultyIds = new Set(remote.faculties.map(row => String(row.id)));
+  const tursoFacultyIds = new Set(remote.faculties.map(row => String(row.id)));\n  const d1FacultyIds = new Set(d1.faculties.map(row => String(row.id)));
   const tursoDepartmentIds = new Set(remote.departments.map(row => String(row.id)));
   const d1DepartmentIds = new Set(d1.departments.map(row => String(row.id)));
   const refs = {
     turso_faculties_missing_d1_institution: remote.faculties.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,
     turso_departments_missing_d1_institution: remote.departments.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,
-    turso_departments_missing_turso_faculty: remote.departments.filter(row => row.faculty_id && !tursoFacultyIds.has(String(row.faculty_id))).length,\n    d1_faculties_missing_d1_institution: d1.faculties.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,\n    d1_departments_missing_d1_institution: d1.departments.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,\n    d1_departments_missing_d1_faculty: d1.departments.filter(row => row.faculty_id && !new Set(d1.faculties.map(item => String(item.id))).has(String(row.faculty_id))).length,
+    turso_departments_missing_turso_faculty: remote.departments.filter(row => row.faculty_id && !tursoFacultyIds.has(String(row.faculty_id))).length,\n    d1_faculties_missing_d1_institution: d1.faculties.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,\n    d1_departments_missing_d1_institution: d1.departments.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,\n    d1_departments_missing_d1_faculty: d1.departments.filter(row => row.faculty_id && !d1FacultyIds.has(String(row.faculty_id))).length,
     d1_programmes_missing_d1_department: d1.programmes.filter(row => !d1DepartmentIds.has(String(row.department_id))).length,
     turso_programmes_missing_turso_department: remote.programmes.filter(row => !tursoDepartmentIds.has(String(row.department_id))).length,
   };
