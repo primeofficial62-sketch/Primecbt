@@ -1,6 +1,6 @@
 import { groqChat, groqChatDetailed, groqSpeech } from "../src/lib/ai-provider.mjs";
-import { retrieveCourseKnowledge } from "../src/handlers/ai-intelligence.mjs";
 import { PRIME_AI_INTELLIGENCE_STANDARD } from "../src/lib/prime-ai-standard.mjs";
+import { listD1ProviderKeys, updateD1ProviderKey } from "../src/lib/d1-provider-keys.mjs";
 // Cloudflare Worker module: /api/assistant (Groq-powered PRIME CBT AI Tutor)
 // Save as:  api/assistant.js
 //
@@ -8,9 +8,8 @@ import { PRIME_AI_INTELLIGENCE_STANDARD } from "../src/lib/prime-ai-standard.mjs
 
 
 export default function createAssistantHandler(env) {
-const SUPABASE_URL = env.SUPABASE_URL || 'https://ibuqvaqlkpcqqreybiec.supabase.co';
-const SUPABASE_KEY = env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
-const SUPABASE_SERVICE_KEY = env.SUPABASE_SERVICE_ROLE_KEY || '';
+const AUTH_URL = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+const AUTH_KEY = env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
 // Use currently supported Gemini Developer API model IDs. Older 2.5 IDs were retired
 // on October 20, 2026 and returned 404s in production.
 const MODELS = [...new Set([
@@ -291,33 +290,15 @@ async function loadGeminiKeys() {
   if (geminiKeyCache && Date.now() < geminiKeyCacheUntil) return geminiKeyCache;
   const keys = [];
   const databaseKeyValues = new Set();
-  if (SUPABASE_SERVICE_KEY) {
-    const path = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst`;
-    const attempts = [
-      { apikey: SUPABASE_SERVICE_KEY },
-      { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` }
-    ];
-    for (const headers of attempts) {
-      try {
-        const response = await fetch(path, { headers, signal: AbortSignal.timeout(7000) });
-        if (!response.ok) {
-          console.error('Gemini key pool lookup failed:', response.status);
-          continue;
-        }
-        for (const item of await response.json()) {
-          if (item.key) databaseKeyValues.add(item.key);
-          if ((!item.provider || item.provider === 'gemini') && item.key &&
-              (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) keys.push(item);
-        }
-        if (keys.length) break;
-      } catch (error) {
-        console.error('Gemini key pool lookup failed:', error?.message || String(error));
-      }
+  try {
+    const rows = await listD1ProviderKeys(env, "gemini", { includeCooldown: true, limit: 40 });
+    for (const item of rows) {
+      if (item.key) databaseKeyValues.add(item.key);
+      if (item.key && (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) keys.push(item);
     }
-  }
-  // Do not re-add an environment key that is already in the DB but currently exhausted.
+  } catch (error) { console.warn("PRIME Tutor Gemini D1 key-pool lookup failed:", error?.message || String(error)); }
   if (env.GEMINI_API_KEY && !databaseKeyValues.has(env.GEMINI_API_KEY)) {
-    keys.push({ id: null, label: 'environment fallback', key: env.GEMINI_API_KEY, uses: 0 });
+    keys.push({ id: null, label: "environment fallback", key: env.GEMINI_API_KEY, uses: 0 });
   }
   geminiKeyCache = keys;
   geminiKeyCacheUntil = Date.now() + GEMINI_KEY_CACHE_MS;
@@ -330,51 +311,35 @@ function nextPacificMidnight() {
   return now.getTime() + (next - la);
 }
 async function markGeminiKeyLimited(key, model, detail) {
-  if (!key?.id || !SUPABASE_SERVICE_KEY) return;
-  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ''));
-  const retry = String(detail || '').match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
-  const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
-  const until = daily ? nextPacificMidnight() : Date.now() + Math.max(30, seconds) * 1000;
+  if (!key?.id) return;
+  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ""));
+  const until = daily ? nextPacificMidnight() : Date.now() + 60000;
+  const lastError = `[${model}]${daily ? "[DAILY_QUOTA]" : ""} ${String(detail || "Gemini rate limited this key").slice(0,180)}`;
   key.exhausted_until = new Date(until).toISOString();
-  key.last_error = `[${model}]${daily ? '[DAILY_QUOTA]' : ''} ${String(detail || 'Gemini rate limited this key').slice(0, 180)}`;
+  key.last_error = lastError;
   geminiKeyCacheUntil = 0;
-  try {
-    await fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
-      method: 'PATCH',
-      headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ exhausted_until: new Date(until).toISOString(), last_error: `[${model}]${daily ? '[DAILY_QUOTA]' : ''} ${String(detail || 'Gemini rate limited this key').slice(0, 180)}` })
-    });
-  } catch { /* cooldown persistence must not break the student response */ }
+  try { await updateD1ProviderKey(env, key, { exhausted_until: key.exhausted_until, last_error: lastError }); }
+  catch (error) { console.warn("Could not persist D1 Tutor Gemini cooldown:", error?.message || String(error)); }
 }
 async function markGeminiKeyUsed(key) {
-  if (!key?.id || !SUPABASE_SERVICE_KEY) return;
+  if (!key?.id) return;
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
-      method: 'PATCH',
-      headers: {
-        apikey: SUPABASE_SERVICE_KEY,
-        ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}),
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-      },
-      body: JSON.stringify({ last_used: new Date().toISOString(), uses: (key.uses || 0) + 1, last_error: null }),
-    });
-  } catch { /* usage bookkeeping must not interrupt a successful student response */ }
+    await updateD1ProviderKey(env, key, { last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null });
+  } catch (error) { console.warn("Could not persist D1 Tutor Gemini usage:", error?.message || String(error)); }
 }
-
 
 const providerKeyCache = new Map();
 async function loadProviderKeys(provider) {
   const cached = providerKeyCache.get(provider);
   if (cached && cached.until > Date.now()) return cached.keys;
   const keys = [];
-  if (SUPABASE_SERVICE_KEY) {
-    try {
-      const url = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority&provider=eq.${encodeURIComponent(provider)}&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.${encodeURIComponent(new Date().toISOString())})&order=priority.asc,last_used.asc.nullsfirst&limit=20`;
-      const response = await fetch(url, { headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}) }, signal: AbortSignal.timeout(7000) });
-      if (response.ok) keys.push(...(await response.json()).filter(item => item.key));
-    } catch (error) { console.warn(provider + ' key pool lookup failed:', error?.message || String(error)); }
-  }
+  try {
+    keys.push(...await listD1ProviderKeys(env, provider, { limit: 20 }));
+  } catch (error) { console.warn(provider + " D1 key-pool lookup failed:", error?.message || String(error)); }
+  const fallback = provider === "openrouter" ? env.OPENROUTER_API_KEY
+    : provider === "openai" ? env.OPENAI_API_KEY
+    : provider === "gemini" ? env.GEMINI_API_KEY || env.GOOGLE_API_KEY : "";
+  if (fallback && !keys.some(item => item.key === fallback)) keys.push({ id: null, key: fallback, uses: 0 });
   providerKeyCache.set(provider, { keys, until: Date.now() + 15000 });
   return keys;
 }
