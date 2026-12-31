@@ -7,6 +7,7 @@ const wrangler = await readFile(new URL('../wrangler.jsonc', import.meta.url), '
 const architecture = await readFile(new URL('../docs/D1-APPLICATION-DATABASE.md', import.meta.url), 'utf8');
 const aiUsageMigration = await readFile(new URL('../migrations/0016_ai_usage_reservation_idempotency.sql', import.meta.url), 'utf8');
 const pdfCacheMigration = await readFile(new URL('../migrations/0017_pdf_page_explanations_cache.sql', import.meta.url), 'utf8');
+const tursoOwnership = await readFile(new URL('../turso/README.md', import.meta.url), 'utf8');
 
 test('D1 migration creates the agreed application data domains', () => {
   for (const table of ['institutions','faculties','departments','programmes','academic_levels','student_profiles','courses','student_course_selections','student_enrollments','course_registrations','subscriptions','payment_transactions','payment_verifications','premium_entitlements','admin_accounts','admin_roles','admin_permissions','admin_account_roles','admin_role_permissions','referral_codes','referrals','community_posts','community_comments','community_connections','notifications','study_plans','study_plan_items','learning_progress','app_settings','audit_logs','course_topics','materials','question_bank','exam_attempts','exam_answers','ai_usage_reservations','ai_usage_events']) {
@@ -41,4 +42,12 @@ test('D1 AI usage settlement is idempotent and PDF explanation cache is stored o
   assert.match(pdfCacheMigration, /CREATE TABLE IF NOT EXISTS page_explanations/);
   assert.match(pdfCacheMigration, /PRIMARY KEY\(material_key,page\)/);
   assert.doesNotMatch(aiUsageMigration + pdfCacheMigration, /DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE/i);
+});
+
+test('D1 and Turso have non-overlapping canonical ownership boundaries', () => {
+  assert.ok(architecture.includes('main application/operational database'));
+  assert.ok(architecture.includes('Turso is the dedicated academic-content database'));
+  assert.ok(tursoOwnership.includes('D1 remains the main application database'));
+  assert.ok(tursoOwnership.includes('D1 is authoritative for institutional directory rows'));
+  assert.ok(tursoOwnership.includes('Do not switch live Practice/Mock Exams/Materials reads to Turso'));
 });
