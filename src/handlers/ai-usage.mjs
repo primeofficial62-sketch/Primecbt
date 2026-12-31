@@ -59,15 +59,12 @@ async function accessState(db, user) {
   const planFeatures = values.premium_plan_features || {};
   const globalFlags = values.premium_feature_flags || {};
   const configuredPlan = planFeatures[tier] || {};
-  const featureEnabled = Object.prototype.hasOwnProperty.call(configuredPlan, "ai")
-    ? configuredPlan.ai !== false
-    : Object.prototype.hasOwnProperty.call(configuredPlan, "ai_tutor")
-      ? configuredPlan.ai_tutor !== false || configuredPlan.ai_tutor === true
-      : (tier !== "basic" || BASIC_AI_FEATURES.has("ai_tutor"));
-  const explicitFeature = Object.prototype.hasOwnProperty.call(configuredPlan, user.__requestedFeature || "");
   const requested = String(user.__requestedFeature || "");
-  const enabled = explicitFeature ? configuredPlan[requested] === true
-    : (Object.prototype.hasOwnProperty.call(globalFlags, requested) ? globalFlags[requested] !== false : featureEnabled);
+  const enabled = Object.prototype.hasOwnProperty.call(configuredPlan, requested)
+    ? configuredPlan[requested] === true
+    : (Object.prototype.hasOwnProperty.call(globalFlags, requested)
+      ? globalFlags[requested] !== false
+      : (tier !== "basic" || BASIC_AI_FEATURES.has(requested)));
   const limitConfig = values.premium_usage_limits || {};
   const rule = limitConfig[tier]?.ai;
   const limit = Number.isInteger(rule?.limit) ? Math.max(0, Math.min(10000, rule.limit)) : (tier === "basic" ? 3 : null);
