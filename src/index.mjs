@@ -345,6 +345,24 @@ export default {
     }
     if (incomingUrl.pathname === "/api/internal/turso-health") return handleTursoHealth(request, env);
     if (incomingUrl.pathname === "/api/internal/d1-health") return handleD1Health(request, env);
+    if (incomingUrl.pathname === "/api/internal/durable-object-health") {
+      if (request.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed." }), {
+        status: 405,
+        headers: { "content-type": "application/json; charset=utf-8", Allow: "GET", "cache-control": "no-store" }
+      });
+      try {
+        if (!env.PRIME_CBT) throw new Error("PRIME_CBT binding is not configured.");
+        const id = env.PRIME_CBT.idFromName("primecbt-health-check");
+        const stub = env.PRIME_CBT.get(id);
+        return await stub.fetch("https://primecbt-durable-object/health");
+      } catch (error) {
+        console.error("PRIME CBT Durable Object binding check failed:", error?.message || String(error));
+        return new Response(JSON.stringify({ ok: false, service: "primecbt-durable-object", status: "unavailable" }), {
+          status: 503,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+        });
+      }
+    }
     if (incomingUrl.pathname === "/api/daily-nudge") return handleDailyNudge(request, env);
     if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
     if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env, ctx);
