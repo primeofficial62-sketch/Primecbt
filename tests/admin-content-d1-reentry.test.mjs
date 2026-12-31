@@ -28,7 +28,7 @@ test('D1 adapter allowlists Content Studio, course, PDF topic and storage resour
 });
 
 test('Content Studio course and lesson library reads are D1-backed', () => {
-  for (const action of ['lesson_library','bulk_topic_course_topics','question_counts','bulk_topic_preview','import_questions']) {
+  for (const action of ['lesson_library','bulk_topic_course_topics','question_counts','bulk_topic_preview','bulk_topic_import','bulk_topic_import_selected','import_questions']) {
     const start = api.indexOf('async '+action+'(');
     assert.notEqual(start,-1,'missing '+action);
     const next = api.indexOf('\n  async ',start+8);
@@ -39,7 +39,7 @@ test('Content Studio course and lesson library reads are D1-backed', () => {
   assert.match(api,/FROM department_courses/);
   assert.match(adapter,/learning_topics/);
   assert.match(api,/FROM course_syllabus_topics/);
-  assert.match(api,/INSERT INTO question_bank/);
+  assert.match(api,/INSERT INTO course_syllabus_topics/);\n  assert.match(api,/INSERT INTO learning_topics/);\n  assert.match(api,/INSERT INTO question_bank/);
 });
 
 test('D1 migrations preserve separate departmental, native lesson, syllabus and PDF topic models', () => {
