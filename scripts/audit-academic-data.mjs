@@ -77,7 +77,7 @@ async function auditR2MaterialInventory() {
       }
       const objects = payload.result || [];
       total += objects.length;
-      for (const object of objects) objectManifest.push({ key: object.key, size: Number(object.size || 0), contentType: object.http_metadata?.contentType || "" });
+      for (const object of objects) objectManifest.push({ key: object.key, size: Number(object.size || 0), etag: object.etag || "", contentType: object.http_metadata?.contentType || "" });
       for (const object of objects) {
         const key = String(object.key || "").toLowerCase();
         if (key.endsWith(".pdf")) pdf++;
@@ -88,6 +88,7 @@ async function auditR2MaterialInventory() {
       if (payload.result_info?.is_truncated && !cursor) throw new Error("R2 pagination was truncated without a cursor.");
     } while (cursor);
     console.log(`R2 course-material objects: ${total}; PDFs: ${pdf}; other documents: ${otherDocs}; total bytes: ${bytes}`);
+    console.log("R2_UNIQUE_CONTENTS_BY_ETAG:", new Set(objectManifest.map(item => item.etag).filter(Boolean)).size);
     console.log("R2_OBJECT_MANIFEST:", JSON.stringify(objectManifest));
   } catch (error) {
     console.log("R2 course-material inventory unavailable:", error?.message || String(error));
