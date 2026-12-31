@@ -61,6 +61,48 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
         run: npx wrangler d1 migrations apply primecbt --remote
 
+      - name: Report live D1 storage usage
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+          PRIME_CBT_D1_ID: 05d9fd38-018b-49a8-b58c-4667b656ad29
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, urllib.request
+
+          account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+          token = os.environ["CLOUDFLARE_API_TOKEN"]
+          db_id = os.environ["PRIME_CBT_D1_ID"]
+          base = "https://api.cloudflare.com/client/v4/accounts/" + account + "/d1/database"
+
+          def get(url):
+              req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  payload = json.load(response)
+              if not payload.get("success"):
+                  raise RuntimeError("Cloudflare D1 usage API returned success=false: " + json.dumps(payload.get("errors", [])))
+              return payload["result"]
+
+          current = get(base + "/" + db_id + "?fields=name,uuid,file_size")
+          current_bytes = int(current["file_size"])
+          per_db_limit = 500_000_000
+          account_limit = 5_000_000_000
+          databases = get(base + "?per_page=100")
+          account_bytes = sum(int(item.get("file_size") or 0) for item in databases)
+          print("PRIME_CBT_D1_NAME", current.get("name"))
+          print("PRIME_CBT_D1_BYTES_USED", current_bytes)
+          print("PRIME_CBT_D1_MB_USED", round(current_bytes / 1_000_000, 3))
+          print("PRIME_CBT_D1_MB_REMAINING", round(max(0, per_db_limit - current_bytes) / 1_000_000, 3))
+          print("CLOUDFLARE_D1_DATABASES_COUNTED", len(databases))
+          print("CLOUDFLARE_D1_ACCOUNT_GB_USED", round(account_bytes / 1_000_000_000, 6))
+          print("CLOUDFLARE_D1_ACCOUNT_GB_REMAINING", round(max(0, account_limit - account_bytes) / 1_000_000_000, 6))
+          if current_bytes > per_db_limit:
+              raise RuntimeError("primecbt is above the Workers Free per-database storage limit.")
+          if account_bytes > account_limit:
+              raise RuntimeError("D1 account aggregate storage is above the Workers Free limit.")
+          PY
+
       - name: Deploy the existing primecbt Worker
         uses: cloudflare/wrangler-action@v3
         with:
