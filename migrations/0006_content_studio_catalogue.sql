@@ -77,7 +77,7 @@ CREATE INDEX IF NOT EXISTS learning_question_drafts_lesson_idx
 CREATE INDEX IF NOT EXISTS learning_question_drafts_course_idx
   ON learning_question_drafts(course_id,status);
 
-CREATE TABLE IF NOT EXISTS learning_progress (
+CREATE TABLE IF NOT EXISTS learning_lesson_progress (
   user_id TEXT NOT NULL,
   lesson_id TEXT NOT NULL REFERENCES learning_lessons(id) ON DELETE CASCADE,
   last_position REAL NOT NULL DEFAULT 0 CHECK (last_position BETWEEN 0 AND 1),
@@ -87,8 +87,8 @@ CREATE TABLE IF NOT EXISTS learning_progress (
   completed_at TEXT,
   PRIMARY KEY(user_id,lesson_id)
 );
-CREATE INDEX IF NOT EXISTS learning_progress_user_updated_idx
-  ON learning_progress(user_id,updated_at DESC);
+CREATE INDEX IF NOT EXISTS learning_lesson_progress_user_updated_idx
+  ON learning_lesson_progress(user_id,updated_at DESC);
 
 CREATE TABLE IF NOT EXISTS learning_bookmarks (
   user_id TEXT NOT NULL,
