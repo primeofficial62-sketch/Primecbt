@@ -2,7 +2,6 @@
 -- Supabase Auth remains the identity provider. auth_user_id values are Supabase Auth
 -- subject UUIDs; this migration deliberately creates no credentials or auth tables.
 -- Monetary values are stored in the smallest currency unit (for NGN, kobo).
-PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS institutions (id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','inactive')), created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
 CREATE TABLE IF NOT EXISTS faculties (id TEXT PRIMARY KEY, institution_id TEXT NOT NULL REFERENCES institutions(id) ON DELETE RESTRICT, name TEXT NOT NULL, slug TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), UNIQUE(institution_id,slug), UNIQUE(id,institution_id));
 CREATE TABLE IF NOT EXISTS departments (id TEXT PRIMARY KEY, institution_id TEXT NOT NULL REFERENCES institutions(id) ON DELETE RESTRICT, faculty_id TEXT REFERENCES faculties(id) ON DELETE RESTRICT, name TEXT NOT NULL, slug TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), UNIQUE(institution_id,slug));
