@@ -1,0 +1,55 @@
+name: PRIME CBT D1 Directory Backfill
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - scripts/backfill-d1-directory-from-turso.mjs
+      - .github/workflows/backfill-d1-directory-from-turso.yml
+  push:
+    branches:
+      - main
+    paths:
+      - scripts/backfill-d1-directory-from-turso.mjs
+      - .github/workflows/backfill-d1-directory-from-turso.yml
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Apply the verified additive directory inserts (default is dry-run)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prime-cbt-d1-directory-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout production branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Apply verified additive D1 directory backfill
+        env:
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PRIME_CBT_D1_ID: 05d9fd38-018b-49a8-b58c-4667b656ad29
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          PRIME_CBT_D1_DIRECTORY_BACKFILL: ${{ github.event_name == 'push' && 'APPLY' || (inputs.apply == true && 'APPLY') || 'DRY_RUN' }}
+        run: node scripts/backfill-d1-directory-from-turso.mjs
