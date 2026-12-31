@@ -50,7 +50,7 @@ test('Admin syllabus topic reads and question counts use canonical D1 academic t
 
 test('Bulk topic preview resolves courses and duplicate topics from D1 without legacy REST reads', () => {
   const start = api.indexOf('async bulk_topic_preview(');
-  const next = api.indexOf('\\n  async bulk_topic_import(', start);
+  const next = api.indexOf(String.fromCharCode(10) + '  async bulk_topic_import(', start);
   assert.notEqual(start, -1, 'missing bulk_topic_preview action');
   const body = api.slice(start, next < 0 ? api.length : next);
   assert.ok(body.includes('configCtx.getStore() || {}).DB'));
