@@ -10,7 +10,6 @@ const explainDetails = await readFile(new URL('../index.ts', import.meta.url), '
 const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
 const adminD1 = await readFile(new URL('../api/admin-d1.js', import.meta.url), 'utf8');
 const coreMigration = await readFile(new URL('../migrations/0001_prime_cbt_application_core.sql', import.meta.url), 'utf8');
-const adminD1 = await readFile(new URL('../api/admin-d1.js', import.meta.url), 'utf8');
 const adminAiKeysMigration = await readFile(new URL('../migrations/0014_admin_ai_provider_keys.sql', import.meta.url), 'utf8');
 const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
 const academics = await readFile(new URL('../academics.js', import.meta.url), 'utf8');
