@@ -20,13 +20,14 @@ CREATE TABLE IF NOT EXISTS admin_settings (
 );
 
 CREATE TABLE IF NOT EXISTS admin_subadmins (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
   user_id TEXT NOT NULL UNIQUE,
   email TEXT NOT NULL COLLATE NOCASE UNIQUE,
   permissions TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(permissions)),
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','pending','suspended','revoked')),
   pin_hash TEXT,
   pin_set_at TEXT,
+  email_verified_at TEXT,
   failed_attempts INTEGER NOT NULL DEFAULT 0,
   locked_until TEXT,
   session_version INTEGER NOT NULL DEFAULT 1,
@@ -37,7 +38,7 @@ CREATE INDEX IF NOT EXISTS admin_subadmins_status_created_idx
   ON admin_subadmins(status, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS admin_subadmin_invites (
-  id TEXT PRIMARY KEY,
+  id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
   user_id TEXT NOT NULL,
   email TEXT NOT NULL COLLATE NOCASE,
   token_hash TEXT NOT NULL UNIQUE,
@@ -47,7 +48,7 @@ CREATE TABLE IF NOT EXISTS admin_subadmin_invites (
   otp_sent_at TEXT,
   otp_attempts INTEGER NOT NULL DEFAULT 0,
   verified_at TEXT,
-  expires_at TEXT,
+  expires_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now','+7 days')),
   used_at TEXT,
   created_by TEXT NOT NULL DEFAULT 'main-admin',
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
