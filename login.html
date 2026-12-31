@@ -1943,20 +1943,48 @@ const meta = {
       if (!provisioned.error) {
         data = provisioned.data;
         error = null;
-        if (data.session) {
-          // Email confirmation is disabled for this project: continue directly.
-        } else {
-          pendingVerifyEmail = email;
-          saveProgress({ verifyEmail: email });
-          document.getElementById('verifySubtext').textContent =
-            `We created your new PRIME CBT login. Enter the verification code sent to ${email}.`;
-          setMode('verify');
-          buildOtpInputs();
-          runCooldown(document.getElementById('resendCodeLink'), 30, 'Resend code');
+
+        // Supabase deliberately returns a fake successful sign-up for an email
+        // that already exists. Never mistake that response for a newly created
+        // legacy-user identity or send the user to an OTP screen with no code.
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          setLoading(btn, true);
+          const { error: resetError } = await authRequest(() => supabaseClient.auth.resetPasswordForEmail(email));
           setLoading(btn, false);
-          showToast('New login created. Verify your email to continue.', 'success', 6500);
+          if (resetError) {
+            showToast('This email already has a PRIME CBT login. Use Google sign-in or Forgot password to recover access.', 'error', 7000);
+            return;
+          }
+          resetEmail = email;
+          resetVerified = false;
+          resetPwInput.value = password;
+          document.getElementById('resetSubtext').textContent =
+            `This email already has an account. Enter the ${CODE_LENGTH}-digit code sent to ${email} to confirm ownership and set your password.`;
+          setMode('reset');
+          buildResetOtp();
+          runCooldown(document.getElementById('resendResetLink'), 60, 'Resend code');
+          showToast('This account already exists. We sent a verification code to recover access.', 'success', 7000);
           return;
         }
+
+        if (data.session) {
+          // The Auth project may issue a session only when email confirmation
+          // is disabled. Do not silently claim that email ownership was verified.
+          showToast('Email verification is required before this account can enter PRIME CBT. Please check the email verification settings.', 'error', 7000);
+          await supabaseClient.auth.signOut();
+          return;
+        }
+
+        pendingVerifyEmail = email;
+        saveProgress({ verifyEmail: email });
+        document.getElementById('verifySubtext').textContent =
+          `We created your new PRIME CBT login. Enter the verification code sent to ${email}.`;
+        setMode('verify');
+        buildOtpInputs();
+        runCooldown(document.getElementById('resendCodeLink'), 30, 'Resend code');
+        setLoading(btn, false);
+        showToast('New login created. Verify your email to continue.', 'success', 6500);
+        return;
       } else {
         error = provisioned.error;
       }
@@ -2086,7 +2114,7 @@ const meta = {
     markReturningUser();
     clearProgress();
     showToast('Account verified!', 'success');
-    setTimeout(() => routeAfterAuth(verifiedData.session), 700);
+    routeAfterAuth(verifiedData.session);
   });
 
   // ========== RESEND CODE ==========
