@@ -89,3 +89,13 @@ test("public entry and authentication pages expose only PRIME CBT University", (
     }
   }
 });
+
+test("Google OAuth click handlers surface failures and restore the button", () => {
+  for (const name of ["login.html", "signup.html", "auth.html"]) {
+    const source = read(name);
+    assert.match(source, /typeof window\.PrimeAuth\.signInWithGoogle !== 'function'/, name);
+    assert.match(source, /catch \(error\) \{[\s\S]*?Google sign-in failed:/, name);
+    assert.match(source, /btn\.disabled = false/, name);
+    assert.match(source, /Google sign-in did not start/, name);
+  }
+});

@@ -130,7 +130,7 @@ test('authentication and PDF reader critical scripts retain their original execu
   assert.match(home, /prime-auth\.js[\s\S]*?profile-gate\.js/);
   assert.match(authPages[0], /Nigerian institutions/);
   for (const page of authPages.slice(0, 3)) {
-    assert.match(page, /prime-auth\.js\?v=20261231-auth-session-fix/);
+    assert.match(page, /prime-auth\.js\?v=20261231-auth-syntax-fix/);
     assert.match(page, /window\.PrimeAuth && window\.PrimeAuth\.client/);
     assert.doesNotMatch(page, /createClient\(SUPABASE_URL/);
   }
