@@ -35,105 +35,54 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
   headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
 });
 
+const AUTH_URL = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+const AUTH_KEY = "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
 function settings(env) {
   return {
-    url: (env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""),
-    serviceKey: env.SUPABASE_SERVICE_ROLE_KEY || "",
-    publicKey: env.SUPABASE_PUBLISHABLE_KEY || "",
+    url: String(env.SUPABASE_AUTH_URL || AUTH_URL).replace(/\\/$/, ""),
+    publicKey: env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || AUTH_KEY,
+    db: env.DB,
     geminiFallback: env.GEMINI_API_KEY || ""
   };
 }
-
-function serviceHeaders(cfg, extra = {}) {
-  const headers = { apikey: cfg.serviceKey, ...extra };
-  if (cfg.serviceKey.startsWith("eyJ")) headers.Authorization = "Bearer " + cfg.serviceKey;
-  return headers;
-}
-
-async function serviceRest(cfg, path, init = {}) {
-  return fetch(cfg.url + "/rest/v1/" + path, {
-    ...init,
-    headers: serviceHeaders(cfg, init.headers || {})
-  });
-}
-
 async function loadKeys(cfg) {
   if (cachedKeys && Date.now() < cachedKeysUntil) return cachedKeys;
   if (loadingKeys) return loadingKeys;
   loadingKeys = (async () => {
-  const out = [];
-  const databaseKeyValues = new Set();
-  const path = "api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst";
-  // New Supabase secret keys and legacy service-role JWTs are handled
-  // differently by some gateway configurations. Try the configured key as
-  // the API key first, then retry with the Authorization header if needed.
-  const attempts = [
-    { apikey: cfg.serviceKey },
-    { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }
-  ];
-  for (const headers of attempts) {
-    try {
-      const response = await fetch(cfg.url + "/rest/v1/" + path, {
-        headers,
-        signal: AbortSignal.timeout(7000)
-      });
-      if (!response.ok) {
-        console.error("api_keys lookup failed:", response.status);
-        continue;
-      }
-      const rows = await response.json();
-      for (const item of rows || []) {
-        if (item.key) databaseKeyValues.add(item.key);
-        if ((!item.provider || item.provider === "gemini") && item.key &&
-            (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) out.push(item);
-      }
-      if (out.length) break;
-    } catch (error) {
-      console.error("api_keys load failed", error?.message || String(error));
+    const out = [];
+    const databaseKeyValues = new Set();
+    if (cfg.db && typeof cfg.db.prepare === "function") {
+      try {
+        const now = new Date().toISOString();
+        const result = await cfg.db.prepare("SELECT id,label,key,provider,uses,exhausted_until,last_error,priority FROM api_keys WHERE provider='gemini' AND enabled=1 AND (exhausted_until IS NULL OR exhausted_until<=?1) ORDER BY priority ASC,(last_used IS NOT NULL) ASC,last_used ASC LIMIT 40")
+          .bind(now).all();
+        for (const item of result.results || []) {
+          if (item.key) databaseKeyValues.add(item.key);
+          if (item.key && (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) out.push(item);
+        }
+      } catch (error) { console.error("D1 Gemini key lookup failed:", error?.message || String(error)); }
     }
-  }
-  // Do not bypass a persisted cooldown when the environment key duplicates a DB key.
-  if (cfg.geminiFallback && !databaseKeyValues.has(cfg.geminiFallback)) {
-    out.push({ id: null, label: "env", key: cfg.geminiFallback, uses: 0 });
-  }
-  cachedKeys = out;
-  cachedKeysUntil = Date.now() + 30000;
-  return out;
+    if (cfg.geminiFallback && !databaseKeyValues.has(cfg.geminiFallback)) {
+      out.push({ id: null, label: "env", key: cfg.geminiFallback, uses: 0 });
+    }
+    cachedKeys = out;
+    cachedKeysUntil = Date.now() + 30000;
+    return out;
   })();
   try { return await loadingKeys; }
   finally { loadingKeys = null; }
 }
 async function markExplainKeyLimited(cfg, key, model, detail) {
-  if (!key?.id) return;
+  if (!key?.id || !cfg.db || typeof cfg.db.prepare !== "function") return;
   const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ""));
-  const retry = String(detail || "").match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
+  const retry = String(detail || "").match(/retry in (?:(\\d+)h)?(?:(\\d+)m)?(?:([\\d.]+)s)?/i);
   const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
   const until = daily ? nextPacificMidnight() : Date.now() + Math.max(30, seconds) * 1000;
   key.exhausted_until = new Date(until).toISOString();
   cachedKeysUntil = 0;
-  await serviceRest(cfg, "api_keys?id=eq." + encodeURIComponent(key.id), {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ exhausted_until: new Date(until).toISOString(), last_error: "[" + model + "]" + (daily ? "[DAILY_QUOTA]" : "") + " " + String(detail || "Gemini rate limited this key").slice(0, 180) })
-  }).catch(() => {});
-}
-
-async function studentRpc(cfg, fn, args, token) {
-  try {
-    const response = await fetch(cfg.url + "/rest/v1/rpc/" + fn, {
-      method: "POST",
-      headers: {
-        apikey: cfg.publicKey,
-        Authorization: "Bearer " + token,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(args || {})
-    });
-    if (!response.ok) return null;
-    return await response.json();
-  } catch {
-    return null;
-  }
+  await cfg.db.prepare("UPDATE api_keys SET exhausted_until=?1,last_error=?2 WHERE id=?3 AND provider='gemini'")
+    .bind(key.exhausted_until, "[" + model + "]" + (daily ? "[DAILY_QUOTA]" : "") + " " + String(detail || "Gemini rate limited this key").slice(0, 180), key.id)
+    .run().catch(error => console.warn("Could not update D1 Gemini key cooldown:", error?.message || String(error)));
 }
 
 function nextPacificMidnight() {
@@ -168,24 +117,16 @@ async function cloudflareExplanation(env, prompt, system = SYSTEM) {
 export async function handleExplain(request, env, ctx) {
   const cfg = settings(env);
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
-  if (!cfg.serviceKey || !cfg.publicKey) {
-    return json({ error: "AI is not configured yet." }, 500);
+  if (!cfg.publicKey || cfg.url !== AUTH_URL || !cfg.db || typeof cfg.db.prepare !== "function") {
+    return json({ error: "PDF AI is not connected to the current Auth and D1 services.", code: "AI_CONFIGURATION_MISSING" }, 503);
   }
 
   let token = "";
-  let quotaKey = "";
-  let quotaReserved = false;
-  let quotaInfo = null;
-  const settleQuota = async (success) => {
-    if (!quotaReserved || !quotaKey) return;
-    quotaReserved = false;
-    await studentRpc(cfg, "finish_ai_explanation", { p_key: quotaKey, p_success: success }, token);
-  };
   try {
     token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Please log in to use AI explanations." }, 401);
 
-    const authResponse = await fetch(cfg.url + "/auth/v1/user", {
+    const authResponse = await fetch(AUTH_URL + "/auth/v1/user", {
       headers: { apikey: cfg.publicKey, Authorization: "Bearer " + token },
       signal: AbortSignal.timeout(7000)
     });
@@ -220,40 +161,16 @@ export async function handleExplain(request, env, ctx) {
     }
     if (image.length > 2500000) return json({ error: "This page is too large to read." }, 400);
 
-    const featureAllowed = await studentRpc(cfg, "prime_premium_feature_allowed", { p_feature_key: "ai_pdf_explanations" }, token);
-    if (featureAllowed !== true) {
-      return json({ error: "PDF AI assistance is not currently available for this account.", code: "PREMIUM_FEATURE_RESTRICTED" }, 403);
-    }
-
-    // One shared allowance covers every PDF-reader AI action. Premium accounts bypass it.
-    quotaKey = "pdf-reader:" + crypto.randomUUID();
-    const quota = await studentRpc(cfg, "reserve_ai_explanation", { p_key: quotaKey }, token);
-    if (!quota) return json({ error: "Your PDF AI allowance could not be checked. Please try again.", code: "AI_QUOTA_CHECK_FAILED" }, 503);
-    if (quota.ok !== true) {
-      if (quota.reason === "auth") return json({ error: "Please log in to use PDF AI assistance." }, 401);
-      return json({
-        error: "You’ve used all 3 free premium-feature uses today. Your shared allowance resets at midnight (Lagos time).",
-        code: "AI_LIMIT", limit: quota.limit || 3, remaining: 0
-      }, 429);
-    }
-    quotaReserved = quota.charged === true;
-    quotaInfo = quota.charged === true ? { limit: quota.limit, remaining: quota.remaining } : null;
+    // Entitlement and daily quota are enforced once by the Worker D1 AI gate.
+    const quotaInfo = null;
 
     // A click/request consumes a trial even when the page explanation is already cached.
     // Reading, opening, or navigating pages never reaches this endpoint and is not charged.
     if (mode === "explain") {
-      const cacheResponse = await serviceRest(cfg,
-        "page_explanations?select=explanation,file_url&material_key=eq." +
-        encodeURIComponent(materialKey) + "&page=eq." + page + "&limit=1",
-        { signal: AbortSignal.timeout(2500) }
-      );
-      if (cacheResponse.ok) {
-        const rows = await cacheResponse.json();
-        const hit = rows && rows[0];
-        if (hit && (hit.file_url ?? null) === (body.file_url ?? null)) {
-          await settleQuota(true);
-          return json({ explanation: hit.explanation, cached: true, quota: quotaInfo });
-        }
+      const hit = await cfg.db.prepare("SELECT explanation,file_url FROM page_explanations WHERE material_key=?1 AND page=?2 LIMIT 1")
+        .bind(materialKey, page).first();
+      if (hit && (hit.file_url ?? null) === (body.file_url ?? null)) {
+        return json({ explanation: hit.explanation, cached: true, quota: quotaInfo });
       }
     }
 
@@ -355,57 +272,24 @@ export async function handleExplain(request, env, ctx) {
 
     const winner = await Promise.any(attempts).catch(() => null);
     const explanation = winner?.explanation || "";
-    if (winner?.provider === "Gemini" && usedKey?.id) {
-      const update = serviceRest(cfg, "api_keys?id=eq." + encodeURIComponent(usedKey.id), {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({
-          last_used: new Date().toISOString(),
-          uses: (usedKey.uses || 0) + 1,
-          last_error: null
-        }),
-        signal: AbortSignal.timeout(4000)
-      }).catch(() => {});
-      if (ctx?.waitUntil) ctx.waitUntil(update);
-    }
     if (!explanation) {
-      await settleQuota(false);
       return json({ error: geminiUnavailable ? "The AI providers are unavailable right now. Gemini's daily quota is exhausted; please try again after 9:00 AM Nigeria time. You were not charged." : "The AI is busy right now. You were not charged. Try again shortly." }, 503);
     }
-    await settleQuota(true);
     if (usedKey && usedKey.id) {
-      serviceRest(cfg, "api_keys?id=eq." + encodeURIComponent(usedKey.id), {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({
-          last_used: new Date().toISOString(),
-          uses: (usedKey.uses || 0) + 1,
-          last_error: null
-        })
-      }).catch(() => {});
+      cfg.db.prepare("UPDATE api_keys SET last_used=?1,uses=?2,last_error=NULL WHERE id=?3 AND provider='gemini'")
+        .bind(new Date().toISOString(), (usedKey.uses || 0) + 1, usedKey.id).run()
+        .catch(error => console.warn("Could not update D1 Gemini key usage:", error?.message || String(error)));
     }
 
     if (mode === "explain") {
-      const persist = serviceRest(cfg, "page_explanations?on_conflict=material_key,page", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Prefer: "resolution=merge-duplicates,return=minimal"
-        },
-        body: JSON.stringify({
-          material_key: materialKey,
-          page,
-          file_url: body.file_url ?? null,
-          explanation
-        }),
-        signal: AbortSignal.timeout(5000)
-      }).catch(error => console.warn("Could not cache PDF page explanation:", error?.message || String(error)));
+      const persist = cfg.db.prepare("INSERT INTO page_explanations (material_key,page,file_url,explanation) VALUES (?1,?2,?3,?4) ON CONFLICT(material_key,page) DO UPDATE SET file_url=excluded.file_url,explanation=excluded.explanation,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')")
+        .bind(materialKey, page, body.file_url ?? null, explanation).run()
+        .catch(error => console.warn("Could not cache PDF page explanation in D1:", error?.message || String(error)));
       // A successful answer must not wait for the shared cache write to finish.
       if (ctx?.waitUntil) ctx.waitUntil(persist);
     }
     return json({ explanation, cached: false, quota: quotaInfo });
   } catch (error) {
-    await settleQuota(false);
     console.error("explain handler failed:", error?.message || String(error));
     return json({ error: "Something went wrong. You were not charged. Try again." }, 500);
   }
