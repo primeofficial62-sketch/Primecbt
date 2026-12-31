@@ -436,7 +436,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/prime-auth.js?v=20261231-auth-cutover"></script>
+<script src="/prime-auth.js?v=20261231-auth-session-fix"></script>
 <script src="analytics.js" defer></script>
 <script src="academics.js?v=20261229"></script>
 <script>
@@ -2320,34 +2320,23 @@ resendResetLink.addEventListener('click', async (e) => {
   // This is only a last-resort fallback for a stalled network/auth request.
   setTimeout(showPage, 15000);
 
-  if (isOAuthReturn) {
-    const oauthError =
-      urlParams.get('error_description') || returnParams.get('error_description');
-    if (oauthError) {
-      showPage();
-      showToast(oauthError.replace(/\+/g, ' '), 'error');
+  // Use the shared client's single initial-session gate. Do not race a
+  // second auth listener against getSession(), which could trigger duplicate
+  // route transitions during PKCE callback processing.
+  window.PrimeAuth.waitForInitialSession().then(function (initial) {
+    if (initial && initial.session) {
+      window.setTimeout(function () { routeAfterAuth(initial.session); }, 0);
+      return;
     }
-
-    // Fires as soon as the session is ready after the Google redirect
-    supabaseClient.auth.onAuthStateChange((event, session) => {
-      if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
-        // Supabase auth listeners run inside the client's internal lock. Defer
-        // routing so staff-role/profile lookups can safely make Supabase requests.
-        window.setTimeout(function () { routeAfterAuth(session); }, 0);
-      }
-    });
-  }
-
-  supabaseClient.auth.getSession().then(({ data }) => {
-    if (data && data.session) {
-      routeAfterAuth(data.session);
-    } else if (!isOAuthReturn) {
-      showPage();
+    if (isOAuthReturn) {
+      var oauthError = urlParams.get('error_description') || returnParams.get('error_description');
+      if (oauthError) showToast(oauthError.replace(/\\+/g, ' '), 'error');
     }
-    // If this is an OAuth return with no session yet, stay hidden:
-    // onAuthStateChange above will route as soon as the session lands,
-    // and the timeout is the fallback.
-  }).catch(showPage);
+    showPage();
+  }).catch(function (error) {
+    console.warn('[auth] Initial session check failed:', error);
+    showPage();
+  });
 
   // ========== GOOGLE OAUTH ==========
   // Requires Google enabled as a provider in your Supabase dashboard
@@ -2355,10 +2344,7 @@ resendResetLink.addEventListener('click', async (e) => {
   document.querySelectorAll('.btn-oauth').forEach(btn => {
     btn.addEventListener('click', async () => {
       if (window.PrimeAnalytics) PrimeAnalytics.track('cta_clicked', { cta_id: 'google_auth', cta_location: '/login.html' });
-      const { error } = await supabaseClient.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: 'https://prime-cbt.name.ng/login.html?oauth=1' }
-      });
+      const { error } = await window.PrimeAuth.signInWithGoogle('/login.html?oauth=1');
       if (error) {
         showToast(friendlyError(error.message), 'error');
       }
