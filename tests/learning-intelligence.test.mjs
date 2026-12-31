@@ -136,10 +136,15 @@ test("AI Intelligence workspace exposes semantic search, memory, tasks and safe 
   assert.ok(page.includes("primeOcrFile"));
   assert.ok(page.includes("primeExtractButton"));
   const assistant = await read("api/assistant.js");
-  assert.ok(assistant.includes("retrieveCourseKnowledge"));
-  assert.ok(assistant.includes("SEMANTICALLY RETRIEVED COURSE MATERIAL"));
-  assert.ok(assistant.includes("SAVED ACADEMIC MEMORY"));
-  assert.ok(assistant.includes("conversation_memory"));
+  assert.ok(assistant.includes("FROM student_profiles"));
+  assert.ok(assistant.includes("FROM test_results"));
+  assert.ok(assistant.includes("FROM learning_progress"));
+  assert.ok(assistant.includes("FROM question_bank"));
+  assert.ok(!assistant.includes("/rest/v1/"));
+  assert.ok(!assistant.includes("retrieveCourseKnowledge"));
+  assert.ok(assistant.includes("D1 course excerpt lookup failed"));
+  assert.ok(assistant.includes("PERSISTENT LEARNING MEMORY (D1 learning-progress records)"));
+
   const start = page.lastIndexOf("<script>");
   const end = page.indexOf("</script>", start);
   assert.ok(start >= 0 && end > start, "new Intelligence workspace script should exist");
@@ -160,8 +165,8 @@ test("AI Tutor carries selected course identity into semantic retrieval and lear
   assert.match(chat, /payload\.course_code = activeCourseContext\.course_code/);
   assert.match(chat, /course_code: learnerCourseCode/);
   assert.match(retrieval, /filter_course_code: options\.course_code \|\| null/);
-  assert.match(assistant, /course_id=eq\.\$\{encodeURIComponent\(courseId\)\}/);
-  assert.match(assistant, /excerpts\(last\.content, token, courseId\)/);
+  assert.ok(assistant.includes('qb.course_id=?'));
+  assert.ok(assistant.includes('excerpts(last.content, courseId)'));
   assert.match(assistant, /ACTIVE COURSE SCOPE/);
   assert.match(learning, /const courseCode = safeText\(body\.course_code, 80\) \|\| null/);
   assert.doesNotThrow(() => new vm.Script(chat), "AI chat browser script must parse");

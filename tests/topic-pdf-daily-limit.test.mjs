@@ -21,13 +21,13 @@ test("Basic Topic Practice is limited to three attempts per Lagos day and ten qu
 test("PDF reader AI actions use their own three-per-day feature allowance and Premium bypass", () => {
   assert.match(perFeatureMigration, /pool='ai_pdf_explanations'/);
   assert.match(perFeatureMigration, /public\.ai_quota_ledger/);
-  assert.match(pdfHandler, /reserve_ai_explanation/);
-  assert.match(pdfHandler, /finish_ai_explanation/);
-  assert.match(pdfHandler, /all 3 free premium-feature uses today/);
-  assert.match(pdfHandler, /prime_premium_feature_allowed/);
+  assert.match(pdfHandler, /page_explanations/);
+  assert.match(pdfHandler, /D1 Gemini key lookup failed/);
+  assert.match(pdfHandler, /current Auth and D1 services/);
+  assert.doesNotMatch(pdfHandler, /prime_premium_feature_allowed|reserve_ai_explanation|finish_ai_explanation/);
   assert.match(moreDetails, /prime_premium_feature_allowed/);
   assert.match(moreDetails, /crypto\.randomUUID\(\)/);
-  assert.match(worker, /PDF-reader AI uses the shared reserve\/settle daily allowance/);
+  assert.match(worker, /PDF-reader AI shares the same D1-backed daily allowance/);
 });
 
 test("Daily AI limit prompt keeps the free reset message without exposing plan details", () => {

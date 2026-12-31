@@ -8,22 +8,16 @@ function headers(serviceKey) {
   return { apikey: serviceKey, ...(String(serviceKey || "").startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}) };
 }
 async function getKeys(env, url) {
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  const cacheKey = url + "|" + (serviceKey ? serviceKey.slice(-8) : "none");
+  const cacheKey = "d1-groq-key-pool|" + String(url || "");
   const cached = cache.get(cacheKey);
   if (cached && cached.until > Date.now()) return cached.keys;
   const keys = [], seen = new Set();
-  if (serviceKey) {
+  if (env.DB && typeof env.DB.prepare === "function") {
     try {
-      const response = await fetch(url + "/rest/v1/api_keys?select=id,label,key,uses,exhausted_until,last_error,priority&provider=eq.groq&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt." + encodeURIComponent(new Date().toISOString()) + ")&order=priority.asc,last_used.asc.nullsfirst&limit=12", {
-        headers: headers(serviceKey), signal: AbortSignal.timeout(7000)
-      });
-      if (response.ok) {
-        for (const item of await response.json()) {
-          if (item.key && !seen.has(item.key)) { keys.push(item); seen.add(item.key); }
-        }
-      }
-    } catch (error) { console.warn("Groq key pool lookup failed:", error?.message || String(error)); }
+      const now = new Date().toISOString();
+      const result = await env.DB.prepare("SELECT id,label,key,uses,exhausted_until,last_error,priority FROM api_keys WHERE provider='groq' AND enabled=1 AND (exhausted_until IS NULL OR exhausted_until<=?1) ORDER BY priority ASC,(last_used IS NOT NULL) ASC,last_used ASC LIMIT 12").bind(now).all();
+      for (const item of result.results || []) if (item.key && !seen.has(item.key)) { keys.push(item); seen.add(item.key); }
+    } catch (error) { console.warn("D1 Groq key pool lookup failed:", error?.message || String(error)); }
   }
   const envKey = env.GROQ_API_KEY || "";
   if (envKey && !seen.has(envKey)) keys.push({ id: null, label: "Worker secret fallback", key: envKey, uses: 0 });
@@ -31,15 +25,15 @@ async function getKeys(env, url) {
   return keys;
 }
 async function updateKey(env, url, key, patch) {
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (!serviceKey || !key?.id) return;
+  if (!env.DB || typeof env.DB.prepare !== "function" || !key?.id) return;
+  const allowed = ["last_used","uses","last_error","exhausted_until","enabled"];
+  const entries = Object.entries(patch || {}).filter(([name]) => allowed.includes(name));
+  if (!entries.length) return;
   try {
-    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
-      method: "PATCH", headers: { ...headers(serviceKey), "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify(patch), signal: AbortSignal.timeout(5000)
-    });
-    if (patch.exhausted_until || patch.enabled === false) cache.clear();
-  } catch { /* key health bookkeeping must not break a student response */ }
+    await env.DB.prepare("UPDATE api_keys SET " + entries.map(([name]) => name + "=?").join(",") + " WHERE id=?")
+      .bind(...entries.map(([, value]) => value), key.id).run();
+    if (patch.exhausted_until || patch.enabled === false || patch.enabled === true) { cache.clear(); fallbackKeyCache.clear(); }
+  } catch (error) { console.warn("D1 AI provider key health update failed:", error?.message || String(error)); }
 }
 async function markLimited(env, url, key, response, data) {
   const retry = Number(response.headers.get("retry-after") || 0);
@@ -113,29 +107,21 @@ export async function groqChat(env, url, messages, options = {}) {
 }
 
 async function fallbackKeys(env, url, provider) {
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  const cacheKey = url + "|" + provider + "|" + (serviceKey ? serviceKey.slice(-8) : "none");
+  const cacheKey = "d1-fallback-" + provider + "|" + String(url || "");
   const cached = fallbackKeyCache.get(cacheKey);
   if (cached && cached.until > Date.now()) return cached.keys;
   const keys = [];
-  if (serviceKey) {
+  if (env.DB && typeof env.DB.prepare === "function") {
     try {
-      const now = encodeURIComponent(new Date().toISOString());
-      const endpoint = url + "/rest/v1/api_keys?select=id,label,key,exhausted_until,last_error,priority&provider=eq." + encodeURIComponent(provider) +
-        "&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt." + now + ")&order=priority.asc,last_used.asc.nullsfirst&limit=12";
-      const response = await fetch(endpoint, { headers: headers(serviceKey), signal: AbortSignal.timeout(5000) });
-      if (response.ok) {
-        for (const item of await response.json()) {
-          const error = String(item.last_error || "").toLowerCase();
-          // Skip known hard quota failures instead of waiting on keys that cannot serve this request.
-          if (!item.key || /no credits remaining|free-models-per-day|invalid or revoked|\[.*401\]/i.test(error)) continue;
-          if (item.exhausted_until && Date.parse(item.exhausted_until) > Date.now()) continue;
-          keys.push(item);
-        }
+      const now = new Date().toISOString();
+      const result = await env.DB.prepare("SELECT id,label,key,exhausted_until,last_error,priority FROM api_keys WHERE provider=?1 AND enabled=1 AND (exhausted_until IS NULL OR exhausted_until<=?2) ORDER BY priority ASC,(last_used IS NOT NULL) ASC,last_used ASC LIMIT 12")
+        .bind(provider, now).all();
+      for (const item of result.results || []) {
+        const error = String(item.last_error || "").toLowerCase();
+        if (!item.key || /no credits remaining|free-models-per-day|invalid or revoked|\\[.*401\\]/i.test(error)) continue;
+        keys.push(item);
       }
-    } catch (error) {
-      console.warn("PRIME " + provider + " fallback key lookup failed:", error?.message || String(error));
-    }
+    } catch (error) { console.warn("PRIME " + provider + " D1 fallback key lookup failed:", error?.message || String(error)); }
   }
   const envKey = provider === "openrouter" ? env.OPENROUTER_API_KEY
     : provider === "openai" ? env.OPENAI_API_KEY
@@ -294,30 +280,16 @@ export async function groqText(env, url, system, prompt, options = {}) {
 
 const GROQ_SPEECH_URL = "https://api.groq.com/openai/v1/audio/speech";
 export async function groqSpeech(env, url, input, options = {}) {
-  // Recover keys incorrectly disabled by the legacy TTS 403 handler. A TTS
-  // access denial must never disable a key that still works for Groq chat.
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (serviceKey) {
+  // Recover only keys carrying the exact historical TTS misclassification marker.
+  if (env.DB && typeof env.DB.prepare === "function") {
     try {
       const marker = "[Groq TTS 403] Invalid or revoked key";
-      const lookup = await fetch(url + "/rest/v1/api_keys?select=id&provider=eq.groq&enabled=eq.false&last_error=eq." + encodeURIComponent(marker) + "&limit=12", {
-        headers: headers(serviceKey), signal: AbortSignal.timeout(5000)
-      });
-      if (lookup.ok) {
-        const stale = await lookup.json();
-        for (const item of stale) {
-          await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(item.id), {
-            method: "PATCH",
-            headers: { ...headers(serviceKey), "Content-Type": "application/json", Prefer: "return=minimal" },
-            body: JSON.stringify({ enabled: true, last_error: null }),
-            signal: AbortSignal.timeout(5000)
-          });
-        }
-        if (stale.length) cache.clear();
+      const stale = await env.DB.prepare("SELECT id FROM api_keys WHERE provider='groq' AND enabled=0 AND last_error=?1 LIMIT 12").bind(marker).all();
+      for (const item of stale.results || []) {
+        await env.DB.prepare("UPDATE api_keys SET enabled=1,last_error=NULL WHERE id=?1 AND provider='groq' AND enabled=0 AND last_error=?2").bind(item.id, marker).run();
       }
-    } catch (error) {
-      console.warn("Could not recover previously misclassified Groq TTS keys:", error?.message || String(error));
-    }
+      if ((stale.results || []).length) cache.clear();
+    } catch (error) { console.warn("Could not recover previously misclassified Groq TTS keys:", error?.message || String(error)); }
   }
 
   const keys = await getKeys(env, url);

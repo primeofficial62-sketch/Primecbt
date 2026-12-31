@@ -1,3 +1,4 @@
+import { listD1ProviderKeys, updateD1ProviderKey } from "../lib/d1-provider-keys.mjs";
 import { groqText } from "../lib/ai-provider.mjs";
 import { PRIME_AI_INTELLIGENCE_STANDARD } from "../lib/prime-ai-standard.mjs";
 // Cloudflare Worker implementation of /api/study-tools.
@@ -115,44 +116,20 @@ async function loadGeminiKeys(env, url) {
   if (geminiKeyCache && Date.now() < geminiKeyCacheUntil) return geminiKeyCache;
   if (geminiKeyCachePromise) return geminiKeyCachePromise;
   geminiKeyCachePromise = (async () => {
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  const keys = [];
-  const databaseKeyValues = new Set();
-  if (serviceKey) {
-    const path = "/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst";
-    const attempts = [
-      { apikey: serviceKey },
-      { apikey: serviceKey, Authorization: "Bearer " + serviceKey }
-    ];
-    for (const headers of attempts) {
-      try {
-        const response = await fetch(url + path, {
-          headers,
-          signal: AbortSignal.timeout(7000)
-        });
-        if (!response.ok) {
-          console.error("Gemini key pool lookup failed:", response.status);
-          continue;
-        }
-        for (const item of await response.json()) {
-          if (item.key) databaseKeyValues.add(item.key);
-          if ((!item.provider || item.provider === "gemini") && item.key &&
-              (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) keys.push(item);
-        }
-        if (keys.length) break;
-      } catch (error) {
-        console.error("Gemini key pool lookup failed:", error?.message || String(error));
+    const keys = [];
+    const databaseKeyValues = new Set();
+    try {
+      const rows = await listD1ProviderKeys(env, "gemini", { includeCooldown: true, limit: 40 });
+      for (const item of rows) {
+        if (item.key) databaseKeyValues.add(item.key);
+        if (item.key && (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) keys.push(item);
       }
-    }
-  }
-  const fallback = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "";
-  // A DB key in cooldown must not be reintroduced through the environment fallback.
-  if (fallback && !databaseKeyValues.has(fallback)) {
-    keys.push({ id: null, label: "environment fallback", key: fallback, uses: 0 });
-  }
-  geminiKeyCache = keys;
-  geminiKeyCacheUntil = Date.now() + GEMINI_KEY_CACHE_MS;
-  return keys;
+    } catch (error) { console.error("D1 Gemini key pool lookup failed:", error?.message || String(error)); }
+    const fallback = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || "";
+    if (fallback && !databaseKeyValues.has(fallback)) keys.push({ id: null, label: "environment fallback", key: fallback, uses: 0 });
+    geminiKeyCache = keys;
+    geminiKeyCacheUntil = Date.now() + GEMINI_KEY_CACHE_MS;
+    return keys;
   })();
   try { return await geminiKeyCachePromise; }
   finally { geminiKeyCachePromise = null; }
@@ -164,41 +141,25 @@ function nextPacificMidnight() {
   return now.getTime() + (next.getTime() - la.getTime());
 }
 async function markGeminiKeyLimited(env, url, key, model, detail) {
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (!serviceKey || !key?.id) return;
+  if (!key?.id) return;
   const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ""));
-  const retry = String(detail || "").match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
-  const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
-  const until = daily ? nextPacificMidnight() : Date.now() + Math.max(30, seconds) * 1000;
+  const until = daily ? nextPacificMidnight() : Date.now() + 60000;
+  const lastError = "[" + model + "]" + (daily ? "[DAILY_QUOTA]" : "") + " " + String(detail || "Gemini rate limited this key").slice(0, 180);
   key.exhausted_until = new Date(until).toISOString();
-  key.last_error = "[" + model + "]" + (daily ? "[DAILY_QUOTA]" : "") + " " + String(detail || "Gemini rate limited this key").slice(0, 180);
+  key.last_error = lastError;
   geminiKeyCacheUntil = 0;
-  try {
-    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
-      method: "PATCH",
-      headers: { apikey: serviceKey, ...(serviceKey.startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}), "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ exhausted_until: new Date(until).toISOString(), last_error: "[" + model + "]" + (daily ? "[DAILY_QUOTA]" : "") + " " + String(detail || "Gemini rate limited this key").slice(0, 180) })
-    });
-  } catch { /* cooldown persistence must not break the student response */ }
+  try { await updateD1ProviderKey(env, key, { exhausted_until: key.exhausted_until, last_error: lastError }); }
+  catch (error) { console.warn("Could not persist D1 Gemini key cooldown:", error?.message || String(error)); }
 }
 async function markGeminiKeyUsed(env, url, key) {
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (!serviceKey || !key?.id) return;
+  if (!key?.id) return;
   try {
-    await fetch(url + "/rest/v1/api_keys?id=eq." + encodeURIComponent(key.id), {
-      method: "PATCH",
-      headers: {
-        apikey: serviceKey,
-        ...(serviceKey.startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}),
-        "Content-Type": "application/json", Prefer: "return=minimal"
-      },
-      body: JSON.stringify({
-        last_used: new Date().toISOString(),
-        uses: (key.uses || 0) + 1,
-        last_error: null
-      })
+    await updateD1ProviderKey(env, key, {
+      last_used: new Date().toISOString(),
+      uses: (Number(key.uses) || 0) + 1,
+      last_error: null
     });
-  } catch { /* bookkeeping must not interrupt a successful response */ }
+  } catch (error) { console.warn("Could not update D1 Gemini key usage:", error?.message || String(error)); }
 }
 async function callGemini(env, url, keys, parts, system, prompt) {
   if (!keys.length) throw new HttpError(503, "No active Gemini keys are available. PRIME is checking its other configured AI providers.");

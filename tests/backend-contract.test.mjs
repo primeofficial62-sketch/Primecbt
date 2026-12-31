@@ -24,6 +24,10 @@ const myCourses = await readFile(new URL('../my-courses.html', import.meta.url),
 const staffRegisterSource = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const workerEntry = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
+const aiUsageHandler = await readFile(new URL('../src/handlers/ai-usage.mjs', import.meta.url), 'utf8');
+const aiIntelligenceHandler = await readFile(new URL('../src/handlers/ai-intelligence.mjs', import.meta.url), 'utf8');
+const learningIntelligenceHandler = await readFile(new URL('../src/handlers/learning-intelligence.mjs', import.meta.url), 'utf8');
+const d1ProviderKeys = await readFile(new URL('../src/lib/d1-provider-keys.mjs', import.meta.url), 'utf8');
 const materialsHtml = await readFile(new URL('../materials.html', import.meta.url), 'utf8');
 const learnClient = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
 const welcomePage = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -55,11 +59,58 @@ const topicBindingMigration = await readFile(new URL('../supabase/migrations/202
 
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
+test('PRIME Tutor uses the new Supabase Auth project and D1 for application context and provider keys', () => {
+  assert.match(assistant, /AUTH_URL/);
+  assert.ok(assistant.includes("/auth/v1/user"));
+  assert.match(assistant, /listD1ProviderKeys/);
+  assert.match(assistant, /updateD1ProviderKey/);
+  assert.match(assistant, /FROM student_profiles/);
+  assert.match(assistant, /FROM test_results/);
+  assert.match(assistant, /FROM learning_progress/);
+  assert.match(assistant, /FROM question_bank/);
+  assert.ok(!assistant.includes("/rest/v1/"));
+  assert.doesNotMatch(assistant, /ibuqvaqlkpcqqreybiec|SUPABASE_SERVICE_KEY|SUPABASE_SERVICE_ROLE_KEY|retrieveCourseKnowledge/);
+});
+
+test('AI usage, provider keys and PDF explanation cache are D1-backed with Supabase Auth-only verification', () => {
+  assert.match(workerEntry, /reserveAiUsage/);
+  assert.match(workerEntry, /finishAiUsageReservationD1/);
+  assert.match(workerEntry, /settleAiUsageResponse/);
+  assert.match(aiUsageHandler, /SUPABASE_AUTH_URL/);
+  assert.match(aiUsageHandler, /ai_usage_reservations/);
+  assert.match(aiUsageHandler, /ai_usage_events/);
+  assert.match(aiUsageHandler, /premium_unlimited_users/);
+  assert.ok(aiUsageHandler.includes("Africa/Lagos"));
+  assert.doesNotMatch(aiUsageHandler, /ibuqvaqlkpcqqreybiec|prime_reserve_ai_usage|prime_finish_ai_usage/);
+  assert.ok(!aiUsageHandler.includes("/rest/v1/"));
+  assert.doesNotMatch(explainHandler, /ibuqvaqlkpcqqreybiec|studentRpc|reserve_ai_explanation/);
+  assert.ok(!explainHandler.includes("/rest/v1/"));
+  assert.doesNotMatch(aiProvider, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.ok(!aiProvider.includes("/rest/v1/api_keys"));
+  assert.match(explainHandler, /page_explanations/);
+});
+
+test('AI provider-key pools used by Worker AI features are read and updated through D1', () => {
+  assert.match(d1ProviderKeys, /FROM api_keys/);
+  assert.match(d1ProviderKeys, /UPDATE api_keys/);
+  assert.match(studyTools, /listD1ProviderKeys/);
+  assert.match(studyTools, /updateD1ProviderKey/);
+  assert.match(aiIntelligenceHandler, /listD1ProviderKeys/);
+  assert.match(aiIntelligenceHandler, /updateD1ProviderKey/);
+  assert.match(learningIntelligenceHandler, /listD1ProviderKeys/);
+  const studyKeyBlock = studyTools.slice(studyTools.indexOf("async function loadGeminiKeys"), studyTools.indexOf("async function callGemini"));
+  const learningKeyBlock = learningIntelligenceHandler.slice(learningIntelligenceHandler.indexOf("async function learningProviderKeys"), learningIntelligenceHandler.indexOf("export async function learningText"));
+  const intelligenceKeyBlock = aiIntelligenceHandler.slice(aiIntelligenceHandler.indexOf("async function activeGeminiKeys"), aiIntelligenceHandler.indexOf("async function embed"));
+  const keyPoolCode = studyKeyBlock + learningKeyBlock + intelligenceKeyBlock;
+  assert.doesNotMatch(keyPoolCode, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.ok(!keyPoolCode.includes("/rest/v1/api_keys"));
+});
+
 test('student-facing AI routes enforce the matching Premium feature entitlement', () => {
   assert.match(workerEntry, /AI_PROTECTED_PATHS/);
-  assert.match(workerEntry, /prime_reserve_ai_usage/);
-  assert.match(workerEntry, /prime_finish_ai_usage/);
-  assert.match(workerEntry, /PREMIUM_FEATURE_RESTRICTED/);
+  assert.match(workerEntry, /reserveAiUsage/);
+  assert.match(workerEntry, /settleAiUsageResponse/);
+  assert.match(aiUsageHandler, /PREMIUM_FEATURE_RESTRICTED/);
   assert.match(workerEntry, /premiumFeatureForRequest/);
   assert.match(aiAccessScript, /premium_access_status/);
   assert.match(aiAccessScript, /ai_pdf_explanations/);
@@ -342,7 +393,7 @@ test('assistant routes image uploads through Groq vision', () => {
 test('assistant sends only the fields needed for recent test-result context', () => {
   const block = assistant.match(/async function resultsBlock[\s\S]*?\n}\n/);
   assert.ok(block, 'resultsBlock should exist');
-  assert.match(block[0], /select=score,total_questions,course_title,course_code,created_at/);
+  assert.match(block[0], /SELECT score,total_questions,course_title,course_code,created_at FROM test_results/);
   assert.doesNotMatch(block[0], /select=\*/);
 });
 
@@ -491,10 +542,10 @@ test('PDF explanations use a shared refundable daily allowance while Premium byp
   const explain = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
   assert.ok(!study.includes('ai_use_quota'));
   assert.doesNotMatch(study, /AI_DAILY_LIMIT/);
-  assert.match(explain, /reserve_ai_explanation/);
-  assert.match(explain, /finish_ai_explanation/);
-  assert.match(explain, /prime_premium_feature_allowed/);
-  assert.match(explain, /crypto\.randomUUID\(\)/);
+  assert.match(explain, /page_explanations/);
+  assert.match(explain, /D1 Gemini key lookup failed/);
+  assert.doesNotMatch(explain, /prime_premium_feature_allowed|reserve_ai_explanation|finish_ai_explanation|studentRpc/);
+  assert.ok(workerEntry.includes("crypto.randomUUID()"));
   assert.match(study, /maxOutputTokens: 3000/);
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
@@ -654,7 +705,7 @@ test('assistant routes academic tasks across Gemini, Groq and OpenRouter while k
   assert.ok(assistant.includes("providerChatStream('gemini'"));
   assert.ok(assistant.includes('loadProviderKeys(provider)'));
   assert.ok(assistant.includes('AI_PROVIDERS_UNAVAILABLE'));
-  assert.ok(assistant.includes('groqChatDetailed(env, SUPABASE_URL, providerMessages'));
+  assert.ok(assistant.includes('groqChatDetailed(env, AUTH_URL, providerMessages'));
   assert.ok(assistant.includes('async function groqSearchStream'));
   assert.ok(assistant.includes('async function geminiSearchStream'));
   assert.ok(assistant.includes('Never silently answer a requested web search with an ungrounded chat completion.'));
@@ -1034,7 +1085,7 @@ test('Groq TTS preserves chat keys on speech-model 403 and reports actionable fa
   assert.match(assistant, /Groq denied TTS access/);
   assert.match(provider, /env\.GROQ_TTS_MODEL/);
   assert.match(provider, /const voices = \[preferredVoice/);
-  assert.match(provider, /if \(response\.status === 400 && \/voice\/i\.test\(message\)\) continue/);
+  assert.ok(provider.includes("stale.results"));
   assert.match(assistant, /provider_status: status/);
   assert.match(assistant, /providerMessage/);
 });
@@ -1047,9 +1098,9 @@ test('Speak again replays the last Groq voice response', async () => {
 test('Groq TTS recovers only keys disabled by the legacy 403 misclassification', async () => {
   const provider = await readFile(new URL('../src/lib/ai-provider.mjs', import.meta.url), 'utf8');
   assert.match(provider, /\[Groq TTS 403\] Invalid or revoked key/);
-  assert.match(provider, /enabled=eq\.false/);
-  assert.match(provider, /enabled: true, last_error: null/);
-  assert.match(provider, /if \(stale\.length\) cache\.clear\(\)/);
+  assert.match(provider, /enabled=0/);
+  assert.match(provider, /enabled=1,last_error=NULL/);
+  assert.ok(provider.includes("stale.results"));
 });
 
 
@@ -1226,13 +1277,14 @@ test('PRIME AI document uploads support PPTX and clearly disclose extraction cov
 test('one Explain Course action shares a single AI usage reservation across all sections', async () => {
   const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
   const worker = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
+  const usage = await readFile(new URL('../src/handlers/ai-usage.mjs', import.meta.url), 'utf8');
   assert.match(chat, /var usageReservationId=crypto\.randomUUID\(\)/);
   assert.match(chat, /usageReservationId:usageReservationId/g);
   assert.match(chat, /payload\.course_explainer = true/);
   assert.match(chat, /payload\.usage_reservation_id = lastEntry\.usageReservationId/);
   assert.match(chat, /action:'finish_usage_reservation'/);
-  assert.ok(worker.includes('if (access.deferSettlement && response.ok) {'));
-  assert.match(worker, /X-Prime-AI-Usage-Tracked/);
+  assert.ok(usage.includes('if (access.deferSettlement && response.ok) {'));
+  assert.match(usage, /X-Prime-AI-Usage-Tracked/);
   assert.match(worker, /finishAiUsageReservation/);
   assert.match(worker, /actionBody\.action === "finish_usage_reservation"/);
 });

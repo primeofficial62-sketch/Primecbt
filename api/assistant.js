@@ -1,16 +1,15 @@
 import { groqChat, groqChatDetailed, groqSpeech } from "../src/lib/ai-provider.mjs";
-import { retrieveCourseKnowledge } from "../src/handlers/ai-intelligence.mjs";
 import { PRIME_AI_INTELLIGENCE_STANDARD } from "../src/lib/prime-ai-standard.mjs";
+import { listD1ProviderKeys, updateD1ProviderKey } from "../src/lib/d1-provider-keys.mjs";
 // Cloudflare Worker module: /api/assistant (Groq-powered PRIME CBT AI Tutor)
 // Save as:  api/assistant.js
 //
-// Groq API keys are loaded server-side from the existing Supabase api_keys pool or Worker secret.
+// Provider keys, student context, learning progress and exam results are loaded server-side from D1.
 
 
 export default function createAssistantHandler(env) {
-const SUPABASE_URL = env.SUPABASE_URL || 'https://ibuqvaqlkpcqqreybiec.supabase.co';
-const SUPABASE_KEY = env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
-const SUPABASE_SERVICE_KEY = env.SUPABASE_SERVICE_ROLE_KEY || '';
+const AUTH_URL = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+const AUTH_KEY = env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
 // Use currently supported Gemini Developer API model IDs. Older 2.5 IDs were retired
 // on October 20, 2026 and returned 404s in production.
 const MODELS = [...new Set([
@@ -45,7 +44,7 @@ async function groqSearchStream(env, messages, maxTokens, deepResearch) {
     ? '\n\nDEEP RESEARCH MODE: Research the question using the browser search tool. Investigate multiple relevant angles, compare credible sources, identify uncertainty and disagreements, and produce a structured report with an executive summary, key findings, evidence, limitations and conclusion. Include source URLs and do not invent citations.'
     : '\n\nWEB SEARCH MODE: Use the browser search tool for current information where useful. Answer directly, distinguish current facts from background knowledge, and include source URLs. Do not invent citations or claim to have searched if no sources were returned.';
   const searchMessages = [{ role: 'system', content: base + instructions }, ...messages.filter((m) => m.role !== 'system')];
-  const response = await groqChat(env, SUPABASE_URL, searchMessages, {
+  const response = await groqChat(env, AUTH_URL, searchMessages, {
     model: env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-120b', maxTokens, timeoutMs: 90000, stream: false, reasoningEffort: env.GROQ_REASONING_EFFORT || 'high',
     temperature: 0.3, tools: [{ type: 'browser_search' }]
   });
@@ -291,33 +290,15 @@ async function loadGeminiKeys() {
   if (geminiKeyCache && Date.now() < geminiKeyCacheUntil) return geminiKeyCache;
   const keys = [];
   const databaseKeyValues = new Set();
-  if (SUPABASE_SERVICE_KEY) {
-    const path = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst`;
-    const attempts = [
-      { apikey: SUPABASE_SERVICE_KEY },
-      { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` }
-    ];
-    for (const headers of attempts) {
-      try {
-        const response = await fetch(path, { headers, signal: AbortSignal.timeout(7000) });
-        if (!response.ok) {
-          console.error('Gemini key pool lookup failed:', response.status);
-          continue;
-        }
-        for (const item of await response.json()) {
-          if (item.key) databaseKeyValues.add(item.key);
-          if ((!item.provider || item.provider === 'gemini') && item.key &&
-              (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) keys.push(item);
-        }
-        if (keys.length) break;
-      } catch (error) {
-        console.error('Gemini key pool lookup failed:', error?.message || String(error));
-      }
+  try {
+    const rows = await listD1ProviderKeys(env, "gemini", { includeCooldown: true, limit: 40 });
+    for (const item of rows) {
+      if (item.key) databaseKeyValues.add(item.key);
+      if (item.key && (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now())) keys.push(item);
     }
-  }
-  // Do not re-add an environment key that is already in the DB but currently exhausted.
+  } catch (error) { console.warn("PRIME Tutor Gemini D1 key-pool lookup failed:", error?.message || String(error)); }
   if (env.GEMINI_API_KEY && !databaseKeyValues.has(env.GEMINI_API_KEY)) {
-    keys.push({ id: null, label: 'environment fallback', key: env.GEMINI_API_KEY, uses: 0 });
+    keys.push({ id: null, label: "environment fallback", key: env.GEMINI_API_KEY, uses: 0 });
   }
   geminiKeyCache = keys;
   geminiKeyCacheUntil = Date.now() + GEMINI_KEY_CACHE_MS;
@@ -330,59 +311,41 @@ function nextPacificMidnight() {
   return now.getTime() + (next - la);
 }
 async function markGeminiKeyLimited(key, model, detail) {
-  if (!key?.id || !SUPABASE_SERVICE_KEY) return;
-  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ''));
-  const retry = String(detail || '').match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i);
-  const seconds = retry ? (+retry[1] || 0) * 3600 + (+retry[2] || 0) * 60 + (+retry[3] || 0) : 60;
-  const until = daily ? nextPacificMidnight() : Date.now() + Math.max(30, seconds) * 1000;
+  if (!key?.id) return;
+  const daily = /per[_ ]?day|daily|free_tier_requests|quota exceeded|current quota/i.test(String(detail || ""));
+  const until = daily ? nextPacificMidnight() : Date.now() + 60000;
+  const lastError = `[${model}]${daily ? "[DAILY_QUOTA]" : ""} ${String(detail || "Gemini rate limited this key").slice(0,180)}`;
   key.exhausted_until = new Date(until).toISOString();
-  key.last_error = `[${model}]${daily ? '[DAILY_QUOTA]' : ''} ${String(detail || 'Gemini rate limited this key').slice(0, 180)}`;
+  key.last_error = lastError;
   geminiKeyCacheUntil = 0;
-  try {
-    await fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
-      method: 'PATCH',
-      headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ exhausted_until: new Date(until).toISOString(), last_error: `[${model}]${daily ? '[DAILY_QUOTA]' : ''} ${String(detail || 'Gemini rate limited this key').slice(0, 180)}` })
-    });
-  } catch { /* cooldown persistence must not break the student response */ }
+  try { await updateD1ProviderKey(env, key, { exhausted_until: key.exhausted_until, last_error: lastError }); }
+  catch (error) { console.warn("Could not persist D1 Tutor Gemini cooldown:", error?.message || String(error)); }
 }
 async function markGeminiKeyUsed(key) {
-  if (!key?.id || !SUPABASE_SERVICE_KEY) return;
+  if (!key?.id) return;
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
-      method: 'PATCH',
-      headers: {
-        apikey: SUPABASE_SERVICE_KEY,
-        ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}),
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
-      },
-      body: JSON.stringify({ last_used: new Date().toISOString(), uses: (key.uses || 0) + 1, last_error: null }),
-    });
-  } catch { /* usage bookkeeping must not interrupt a successful student response */ }
+    await updateD1ProviderKey(env, key, { last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null });
+  } catch (error) { console.warn("Could not persist D1 Tutor Gemini usage:", error?.message || String(error)); }
 }
-
 
 const providerKeyCache = new Map();
 async function loadProviderKeys(provider) {
   const cached = providerKeyCache.get(provider);
   if (cached && cached.until > Date.now()) return cached.keys;
   const keys = [];
-  if (SUPABASE_SERVICE_KEY) {
-    try {
-      const url = `${SUPABASE_URL}/rest/v1/api_keys?select=id,label,key,provider,uses,exhausted_until,last_error,priority&provider=eq.${encodeURIComponent(provider)}&enabled=eq.true&or=(exhausted_until.is.null,exhausted_until.lt.${encodeURIComponent(new Date().toISOString())})&order=priority.asc,last_used.asc.nullsfirst&limit=20`;
-      const response = await fetch(url, { headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}) }, signal: AbortSignal.timeout(7000) });
-      if (response.ok) keys.push(...(await response.json()).filter(item => item.key));
-    } catch (error) { console.warn(provider + ' key pool lookup failed:', error?.message || String(error)); }
-  }
+  try {
+    keys.push(...await listD1ProviderKeys(env, provider, { limit: 20 }));
+  } catch (error) { console.warn(provider + " D1 key-pool lookup failed:", error?.message || String(error)); }
+  const fallback = provider === "openrouter" ? env.OPENROUTER_API_KEY
+    : provider === "openai" ? env.OPENAI_API_KEY
+    : provider === "gemini" ? env.GEMINI_API_KEY || env.GOOGLE_API_KEY : "";
+  if (fallback && !keys.some(item => item.key === fallback)) keys.push({ id: null, key: fallback, uses: 0 });
   providerKeyCache.set(provider, { keys, until: Date.now() + 15000 });
   return keys;
 }
 async function providerChatStream(provider, messages, maxTokens, requestId = '') {
   const keys = await loadProviderKeys(provider);
-  const endpoint = provider === 'gemini'
-    ? GEMINI_URL
-    : 'https://openrouter.ai/api/v1/chat/completions';
+  const endpoint = provider === 'gemini' ? GEMINI_URL : 'https://openrouter.ai/api/v1/chat/completions';
   const model = provider === 'gemini'
     ? (env.GEMINI_ASSISTANT_MODEL || env.GEMINI_MODEL || 'gemini-3.5-flash-lite')
     : (env.OPENROUTER_ASSISTANT_MODEL || 'openai/gpt-4o-mini');
@@ -397,36 +360,24 @@ async function providerChatStream(provider, messages, maxTokens, requestId = '')
         signal: assistantTimeout(maxTokens),
       });
       if (response.ok && response.body) {
-        if (key.id && SUPABASE_SERVICE_KEY) {
-          fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
-            method: 'PATCH',
-            headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-            body: JSON.stringify({ last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null })
-          }).catch(() => {});
-        }
+        if (key.id) await updateD1ProviderKey(env, key, { last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null }).catch(() => {});
         return new Response(response.body, { headers: streamHeaders(provider) });
       }
       const detail = (await response.text()).slice(0, 240);
       const failureCode = response.status === 401 ? 'provider_invalid_key' : response.status === 403 ? 'provider_access_denied' : response.status === 429 ? 'provider_rate_limited' : response.status >= 500 ? 'provider_server_error' : 'provider_http_error';
       console.warn('PRIME AI provider rejected request:', { requestId: requestId || null, provider, model, status: response.status, code: failureCode, detail });
-      if (key.id && SUPABASE_SERVICE_KEY) {
-        const patch = response.status === 429
-          ? { exhausted_until: new Date(Date.now() + 60000).toISOString(), last_error: '[' + provider + ' ' + response.status + '] ' + detail }
-          : { last_error: '[' + provider + ' ' + response.status + '] ' + detail };
-        fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
-          method: 'PATCH',
-          headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify(patch)
-        }).catch(() => {});
+      if (key.id) {
+        const patch = response.status === 401
+          ? { enabled: false, last_error: '[' + provider + ' 401] Invalid or revoked key' }
+          : response.status === 429
+            ? { exhausted_until: new Date(Date.now() + 60000).toISOString(), last_error: '[' + provider + ' ' + response.status + '] ' + detail }
+            : { last_error: '[' + provider + ' ' + response.status + '] ' + detail };
+        await updateD1ProviderKey(env, key, patch).catch(() => {});
+        providerKeyCache.delete(provider);
       }
-      if (response.status === 401 && key.id && SUPABASE_SERVICE_KEY) {
-        fetch(`${SUPABASE_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
-          method: 'PATCH',
-          headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify({ enabled: false, last_error: '[' + provider + ' 401] Invalid or revoked key' })
-        }).catch(() => {});
-      }
-    } catch (error) { console.warn('PRIME AI provider request failed:', { requestId: requestId || null, provider, model, code: 'provider_network_error', message: error?.message || String(error) }); }
+    } catch (error) {
+      console.warn('PRIME AI provider request failed:', { requestId: requestId || null, provider, model, code: 'provider_network_error', message: error?.message || String(error) });
+    }
   }
   providerKeyCache.delete(provider);
   return null;
@@ -435,140 +386,108 @@ async function providerChatStream(provider, messages, maxTokens, requestId = '')
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const dayMs = (s) => Date.parse(`${s}T00:00:00Z`);
 
-// ---------- Supabase helpers (use the student's own token, so RLS applies) ----------
-async function countRows(path, token) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    method: 'HEAD',
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, Prefer: 'count=exact' },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!r.ok) throw new Error(`count ${r.status}`);
-  const m = (r.headers.get('content-range') || '').match(/\/(\d+)$/);
-  return m ? Number(m[1]) : 0;
+function parseObject(value) {
+  if (value && typeof value === 'object') return value;
+  try { return JSON.parse(String(value || '{}')); } catch { return {}; }
 }
 
-async function getRows(path, token) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!r.ok) throw new Error(`rows ${r.status}`);
-  return r.json();
-}
-
-// Daily limit. Prefer the durable Supabase RPC; if it is temporarily unavailable,
-// apply a per-isolate fallback so a database outage does not disable the assistant.
-async function useQuota(token, limit = DAILY_LIMIT, userId = 'unknown') {
-  try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ai_use_quota`, {
-      method: 'POST',
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_limit: Math.max(1, Number(limit) || DAILY_LIMIT) }),
-      signal: AbortSignal.timeout(6000),
-    });
-    if (r.ok) {
-      const result = await r.json();
-      if (typeof result === 'boolean') return { allowed: result };
-      if (result && typeof result.allowed === 'boolean') return result;
-    }
-  } catch (error) {
-    console.warn('Assistant quota RPC unavailable; using temporary local fallback:', error?.message || String(error));
-  }
-  const day = new Date().toISOString().slice(0, 10);
-  const key = day + ':' + String(userId || 'unknown');
-  const current = localQuotaFallback.get(key) || 0;
-  const safeLimit = Math.max(1, Number(limit) || DAILY_LIMIT);
-  if (current >= safeLimit) return { allowed: false };
-  localQuotaFallback.set(key, current + 1);
-  if (localQuotaFallback.size > 5000) {
-    for (const [entry] of localQuotaFallback) {
-      if (!entry.startsWith(day + ':')) localQuotaFallback.delete(entry);
-    }
-  }
-  return { allowed: true, fallback: true };
-}
-
-async function studentData(user, token, today) {
-  const meta = user.user_metadata || {};
+async function studentData(user, today) {
   const lines = [
     `Today is ${new Date(dayMs(today)).toLocaleDateString('en-GB', {
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
     })} (${today}).`,
   ];
-
-  // Profile: name, school, department, level, XP, streak
-  let prof = {};
+  const db = env.DB;
+  if (!db || typeof db.prepare !== "function") {
+    lines.push("Student profile and study-plan context is temporarily unavailable.");
+    return lines.join("\n");
+  }
   try {
-    const rows = await getRows(`profiles?select=*&id=eq.${user.id}&limit=1`, token);
-    prof = rows[0] || {};
-  } catch (err) {
-    console.error('profile lookup failed:', err);
+    const profile = await db.prepare(`
+      SELECT sp.display_name,sp.metadata_json,
+        i.name AS institution_name,d.name AS department_name,
+        p.name AS programme_name,al.level_code AS level_code
+      FROM student_profiles sp
+      LEFT JOIN institutions i ON i.id=sp.institution_id
+      LEFT JOIN departments d ON d.id=sp.department_id
+      LEFT JOIN programmes p ON p.id=sp.programme_id
+      LEFT JOIN academic_levels al ON al.id=sp.academic_level_id
+      WHERE sp.auth_user_id=?1 LIMIT 1
+    `).bind(user.id).first();
+    const meta = parseObject(profile?.metadata_json);
+    const name = profile?.display_name || user.user_metadata?.full_name || user.user_metadata?.name;
+    if (name) lines.push(`Student name: ${name}`);
+    const school = profile?.institution_name || meta.institution || meta.school;
+    if (school) lines.push(`University: ${school}`);
+    const department = profile?.department_name || meta.department;
+    if (department) lines.push(`Department: ${department}`);
+    const programme = profile?.programme_name || meta.programme;
+    if (programme) lines.push(`Programme: ${programme}`);
+    const level = profile?.level_code || meta.level;
+    if (level) lines.push(`Level: ${level}`);
+    if (meta.xp != null) lines.push(`XP: ${meta.xp}`);
+    if (meta.streak != null) lines.push(`Study streak: ${plural(Number(meta.streak) || 0, 'day')}`);
+    const examDate = [meta.exam_date, user.user_metadata?.exam_date].find(d => typeof d === "string" && DATE_RE.test(d.slice(0,10)));
+    if (examDate) {
+      const d = examDate.slice(0,10);
+      const left = Math.round((dayMs(d) - dayMs(today)) / 86400000);
+      lines.push(`Exam date: ${d} (${left >= 0 ? plural(left, 'day') + ' away' : 'already passed'})`);
+    } else lines.push("Exam date: not set yet.");
+
+    const planRow = await db.prepare("SELECT id,title,metadata_json FROM study_plans WHERE auth_user_id=?1 AND status='active' ORDER BY updated_at DESC LIMIT 1")
+      .bind(user.id).first();
+    if (planRow) {
+      const planMeta = parseObject(planRow.metadata_json);
+      const plan = planMeta.study_plan || planMeta.plan || planMeta;
+      const bits = [];
+      if (plan.target_score) bits.push(`target score ${plan.target_score}`);
+      if (plan.daily_time) bits.push(`${plan.daily_time} per study day`);
+      if (Array.isArray(plan.days) && plan.days.length) bits.push(`study days: ${plan.days.join(', ')}`);
+      lines.push(`Study plan: ${planRow.title || bits.join('; ') || 'active'}`);
+      const summary = await db.prepare(`
+        SELECT
+          SUM(CASE WHEN completed_at IS NOT NULL THEN 1 ELSE 0 END) AS done,
+          SUM(CASE WHEN completed_at IS NULL AND substr(scheduled_for,1,10)>=?2 THEN 1 ELSE 0 END) AS upcoming,
+          SUM(CASE WHEN completed_at IS NULL AND substr(scheduled_for,1,10)<?2 THEN 1 ELSE 0 END) AS overdue
+        FROM study_plan_items WHERE study_plan_id=?1
+      `).bind(planRow.id,today).first();
+      const done = Number(summary?.done || 0), upcoming = Number(summary?.upcoming || 0), overdue = Number(summary?.overdue || 0);
+      lines.push(`Study sessions: ${done} completed, ${upcoming} upcoming, ${overdue} overdue (not done and past due).`);
+      const next = await db.prepare("SELECT scheduled_for,title FROM study_plan_items WHERE study_plan_id=?1 AND completed_at IS NULL AND scheduled_for>=?2 ORDER BY scheduled_for ASC,sort_order ASC LIMIT 5")
+        .bind(planRow.id,today).all();
+      if (next.results?.length) lines.push(`Next sessions: ${next.results.map(t => `${String(t.scheduled_for || '').slice(0,10)} - ${t.title}`).join('; ')}`);
+    } else {
+      const fallbackPlan = meta.study_plan;
+      if (fallbackPlan && typeof fallbackPlan === "object") {
+        const bits = [];
+        if (fallbackPlan.target_score) bits.push(`target score ${fallbackPlan.target_score}`);
+        if (fallbackPlan.daily_time) bits.push(`${fallbackPlan.daily_time} per study day`);
+        if (Array.isArray(fallbackPlan.days) && fallbackPlan.days.length) bits.push(`study days: ${fallbackPlan.days.join(', ')}`);
+        lines.push(`Study plan: ${bits.join('; ') || 'created'}`);
+      } else lines.push("Study plan: not created yet.");
+    }
+  } catch (error) {
+    console.warn("D1 student context lookup failed:", error?.message || String(error));
+    lines.push("Some student profile or study-plan context could not be loaded right now.");
   }
-
-  const name = prof.full_name || prof.name || meta.full_name || meta.name;
-  if (name) lines.push(`Student name: ${name}`);
-  const school = prof.institution || prof.school;
-  if (school) lines.push(`University: ${school}`);
-  if (prof.department) lines.push(`Department: ${prof.department}`);
-  if (prof.level) lines.push(`Level: ${prof.level}`);
-  if (prof.xp) lines.push(`XP: ${prof.xp}`);
-  if (prof.streak) lines.push(`Study streak: ${plural(Number(prof.streak) || 0, 'day')}`);
-
-  const examDate = [meta.exam_date, prof.exam_date].find((d) => typeof d === 'string' && DATE_RE.test(d.slice(0, 10)));
-  if (examDate) {
-    const d = examDate.slice(0, 10);
-    const left = Math.round((dayMs(d) - dayMs(today)) / 86400000);
-    lines.push(`Exam date: ${d} (${left >= 0 ? plural(left, 'day') + ' away' : 'already passed'})`);
-  } else {
-    lines.push('Exam date: not set yet.');
-  }
-
-  const p = meta.study_plan;
-  if (p && typeof p === 'object') {
-    const bits = [];
-    if (p.target_score) bits.push(`target score ${p.target_score}`);
-    if (p.daily_time) bits.push(`${p.daily_time} per study day`);
-    if (Array.isArray(p.days) && p.days.length) bits.push(`study days: ${p.days.join(', ')}`);
-    lines.push(`Study plan: ${bits.join('; ') || 'created'}`);
-  } else {
-    lines.push('Study plan: not created yet.');
-  }
-
-  try {
-    const base = `study_tasks?select=id&user_id=eq.${user.id}`;
-    const [done, upcoming, overdue, next] = await Promise.all([
-      countRows(`${base}&is_done=eq.true`, token),
-      countRows(`${base}&is_done=eq.false&due_date=gte.${today}`, token),
-      countRows(`${base}&is_done=eq.false&due_date=lt.${today}`, token),
-      getRows(`study_tasks?select=due_date,title&user_id=eq.${user.id}&is_done=eq.false&due_date=gte.${today}&order=due_date.asc&limit=5`, token),
-    ]);
-    lines.push(`Study sessions: ${done} completed, ${upcoming} upcoming, ${overdue} overdue (not done and past due).`);
-    if (next.length) lines.push(`Next sessions: ${next.map((t) => `${t.due_date} - ${t.title}`).join('; ')}`);
-  } catch (err) {
-    console.error('study_tasks lookup failed:', err);
-    lines.push('Study sessions: could not be loaded right now.');
-  }
-
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 // Recent test results. Every plain field of each row is passed on, so it works with your table as it is.
-async function resultsBlock(user, token) {
+async function resultsBlock(user) {
   try {
-    const rows = await getRows(`test_results?select=score,total_questions,course_title,course_code,created_at&user_id=eq.${user.id}&order=created_at.desc&limit=20`, token);
-    if (!rows.length) return 'Test results: the student has not taken any test yet.';
-    const skip = new Set(['id', 'user_id', 'created_at', 'course_title', 'course_code', 'course_id']);
-    const lines = rows.map((r) => {
-      const extra = Object.keys(r)
-        .filter((k) => !skip.has(k) && r[k] !== null && typeof r[k] !== 'object')
-        .map((k) => `${k}=${String(r[k]).slice(0, 40)}`)
-        .join(', ');
-      return `- ${(r.created_at || '').slice(0, 10)} | ${r.course_title || r.course_code || 'Unknown course'} | ${extra}`;
-    });
-    return `Recent test results (newest first):\n${lines.join('\n')}`;
-  } catch (err) {
-    console.error('test_results lookup failed:', err);
-    return 'Test results: could not be loaded right now.';
+    if (!env.DB) return "Test results: unavailable right now.";
+    const result = await env.DB.prepare("SELECT score,total_questions,course_title,course_code,created_at FROM test_results WHERE user_id=?1 ORDER BY created_at DESC LIMIT 20")
+      .bind(user.id).all();
+    const rows = result.results || [];
+    if (!rows.length) return "Test results: the student has not taken any test yet.";
+    const lines = rows.map(row =>
+      `- ${String(row.created_at || "").slice(0,10)} | ${row.course_title || row.course_code || "Unknown course"} | correct=${Number(row.score) || 0}/${Number(row.total_questions) || 0}${Number(row.total_questions) ? " (" + Math.round((Number(row.score) || 0) / Number(row.total_questions) * 100) + "%)" : ""}`
+    );
+    return `Recent test results (newest first):\n${lines.join("\n")}`;
+  } catch (error) {
+    console.warn("D1 test-results lookup failed:", error?.message || String(error));
+    return "Test results: could not be loaded right now.";
   }
 }
 
@@ -579,29 +498,37 @@ function keywords(text) {
   const words = (String(text).toLowerCase().match(/[a-z0-9]{4,}/g) || []).filter((w) => !STOP.has(w));
   return [...new Set(words)].sort((a, b) => b.length - a.length).slice(0, 4);
 }
-async function excerpts(text, token, courseId) {
+async function excerpts(text, courseId) {
   const kws = keywords(text);
-  if (!kws.length) return '';
+  if (!kws.length || !env.DB) return "";
   try {
-    const cond = kws.map((k) => `source_quote.ilike.*${k}*`).join(',');
-    const courseFilter = courseId ? `&course_id=eq.${encodeURIComponent(courseId)}` : '';
-    const rows = await getRows(`questions?select=explanation,source_quote,source_material_id&source_quote=not.is.null${courseFilter}&or=(${cond})&limit=6`, token);
-    if (!rows.length) return '';
-    const ids = [...new Set(rows.map((r) => r.source_material_id).filter(Boolean))];
-    const titles = {};
-    if (ids.length) {
-      try {
-        (await getRows(`materials?select=id,title&id=in.(${ids.map(encodeURIComponent).join(',')})`, token))
-          .forEach((m) => { titles[m.id] = m.title; });
-      } catch { /* titles are optional */ }
-    }
-    return rows.map((r) =>
-      `- [${titles[r.source_material_id] || 'Course material'}] ${String(r.source_quote).slice(0, 300)}` +
-      (r.explanation ? ` (note: ${String(r.explanation).slice(0, 200)})` : '')
-    ).join('\n');
-  } catch (err) {
-    console.error('excerpt lookup failed:', err);
-    return '';
+    const conditions = kws.map(() => "json_extract(qb.metadata_json,'$.source_quote') LIKE ?").join(" OR ");
+    const courseClause = courseId ? " AND qb.course_id=?" : "";
+    const sql = `
+      SELECT json_extract(qb.metadata_json,'$.source_quote') AS source_quote,
+        qb.explanation,qb.material_id,m.title AS material_title
+      FROM question_bank qb
+      LEFT JOIN materials m ON m.id=qb.material_id
+      WHERE qb.status='published'
+        AND json_extract(qb.metadata_json,'$.source_quote') IS NOT NULL
+        AND (m.status IS NULL OR m.status='published')
+        ${courseClause}
+        AND (${conditions})
+      ORDER BY qb.updated_at DESC LIMIT 6
+    `;
+    const params = [];
+    if (courseId) params.push(courseId);
+    params.push(...kws.map(word => "%" + word + "%"));
+    const result = await env.DB.prepare(sql).bind(...params).all();
+    const rows = result.results || [];
+    if (!rows.length) return "";
+    return rows.map(row =>
+      `- [${row.material_title || "Course material"}] ${String(row.source_quote || "").slice(0,300)}` +
+      (row.explanation ? ` (note: ${String(row.explanation).slice(0,200)})` : "")
+    ).join("\n");
+  } catch (error) {
+    console.warn("D1 course excerpt lookup failed:", error?.message || String(error));
+    return "";
   }
 }
 
@@ -698,8 +625,8 @@ return async function handler(request) {
   let user;
   let whoResponse;
   try {
-    whoResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+    whoResponse = await fetch(`${AUTH_URL}/auth/v1/user`, {
+      headers: { apikey: AUTH_KEY, Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(8000),
     });
     if (!whoResponse.ok) return json({ error: 'Your session has expired. Please sign in again.' }, 401);
@@ -732,7 +659,7 @@ return async function handler(request) {
     const speechText = typeof body.text === 'string' ? body.text.trim() : '';
     if (!speechText || speechText.length > 200) return json({ error: 'Speech text must be between 1 and 200 characters.' }, 400);
     const voice = ['autumn','diana','hannah','austin','daniel','troy'].includes(body.voice) ? body.voice : 'hannah';
-    const audio = await groqSpeech(env, SUPABASE_URL, speechText, { voice });
+    const audio = await groqSpeech(env, AUTH_URL, speechText, { voice });
     if (!audio || !audio.ok || !audio.body) {
       const status = Number(audio?.status) || 503;
       const providerMessage = String(audio?.message || '').replace(/[\\r\\n]+/g, ' ').slice(0, 220);
@@ -795,70 +722,55 @@ return async function handler(request) {
   if (body.document) return json({ error: 'Please reattach this PDF so PRIME CBT can extract its text for Groq.' }, 400);
 
   // No per-student daily usage cap for implemented AI assistant features.
-  const quotaPromise = Promise.resolve({ allowed: true });
-
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
-  // Load student and course context only when the question needs it.
-  const asksForPersonalContext = /\b(my|me|mine|i)\b.{0,55}\b(progress|result|score|streak|plan|schedule|weak|performance|accuracy|course|study|exam|session)\b|\b(what should i study|what am i weak at|how am i doing|my next step)\b/i.test(last.content);
-  const asksForCourseSources = !!courseCode || /\b(uploaded|lecture|course material|course notes|pdf|source passage|according to my notes|from the material)\b/i.test(last.content);
+  const asksForPersonalContext = /\\b(my|me|mine|i)\\b.{0,55}\\b(progress|result|score|streak|plan|schedule|weak|performance|accuracy|course|study|exam|session)\\b|\\b(what should i study|what am i weak at|how am i doing|my next step)\\b/i.test(last.content);
+  const asksForCourseSources = !!courseCode || /\\b(uploaded|lecture|course material|course notes|pdf|source passage|according to my notes|from the material)\\b/i.test(last.content);
   const learningMemoryPromise = (async () => {
     try {
-      const response = await fetch(SUPABASE_URL + '/rest/v1/ai_learning_profiles?select=profile&user_id=eq.' + encodeURIComponent(user.id) + '&limit=1', {
-        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token },
-        signal: AbortSignal.timeout(5000)
+      if (!env.DB) return "Saved adaptive learning memory is temporarily unavailable; use the current conversation only.";
+      const result = await env.DB.prepare(`
+        SELECT lp.progress_key,lp.progress_value,lp.completed_at,lp.metadata_json,c.course_code
+        FROM learning_progress lp
+        LEFT JOIN courses c ON c.id=lp.course_id
+        WHERE lp.auth_user_id=?1
+        ORDER BY lp.updated_at DESC LIMIT 30
+      `).bind(user.id).all();
+      const rows = result.results || [];
+      if (!rows.length) return "No saved adaptive learning progress is available yet.";
+      const topics = rows.slice(0,18).map(row => {
+        const meta = parseObject(row.metadata_json);
+        return {
+          topic: String(meta.topic || meta.topic_name || row.progress_key || "").slice(0,100),
+          status: String(meta.status || (row.completed_at ? "completed" : "in_progress")),
+          course: String(row.course_code || meta.course_code || "").slice(0,50),
+          progress: Number(row.progress_value) || 0,
+          observations: Number(meta.observations) || 0
+        };
       });
-      if (!response.ok) return 'No saved adaptive learning profile is available yet.';
-      const rows = await response.json();
-      const profile = rows?.[0]?.profile || {};
-      const topics = Array.isArray(profile.topics) ? profile.topics.slice(-18).map((item) => ({
-        topic: String(item.name || '').slice(0, 100),
-        status: String(item.status || 'unknown'),
-        course: String(item.course_code || '').slice(0, 50),
-        observations: Number(item.observations) || 0
-      })) : [];
-      return 'PERSISTENT LEARNING MEMORY (evidence-based, student-owned): ' + JSON.stringify({
-        topics, strengths: (profile.strengths || []).slice(-12),
-        misconceptions: (profile.misconceptions || []).slice(-12),
-        next_step: profile.next_step || ''
-      }) + '. Treat this as a helpful signal, not an infallible diagnosis. Update your teaching based on the current answer and never expose internal profile data unless it helps the student.';
+      const strengths = topics.filter(item => item.status === "mastered" || item.status === "completed").slice(0,12);
+      const needsWork = topics.filter(item => item.status === "needs_work" || item.status === "weak").slice(0,12);
+      const latestMeta = parseObject(rows[0]?.metadata_json);
+      return "PERSISTENT LEARNING MEMORY (D1 learning-progress records): " + JSON.stringify({
+        topics, strengths, misconceptions: needsWork, next_step: latestMeta.next_step || ""
+      }) + ". Treat this as a helpful signal, not an infallible diagnosis. Never expose internal profile data unless it helps the student.";
     } catch (error) {
-      console.warn('Could not load PRIME adaptive learning memory:', error?.message || String(error));
-      return 'Saved adaptive learning memory is temporarily unavailable; use the current conversation only.';
+      console.warn("Could not load D1 adaptive learning memory:", error?.message || String(error));
+      return "Saved adaptive learning memory is temporarily unavailable; use the current conversation only.";
     }
   })();
   const contextPromise = learningMode
-    ? Promise.resolve(['Use only the course and topic context supplied in the lesson prompt.', '', ''])
+    ? Promise.resolve(["Use only the course and topic context supplied in the lesson prompt.", "", ""])
     : (asksForPersonalContext || asksForCourseSources)
       ? Promise.all([
-          asksForPersonalContext ? studentData(user, token, today) : Promise.resolve('Student context not requested for this answer.'),
-          asksForPersonalContext ? resultsBlock(user, token) : Promise.resolve('Test results not requested for this answer.'),
-          (asksForCourseSources || asksForPersonalContext) && last.content.length > 12 ? (async () => {
-            const [quoted, semanticCourse, semanticMemory] = await Promise.all([
-              asksForCourseSources ? (courseCode && !courseId ? Promise.resolve('') : excerpts(last.content, token, courseId).catch(() => '')) : Promise.resolve(''),
-              asksForCourseSources ? retrieveCourseKnowledge(env, SUPABASE_URL, SUPABASE_KEY, token, user.id, last.content, {
-                kind: 'course_material', course_code: courseCode, limit: 8
-              }).catch((error) => {
-                console.warn('PRIME semantic course retrieval unavailable; using existing excerpts:', error?.message || String(error));
-                return [];
-              }) : Promise.resolve([]),
-              asksForPersonalContext ? retrieveCourseKnowledge(env, SUPABASE_URL, SUPABASE_KEY, token, user.id, last.content, {
-                kind: 'conversation_memory', limit: 5
-              }).catch((error) => {
-                console.warn('PRIME saved academic memory retrieval unavailable:', error?.message || String(error));
-                return [];
-              }) : Promise.resolve([])
-            ]);
-            const sections = [quoted].filter(Boolean);
-            if (semanticCourse.length) sections.push('SEMANTICALLY RETRIEVED COURSE MATERIAL (private, owner-scoped; use as primary evidence for notes questions):\n' +
-              semanticCourse.map((item, index) => '[' + (index + 1) + '] ' + item.source_title +
-                (item.page_number ? ' · page ' + item.page_number : '') + (item.topic ? ' · ' + item.topic : '') + '\n' + item.content).join('\n\n'));
-            if (semanticMemory.length) sections.push('SAVED ACADEMIC MEMORY (private, user-supplied memories; use only when relevant and do not claim broader recall):\n' +
-              semanticMemory.map((item, index) => '[' + (index + 1) + '] ' + item.content).join('\n\n'));
-            return sections.join('\n\n');
-          })() : Promise.resolve(''),
+          asksForPersonalContext ? studentData(user, today) : Promise.resolve("Student context not requested for this answer."),
+          asksForPersonalContext ? resultsBlock(user) : Promise.resolve("Test results not requested for this answer."),
+          (asksForCourseSources || asksForPersonalContext) && last.content.length > 12
+            ? excerpts(last.content, courseId).catch(() => "")
+            : Promise.resolve("")
         ])
-      : Promise.resolve(['Student context not needed for this question.', 'Test results not needed for this question.', '']);  const [quota, context, learningMemory] = await Promise.all([quotaPromise, contextPromise, learningMemoryPromise]);
+      : Promise.resolve(["Student context not needed for this question.", "Test results not needed for this question.", ""]);
+  const [context, learningMemory] = await Promise.all([contextPromise, learningMemoryPromise]);
 
   const [data, results, notes] = context;
 
@@ -961,7 +873,7 @@ return async function handler(request) {
       if (openAiResponse) response = new Response(openAiResponse.body, { headers: streamHeaders('openai') });
     } else if (provider === 'groq') {
       const groqModel = image ? (env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b') : (env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || 'openai/gpt-oss-120b');
-      const result = await groqChatDetailed(env, SUPABASE_URL, providerMessages, {
+      const result = await groqChatDetailed(env, AUTH_URL, providerMessages, {
         model: groqModel, maxTokens, timeoutMs, stream: true, temperature: image ? 0.4 : 0.5,
         reasoningEffort: env.GROQ_REASONING_EFFORT || 'high'
       });

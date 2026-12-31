@@ -3,27 +3,35 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { groqText } from "../src/lib/ai-provider.mjs";
 
-test("Groq TPM throttling falls through to a configured alternate provider", async () => {
+const fakeD1 = (groqRows, providerRows = {}) => ({
+  prepare(sql) {
+    return { bind(...args) {
+      return {
+        all: async () => ({ results: sql.includes("provider='groq'") ? groqRows : (providerRows[args[0]] || []) }),
+        run: async () => ({ meta: { changes: 1 } })
+      };
+    } };
+  }
+});
+
+test("Groq TPM throttling falls through to a configured alternate provider using D1 keys", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
+  const DB = fakeD1([{id:"groq-id",key:"groq-test",uses:0}], {
+    openrouter: [],
+    openai: [{id:"openai-id",key:"openai-test",last_error:null}]
+  });
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     calls.push(url);
-    if (url.includes("/rest/v1/api_keys") && init.method !== "PATCH") {
-      if (url.includes("provider=eq.groq")) return new Response(JSON.stringify([{id:"groq-id",key:"groq-test",uses:0}]), {status:200});
-      if (url.includes("provider=eq.openrouter")) return new Response("[]", {status:200});
-      if (url.includes("provider=eq.openai")) return new Response(JSON.stringify([{id:"openai-id",key:"openai-test",last_error:null}]), {status:200});
-      return new Response("[]", {status:200});
-    }
-    if (url.includes("/rest/v1/api_keys") && init.method === "PATCH") return new Response(null,{status:204});
     if (url.includes("api.groq.com")) return new Response(JSON.stringify({error:{message:"Rate limit reached on tokens per minute (TPM)."}}),{status:429});
     if (url.includes("api.openai.com")) return new Response(JSON.stringify({choices:[{message:{content:"Fallback answer from OpenAI."}}]}),{status:200});
-    throw new Error("Unexpected provider request: "+url);
+    throw new Error("Unexpected provider request: " + url);
   };
   try {
     const answer = await groqText(
-      {SUPABASE_SERVICE_ROLE_KEY:"test-service",OPENAI_STUDY_MODEL:"gpt-4o-mini"},
-      "https://supabase-failover-test.example",
+      {DB,OPENAI_STUDY_MODEL:"gpt-4o-mini"},
+      "d1-provider-test",
       "You are a test assistant.",
       "Reply with a short answer.",
       {maxTokens:100,timeoutMs:8000}
