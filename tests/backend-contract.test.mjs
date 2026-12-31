@@ -1338,3 +1338,13 @@ test('Admin registered-student counts come from Auth while student profiles come
   assert.match(studentsAction, /total: authUsers\.length/);
   assert.doesNotMatch(studentsAction, /rest\/v1\/profiles/);
 });
+
+
+
+test('Admin AI provider key pool is stored in D1', () => {
+  assert.match(adapter, /api_keys: \['id','label','key','provider','priority','enabled','uses','exhausted_until','last_error','last_used','created_at','updated_at'\]/);
+  assert.match(adapter, /api_keys: \['id'\]/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS api_keys/);
+  assert.match(migration, /UNIQUE\(provider,key\)/);
+  assert.match(migration, /CREATE INDEX IF NOT EXISTS api_keys_provider_enabled_priority_idx/);
+});
