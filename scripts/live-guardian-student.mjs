@@ -23,11 +23,23 @@ try {
   await page.locator("#loginEmail").fill(email);
   await page.locator("#loginPw").fill(password);
   await page.locator("#loginBtn").click();
-  await page.waitForFunction(() => !/\/login(?:\.html)?(?:[?#]|$)/i.test(location.pathname + location.search), null, { timeout: 25000 });
+  await page.waitForFunction(() => {
+    const stillOnLogin = /\/login(?:\.html)?(?:[?#]|$)/i.test(location.pathname + location.search);
+    const toast = (document.querySelector("#toastContainer")?.textContent || "").trim();
+    const visibleFieldError = [...document.querySelectorAll(".field-error")].some(node => {
+      const style = getComputedStyle(node);
+      return style.display !== "none" && style.visibility !== "hidden" && Boolean((node.textContent || "").trim());
+    });
+    return !stillOnLogin || Boolean(toast) || visibleFieldError;
+  }, null, { timeout: 25000 });
   const afterLogin = page.url();
-  if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(afterLogin).pathname)) throw new Error("Student login did not leave the login page.");
+  if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(afterLogin).pathname)) {
+    const toast = (await page.locator("#toastContainer").textContent().catch(() => "") || "").trim();
+    const fieldErrors = await page.locator(".field-error:visible").allTextContents().catch(() => []);
+    throw new Error("Student sign-in did not complete: " + (toast || fieldErrors.join(" | ") || "still on the login page."));
+  }
   const readPersistedSession = async () => page.evaluate((expectedEmail) => {
-    const raw = window.localStorage.getItem("sb-ndwoatgzmrsvedvgbrpe-auth-token");
+    const raw = window.localStorage.getItem("prime-cbt-auth");
     if (!raw) return { present: false, accountMatches: false };
     try {
       const session = JSON.parse(raw);
