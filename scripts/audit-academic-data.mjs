@@ -84,45 +84,63 @@ async function auditDirectoryParity() {
 }
 
 async function auditDirectoryIdParity() {
-  const tables = {
-    institutions: ["id", "name", "slug"],
-    faculties: ["id", "institution_id", "name", "slug"],
-    departments: ["id", "institution_id", "faculty_id", "name", "slug"],
-    programmes: ["id", "institution_id", "department_id", "name", "slug", "status"],
-    academic_levels: ["id", "institution_id", "level_code", "level_name", "sort_order"],
+  const specs = {
+    institutions: {
+      d1: "id,name,slug", turso: "id,name,slug", key: row => String(row.id),
+      fields: ["id","name","slug"],
+    },
+    faculties: {
+      d1: "id,institution_id,name,slug", turso: "id,institution_id,name,slug", key: row => String(row.id),
+      fields: ["institution_id","name","slug"],
+    },
+    departments: {
+      d1: "id,institution_id,faculty_id,name,slug", turso: "id,institution_id,faculty_id,name,slug", key: row => String(row.id),
+      fields: ["institution_id","faculty_id","name","slug"],
+    },
+    programmes: {
+      d1: "id,institution_id,department_id,name,slug,status", turso: "id,institution_id,department_id,name,slug,status",
+      key: row => String(row.institution_id) + "|" + String(row.slug),
+      fields: ["department_id","name","slug","status"],
+    },
+    academic_levels: {
+      d1: "id,institution_id,name,sort_order", turso: "id,institution_id,level_name AS name,sort_order",
+      key: row => String(row.institution_id) + "|" + String(row.name),
+      fields: ["name","sort_order"],
+    },
   };
-  const d1 = {}, remote = {};
-  for (const [table, fields] of Object.entries(tables)) {
-    d1[table] = await d1Query(`SELECT ${fields.join(",")} FROM "${table}"`);
-    const result = await turso.execute(`SELECT ${fields.join(",")} FROM "${table}"`);
+  const d1 = {}, remote = {}, parity = {};
+  for (const [table, spec] of Object.entries(specs)) {
+    d1[table] = await d1Query(`SELECT ${spec.d1} FROM "${table}"`);
+    const result = await turso.execute(`SELECT ${spec.turso} FROM "${table}"`);
     remote[table] = result.rows.map(row => Object.fromEntries(Object.entries(row)));
-  }
-  const parity = {};
-  for (const [table, fields] of Object.entries(tables)) {
-    const d1ById = new Map(d1[table].map(row => [String(row.id), row]));
-    const remoteById = new Map(remote[table].map(row => [String(row.id), row]));
-    const commonIds = [...d1ById.keys()].filter(id => remoteById.has(id));
-    const mismatches = commonIds.filter(id => fields.some(field => String(d1ById.get(id)[field] ?? "") !== String(remoteById.get(id)[field] ?? "")));
-    const missingRows = remote[table].filter(row => !d1ById.has(String(row.id)));
-    const d1SlugKeys = new Set(d1[table].filter(row => row.institution_id && row.slug).map(row => String(row.institution_id) + "|" + String(row.slug)));
+    const d1ByKey = new Map(d1[table].map(row => [spec.key(row), row]));
+    const tursoByKey = new Map(remote[table].map(row => [spec.key(row), row]));
+    const commonKeys = [...d1ByKey.keys()].filter(key => tursoByKey.has(key));
+    const mismatches = commonKeys.filter(key => spec.fields.some(field =>
+      String(d1ByKey.get(key)[field] ?? "") !== String(tursoByKey.get(key)[field] ?? "")
+    ));
+    const missingRows = remote[table].filter(row => !d1ByKey.has(spec.key(row)));
+    const d1SlugKeys = new Set(d1[table].filter(row => row.institution_id && row.slug)
+      .map(row => String(row.institution_id) + "|" + String(row.slug)));
     const slugConflicts = table === "faculties" || table === "departments"
       ? missingRows.filter(row => d1SlugKeys.has(String(row.institution_id) + "|" + String(row.slug))).length
       : 0;
     parity[table] = {
       d1_count: d1[table].length,
       turso_count: remote[table].length,
-      shared_ids: commonIds.length,
+      shared_keys: commonKeys.length,
       missing_in_d1: missingRows.length,
-      missing_in_turso: d1[table].filter(row => !remoteById.has(String(row.id))).length,
-      shared_row_mismatches: mismatches.length,
+      missing_in_turso: d1[table].filter(row => !tursoByKey.has(spec.key(row))).length,
+      shared_field_mismatches: mismatches.length,
+      shared_id_mismatches: commonKeys.filter(key => String(d1ByKey.get(key).id) !== String(tursoByKey.get(key).id)).length,
       d1_unique_slug_conflicts: slugConflicts,
     };
   }
   const d1InstitutionIds = new Set(d1.institutions.map(row => String(row.id)));
-  const tursoFacultyIds = new Set(remote.faculties.map(row => String(row.id)));
   const d1FacultyIds = new Set(d1.faculties.map(row => String(row.id)));
-  const tursoDepartmentIds = new Set(remote.departments.map(row => String(row.id)));
   const d1DepartmentIds = new Set(d1.departments.map(row => String(row.id)));
+  const tursoFacultyIds = new Set(remote.faculties.map(row => String(row.id)));
+  const tursoDepartmentIds = new Set(remote.departments.map(row => String(row.id)));
   const refs = {
     turso_faculties_missing_d1_institution: remote.faculties.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,
     turso_departments_missing_d1_institution: remote.departments.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,
@@ -131,6 +149,7 @@ async function auditDirectoryIdParity() {
     d1_departments_missing_d1_institution: d1.departments.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,
     d1_departments_missing_d1_faculty: d1.departments.filter(row => row.faculty_id && !d1FacultyIds.has(String(row.faculty_id))).length,
     d1_programmes_missing_d1_department: d1.programmes.filter(row => !d1DepartmentIds.has(String(row.department_id))).length,
+    d1_programmes_missing_turso_department: d1.programmes.filter(row => !tursoDepartmentIds.has(String(row.department_id))).length,
     turso_programmes_missing_turso_department: remote.programmes.filter(row => !tursoDepartmentIds.has(String(row.department_id))).length,
   };
   const mappingResult = await turso.execute("SELECT source_table,COUNT(*) AS mapping_count FROM content_external_ids WHERE source_system='repo_static_academics' AND target_table=source_table GROUP BY source_table");
@@ -143,17 +162,13 @@ async function auditDirectoryIdParity() {
   };
   const mappingComplete = mappingCoverage.faculty_mappings === mappingCoverage.faculty_rows_missing_in_d1 &&
     mappingCoverage.department_mappings === mappingCoverage.department_rows_missing_in_d1;
-  const pass = mappingComplete && parity.institutions.missing_in_d1 === 0 &&
-    parity.institutions.missing_in_turso === 0 &&
-    parity.institutions.shared_row_mismatches === 0 &&
-    parity.faculties.missing_in_turso === 0 &&
-    parity.departments.missing_in_turso === 0 &&
-    parity.faculties.shared_row_mismatches === 0 &&
-    parity.departments.shared_row_mismatches === 0 &&
-    parity.programmes.missing_in_d1 === 0 && parity.programmes.missing_in_turso === 0 && parity.programmes.shared_row_mismatches === 0 &&
-    parity.academic_levels.missing_in_d1 === 0 && parity.academic_levels.missing_in_turso === 0 && parity.academic_levels.shared_row_mismatches === 0 &&
-    parity.faculties.d1_unique_slug_conflicts === 0 &&
-    parity.departments.d1_unique_slug_conflicts === 0 &&
+  const pass = mappingComplete &&
+    parity.institutions.missing_in_d1 === 0 && parity.institutions.missing_in_turso === 0 && parity.institutions.shared_field_mismatches === 0 &&
+    parity.faculties.missing_in_turso === 0 && parity.departments.missing_in_turso === 0 &&
+    parity.faculties.shared_field_mismatches === 0 && parity.departments.shared_field_mismatches === 0 &&
+    parity.faculties.d1_unique_slug_conflicts === 0 && parity.departments.d1_unique_slug_conflicts === 0 &&
+    parity.programmes.missing_in_d1 === 0 && parity.programmes.missing_in_turso === 0 && parity.programmes.shared_field_mismatches === 0 &&
+    parity.academic_levels.missing_in_d1 === 0 && parity.academic_levels.missing_in_turso === 0 && parity.academic_levels.shared_field_mismatches === 0 &&
     Object.values(refs).every(value => value === 0);
   console.log("DIRECTORY_ID_PARITY:", JSON.stringify(parity));
   console.log("DIRECTORY_FOREIGN_KEY_PREFLIGHT:", JSON.stringify(refs));
