@@ -591,19 +591,16 @@ test('admin sign-up lists can manage colleges and their departments', async () =
   assert.match(auth, /'Public Health'/);
 });
 
-test('FUNAAB Auth college and department dropdowns use admin-managed live records', () => {
+test('FUNAAB Auth college and department dropdowns do not depend on Supabase database tables', () => {
   assert.match(admin, /institutions: \{ cols: \['name', 'type', 'ownership', 'state', 'label', 'faculties', 'is_active', 'updated_at'\]/);
   assert.match(admin, /institutions:'universities'/);
   assert.match(auth, /if \(regSchool\.value === FUNAAB_SCHOOL\) return academics/);
-  assert.match(auth, /from\('institutions'\)\s*\.select\('name,label,faculties'\)/);
-  assert.match(auth, /\.eq\('name', FUNAAB_SCHOOL\)/);
-  assert.match(auth, /table: 'institutions'/);
-  assert.match(auth, /from\('colleges'\)\.select\('id,name,sort_order'\)/);
-  assert.match(auth, /from\('departments'\)\.select\('name,college_id,sort_order'\)/);
-  assert.match(auth, /table: 'colleges'/);
-  assert.match(auth, /table: 'departments'/);
-  assert.doesNotMatch(auth, /\.filter\(col => col\.departments\.length\)/);
   assert.match(auth, /College of Biosciences', \['Biochemistry', 'Biotechnology', 'Microbiology', 'Public Health'/);
+  assert.doesNotMatch(auth, /from\(['"]institutions['"]\)/);
+  assert.doesNotMatch(auth, /from\(['"]colleges['"]\)/);
+  assert.doesNotMatch(auth, /from\(['"]departments['"]\)/);
+  assert.doesNotMatch(auth, /postgres_changes/);
+  assert.doesNotMatch(auth, /\.filter\(col => col\.departments\.length\)/);
 });
 
 test('authentication institution search remains typeable when the mobile keyboard opens', () => {
@@ -618,11 +615,13 @@ test('authentication institution search remains typeable when the mobile keyboar
   assert.match(authStyles, /overscroll-behavior:\s*contain/);
 });
 
-test('academic selectors show bundled options immediately and refresh admin records in the background', () => {
+test('academic selectors use bundled reference data without querying the Supabase Auth database', () => {
   assert.match(auth, /academics\.js\?v=20261229/);
-  assert.match(auth, /let academicsRefreshPromise = null/);
-  assert.match(auth, /departmentsByCollege = new Map\(\)/);
+  assert.match(auth, /async function loadAcademics\(\) \{ return; \}/);
+  assert.match(auth, /function scheduleAcademicsRefresh\(\) \{ return; \}/);
   assert.match(auth, /No departments available for this/);
+  assert.doesNotMatch(auth, /supabaseClient\.from\(['"](?:institutions|colleges|departments)['"]\)/);
+  assert.doesNotMatch(auth, /postgres_changes/);
   assert.doesNotMatch(auth, /\.filter\(col => col\.departments\.length\)/);
 });
 
