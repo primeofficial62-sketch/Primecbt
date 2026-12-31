@@ -90,7 +90,7 @@ jobs:
             echo "- Backend regression tests: ${{ steps.regression.outcome }}"
             echo "- Live public-route audit: ${{ steps.live.outcome }}"
             echo "- Browser diagnostics: ${{ steps.browser.outcome }}"
-            echo "- Authenticated student test: ${{ steps.student.outcome }}"
+            echo "- Authenticated student test: ${{ steps.student.outputs.result || steps.student.outcome }}"
             echo "- Authenticated admin test: ${{ steps.admin.outputs.result || steps.admin.outcome }}"
             echo "- Admin test uses only the dedicated least-privilege sub-admin login and verifies session persistence; no admin mutations are performed."
             echo "- Scope note: public pages, unauthenticated browser checks, and optional isolated student/admin sessions. No live customer credentials or data are used."
