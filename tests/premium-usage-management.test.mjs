@@ -26,7 +26,7 @@ test("Cloudflare protects AI routes by consuming the central usage RPC", () => {
   assert.match(worker, /settleAiUsageResponse/);
   assert.match(worker, /finishAiUsageResponse/);
   assert.match(worker, /PREMIUM_USAGE_LIMIT_REACHED/);
-  assert.match(worker, /aiAccess\\.denied/);
+  assert.ok(worker.includes("if (aiAccess.denied) return aiAccess.denied;"));
   assert.doesNotMatch(worker, /rpc\/prime_premium_feature_allowed/);
 });
 
