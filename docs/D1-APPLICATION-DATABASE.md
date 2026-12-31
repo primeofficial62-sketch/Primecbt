@@ -28,7 +28,8 @@ No old-Supabase export is assumed. Existing user identities continue to authenti
 4. Admin accounts, roles, permissions and audit records.
 5. Referrals and community/social data.
 6. Study plans, learning progress, notifications and AI usage accounting.
-7. Remove legacy PostgREST/RPC dependencies only after route-level parity tests and live verification.
+7. Referral API now uses D1 for referral codes, hashed click attribution, registrations and reward accounting; Supabase remains only for bearer-token validation. Paid-conversion updates still need to be connected to the verified payment flow.
+8. Remove remaining legacy PostgREST/RPC dependencies only after route-level parity tests and live verification.
 
 ## Deployment safety
 
