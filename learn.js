@@ -136,6 +136,12 @@ async function generateLessonImages(root){
 }
 function renderLevels(){const q=$('searchInput').value.trim().toLowerCase(),a=[100,200,300,400,500,600].filter(n=>!q||(String(n)+' level').includes(q));$('learnLevelGrid').innerHTML=a.map(n=>'<article class="learn-choice-card level-card" data-open-level="'+n+'" role="button" tabindex="0" aria-label="Open '+n+' Level courses"><span class="learn-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h5a4 4 0 0 1 4 4v11a3.5 3.5 0 0 0-3.5-3H3z"/><path d="M21 4.5h-5a4 4 0 0 0-4 4v11a3.5 3.5 0 0 1 3.5-3H21z"/></svg></span><span class="learn-choice-copy"><strong>'+n+' Level</strong><small>Explore courses and detailed lessons</small></span></article>').join('')||'<div class="learn-status">No matching level.</div>';document.querySelectorAll('[data-open-level]').forEach(card=>{const open=()=>openLevel(Number(card.dataset.openLevel));card.onclick=open;card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};});}
 function normalCourseKey(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,'');}
+async function getLocalCachedValue(namespace,key,loader,ttlMs,ownerId){
+ const cache=window.PrimeLocalStore;
+ if(!cache||typeof cache.getOrFetch!=='function')return loader();
+ const result=await cache.getOrFetch(namespace,key,loader,{ttlMs,userId:ownerId});
+ return result.value;
+}
 async function loadStudentCourseScope(){
  savedCourseIds=new Set();savedCourseKeys=new Set();courseScopeReady=false;
  try{
@@ -312,26 +318,31 @@ async function getCourseMaterialsCatalog(ownerId){
   // Supabase REST applies a per-request row cap. Page through the R2 catalogue
   // so older course PDFs do not silently disappear as the library grows.
   const pageSize=500,maxRows=50000,rows=[];
+  // Past-question PDFs remain private import sources. Filter each page before
+  // it enters the browser cache so their source URLs are never persisted locally.
+  const isStudentMaterial=function(item){
+   const category=String(item.category||'').trim().toLowerCase();
+   const type=String(item.material_type||'').trim().toLowerCase();
+   const title=String(item.title||'');
+   const titleOnlyPast=/past[\\s_-]*questions?/i.test(title)&&!/\\b(summary|lecture notes?|study material|revision|study guide)\\b/i.test(title);
+   return !/past[\\s_-]*questions?/i.test(category) && !/past[\\s_-]*questions?/i.test(type) && !titleOnlyPast;
+  };
   for(let offset=0;offset<maxRows;offset+=pageSize){
-   const result=await db.from('materials').select('id,title,course,file_url,file_type,category,topic,created_at')
-    .order('created_at',{ascending:true})
-    .range(offset,offset+pageSize-1);
-   if(result.error)return {data:null,error:result.error};
-   const page=Array.isArray(result.data)?result.data:[];
+   let page;
+   try{
+    page=await getLocalCachedValue('materials-index','student-visible-catalog-'+offset,async()=>{
+     const result=await db.from('materials').select('id,title,course,file_url,file_type,category,topic,created_at')
+      .order('created_at',{ascending:true})
+      .range(offset,offset+pageSize-1);
+     if(result.error)throw result.error;
+     return (Array.isArray(result.data)?result.data:[]).filter(isStudentMaterial);
+    },2*60*1000,ownerId);
+   }catch(error){return {data:null,error};}
    rows.push(...page);
    if(page.length<pageSize)break;
    if(offset+pageSize>=maxRows)return {data:null,error:new Error('The materials catalogue exceeded the safe pagination limit. Please contact support.')};
   }
-  // Past-question PDFs are retained only as private import sources. Students practise
-  // the extracted questions from the course CBT bank, not by browsing the source PDF.
-  const studentRows=rows.filter(function(item){
-   const category=String(item.category||'').trim().toLowerCase();
-   const type=String(item.material_type||'').trim().toLowerCase();
-   const title=String(item.title||'');
-   const titleOnlyPast=/past[\s_-]*questions?/i.test(title)&&!/\b(summary|lecture notes?|study material|revision|study guide)\b/i.test(title);
-   return !/past[\s_-]*questions?/i.test(category) && !/past[\s_-]*questions?/i.test(type) && !titleOnlyPast;
-  });
-  const result={data:studentRows,error:null};
+  const result={data:rows,error:null};
   if(String(user?.id||'')===ownerId){
    materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:studentRows};
   }
