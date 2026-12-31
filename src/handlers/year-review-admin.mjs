@@ -32,7 +32,7 @@ export async function handleYearReviewAdmin(request,env,ctx){
  }
  if(action==="review_build") args.p_admin_message=String(b.message||"").slice(0,500);
  if(action==="review_publish") args.p_message=String(b.message||"").slice(0,500);
- const base=String(env.SUPABASE_URL||"https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/,"");
+ const base=String(env.SUPABASE_URL||"https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/,"");
  const key=env.SUPABASE_SERVICE_ROLE_KEY||"";
  if(!key) return json({error:"Admin service is not configured."},503);
  try{
