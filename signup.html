@@ -2390,10 +2390,32 @@ resendResetLink.addEventListener('click', async (e) => {
   // (Authentication → Providers → Google) before this will work.
   document.querySelectorAll('.btn-oauth').forEach(btn => {
     btn.addEventListener('click', async () => {
-      if (window.PrimeAnalytics) PrimeAnalytics.track('cta_clicked', { cta_id: 'google_auth', cta_location: '/signup.html' });
-      const { error } = await window.PrimeAuth.signInWithGoogle('/signup.html?oauth=1');
-      if (error) {
-        showToast(friendlyError(error.message), 'error');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.dataset.originalLabel = btn.textContent.trim();
+      try {
+        if (!window.PrimeAuth || typeof window.PrimeAuth.signInWithGoogle !== 'function') {
+          throw new Error('Google sign-in is not ready. Refresh the page and try again.');
+        }
+        if (window.PrimeAnalytics) PrimeAnalytics.track('cta_clicked', { cta_id: 'google_auth', cta_location: 'signup.html' });
+        const result = await window.PrimeAuth.signInWithGoogle('/signup.html?oauth=1');
+        if (result && result.error) throw result.error;
+        // Supabase normally navigates to Google immediately. If it returns
+        // without redirecting, restore the control and explain the failure.
+        window.setTimeout(() => {
+          if (document.visibilityState === 'visible' && btn.disabled) {
+            btn.disabled = false;
+            btn.removeAttribute('aria-busy');
+            showToast('Google sign-in did not start. Please try again or use email sign-in.', 'error', 6500);
+          }
+        }, 12000);
+      } catch (error) {
+        console.error('[auth] Google sign-in failed:', error);
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        const message = error && error.message ? error.message : 'Google sign-in could not start. Please try again.';
+        showToast(typeof friendlyError === 'function' ? friendlyError(message) : message, 'error', 7000);
       }
     });
   });
