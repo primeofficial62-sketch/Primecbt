@@ -22,7 +22,7 @@ test("R2 registry import is additive and validates the source objects first", ()
   assert.ok(!script.includes("UPDATE "));
   assert.ok(!script.includes("DROP TABLE"));
   assert.ok(script.includes("R2/Turso registry count mismatch"));
-  assert.ok(script.includes("R2 size mismatch"));
+  assert.ok(script.includes("file_size_bytes"));\n  assert.ok(script.includes("size_bytes: Number(row.file_size_bytes || 0)"));\n  assert.ok(script.includes("R2 size mismatch"));
   assert.ok(script.includes("R2 ETag mismatch"));
   assert.ok(script.includes("Duplicate link"));
   assert.ok(script.includes("MATERIAL_REGISTRY_PREFLIGHT: PASS"));
