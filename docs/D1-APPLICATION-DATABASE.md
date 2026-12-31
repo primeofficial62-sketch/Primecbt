@@ -22,7 +22,7 @@ No old-Supabase export is assumed. Existing user identities continue to authenti
 
 ## Required feature cutover order
 
-1. Student profile and academic catalogue provisioning.
+1. Student profile and academic catalogue provisioning. The authenticated `/api/student-profile` Worker endpoint now provisions and reads the D1 profile and accepts a strict whitelist of student-editable fields; the existing profile page is not switched over until the Auth project/token continuity and academic catalogue parity are verified.
 2. Courses, selected courses, course registrations and enrolments.
 3. Subscription, payment verification and entitlement reads/writes. Keep payment provider verification server-side and preserve immutable transaction references.
 4. Admin accounts, roles, permissions and audit records.
