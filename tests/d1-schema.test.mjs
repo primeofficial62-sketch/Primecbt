@@ -46,3 +46,11 @@ test('D1 Admin Panel control-plane migration includes PIN, sub-admin, settings a
   assert.match(adminControlSchema, /CHECK \(json_valid\(permissions\)\)/);
   assert.doesNotMatch(adminControlSchema, /INSERT INTO admin_config[\\s\\S]*pin_hash|DROP TABLE|DELETE FROM/i);
 });
+
+test('D1 sub-admin schema supports the fields written by the existing Admin API', () => {
+  assert.match(adminControlSchema, /id TEXT PRIMARY KEY DEFAULT \(lower\(hex\(randomblob\(16\)\)\)\)/);
+  assert.match(adminControlSchema, /email_verified_at TEXT/);
+  assert.match(adminControlSchema, /pin_set_at TEXT/);
+  assert.match(adminControlSchema, /expires_at TEXT NOT NULL DEFAULT/);
+  assert.match(adminControlSchema, /otp_attempts INTEGER NOT NULL DEFAULT 0/);
+});
