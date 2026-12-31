@@ -17,10 +17,7 @@ test("AI reservations share one Lagos-day counter and failed generations are ref
 test("Groq provider rotation retries another key after an invalid first key",async()=>{
  const original=globalThis.fetch,calls=[],base="d1-rotation-"+Date.now();
  try{
-  globalThis.fetch=async(url,options={})=>{const target=String(url);if(target.includes("/rest/v1/api_keys?"))return new Response(JSON.stringify([{id:"key-one",key:"invalid-key",uses:0},{id:"key-two",key:"working-key",uses:0}]),{status:200});
-   if(target.includes("/rest/v1/api_keys?id=eq."))return new Response(null,{status:204});
-   if(target.includes("api.groq.com/openai/v1/chat/completions")){calls.push(options.headers.Authorization);if(options.headers.Authorization==="Bearer invalid-key")return new Response(JSON.stringify({error:{message:"Invalid API key"}}),{status:401});return new Response(JSON.stringify({choices:[{message:{content:"working response"}}]}),{status:200})}
-   throw new Error("Unexpected provider request: "+target)};
+  globalThis.fetch=async(url,options={})=>{const target=String(url);if(target.includes("api.groq.com/openai/v1/chat/completions")){calls.push(options.headers.Authorization);if(options.headers.Authorization==="Bearer invalid-key")return new Response(JSON.stringify({error:{message:"Invalid API key"}}),{status:401});return new Response(JSON.stringify({choices:[{message:{content:"working response"}}]}),{status:200});}throw new Error("Unexpected provider request: "+target)};
   const result=await groqChatDetailed({DB:fakeD1([{id:"key-one",key:"invalid-key",uses:0},{id:"key-two",key:"working-key",uses:0}])},base,[{role:"user",content:"Test"}],{maxTokens:20,timeoutMs:1000});
   assert.equal(result.error,null);assert.equal(result.response.status,200);assert.deepEqual(calls,["Bearer invalid-key","Bearer working-key"]);
  }finally{globalThis.fetch=original}
