@@ -1,6 +1,7 @@
 // Typed Cloudflare D1 adapter for the Admin Panel control-plane tables.
 // This deliberately does not emulate arbitrary PostgREST or permit arbitrary SQL.
 const TABLES = Object.freeze({
+  api_keys: ['id','label','key','provider','priority','enabled','uses','exhausted_until','last_error','last_used','created_at','updated_at'],
   admin_config: ['id','pin_hash','pin_length','pin_version','failed_attempts','locked_until','updated_at'],
   admin_settings: ['key','value','updated_at'],
   admin_subadmins: ['id','user_id','email','permissions','status','pin_hash','pin_set_at','email_verified_at','failed_attempts','locked_until','session_version','created_at','updated_at'],
@@ -22,6 +23,7 @@ const TABLES = Object.freeze({
 });
 const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'] });
 const CONFLICT_KEYS = Object.freeze({
+  api_keys: ['id'],
   admin_config: ['id'], admin_settings: ['key'], admin_subadmins: ['user_id'],
   admin_subadmin_invites: ['id'], admin_subadmin_activity: ['id'],
   app_flags: ['key'], premium_unlimited_users: ['user_id'], premium_subscription_audit: ['id'],
@@ -32,6 +34,7 @@ const IDENT = /^[a-z_][a-z0-9_]*$/;
 function fail(message, status = 400) { const e = new Error(message); e.status = status; throw e; }
 function parseFilter(value) {
   if (value.startsWith('eq.')) return { op: '=', value: value.slice(3) };
+  if (value.startsWith('lt.')) return { op: '<', value: value.slice(3) };
   if (value === 'is.null') return { op: 'IS NULL' };
   if (value === 'not.is.null') return { op: 'IS NOT NULL' };
   if (value.startsWith('in.(') && value.endsWith(')')) {
@@ -45,11 +48,25 @@ function whereClause(params, columns) {
   const clauses = [], values = [];
   for (const [key, raw] of params.entries()) {
     if (['select','order','limit','offset','on_conflict'].includes(key)) continue;
+    if (key === 'or') {
+      const alternatives = raw.replace(/^\\(|\\)$/g, '').split(',');
+      if (!alternatives.length || alternatives.length > 12) fail('Invalid D1 OR filter.');
+      const parts = [];
+      for (const item of alternatives) {
+        const m = item.match(/^([a-z_]+)\\.(is\\.null|not\\.is\\.null|eq\\..+|lt\\..+)$/);
+        if (!m || !columns.includes(m[1])) fail('Unsupported D1 OR filter.');
+        const f = parseFilter(m[2]);
+        if (f.op === 'IS NULL' || f.op === 'IS NOT NULL') parts.push(m[1] + ' ' + f.op);
+        else { parts.push(m[1] + ' ' + f.op + ' ?'); values.push(f.value); }
+      }
+      clauses.push('(' + parts.join(' OR ') + ')');
+      continue;
+    }
     if (!columns.includes(key)) fail('Unsupported D1 filter column: ' + key);
     const f = parseFilter(raw);
     if (f.op === 'IS NULL' || f.op === 'IS NOT NULL') clauses.push(key + ' ' + f.op);
     else if (f.op === 'IN') { clauses.push(key + ' IN (' + f.values.map(() => '?').join(',') + ')'); values.push(...f.values); }
-    else { clauses.push(key + ' = ?'); values.push(f.value); }
+    else { clauses.push(key + ' ' + f.op + ' ?'); values.push(f.value); }
   }
   return { sql: clauses.length ? ' WHERE ' + clauses.join(' AND ') : '', values };
 }
@@ -69,8 +86,8 @@ function decodeRows(table, data) {
   });
 }
 function bindValue(value) { return value === undefined ? null : typeof value === 'object' && value !== null ? JSON.stringify(value) : value; }
-function response(data, status = 200) {
-  return { data, res: { status, headers: new Headers({ 'content-type': 'application/json' }) } };
+function response(data, status = 200, extraHeaders = {}) {
+  return { data, res: { status, headers: new Headers(Object.assign({ 'content-type': 'application/json' }, extraHeaders)) } };
 }
 async function rows(db, sql, values = []) {
   const result = await db.prepare(sql).bind(...values).all();
@@ -93,9 +110,14 @@ async function adminD1(path, opts, db) {
   const order = params.get('order');
   let orderSql = '';
   if (order) {
-    const m = order.match(/^([a-z_]+)(?:\.(asc|desc))?$/i);
-    if (!m || !columns.includes(m[1])) fail('Unsupported D1 order clause.');
-    orderSql = ' ORDER BY ' + m[1] + ' ' + String(m[2] || 'asc').toUpperCase();
+    const terms = order.split(',');
+    if (!terms.length || terms.length > 5) fail('Unsupported D1 order clause.');
+    const parsed = terms.map(term => {
+      const m = term.match(/^([a-z_]+)(?:\\.(asc|desc))?(?:\\.(nullsfirst|nullslast))?$/i);
+      if (!m || !columns.includes(m[1])) fail('Unsupported D1 order clause.');
+      return m[1] + ' ' + String(m[2] || 'asc').toUpperCase() + (m[3] ? ' NULLS ' + (m[3].toLowerCase() === 'nullsfirst' ? 'FIRST' : 'LAST') : '');
+    });
+    orderSql = ' ORDER BY ' + parsed.join(', ');
   }
   const limitRaw = params.get('limit');
   const limit = limitRaw == null ? null : Number(limitRaw);
@@ -105,7 +127,13 @@ async function adminD1(path, opts, db) {
   if (!Number.isInteger(offset) || offset < 0 || offset > 1000000) fail('Invalid D1 offset.');
   const limitSql = limit == null ? (offset ? ' LIMIT -1' : '') : ' LIMIT ' + limit;
   const pageSql = method === 'GET' ? limitSql + (offset ? ' OFFSET ' + offset : '') : limitSql;
-  if (method === 'GET') return response(decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + storageTable + where.sql + orderSql + pageSql, where.values)));
+  if (method === 'GET') {
+    const data = decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + storageTable + where.sql + orderSql + pageSql, where.values));
+    const countRow = await db.prepare('SELECT COUNT(*) AS total FROM ' + storageTable + where.sql).bind(...where.values).first();
+    const total = Number(countRow && countRow.total || 0);
+    const range = data.length ? '0-' + (data.length - 1) + '/' + total : '*/' + total;
+    return response(data, 200, { 'content-range': range });
+  }
   if (method === 'POST') {
     const input = Array.isArray(opts.body) ? opts.body : [opts.body];
     if (!input.length || input.length > 500) fail('Invalid D1 insert batch.');
