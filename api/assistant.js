@@ -721,70 +721,55 @@ return async function handler(request) {
   if (body.document) return json({ error: 'Please reattach this PDF so PRIME CBT can extract its text for Groq.' }, 400);
 
   // No per-student daily usage cap for implemented AI assistant features.
-  const quotaPromise = Promise.resolve({ allowed: true });
-
   const today = typeof body.today === 'string' && DATE_RE.test(body.today) ? body.today : new Date().toISOString().slice(0, 10);
   const last = messages[messages.length - 1];
-  // Load student and course context only when the question needs it.
-  const asksForPersonalContext = /\b(my|me|mine|i)\b.{0,55}\b(progress|result|score|streak|plan|schedule|weak|performance|accuracy|course|study|exam|session)\b|\b(what should i study|what am i weak at|how am i doing|my next step)\b/i.test(last.content);
-  const asksForCourseSources = !!courseCode || /\b(uploaded|lecture|course material|course notes|pdf|source passage|according to my notes|from the material)\b/i.test(last.content);
+  const asksForPersonalContext = /\\b(my|me|mine|i)\\b.{0,55}\\b(progress|result|score|streak|plan|schedule|weak|performance|accuracy|course|study|exam|session)\\b|\\b(what should i study|what am i weak at|how am i doing|my next step)\\b/i.test(last.content);
+  const asksForCourseSources = !!courseCode || /\\b(uploaded|lecture|course material|course notes|pdf|source passage|according to my notes|from the material)\\b/i.test(last.content);
   const learningMemoryPromise = (async () => {
     try {
-      const response = await fetch(AUTH_URL + '/rest/v1/ai_learning_profiles?select=profile&user_id=eq.' + encodeURIComponent(user.id) + '&limit=1', {
-        headers: { apikey: AUTH_KEY, Authorization: 'Bearer ' + token },
-        signal: AbortSignal.timeout(5000)
+      if (!env.DB) return "Saved adaptive learning memory is temporarily unavailable; use the current conversation only.";
+      const result = await env.DB.prepare(`
+        SELECT lp.progress_key,lp.progress_value,lp.completed_at,lp.metadata_json,c.course_code
+        FROM learning_progress lp
+        LEFT JOIN courses c ON c.id=lp.course_id
+        WHERE lp.auth_user_id=?1
+        ORDER BY lp.updated_at DESC LIMIT 30
+      `).bind(user.id).all();
+      const rows = result.results || [];
+      if (!rows.length) return "No saved adaptive learning progress is available yet.";
+      const topics = rows.slice(-18).map(row => {
+        const meta = parseObject(row.metadata_json);
+        return {
+          topic: String(meta.topic || meta.topic_name || row.progress_key || "").slice(0,100),
+          status: String(meta.status || (row.completed_at ? "completed" : "in_progress")),
+          course: String(row.course_code || meta.course_code || "").slice(0,50),
+          progress: Number(row.progress_value) || 0,
+          observations: Number(meta.observations) || 0
+        };
       });
-      if (!response.ok) return 'No saved adaptive learning profile is available yet.';
-      const rows = await response.json();
-      const profile = rows?.[0]?.profile || {};
-      const topics = Array.isArray(profile.topics) ? profile.topics.slice(-18).map((item) => ({
-        topic: String(item.name || '').slice(0, 100),
-        status: String(item.status || 'unknown'),
-        course: String(item.course_code || '').slice(0, 50),
-        observations: Number(item.observations) || 0
-      })) : [];
-      return 'PERSISTENT LEARNING MEMORY (evidence-based, student-owned): ' + JSON.stringify({
-        topics, strengths: (profile.strengths || []).slice(-12),
-        misconceptions: (profile.misconceptions || []).slice(-12),
-        next_step: profile.next_step || ''
-      }) + '. Treat this as a helpful signal, not an infallible diagnosis. Update your teaching based on the current answer and never expose internal profile data unless it helps the student.';
+      const strengths = topics.filter(item => item.status === "mastered" || item.status === "completed" || item.progress >= 90).slice(-12);
+      const needsWork = topics.filter(item => item.status === "needs_work" || item.status === "weak" || (item.progress > 0 && item.progress < 50)).slice(-12);
+      const latestMeta = parseObject(rows[0]?.metadata_json);
+      return "PERSISTENT LEARNING MEMORY (D1 learning-progress records): " + JSON.stringify({
+        topics, strengths, misconceptions: needsWork, next_step: latestMeta.next_step || ""
+      }) + ". Treat this as a helpful signal, not an infallible diagnosis. Never expose internal profile data unless it helps the student.";
     } catch (error) {
-      console.warn('Could not load PRIME adaptive learning memory:', error?.message || String(error));
-      return 'Saved adaptive learning memory is temporarily unavailable; use the current conversation only.';
+      console.warn("Could not load D1 adaptive learning memory:", error?.message || String(error));
+      return "Saved adaptive learning memory is temporarily unavailable; use the current conversation only.";
     }
   })();
   const contextPromise = learningMode
-    ? Promise.resolve(['Use only the course and topic context supplied in the lesson prompt.', '', ''])
+    ? Promise.resolve(["Use only the course and topic context supplied in the lesson prompt.", "", ""])
     : (asksForPersonalContext || asksForCourseSources)
       ? Promise.all([
-          asksForPersonalContext ? studentData(user, token, today) : Promise.resolve('Student context not requested for this answer.'),
-          asksForPersonalContext ? resultsBlock(user, token) : Promise.resolve('Test results not requested for this answer.'),
-          (asksForCourseSources || asksForPersonalContext) && last.content.length > 12 ? (async () => {
-            const [quoted, semanticCourse, semanticMemory] = await Promise.all([
-              asksForCourseSources ? (courseCode && !courseId ? Promise.resolve('') : excerpts(last.content, token, courseId).catch(() => '')) : Promise.resolve(''),
-              asksForCourseSources ? retrieveCourseKnowledge(env, AUTH_URL, AUTH_KEY, token, user.id, last.content, {
-                kind: 'course_material', course_code: courseCode, limit: 8
-              }).catch((error) => {
-                console.warn('PRIME semantic course retrieval unavailable; using existing excerpts:', error?.message || String(error));
-                return [];
-              }) : Promise.resolve([]),
-              asksForPersonalContext ? retrieveCourseKnowledge(env, AUTH_URL, AUTH_KEY, token, user.id, last.content, {
-                kind: 'conversation_memory', limit: 5
-              }).catch((error) => {
-                console.warn('PRIME saved academic memory retrieval unavailable:', error?.message || String(error));
-                return [];
-              }) : Promise.resolve([])
-            ]);
-            const sections = [quoted].filter(Boolean);
-            if (semanticCourse.length) sections.push('SEMANTICALLY RETRIEVED COURSE MATERIAL (private, owner-scoped; use as primary evidence for notes questions):\n' +
-              semanticCourse.map((item, index) => '[' + (index + 1) + '] ' + item.source_title +
-                (item.page_number ? ' · page ' + item.page_number : '') + (item.topic ? ' · ' + item.topic : '') + '\n' + item.content).join('\n\n'));
-            if (semanticMemory.length) sections.push('SAVED ACADEMIC MEMORY (private, user-supplied memories; use only when relevant and do not claim broader recall):\n' +
-              semanticMemory.map((item, index) => '[' + (index + 1) + '] ' + item.content).join('\n\n'));
-            return sections.join('\n\n');
-          })() : Promise.resolve(''),
+          asksForPersonalContext ? studentData(user, today) : Promise.resolve("Student context not requested for this answer."),
+          asksForPersonalContext ? resultsBlock(user) : Promise.resolve("Test results not requested for this answer."),
+          (asksForCourseSources || asksForPersonalContext) && last.content.length > 12
+            ? excerpts(last.content, courseId).catch(() => "")
+            : Promise.resolve("")
         ])
-      : Promise.resolve(['Student context not needed for this question.', 'Test results not needed for this question.', '']);  const [quota, context, learningMemory] = await Promise.all([quotaPromise, contextPromise, learningMemoryPromise]);
+      : Promise.resolve(["Student context not needed for this question.", "Test results not needed for this question.", ""]);
+  const [context, learningMemory] = await Promise.all([contextPromise, learningMemoryPromise]);
 
   const [data, results, notes] = context;
 
