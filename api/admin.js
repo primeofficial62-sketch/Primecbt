@@ -5119,7 +5119,6 @@ const actions = {
       const p = profileById.get(String(u.id)) || {};
       let meta = {};
       try { meta = p.metadata_json ? JSON.parse(p.metadata_json) : {}; } catch (e) { meta = {}; }
-      const authMeta = u.user_metadata || {};
       return {
         id: u.id,
         student_id: p.matriculation_number || '',
