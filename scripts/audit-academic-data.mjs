@@ -125,7 +125,10 @@ async function auditDirectoryIdParity() {
   const refs = {
     turso_faculties_missing_d1_institution: remote.faculties.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,
     turso_departments_missing_d1_institution: remote.departments.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,
-    turso_departments_missing_turso_faculty: remote.departments.filter(row => row.faculty_id && !tursoFacultyIds.has(String(row.faculty_id))).length,\n    d1_faculties_missing_d1_institution: d1.faculties.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,\n    d1_departments_missing_d1_institution: d1.departments.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,\n    d1_departments_missing_d1_faculty: d1.departments.filter(row => row.faculty_id && !d1FacultyIds.has(String(row.faculty_id))).length,
+    turso_departments_missing_turso_faculty: remote.departments.filter(row => row.faculty_id && !tursoFacultyIds.has(String(row.faculty_id))).length,
+    d1_faculties_missing_d1_institution: d1.faculties.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,
+    d1_departments_missing_d1_institution: d1.departments.filter(row => !d1InstitutionIds.has(String(row.institution_id))).length,
+    d1_departments_missing_d1_faculty: d1.departments.filter(row => row.faculty_id && !d1FacultyIds.has(String(row.faculty_id))).length,
     d1_programmes_missing_d1_department: d1.programmes.filter(row => !d1DepartmentIds.has(String(row.department_id))).length,
     turso_programmes_missing_turso_department: remote.programmes.filter(row => !tursoDepartmentIds.has(String(row.department_id))).length,
   };
