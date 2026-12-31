@@ -119,7 +119,8 @@ async function auditDirectoryIdParity() {
     };
   }
   const d1InstitutionIds = new Set(d1.institutions.map(row => String(row.id)));
-  const tursoFacultyIds = new Set(remote.faculties.map(row => String(row.id)));\n  const d1FacultyIds = new Set(d1.faculties.map(row => String(row.id)));
+  const tursoFacultyIds = new Set(remote.faculties.map(row => String(row.id)));
+  const d1FacultyIds = new Set(d1.faculties.map(row => String(row.id)));
   const tursoDepartmentIds = new Set(remote.departments.map(row => String(row.id)));
   const d1DepartmentIds = new Set(d1.departments.map(row => String(row.id)));
   const refs = {
