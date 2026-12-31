@@ -33,18 +33,9 @@
   });
 
   function waitForInitialSession() {
-    return Promise.race([
-      initialSession,
-      new Promise(function (resolve) {
-        window.setTimeout(function () {
-          client.auth.getSession().then(function (result) {
-            resolve({ event: 'SESSION_FALLBACK', session: result.data && result.data.session || null, error: result.error || null });
-          }).catch(function (error) {
-            resolve({ event: 'SESSION_FALLBACK', session: null, error: error });
-          });
-        }, 8000);
-      })
-    ]);
+    // Supabase emits INITIAL_SESSION after it has restored persisted auth state.
+    // Do not race it with timers or force reloads; callers await this event.
+    return initialSession;
   }
 
   function clearLegacySession() {
