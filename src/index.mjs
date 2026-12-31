@@ -66,8 +66,8 @@ async function premiumFeatureForRequest(request) {
     return body.learning_mode === true ? "learn_ai_tutor" : "ai_tutor";
   }
   if (path === "/api/lesson-image") return "ai_image_understanding";
-  // PDF-reader AI uses the shared reserve/settle daily allowance in its handler.
-  if (path === "/api/explain") return null;
+  // PDF-reader AI shares the same D1-backed daily allowance as every other AI feature.
+  if (path === "/api/explain") return "ai_pdf_explanations";
   if (path === "/api/study-tools") {
     const map = {
       summary: "ai_summaries", flashcards: "ai_flashcards", quiz: "ai_quiz_me",
@@ -318,7 +318,7 @@ export default {
     }
     if (incomingUrl.pathname === "/api/daily-nudge") return handleDailyNudge(request, env);
     if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
-    if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env, ctx);
+    if (incomingUrl.pathname === "/api/explain") return finishAiUsageResponse(await handleExplain(request, env, ctx), aiAccess, request, env);
     if (incomingUrl.pathname === "/api/study-tools") return finishAiUsageResponse(await handleStudyTools(request, env), aiAccess, request, env);
     if (incomingUrl.pathname === "/api/learning-intelligence") return finishAiUsageResponse(await handleLearningIntelligence(request, env), aiAccess, request, env);
     if (incomingUrl.pathname === "/api/ai-intelligence") return finishAiUsageResponse(await handleAIIntelligence(request, env), aiAccess, request, env);
