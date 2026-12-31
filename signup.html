@@ -1871,14 +1871,19 @@ const meta = {
         return;
       }
 
+      // Do not let a new email account enter without completing the
+      // configured email OTP verification flow.
+      if (data.session) {
+        await supabaseClient.auth.signOut();
+        setLoading(stepNext, false);
+        showToast('Email verification is required before entering PRIME CBT. Please check the Auth email OTP configuration and try again.', 'error', 8000);
+        return;
+      }
+
       // Account now exists — next visit should open on Sign In
       markReturningUser();
 
-      if (data.session) {
-        clearProgress();
-        showToast('Account created successfully!', 'success');
-        setTimeout(() => routeAfterAuth(data.session), 900);
-      } else {
+      {
         // Email confirmation is required — show the "check your email" panel
         pendingVerifyEmail = email;
         saveProgress({ verifyEmail: email });
