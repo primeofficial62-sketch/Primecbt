@@ -38,13 +38,15 @@ async function d1Query(sql) {
   return payload.result?.[0]?.results || [];
 }
 
+const d1OperationalContentTables = ["question_bank", "materials", "exam_attempts"];
+
 async function audit(label, query) {
   const rows = await query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
   const present = new Set(rows.map(row => String(row.name)));
   console.log(`\n[${label}] academic table inventory`);
   console.log("present_expected_tables:", expectedTables.filter(name => present.has(name)).join(",") || "(none)");
   console.log("missing_expected_tables:", expectedTables.filter(name => !present.has(name)).join(",") || "(none)");
-  for (const table of expectedTables) {
+  const tablesToCount = label === "Cloudflare D1" ? [...expectedTables, ...d1OperationalContentTables] : expectedTables;\n  for (const table of tablesToCount) {
     if (!present.has(table)) {
       console.log(`rows.${table}: MISSING_TABLE`);
       continue;
