@@ -1350,5 +1350,7 @@ test('Admin AI provider key pool is stored in D1', () => {
   assert.match(adminAiKeysMigration, /UNIQUE\(provider,key\)/);
   assert.match(adminAiKeysMigration, /CREATE INDEX IF NOT EXISTS api_keys_provider_enabled_priority_idx/);
   assert.match(adminD1, /content-range/);
+  assert.match(adminD1, /const alternatives = raw.replace/);
+  assert.match(adminD1, /const terms = order.split/);
   assert.match(adminD1, /SELECT COUNT\(\*\) AS total FROM/);
 });
