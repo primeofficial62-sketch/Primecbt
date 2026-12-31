@@ -170,6 +170,7 @@ console.log("All missing department/faculty/institution references are resolved.
 
 if (!apply) {
   console.log("DRY_RUN_COMPLETE: no writes performed. Set PRIME_CBT_D1_DIRECTORY_BACKFILL=APPLY to execute additive INSERT OR IGNORE statements.");
+  await turso.close();
   process.exit(0);
 }
 
