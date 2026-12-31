@@ -32,7 +32,7 @@ test('Wrangler applies D1 migrations from the repository migration directory', (
 
 test('migration notes keep Supabase authentication and D1 application records separate', () => {
   assert.ok(architecture.includes('Supabase Auth remains the identity provider'));
-  assert.ok(architecture.includes('Cloudflare D1 (binding DB) is the system of record'));
+  assert.ok(architecture.includes('Cloudflare D1 (binding DB) is the main application/operational database'));
   assert.ok(architecture.includes('No old-Supabase export is assumed'));
 });
 
@@ -49,5 +49,5 @@ test('D1 and Turso have non-overlapping canonical ownership boundaries', () => {
   assert.ok(architecture.includes('Turso is the dedicated academic-content database'));
   assert.ok(tursoOwnership.includes('D1 remains the main application database'));
   assert.ok(tursoOwnership.includes('D1 is authoritative for institutional directory rows'));
-  assert.ok(tursoOwnership.includes('Do not switch live Practice/Mock Exams/Materials reads to Turso'));
+  assert.ok(tursoOwnership.includes('Do not switch live Practice, Mock Exams, Materials or question-generation reads to Turso'));
 });
