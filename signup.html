@@ -1452,18 +1452,7 @@ switcher.dataset.mode = mode;
   applySchoolMode();
   loadAcademics();
 
-  // Keep the registration dropdowns synchronized with Admin > Sign-up lists.
-  // Colleges and departments are public read-only lists; RLS protects all writes.
-  if (supabaseClient && typeof supabaseClient.channel === 'function') {
-    supabaseClient
-      .channel('prime-auth-academic-lists')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'colleges' }, scheduleAcademicsRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'departments' }, scheduleAcademicsRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'institutions' }, scheduleAcademicsRefresh)
-      .subscribe();
-  }
-  // Avoid repeating two Supabase list queries on every app switch. Realtime
-  // subscriptions above keep the lists current while this page is open.
+  // Registration uses bundled academic reference data; Supabase is Auth-only.
 
   // ========== WHATSAPP NUMBER ==========
   // Saved in international format, e.g. 08012345678 -> +2348012345678.
