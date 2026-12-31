@@ -377,3 +377,26 @@ export async function groqSpeech(env, url, input, options = {}) {
   }
   return { ok: false, ...(lastFailure || { status: 503, code: "groq_tts_unavailable" }) };
 }
+
+
+/** OpenAI-only text generation for PRIME AI Intelligence; no provider fallback. */
+export async function openaiText(env, url, system, prompt, options = {}) {
+  const key = env.OPENAI_API_KEY;
+  if (!key) return "";
+  try {
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini",
+        messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
+        max_tokens: options.maxTokens || 1800, temperature: options.temperature ?? 0.25,
+        ...(options.responseFormat ? { response_format: options.responseFormat } : {})
+      }),
+      signal: AbortSignal.timeout(options.timeoutMs || 45000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) { console.error("PRIME OpenAI Intelligence failed:", response.status, data?.error?.message || "unknown error"); return ""; }
+    const answer = data?.choices?.[0]?.message?.content;
+    return typeof answer === "string" ? answer.trim() : "";
+  } catch (error) { console.error("PRIME OpenAI Intelligence unavailable:", error?.message || String(error)); return ""; }
+}

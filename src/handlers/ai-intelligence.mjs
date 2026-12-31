@@ -1,8 +1,8 @@
-import { groqChat, groqText as providerGroqText } from "../lib/ai-provider.mjs";
+import { openaiText as providerOpenAIText } from "../lib/ai-provider.mjs";
 import { PRIME_AI_INTELLIGENCE_STANDARD } from "../lib/prime-ai-standard.mjs";
 import { extractOfficeText, readMaterialBytes } from "./study-tools.mjs";
 
-const groqText = (env, url, system, prompt, options = {}) => providerGroqText(env, url, PRIME_AI_INTELLIGENCE_STANDARD + "\n\n" + system, prompt, options);
+const openaiText = (env, url, system, prompt, options = {}) => providerOpenAIText(env, url, PRIME_AI_INTELLIGENCE_STANDARD + "\n\n" + system, prompt, options);
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -161,38 +161,46 @@ export { semanticSearch as retrieveCourseKnowledge };
 async function extractVisualText(env, dataUrl, prompt) {
   const match = /^data:(application\/pdf|image\/(?:jpeg|png|webp)|audio\/(?:mpeg|mp3|mp4|wav|x-wav|ogg|flac|webm)|video\/(?:mp4|webm));base64,([A-Za-z0-9+/=]+)$/i.exec(String(dataUrl || ""));
   if (!match || match[2].length > 11200000) throw new Error("Attach a supported PDF, image, audio or short video file smaller than 8 MB.");
+  const apiKey = env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("OpenAI is not configured for PRIME document and image understanding. Set the OPENAI_API_KEY Worker secret.");
   const mimeType = match[1].toLowerCase();
-  const defaultInstruction = mimeType.startsWith("audio/") ? "Transcribe the audio faithfully. Preserve speaker turns when distinguishable, meaningful pauses, technical terms and numbers. Add timestamps at clear topic or speaker changes when possible. Mark uncertain words instead of guessing; do not summarise in place of transcription." : mimeType.startsWith("video/") ? "Analyze this short video lecture in time order. Transcribe spoken content where possible, capture on-screen text, explain visible diagrams and charts, and attach approximate timestamps to key points. Separate what is visible from what is inferred; mark uncertain speech instead of guessing." : "Transcribe all readable text faithfully. Preserve headings, numbered lists, equations, tables, labels, units and page order. For handwriting, mark uncertain words rather than guessing. Describe charts, diagrams and figures with their visible labels and relationships. Do not add facts that are not visible. Add page markers only when the source makes page boundaries clear.";
-  const instruction = text(prompt, 1800) || defaultInstruction;
-  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""));
-  if (!keys.length) throw new Error("Visual document extraction needs an active Gemini key in PRIME's existing key pool.");
-  const model = env.GEMINI_VISION_MODEL || env.GEMINI_MODEL || "gemini-3.8-flash";
-  let lastStatus = 0;
-  for (const key of keys.slice(0, 3)) {
-    try {
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-        method: "POST",
-        headers: { "x-goog-api-key": key.key, "content-type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [
-            { inlineData: { mimeType, data: match[2] } },
-            { text: instruction }
-          ] }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 8000 }
-        }),
-        signal: AbortSignal.timeout(90000)
-      });
-      const data = await response.json().catch(() => ({}));
-      if (response.ok) {
-        const output = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
-        if (output) { await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, false, ""); return output; }
-      }
-      lastStatus = response.status;
-      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, true, data?.error?.message || "");
-      if (![403,429,503].includes(response.status)) break;
-    } catch (error) { console.warn("PRIME visual extraction request failed:", error?.message || String(error)); }
+  const instruction = text(prompt, 1800) || (mimeType.startsWith("audio/")
+    ? "Transcribe this audio faithfully. Preserve technical terms, numbers and speaker turns; mark uncertain words instead of guessing."
+    : "Transcribe all readable text faithfully. Preserve headings, lists, equations, tables, labels, units and page order. Describe visible charts and diagrams using only their visible information.");
+  const bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0));
+  if (mimeType.startsWith("audio/")) {
+    const extension = mimeType.includes("wav") ? "wav" : mimeType.includes("ogg") ? "ogg" : mimeType.includes("flac") ? "flac" : mimeType.includes("mp4") ? "m4a" : "mp3";
+    const form = new FormData();
+    form.append("model", env.OPENAI_TRANSCRIPTION_MODEL || "gpt-4o-mini-transcribe");
+    form.append("prompt", instruction.slice(0, 800));
+    form.append("file", new Blob([bytes], { type: mimeType }), "prime-audio." + extension);
+    const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+      method: "POST", headers: { Authorization: "Bearer " + apiKey }, body: form,
+      signal: AbortSignal.timeout(90000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error("OpenAI audio transcription failed: " + String(data?.error?.message || response.status).slice(0, 220));
+    return String(data.text || "").trim();
   }
-  throw new Error("The visual extraction service could not read this file (status " + lastStatus + "). Try a clearer scan or a smaller file.");
+  if (mimeType.startsWith("video/")) throw new Error("OpenAI video understanding is not enabled for this file type yet. Extract the audio or upload key video frames as images.");
+  const content = mimeType === "application/pdf"
+    ? [{ type: "input_file", filename: "prime-material.pdf", file_data: "data:application/pdf;base64," + match[2] }, { type: "input_text", text: instruction }]
+    : [{ type: "input_image", image_url: "data:" + mimeType + ";base64," + match[2], detail: "high" }, { type: "input_text", text: instruction }];
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST", headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: env.OPENAI_VISION_MODEL || env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini",
+      input: [{ role: "user", content }],
+      max_output_tokens: 8000
+    }),
+    signal: AbortSignal.timeout(90000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("OpenAI document understanding failed: " + String(data?.error?.message || response.status).slice(0, 220));
+  const output = (data.output || []).flatMap(item => item.content || [])
+    .filter(item => item.type === "output_text").map(item => item.text || "").join("\\n").trim();
+  if (!output) throw new Error("OpenAI did not return readable content for this file. Try a clearer scan or a smaller file.");
+  return output;
 }
 
 function calculateExpression(expression) {
@@ -245,17 +253,21 @@ function datasetStats(values) {
   return { count:n, mean, median, mode:[...frequencies].filter(([,f])=>f===maxFreq).map(([x])=>x), minimum:sorted[0], maximum:sorted[n-1], range:sorted[n-1]-sorted[0], population_variance:variance, population_standard_deviation:Math.sqrt(variance), sample_standard_deviation:n>1?Math.sqrt(nums.reduce((s,x)=>s+(x-mean)**2,0)/(n-1)):null };
 }
 
-async function groqResearchText(env, url, input) {
-  const response = await groqChat(env, url, [
-    { role:"system", content:"You are PRIME's web research agent. Investigate the student's question using browser search. Search multiple relevant angles, compare credible and current sources, and cite source URLs returned by the search tool. Separate sourced facts from analysis, note publication dates where available, disclose disagreement and evidence gaps, and never invent a citation or claim a source was inspected when it was not." },
-    { role:"user", content:input }
-  ], {
-    model:env.GROQ_ASSISTANT_MODEL || env.GROQ_MODEL || "openai/gpt-oss-120b",
-    maxTokens:3000,timeoutMs:90000,stream:false,
-    reasoningEffort:env.GROQ_REASONING_EFFORT || "high",
-    temperature:0.2,tools:[{type:"browser_search"}]
+async function openaiResearchText(env, url, input) {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: "POST",
+    headers: { Authorization: "Bearer " + (env.OPENAI_API_KEY || ""), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: env.OPENAI_ASSISTANT_MODEL || "gpt-4o-mini",
+      messages: [
+        { role:"system", content:"You are PRIME's research assistant. This task path has no live web search tool. Never claim to have searched the web or invent URLs, citations, publication dates or current facts. Separate background knowledge from items requiring live source verification; identify evidence gaps." },
+        { role:"user", content:input }
+      ],
+      max_tokens:3000, temperature:0.2
+    }),
+    signal: AbortSignal.timeout(90000)
   });
-  if (!response || !response.ok) return null;
+  if (!response.ok) return null;
   const data = await response.json().catch(()=>({}));
   const answer = data?.choices?.[0]?.message?.content;
   return typeof answer === "string" && answer.trim() ? answer.trim() : null;
@@ -393,7 +405,7 @@ export async function handleAIIntelligence(request, env) {
       const retrieved = await semanticSearch(env,url,key,token,userId,query,{kind:"course_material",course_code:courseCode,limit:20});
       if (!retrieved.length) return json({error:"The materials were indexed, but PRIME could not retrieve formula evidence for "+courseCode+". Try again after checking the course materials.",scanned:indexed.length,failures},422);
       const sourceContext = retrieved.map((item,index)=>"SOURCE "+(index+1)+": "+item.source_title+(item.page_number?" · page "+item.page_number:"")+(item.topic?" · "+item.topic:"")+"\n"+item.content).join("\n\n");
-      const deliverable = await groqText(env,url,
+      const deliverable = await openaiText(env,url,
         "You are PRIME CBT's careful academic formula librarian. Build a complete, well-organised formula reference for the selected university course using ONLY the supplied retrieved PRIME course-source excerpts. Do not use general knowledge to fill gaps. Do not invent or silently correct equations. If notation is ambiguous, flag it and quote the source context. For each verified formula provide: topic, formula in readable mathematical notation, definition of every variable, units when the source states them, assumptions/conditions, when to use it, and a worked example only when the source supplies enough information. Group related formulas and cite source titles and page numbers exactly as supplied. Clearly identify topics for which no verifiable formula was found. Return student-friendly Markdown.",
         "COURSE: "+courseCode+"\n\nSOURCE EXCERPTS:\n"+sourceContext,
         {maxTokens:4800,timeoutMs:60000,temperature:0.1});
@@ -449,14 +461,14 @@ export async function handleAIIntelligence(request, env) {
       const outputs=await Promise.all(agents.map(async agent=>({
         role:agent.role,
         response:taskType==="research_brief" && agent.role==="Research planner"
-          ? await groqResearchText(env,url,shared)
-          : await groqText(env,url,"You are an independent PRIME academic specialist. "+agent.instruction+" Treat supplied course content as the source of truth for course-specific claims. Cite source titles and page numbers when present. Do not invent page references or official assessment criteria. Return useful structured Markdown.",shared,{maxTokens:1500,timeoutMs:45000,temperature:0.25})
+          ? await openaiResearchText(env,url,shared)
+          : await openaiText(env,url,"You are an independent PRIME academic specialist. "+agent.instruction+" Treat supplied course content as the source of truth for course-specific claims. Cite source titles and page numbers when present. Do not invent page references or official assessment criteria. Return useful structured Markdown.",shared,{maxTokens:1500,timeoutMs:45000,temperature:0.25})
       })));
       if(outputs.some(item=>!item.response)) {
         await update({status:"failed",error_message:"A specialist agent failed to return a complete response.",completed_at:iso()});
         return json({error:"One specialist agent did not complete the task. The failed task is saved in your history; please retry."},502);
       }
-      const synthesisRaw=await groqText(env,url,
+      const synthesisRaw=await openaiText(env,url,
         "You are PRIME's task coordinator and final quality reviewer. Synthesize three independent analyses into one complete deliverable. Resolve disagreements transparently; do not hide unresolved uncertainty. Check every course-specific statement against supplied source excerpts. Include clear source notes. Return JSON only with keys: deliverable (Markdown string), disagreements (string array), evidence_gaps (string array), next_actions (string array).",
         JSON.stringify({goal,task_type:taskType,specialist_outputs:outputs,sources:retrieved.map(r=>({title:r.source_title,page:r.page_number,similarity:r.similarity}))}),
         {maxTokens:4000,timeoutMs:60000,temperature:0.2,responseFormat:{type:"json_object"}});

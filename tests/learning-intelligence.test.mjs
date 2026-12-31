@@ -78,8 +78,10 @@ test("cross-document comparison and full voice test are wired to real endpoints"
   assert.match(page, /action:"speech"/);
   assert.match(page, /SpeechRecognition/);
   const chat = await read("ai-assistant-chat.js");
-  assert.match(chat, /speakBrowserVoiceFallback/);
-  assert.match(chat, /speechSynthesis/);
+  assert.doesNotMatch(chat, /speakBrowserVoiceFallback|SpeechSynthesisUtterance|speechSynthesis\.speak\(/);
+  assert.match(chat, /action: 'speech'/);
+  const assistant = await read("api/assistant.js");
+  assert.match(assistant, /api\.openai\.com\/v1\/audio\/speech/);
 });
 
 test("AI Learning Tools inline browser script parses", async () => {
@@ -129,8 +131,9 @@ test("AI Intelligence workspace exposes semantic search, memory, tasks and safe 
   assert.ok(handler.includes("audio/"));
   assert.ok(handler.includes("video/"));
   assert.ok(page.includes("video/mp4"));
-  assert.ok(handler.includes("browser_search"));
-  assert.ok(handler.includes("groqResearchText"));
+  assert.ok(handler.includes("openaiText"), "academic generation must use OpenAI");
+  assert.ok(handler.includes("openaiText"));
+  assert.doesNotMatch(handler, /groqResearchText|browser_search/);
   assert.ok(handler.includes("gemini-embedding-001"));
   assert.ok(page.includes("primeIndexExistingButton"));
   assert.ok(page.includes("primeOcrFile"));

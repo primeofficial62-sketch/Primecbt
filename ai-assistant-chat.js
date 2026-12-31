@@ -1070,9 +1070,9 @@
   function endVoiceMode() {
     voiceModeActive = false;
     if (voiceModeRecognition) { try { voiceModeRecognition.abort(); } catch (e) {} voiceModeRecognition = null; }
-    if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} }
+    if (openAIVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} }
     if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
-    groqVoicePlaybackId++;
+    openAIVoicePlaybackId++;
     voiceOverlay.hidden = true;
     if (voiceModeBtn) voiceModeBtn.setAttribute('aria-pressed', 'false');
   }
@@ -1080,7 +1080,7 @@
     if (!voiceModeActive || busy) return;
     if (!SR) { voiceStatus.textContent = 'Speech recognition is unavailable in this browser.'; return; }
     if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} groqVoiceAudio = null; }
-    if (groqVoiceObjectUrl) { URL.revokeObjectURL(groqVoiceObjectUrl); groqVoiceObjectUrl = null; }
+    if (openAIVoiceObjectUrl) { URL.revokeObjectURL(groqVoiceObjectUrl); groqVoiceObjectUrl = null; }
     groqVoicePlaybackId++;
     try {
       var recognition = new SR(); voiceModeRecognition = recognition;
@@ -1109,7 +1109,7 @@
       recognition.start();
     } catch (error) { voiceStatus.textContent = 'Could not start microphone. Check browser permissions.'; }
   }
-  var groqVoiceAudio = null, groqVoiceObjectUrl = null, groqVoicePlaybackId = 0, lastGroqVoiceAnswer = '';
+  var groqVoiceAudio = null, groqVoiceObjectUrl = null, groqVoicePlaybackId = 0, lastOpenAIVoiceAnswer = '';
   function splitSpeechText(value) {
     var clean = String(value || '').replace(/<[^>]*>/g, ' ').replace(/\*\*/g, '').replace(/\*/g, '').replace(/\`/g, '').replace(/\s+/g, ' ').trim();
     var parts = [], remaining = clean;
@@ -1121,26 +1121,6 @@
       remaining = remaining.slice(cut).trim();
     }
     return parts;
-  }
-  function speakBrowserVoiceFallback(chunks, playbackId) {
-    return new Promise(function (resolve, reject) {
-      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-        reject(new Error('Device speech is unavailable in this browser.'));
-        return;
-      }
-      var index = 0;
-      function next() {
-        if (!voiceModeActive || playbackId !== groqVoicePlaybackId) { resolve(); return; }
-        if (index >= chunks.length) { resolve(); return; }
-        var utterance = new SpeechSynthesisUtterance(chunks[index++]);
-        utterance.lang = navigator.language || 'en-NG';
-        utterance.rate = 1;
-        utterance.onend = next;
-        utterance.onerror = function () { reject(new Error('Device voice playback failed.')); };
-        window.speechSynthesis.speak(utterance);
-      }
-      next();
-    });
   }
   async function speakVoiceAnswer(answer) {
     if (!voiceModeActive) return;
@@ -1165,7 +1145,7 @@
         });
         if (!response.ok) {
           var detail = await response.json().catch(function () { return {}; });
-          throw new Error(detail.error || ('Groq voice request failed (' + response.status + '). Please try again.'));
+          throw new Error(detail.error || ('OpenAI voice request failed (' + response.status + '). Please try again.'));
         }
         var blob = await response.blob();
         if (!voiceModeActive || playbackId !== groqVoicePlaybackId) return;
@@ -1185,14 +1165,6 @@
     } catch (error) {
       if (groqVoiceAudio) { try { groqVoiceAudio.pause(); } catch (e) {} groqVoiceAudio = null; }
       if (groqVoiceObjectUrl) { URL.revokeObjectURL(groqVoiceObjectUrl); groqVoiceObjectUrl = null; }
-      if (voiceModeActive && playbackId === groqVoicePlaybackId && 'speechSynthesis' in window) {
-        try {
-          voiceStatus.textContent = 'Groq voice is unavailable. Switching to your device voice…';
-          await speakBrowserVoiceFallback(chunks, playbackId);
-          if (voiceModeActive && !busy && playbackId === groqVoicePlaybackId) listenVoiceTurn();
-          return;
-        } catch (fallbackError) { error = fallbackError; }
-      }
       if (voiceModeActive && playbackId === groqVoicePlaybackId) {
         voiceStatus.textContent = error.message || 'Voice playback failed. Tap Speak again.';
         voiceOverlay.classList.remove('is-speaking');
