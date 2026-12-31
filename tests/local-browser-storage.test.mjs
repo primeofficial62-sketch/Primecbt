@@ -40,3 +40,5 @@ test("integrated local-cache page scripts remain syntactically valid",async()=>{
   }
  }
 });
+
+test("transaction completion safely handles primitive callback results",()=>{assert.ok(source.includes('typeof result === "object" && "result" in result'));assert.ok(!source.includes('result && "result" in result'));});
