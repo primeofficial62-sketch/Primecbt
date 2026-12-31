@@ -39,7 +39,9 @@ test('Content Studio course and lesson library reads are D1-backed', () => {
   assert.match(api,/FROM department_courses/);
   assert.match(adapter,/learning_topics/);
   assert.match(api,/FROM course_syllabus_topics/);
-  assert.match(api,/INSERT INTO course_syllabus_topics/);\n  assert.match(api,/INSERT INTO learning_topics/);\n  assert.match(api,/INSERT INTO question_bank/);
+  assert.match(api,/INSERT INTO course_syllabus_topics/);
+  assert.match(api,/INSERT INTO learning_topics/);
+  assert.match(api,/INSERT INTO question_bank/);
 });
 
 test('D1 migrations preserve separate departmental, native lesson, syllabus and PDF topic models', () => {
