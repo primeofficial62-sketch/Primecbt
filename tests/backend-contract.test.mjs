@@ -1306,3 +1306,13 @@ test('staff applications have role-filtered bulk approval, main-admin-only check
   assert.match(adminHtml, /staffPendingPanel/);
   assert.match(adminHtml, /Review staff applications/);
 });
+
+
+test('Content Studio exports the loaded department and question-bank course catalogues without student data', async () => {
+  const html = await readFile(new URL('../admin/content-studio.html', import.meta.url), 'utf8');
+  assert.match(html, /id="exportCatalogue"/);
+  assert.match(html, /department_courses:courses\.map/);
+  assert.match(html, /question_bank_courses:bankCourses\.map/);
+  assert.match(html, /prime-cbt-course-catalogue-export\.json/);
+  assert.doesNotMatch(html, /student_profiles|payment_transactions|matriculation_number/);
+});
