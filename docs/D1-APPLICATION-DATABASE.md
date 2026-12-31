@@ -1,0 +1,38 @@
+# PRIME CBT application database on Cloudflare D1
+
+## Target ownership
+
+- Cloudflare D1 (binding DB) is the system of record for student profiles and academic records, course selections and enrolments, subscriptions, payment and verification history, premium entitlements, admin authorization, referrals, community records, notifications, study plans, learning progress, question banks, materials metadata, durable exam history, AI usage accounting, settings and audit events.
+- Supabase Auth remains the identity provider only: sign-in, Google OAuth, OTP, password recovery, session issuance and token refresh. D1 stores the Supabase Auth subject in auth_user_id; it does not store passwords, refresh tokens or authentication secrets.
+- Cloudflare R2 stores PDFs and user files.
+- Cloudflare Durable Objects own live exam/session coordination.
+- Browser IndexedDB remains a bounded cache, never an authority for payment, entitlement, identity or permanent exam records.
+
+## First D1 schema migration
+
+migrations/0001_prime_cbt_application_core.sql is an additive SQLite/D1 schema foundation. It creates the agreed operational domains, uses stable text IDs, stores monetary amounts in minor units, validates status values and JSON, adds lookup indexes, and uses restrictive foreign keys to avoid cascading deletion of payment, entitlement, enrollment or audit history.
+
+The student primary key is the Supabase Auth subject. Profile rows can be provisioned when an authenticated user first reaches an application endpoint. No credentials or auth session material is copied into D1.
+
+## Important cutover boundary
+
+This migration is schema foundation, not a completed application cutover. Existing Worker handlers and browser clients still contain Supabase PostgREST/RPC calls. Each feature must be moved to D1 behind an authenticated Worker API and tested before its old database dependency is removed. Do not change SUPABASE_URL globally: it must point to the new Auth project for Auth endpoints, while old PostgREST calls must be individually replaced rather than redirected to an empty Auth project.
+
+No old-Supabase export is assumed. Existing user identities continue to authenticate through the configured new Supabase Auth project. Historical operational records can only be restored from an independently available export, backup, R2 object, or other verified source; never fabricate missing rows.
+
+## Required feature cutover order
+
+1. Student profile and academic catalogue provisioning.
+2. Courses, selected courses, course registrations and enrolments.
+3. Subscription, payment verification and entitlement reads/writes. Keep payment provider verification server-side and preserve immutable transaction references.
+4. Admin accounts, roles, permissions and audit records.
+5. Referrals and community/social data.
+6. Study plans, learning progress, notifications and AI usage accounting.
+7. Remove legacy PostgREST/RPC dependencies only after route-level parity tests and live verification.
+
+## Deployment safety
+
+- Apply D1 migrations with Wrangler's tracked migration mechanism; never use d1 execute with destructive SQL or reset the database.
+- Before applying to production, inspect the remote schema and migration history. This migration is additive and idempotent at the object-creation level, but Wrangler still tracks its execution.
+- Do not deploy a Worker release that assumes a feature has moved before its D1 adapter and tests are present.
+- Keep the existing Auth project and existing Auth users intact.
