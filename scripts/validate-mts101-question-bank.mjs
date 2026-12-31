@@ -38,7 +38,7 @@ try{
   consume(line);
  }
  const answers=new Map();
- for(const match of keyText.matchAll(/(?:^|\s)(\d{1,3})\s*([A-D])(?=\s|\d|$)/g)){
+ for(const match of keyText.matchAll(/(\\d{1,3})\\s*([A-D])/g)){
   const n=Number(match[1]);if(n>=1&&n<=100)answers.set(n,match[2]);
  }
  const list=[...questions.values()].sort((a,b)=>a.n-b.n);
