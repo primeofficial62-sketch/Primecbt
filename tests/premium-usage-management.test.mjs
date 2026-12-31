@@ -5,7 +5,7 @@ import test from "node:test";
 const migration = readFileSync(new URL("../supabase/migrations/20261225011000_prime_premium_usage_limits_and_activity.sql", import.meta.url), "utf8");
 const sharedAiMigration = readFileSync(new URL("../supabase/migrations/20261227170000_prime_shared_ai_daily_allowance.sql", import.meta.url), "utf8");
 const allowlistMigration = readFileSync(new URL("../supabase/migrations/20261225012500_prime_premium_metered_feature_allowlist.sql", import.meta.url), "utf8");
-const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");\nconst aiUsage = readFileSync(new URL("../src/handlers/ai-usage.mjs", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../admin/admin.html", import.meta.url), "utf8");
 const api = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 const pdfReader = readFileSync(new URL("../pdf-reader.html", import.meta.url), "utf8");
@@ -25,7 +25,7 @@ test("Cloudflare protects AI routes by consuming the central usage RPC", () => {
   assert.match(worker, /reserveAiUsage/);
   assert.match(worker, /settleAiUsageResponse/);
   assert.match(worker, /finishAiUsageResponse/);
-  assert.match(worker, /PREMIUM_USAGE_LIMIT_REACHED/);
+  assert.match(aiUsage, /PREMIUM_USAGE_LIMIT_REACHED/);
   assert.ok(worker.includes("if (aiAccess.denied) return aiAccess.denied;"));
   assert.doesNotMatch(worker, /rpc\/prime_premium_feature_allowed/);
 });
