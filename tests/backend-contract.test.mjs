@@ -59,6 +59,19 @@ const topicBindingMigration = await readFile(new URL('../supabase/migrations/202
 
 const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
+test('PRIME Tutor uses the new Supabase Auth project and D1 for application context and provider keys', () => {
+  assert.match(assistant, /AUTH_URL/);
+  assert.match(assistant, /auth\\/v1\\/user/);
+  assert.match(assistant, /listD1ProviderKeys/);
+  assert.match(assistant, /updateD1ProviderKey/);
+  assert.match(assistant, /FROM student_profiles/);
+  assert.match(assistant, /FROM test_results/);
+  assert.match(assistant, /FROM learning_progress/);
+  assert.match(assistant, /FROM question_bank/);
+  assert.ok(!assistant.includes("/rest/v1/"));
+  assert.doesNotMatch(assistant, /ibuqvaqlkpcqqreybiec|SUPABASE_SERVICE_KEY|SUPABASE_SERVICE_ROLE_KEY|retrieveCourseKnowledge/);
+});
+
 test('AI usage, provider keys and PDF explanation cache are D1-backed with Supabase Auth-only verification', () => {
   assert.match(workerEntry, /reserveAiUsage/);
   assert.match(workerEntry, /finishAiUsageReservationD1/);
