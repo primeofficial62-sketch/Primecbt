@@ -23,9 +23,11 @@ const parseJson = (value, fallback = {}) => {
   try { return JSON.parse(String(value || "")); } catch { return fallback; }
 };
 async function authenticate(request, env) {
-  const authHeader = request.headers.get("authorization") || "";\n  const token = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : authHeader.trim();
+  const authHeader = request.headers.get("authorization") || "";
+  const token = authHeader.toLowerCase().startsWith("bearer ") ? authHeader.slice(7).trim() : authHeader.trim();
   if (!token) return { error: json({ error: "Please sign in to use PRIME AI.", code: "AUTH_REQUIRED" }, 401) };
-  const rawUrl = String(env.SUPABASE_AUTH_URL || AUTH_URL);\n  const url = rawUrl.endsWith("/") ? rawUrl.slice(0, -1) : rawUrl;
+  const rawUrl = String(env.SUPABASE_AUTH_URL || AUTH_URL);
+  const url = rawUrl.endsWith("/") ? rawUrl.slice(0, -1) : rawUrl;
   // Never permit the retired Supabase project or any arbitrary data endpoint here.
   if (url !== AUTH_URL) return { error: json({ error: "Authentication is not configured for the current PRIME CBT Auth project.", code: "AUTH_CONFIGURATION_INVALID" }, 503) };
   const key = String(env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || AUTH_KEY);
