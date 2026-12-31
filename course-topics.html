@@ -267,7 +267,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }, 2 * 60 * 1000)
     ]);
     (topicRows || []).forEach((x) => addTopic(x.topic, x.material_count || 1));
-    mats = (materialRows || []).filter((m) => m.file_url && /\\.pdf(\\?|#|$)/i.test(m.file_url)).slice().sort(comparePdfTitles); pdfs = mats.length;
+    mats = (materialRows || []).filter((m) => m.file_url && /\.pdf(\?|#|$)/i.test(m.file_url)).slice().sort(comparePdfTitles); pdfs = mats.length;
     const have = await getLocalCachedValue('materials-index', 'material-topic-index-' + key, async () =>
       fetchAll(() => sb.from('material_topics').select('material_id,topic').eq('course_key', key)),
       60 * 1000
