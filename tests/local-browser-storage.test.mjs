@@ -34,7 +34,7 @@ test("integrated local-cache page scripts remain syntactically valid",async()=>{
  const topics=await readFile(new URL("../course-topics.html",import.meta.url),"utf8");
  assert.doesNotThrow(()=>new vm.Script(learn));
  for(const html of [practice,topics]){
-  const scripts=[...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+  const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
   for(const match of scripts){
    if(match[1].trim())assert.doesNotThrow(()=>new vm.Script(match[1]));
   }
