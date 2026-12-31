@@ -130,12 +130,20 @@ test('authentication and PDF reader critical scripts retain their original execu
   assert.match(home, /prime-auth\.js[\s\S]*?profile-gate\.js/);
   assert.match(authPages[0], /Nigerian institutions/);
   for (const page of authPages.slice(0, 3)) {
-    assert.match(page, /prime-auth\.js\?v=20261231-auth-cutover/);
+    assert.match(page, /prime-auth\.js\?v=20261231-auth-session-fix/);
     assert.match(page, /window\.PrimeAuth && window\.PrimeAuth\.client/);
     assert.doesNotMatch(page, /createClient\(SUPABASE_URL/);
   }
   assert.match(sharedAuth, /https:\/\/ndwoatgzmrsvedvgbrpe\.supabase\.co/);
   assert.match(sharedAuth, /flowType: 'pkce'/);
+  assert.match(sharedAuth, /PRODUCTION_ORIGIN = 'https:\/\/prime-cbt\.name\.ng'/);
+  assert.match(sharedAuth, /function signInWithGoogle\(path\)/);
+  for (const page of authPages.slice(0, 3)) {
+    assert.match(page, /PrimeAuth\.signInWithGoogle\(/);
+    assert.match(page, /waitForInitialSession\(\)\.then/);
+    assert.doesNotMatch(page, /auth\.onAuthStateChange\(\(event, session\)/);
+    assert.doesNotMatch(page, /localhost/);
+  }
   assert.match(sharedAuth, /persistSession: true/);
   assert.match(authPages[3], /<script type="module">[\s\S]*loadMaterial\(\)/);
   assert.doesNotMatch(home + authPages.join(' '), /phase4-(?:home-dashboard|signup|login|auth|pdf-reader)-runtime\.js/);
