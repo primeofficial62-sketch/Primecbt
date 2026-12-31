@@ -1,0 +1,36 @@
+name: PRIME CBT Read-only Academic Data Audit
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - scripts/audit-academic-data.mjs
+      - .github/workflows/academic-data-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout production branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Count academic records in D1 and Turso (read-only)
+        env:
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PRIME_CBT_D1_ID: 05d9fd38-018b-49a8-b58c-4667b656ad29
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/audit-academic-data.mjs
