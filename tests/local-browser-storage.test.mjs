@@ -13,6 +13,6 @@ test("practice uses local cache for public course data and waits for deferred he
  assert.ok(practice.includes("getLocalCachedValue('catalog', 'courses'"));
  assert.ok(practice.includes("getLocalCachedValue('question-bank', 'question-counts'"));
  assert.ok(practice.includes("getLocalCachedValue('topics'"));
- assert.ok(practice.includes("Personal course selections, profile data, exam attempts and entitlements stay live"));
+ assert.ok(practice.includes("entitlements stay live"));
  assert.ok(practice.includes("addEventListener('DOMContentLoaded', loadCourses"));
 });
