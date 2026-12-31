@@ -52,7 +52,7 @@
     options=options||{}; var ttl=validate(namespace,value,options.ttlMs),id=cacheKey(namespace,options.userId,key);
     var entry={id:id,namespace:namespace,userId:cleanPart(options.userId||"public"),value:value,updatedAt:Date.now(),expiresAt:Date.now()+ttl};
     memory.set(id,entry);
-    return transact("readwrite",function(store){return store.put(entry);}).then(function(){return true;}).catch(function(){return false;});
+    return transact("readwrite",function(store){return store.put(entry);}).then(function(){return cleanup().then(function(){return true;});}).catch(function(){return false;});
   }
   function remove(namespace,key,options) {
     options=options||{}; var id=cacheKey(namespace,options.userId,key); memory.delete(id);
