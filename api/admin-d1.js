@@ -76,6 +76,7 @@ function normalizeRow(table, row) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) fail('Expected a D1 row object.');
   const allowed = TABLES[table];
   const normalized = { ...row };
+  if (table === 'courses' && !normalized.id) normalized.id = crypto.randomUUID();
   if (table === 'courses' && Object.prototype.hasOwnProperty.call(normalized, 'code')) {
     if (Object.prototype.hasOwnProperty.call(normalized, 'course_code')) fail('Supply either code or course_code, not both.');
     normalized.course_code = normalized.code;
@@ -112,7 +113,10 @@ async function adminD1(path, opts, db) {
   if (!match || !Object.prototype.hasOwnProperty.call(TABLES, match[1])) return null;
   const table = match[1], storageTable = table === 'learning_progress' ? 'learning_lesson_progress' : table, columns = TABLES[table], method = String((opts && opts.method) || 'GET').toUpperCase();
   const params = url.searchParams;
-  if (table === 'courses' && params.has('code')) { params.set('course_code', params.get('code')); params.delete('code'); }
+  if (table === 'courses') {
+    if (params.has('code')) { params.set('course_code', params.get('code')); params.delete('code'); }
+    if (params.has('or')) params.set('or', params.get('or').replace(/(^|,)code\\./g, '$1course_code.'));
+  }
   const where = whereClause(params, columns);
   const select = (params.get('select') || '*').split(',').map(s => s.trim());
   if (select.some(c => c !== '*' && !(table === 'courses' && c === 'code') && !columns.includes(c))) fail('Unsupported D1 select column.');
