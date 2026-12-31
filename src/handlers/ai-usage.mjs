@@ -52,7 +52,7 @@ async function accessState(db, user) {
     ? String(subscription.plan_code).toLowerCase() : "basic";
   const [settings, unlimited] = await Promise.all([
     db.prepare("SELECT key,value FROM admin_settings WHERE key IN ('premium_plan_features','premium_feature_flags','premium_usage_limits')").all(),
-    db.prepare("SELECT user_id FROM premium_unlimited_users WHERE user_id=?1 OR lower(email)=lower(?2) LIMIT 1")
+    db.prepare("SELECT user_id FROM premium_unlimited_users WHERE user_id=?1 OR (?2<>'' AND lower(email)=lower(?2)) LIMIT 1")
       .bind(user.id, String(user.email || "")).first()
   ]);
   const values = Object.fromEntries((settings.results || []).map(row => [row.key, parseJson(row.value)]));
@@ -147,11 +147,16 @@ async function finishReservation(request, env, reservationId, success) {
   const row = await db.prepare("SELECT id,auth_user_id,feature_key,status FROM ai_usage_reservations WHERE id=?1 LIMIT 1").bind(reservationId).first();
   if (!row || row.auth_user_id !== auth.user.id) return { ok: false, status: 404, code: "RESERVATION_NOT_FOUND" };
   if (row.status !== "reserved") return { ok: true, status: 200, result: { saved: true, status: row.status, already_finished: true } };
+  if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) {
+    await db.prepare("UPDATE ai_usage_reservations SET status='expired',settled_at=?1 WHERE id=?2 AND auth_user_id=?3 AND status='reserved'")
+      .bind(new Date().toISOString(), reservationId, auth.user.id).run();
+    return { ok: false, status: 409, code: "RESERVATION_EXPIRED" };
+  }
   const outcome = success ? "success" : "refunded";
   try {
     const statements = [];
     if (success) statements.push(db.prepare(
-      "INSERT INTO ai_usage_events (id,reservation_id,auth_user_id,feature_key,outcome,units) SELECT lower(hex(randomblob(16))),id,auth_user_id,feature_key,'success',1 FROM ai_usage_reservations WHERE id=?1 AND auth_user_id=?2 AND status='reserved' ON CONFLICT(reservation_id) DO NOTHING"
+      "INSERT INTO ai_usage_events (id,reservation_id,auth_user_id,feature_key,outcome,units) SELECT lower(hex(randomblob(16))),id,auth_user_id,feature_key,'success',1 FROM ai_usage_reservations WHERE id=?1 AND auth_user_id=?2 AND status='reserved' ON CONFLICT DO NOTHING"
     ).bind(reservationId, auth.user.id));
     statements.push(db.prepare(
       "UPDATE ai_usage_reservations SET status=?1,settled_at=?2 WHERE id=?3 AND auth_user_id=?4 AND status='reserved'"
