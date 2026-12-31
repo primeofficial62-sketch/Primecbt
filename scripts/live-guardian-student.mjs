@@ -8,6 +8,7 @@ const lines = ["", "## Authenticated student smoke test", ""];
 if (!email || !password) {
   lines.push("SKIPPED — configure GUARDIAN_STUDENT_EMAIL and GUARDIAN_STUDENT_PASSWORD as GitHub Actions secrets for a dedicated, non-production test student. No login was attempted.");
   fs.appendFileSync("guardian-report.md", lines.join("\n") + "\n");
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=skipped\n");
   console.log("Student authenticated test skipped: dedicated test credentials are not configured.");
   process.exit(0);
 }
@@ -23,11 +24,23 @@ try {
   await page.locator("#loginEmail").fill(email);
   await page.locator("#loginPw").fill(password);
   await page.locator("#loginBtn").click();
-  await page.waitForFunction(() => !/\/login(?:\.html)?(?:[?#]|$)/i.test(location.pathname + location.search), null, { timeout: 25000 });
+  await page.waitForFunction(() => {
+    const stillOnLogin = /\/login(?:\.html)?(?:[?#]|$)/i.test(location.pathname + location.search);
+    const toast = (document.querySelector("#toastContainer")?.textContent || "").trim();
+    const visibleFieldError = [...document.querySelectorAll(".field-error")].some(node => {
+      const style = getComputedStyle(node);
+      return style.display !== "none" && style.visibility !== "hidden" && Boolean((node.textContent || "").trim());
+    });
+    return !stillOnLogin || Boolean(toast) || visibleFieldError;
+  }, null, { timeout: 25000 });
   const afterLogin = page.url();
-  if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(afterLogin).pathname)) throw new Error("Student login did not leave the login page.");
+  if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(afterLogin).pathname)) {
+    const toast = (await page.locator("#toastContainer").textContent().catch(() => "") || "").trim();
+    const fieldErrors = await page.locator(".field-error:visible").allTextContents().catch(() => []);
+    throw new Error("Student sign-in did not complete: " + (toast || fieldErrors.join(" | ") || "still on the login page."));
+  }
   const readPersistedSession = async () => page.evaluate((expectedEmail) => {
-    const raw = window.localStorage.getItem("sb-ndwoatgzmrsvedvgbrpe-auth-token");
+    const raw = window.localStorage.getItem("prime-cbt-auth");
     if (!raw) return { present: false, accountMatches: false };
     try {
       const session = JSON.parse(raw);
@@ -61,6 +74,7 @@ try {
   lines.push("- Result: PASS");
   lines.push("- Login, persisted Supabase session for the dedicated test account, session persistence after reload, and Home / Practice / Materials route access passed.");
   lines.push("- Routes: " + journey.map(x => x.path + " (" + x.status + ")").join(", "));
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=passed\n");
   console.log(JSON.stringify({ result: "PASS", journey, pageErrors: errors }));
   if (errors.length) throw new Error("Uncaught browser exceptions during student session: " + errors.join(" | "));
 } catch (error) {
@@ -68,6 +82,7 @@ try {
   lines.push("- Result: FAIL");
   lines.push("- Failure: " + failure);
   lines.push("- Uncaught browser exceptions: " + errors.join(" | "));
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=failed\n");
   console.error("Authenticated student test failed:", failure);
 } finally {
   await browser.close();
