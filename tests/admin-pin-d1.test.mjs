@@ -30,17 +30,15 @@ test('D1 PIN adapter only permits the admin_config singleton and safe fields', a
   const statements = [];
   const db = {
     prepare(sql) {
-      const statement = { sql, values: [] };
-      statements.push(statement);
-      return {
-        bind(...values) {
-          statement.values = values;
-          return {
-            all: async () => ({ results: [{ id: 1, pin_length: 4, pin_version: 1 }] }),
-            run: async () => ({ success: true })
-          };
-        }
+      const statement = {
+        sql,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        all: async () => ({ results: [{ id: 1, pin_length: 4, pin_version: 1 }] }),
+        run: async () => ({ success: true })
       };
+      statements.push(statement);
+      return statement;
     }
   };
   const get = await adminPinD1('/rest/v1/admin_config?id=eq.1&select=id,pin_length', {}, db);
