@@ -53,7 +53,7 @@ test('Bulk topic preview resolves courses and duplicate topics from D1 without l
   const next = api.indexOf(String.fromCharCode(10) + '  async bulk_topic_import(', start);
   assert.notEqual(start, -1, 'missing bulk_topic_preview action');
   const body = api.slice(start, next < 0 ? api.length : next);
-  assert.ok(body.includes('configCtx.getStore() || {}).DB'));
+  assert.ok(body.includes('configCtx.getStore()||{}).DB'));
   assert.ok(body.includes('FROM courses'));
   assert.ok(body.includes('FROM course_topics WHERE course_id = ?'));
   assert.equal(body.includes("sb('/rest/v1/"), false);
