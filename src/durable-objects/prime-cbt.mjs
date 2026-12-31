@@ -22,14 +22,31 @@ export class PrimeCBT {
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/health") {
-      return Response.json({
-        ok: true,
-        service: "primecbt-durable-object",
-        status: "provisioned",
-        integration: "not-enabled"
-      }, {
-        headers: { "cache-control": "no-store" }
-      });
+      try {
+        // Read-only SQLite probe; it creates no tables and touches no application data.
+        const rows = [...this.ctx.storage.sql.exec("SELECT 1 AS connection_ok")];
+        if (rows[0]?.connection_ok !== 1) throw new Error("Durable Object SQLite probe returned an unexpected result.");
+        return Response.json({
+          ok: true,
+          service: "primecbt-durable-object",
+          status: "connected",
+          check: "SELECT 1",
+          readOnly: true,
+          integration: "not-enabled"
+        }, {
+          headers: { "cache-control": "no-store" }
+        });
+      } catch (error) {
+        console.error("PRIME CBT Durable Object health check failed:", error?.message || String(error));
+        return Response.json({
+          ok: false,
+          service: "primecbt-durable-object",
+          status: "unavailable"
+        }, {
+          status: 503,
+          headers: { "cache-control": "no-store" }
+        });
+      }
     }
 
     return Response.json({
