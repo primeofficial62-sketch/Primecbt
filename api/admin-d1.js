@@ -3,6 +3,7 @@
 const TABLES = Object.freeze({
   api_keys: ['id','label','key','provider','priority','enabled','uses','exhausted_until','last_error','last_used','created_at','updated_at'],
   courses: ['id','course_code','title','description','institution_id','department_id','credit_units','status','metadata_json','created_at','updated_at'],
+  test_results: ['id','user_id','course_code','course_title','score','total_questions','created_at'],
   admin_config: ['id','pin_hash','pin_length','pin_version','failed_attempts','locked_until','updated_at'],
   admin_settings: ['key','value','updated_at'],
   admin_subadmins: ['id','user_id','email','permissions','status','pin_hash','pin_set_at','email_verified_at','failed_attempts','locked_until','session_version','created_at','updated_at'],
@@ -143,6 +144,7 @@ async function adminD1(path, opts, db) {
   if (!Number.isInteger(offset) || offset < 0 || offset > 1000000) fail('Invalid D1 offset.');
   const limitSql = limit == null ? (offset ? ' LIMIT -1' : '') : ' LIMIT ' + limit;
   const pageSql = method === 'GET' ? limitSql + (offset ? ' OFFSET ' + offset : '') : limitSql;
+  if (table === 'test_results' && method !== 'GET') fail('D1 exam results are read-only through the Admin catalogue.', 405);
   if (method === 'GET') {
     const data = decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + storageTable + where.sql + orderSql + pageSql, where.values));
     const countRow = await db.prepare('SELECT COUNT(*) AS total FROM ' + storageTable + where.sql).bind(...where.values).first();
