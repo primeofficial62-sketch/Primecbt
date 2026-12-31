@@ -86,7 +86,7 @@
         var live=entries.filter(function(entry){return entry && entry.expiresAt>now;});
         var removeCount=Math.max(0,live.length-MAX_ENTRIES);
         entries.forEach(function(entry,index) {
-          if(!entry || entry.expiresAt<=now || (live.indexOf(entry)>=0 && index<removeCount)) store.delete(entry.id);
+          if(!entry || entry.expiresAt<=now || (live.indexOf(entry)>=0 && live.indexOf(entry)<removeCount)) store.delete(entry.id);
         });
       };
       return true;
