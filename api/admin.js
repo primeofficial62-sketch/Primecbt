@@ -529,6 +529,43 @@ async function count(table, filter) {
   return parseInt(cr.split('/')[1], 10) || 0;
 }
 async function safeCount(table, filter) { try { return await count(table, filter); } catch (e) { return 0; } }
+
+ // Supabase Auth is the identity source only. Include every registered account,
+ // even when its optional D1 student profile has not yet been created.
+ async function listRegisteredAuthUsers() {
+   const users = [];
+   for (let page = 1; page <= 10000; page++) {
+     const response = await sb('/auth/v1/admin/users?per_page=1000&page=' + page);
+     const batch = response.data && Array.isArray(response.data.users) ? response.data.users : [];
+     users.push(...batch);
+     if (batch.length < 1000) return users;
+   }
+   throw new HttpError(503, 'Student directory exceeded the safe Auth pagination limit.');
+ }
+
+ // Application profile and academic fields are read from Cloudflare D1 only.
+ async function listD1StudentProfiles() {
+   const env = configCtx.getStore() || {};
+   const db = env.DB;
+   if (!db || typeof db.prepare !== 'function') throw new HttpError(503, 'Student profiles are unavailable because the Cloudflare D1 binding is missing.');
+   const result = await db.prepare(
+     `SELECT sp.auth_user_id, sp.matriculation_number, sp.display_name, sp.phone_number,
+             sp.verification_status, sp.profile_status, sp.metadata_json, sp.created_at,
+             i.name AS institution, d.name AS department, al.name AS level, p.name AS programme,
+             (SELECT s.plan_code FROM subscriptions s
+              WHERE s.auth_user_id = sp.auth_user_id AND s.status = 'active'
+                AND (s.ends_at IS NULL OR s.ends_at > strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+              ORDER BY s.created_at DESC LIMIT 1) AS plan
+        FROM student_profiles sp
+        LEFT JOIN institutions i ON i.id = sp.institution_id
+        LEFT JOIN departments d ON d.id = sp.department_id
+        LEFT JOIN academic_levels al ON al.id = sp.academic_level_id
+        LEFT JOIN programmes p ON p.id = sp.programme_id
+       WHERE sp.deleted_at IS NULL`
+   ).all();
+   return result.results || [];
+ }
+
 // Counts rows of a table that has no "id" column (for example pro_waitlist, whose key is user_id).
 async function countBy(table, col, filter) {
   try {
@@ -5019,12 +5056,17 @@ const actions = {
 
   async stats(req) {
     await requireAuth(req);
-    // Question generation is explicit-only. Dashboard refreshes must never start AI jobs.
-    const since = new Date(Date.now() - 5 * 60000).toISOString();
+    // Registered-account totals come from Supabase Auth; all application metrics remain in D1.
+    const since = Date.now() - 5 * 60000;
+    const authUsers = await listRegisteredAuthUsers();
+    const recentlySignedIn = authUsers.filter(function (u) {
+      const stamp = u.last_sign_in_at ? Date.parse(u.last_sign_in_at) : 0;
+      return Number.isFinite(stamp) && stamp >= since;
+    }).length;
     const r = await Promise.all([
-      safeCount('profiles', '&last_seen=gte.' + enc(since)), safeCount('profiles'), safeCount('test_results'), safeCount('questions'),
-      safeCount('courses'), safeCount('materials'), safeCount('discussion_posts'), safeCount('support_tickets'),
-      safeCount('reviews', '&status=eq.new'),
+      Promise.resolve(recentlySignedIn), Promise.resolve(authUsers.length),
+      safeCount('test_results'), safeCount('questions'), safeCount('courses'), safeCount('materials'),
+      safeCount('discussion_posts'), safeCount('support_tickets'), safeCount('reviews', '&status=eq.new'),
       distinctCountBy('student_department_courses', 'user_id').catch(function () { return 0; }),
       safeCount('student_department_courses'),
       quizDashboardAnalytics().catch(function (e) {
@@ -5070,34 +5112,36 @@ const actions = {
 
   async students(req) {
     await requireAuth(req);
-    const prof = (await sb('/rest/v1/profiles?select=*&limit=5000')).data || [];
-    const users = {};
-    try {
-      const u = (await sb('/auth/v1/admin/users?per_page=1000')).data;
-      (u.users || []).forEach(function (x) { users[x.id] = x; });
-    } catch (e) { /* profiles alone is fine */ }
-    const out = prof.map(function (p) {
-      const u = users[p.id] || {}, meta = u.user_metadata || {};
+    const authUsers = await listRegisteredAuthUsers();
+    const profiles = await listD1StudentProfiles();
+    const profileById = new Map(profiles.map(function (p) { return [String(p.auth_user_id), p]; }));
+    const out = authUsers.map(function (u) {
+      const p = profileById.get(String(u.id)) || {};
+      let meta = {};
+      try { meta = p.metadata_json ? JSON.parse(p.metadata_json) : {}; } catch (e) { meta = {}; }
       return {
-        id: p.id,
-        student_id: p.student_id || (u.app_metadata && u.app_metadata.student_id) || '',
-        name: p.full_name || p.name || meta.full_name || meta.name || '',
-        email: p.email || u.email || '',
-        phone: p.phone || u.phone || '',
-        institution: p.institution || p.school || '',
+        id: u.id,
+        student_id: p.matriculation_number || '',
+        name: p.display_name || meta.full_name || meta.name || '',
+        email: u.email || '',
+        phone: p.phone_number || '',
+        institution: p.institution || '',
         department: p.department || '',
         level: p.level || '',
-        plan: p.plan || '',
-        xp: p.xp || 0,
-        streak: p.streak || 0,
-        exam_date: p.exam_date || '',
+        programme: p.programme || '',
+        verification_status: p.verification_status || 'profile_incomplete',
+        profile_status: p.profile_status || 'profile_incomplete',
+        plan: p.plan || 'basic',
+        xp: Number(meta.xp || 0),
+        streak: Number(meta.streak || 0),
+        exam_date: meta.exam_date || '',
         provider: (u.app_metadata && u.app_metadata.provider) || '',
-        joined: p.created_at || u.created_at || null,
-        last_seen: p.last_seen || u.last_sign_in_at || null
+        joined: u.created_at || p.created_at || null,
+        last_seen: u.last_sign_in_at || null
       };
     });
     out.sort(function (a, b) { return String(b.last_seen || '').localeCompare(String(a.last_seen || '')); });
-    return { students: out };
+    return { students: out, total: authUsers.length };
   },
 
   async announcement_intelligence_metrics(req) {

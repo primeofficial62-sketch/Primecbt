@@ -1316,3 +1316,25 @@ test('Content Studio exports the loaded department and question-bank course cata
   assert.match(html, /prime-cbt-course-catalogue-export\.json/);
   assert.doesNotMatch(html, /student_profiles|payment_transactions|matriculation_number/);
 });
+
+
+test('Admin registered-student counts come from Auth while student profiles come from D1', () => {
+  assert.match(admin, /async function listRegisteredAuthUsers\(\)/);
+  assert.match(admin, /\/auth\/v1\/admin\/users\?per_page=1000&page=/);
+  assert.match(admin, /async function listD1StudentProfiles\(\)/);
+  assert.match(admin, /FROM student_profiles sp[\s\S]*LEFT JOIN institutions[\s\S]*LEFT JOIN departments[\s\S]*LEFT JOIN academic_levels/);
+  const statsStart = admin.indexOf('  async stats(req) {');
+  const statsEnd = admin.indexOf('  async storage_usage(req)', statsStart);
+  const statsAction = admin.slice(statsStart, statsEnd);
+  assert.match(statsAction, /const authUsers = await listRegisteredAuthUsers\(\)/);
+  assert.match(statsAction, /Promise\.resolve\(authUsers\.length\)/);
+  assert.doesNotMatch(statsAction, /safeCount\('profiles'/);
+  const studentsStart = admin.indexOf('  async students(req) {');
+  const studentsEnd = admin.indexOf('  async announcement_intelligence_metrics(req)', studentsStart);
+  const studentsAction = admin.slice(studentsStart, studentsEnd);
+  assert.match(studentsAction, /const authUsers = await listRegisteredAuthUsers\(\)/);
+  assert.match(studentsAction, /const profiles = await listD1StudentProfiles\(\)/);
+  assert.match(studentsAction, /const p = profileById\.get\(String\(u\.id\)\) \|\| \{\}/);
+  assert.match(studentsAction, /total: authUsers\.length/);
+  assert.doesNotMatch(studentsAction, /rest\/v1\/profiles/);
+});
