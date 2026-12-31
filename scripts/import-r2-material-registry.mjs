@@ -60,7 +60,7 @@ const rows = objects.map(object=>{
 
 const client = createClient({url:tursoUrl,authToken:tursoToken});
 try {
-  const current = await client.execute("SELECT id,storage_key,file_size_bytes,source_etag,course_code_candidates_json,duplicate_of_id FROM course_materials");
+  const current = await client.execute("SELECT id,storage_key,file_size_bytes,source_etag,course_code_candidates_json,duplicate_of_id,status FROM course_materials");
   const byKey = new Map(current.rows.map(row=>[String(row.storage_key),row]));
   for (const row of rows) {
     const prior = byKey.get(row.storage_key);
