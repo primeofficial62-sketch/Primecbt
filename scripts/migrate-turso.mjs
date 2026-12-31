@@ -1,10 +1,10 @@
 import { createClient } from "@libsql/client";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { dirname, resolve, basename } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const migrationPath = resolve(here, "../turso/migrations/0001_academic_content.sql");
+const migrationsDir = resolve(here, "../turso/migrations");
 const url = process.env.TURSO_DATABASE_URL;
 const authToken = process.env.TURSO_AUTH_TOKEN;
 
@@ -13,7 +13,6 @@ if (!url || !url.startsWith("libsql://") || !authToken) {
 }
 
 const client = createClient({ url, authToken });
-const version = "0001_academic_content";
 
 try {
   await client.execute(`
@@ -23,14 +22,23 @@ try {
     )
   `);
 
-  const applied = await client.execute({
-    sql: "SELECT version FROM turso_schema_migrations WHERE version = ?",
-    args: [version]
-  });
-  if (applied.rows.length) {
-    console.log(version + " already applied; no changes made.");
-  } else {
-    const sql = await readFile(migrationPath, "utf8");
+  const files = (await readdir(migrationsDir))
+    .filter(name => /^\\d{4}_[a-z0-9_]+\\.sql$/i.test(name))
+    .sort();
+
+  if (!files.length) throw new Error("No Turso SQL migrations were found.");
+
+  for (const file of files) {
+    const version = basename(file, ".sql");
+    const applied = await client.execute({
+      sql: "SELECT version FROM turso_schema_migrations WHERE version = ?",
+      args: [version]
+    });
+    if (applied.rows.length) {
+      console.log(version + " already applied; no changes made.");
+      continue;
+    }
+    const sql = await readFile(resolve(migrationsDir, file), "utf8");
     await client.executeMultiple(sql);
     await client.execute({
       sql: "INSERT INTO turso_schema_migrations(version) VALUES (?)",
