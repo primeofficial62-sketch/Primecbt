@@ -372,7 +372,7 @@ async function providerChatStream(provider, messages, maxTokens, requestId = '')
           : response.status === 429
             ? { exhausted_until: new Date(Date.now() + 60000).toISOString(), last_error: '[' + provider + ' ' + response.status + '] ' + detail }
             : { last_error: '[' + provider + ' ' + response.status + '] ' + detail };
-        await updateD1ProviderKey(env, key, patch).catch(() => {});
+        await updateD1ProviderKey(env, key, patch).catch(() => {});\n        providerKeyCache.delete(provider);
       }
     } catch (error) {
       console.warn('PRIME AI provider request failed:', { requestId: requestId || null, provider, model, code: 'provider_network_error', message: error?.message || String(error) });
@@ -737,7 +737,7 @@ return async function handler(request) {
       `).bind(user.id).all();
       const rows = result.results || [];
       if (!rows.length) return "No saved adaptive learning progress is available yet.";
-      const topics = rows.slice(-18).map(row => {
+      const topics = rows.slice(0,18).map(row => {
         const meta = parseObject(row.metadata_json);
         return {
           topic: String(meta.topic || meta.topic_name || row.progress_key || "").slice(0,100),
@@ -747,8 +747,8 @@ return async function handler(request) {
           observations: Number(meta.observations) || 0
         };
       });
-      const strengths = topics.filter(item => item.status === "mastered" || item.status === "completed" || item.progress >= 90).slice(-12);
-      const needsWork = topics.filter(item => item.status === "needs_work" || item.status === "weak" || (item.progress > 0 && item.progress < 50)).slice(-12);
+      const strengths = topics.filter(item => item.status === "mastered" || item.status === "completed").slice(0,12);
+      const needsWork = topics.filter(item => item.status === "needs_work" || item.status === "weak").slice(0,12);
       const latestMeta = parseObject(rows[0]?.metadata_json);
       return "PERSISTENT LEARNING MEMORY (D1 learning-progress records): " + JSON.stringify({
         topics, strengths, misconceptions: needsWork, next_step: latestMeta.next_step || ""
