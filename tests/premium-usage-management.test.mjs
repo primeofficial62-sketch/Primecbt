@@ -22,8 +22,8 @@ test("Non-AI premium usage remains per user and feature with atomic quota enforc
 });
 
 test("Cloudflare protects AI routes by consuming the central usage RPC", () => {
-  assert.match(worker, /prime_reserve_ai_usage/);
-  assert.match(worker, /prime_finish_ai_usage/);
+  assert.match(worker, /reserveAiUsage/);
+  assert.match(worker, /settleAiUsageResponse/);
   assert.match(worker, /finishAiUsageResponse/);
   assert.match(worker, /PREMIUM_USAGE_LIMIT_REACHED/);
   assert.match(worker, /limited \? 429 : 403/);
