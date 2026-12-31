@@ -71,8 +71,8 @@ function decodeRows(table, data) {
   });
 }
 function bindValue(value) { return value === undefined ? null : typeof value === 'object' && value !== null ? JSON.stringify(value) : value; }
-function response(data, status = 200) {
-  return { data, res: { status, headers: new Headers({ 'content-type': 'application/json' }) } };
+function response(data, status = 200, extraHeaders = {}) {
+  return { data, res: { status, headers: new Headers(Object.assign({ 'content-type': 'application/json' }, extraHeaders)) } };
 }
 async function rows(db, sql, values = []) {
   const result = await db.prepare(sql).bind(...values).all();
@@ -107,7 +107,13 @@ async function adminD1(path, opts, db) {
   if (!Number.isInteger(offset) || offset < 0 || offset > 1000000) fail('Invalid D1 offset.');
   const limitSql = limit == null ? (offset ? ' LIMIT -1' : '') : ' LIMIT ' + limit;
   const pageSql = method === 'GET' ? limitSql + (offset ? ' OFFSET ' + offset : '') : limitSql;
-  if (method === 'GET') return response(decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + storageTable + where.sql + orderSql + pageSql, where.values)));
+  if (method === 'GET') {
+    const data = decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + storageTable + where.sql + orderSql + pageSql, where.values));
+    const countRow = await db.prepare('SELECT COUNT(*) AS total FROM ' + storageTable + where.sql).bind(...where.values).first();
+    const total = Number(countRow && countRow.total || 0);
+    const range = data.length ? '0-' + (data.length - 1) + '/' + total : '*/' + total;
+    return response(data, 200, { 'content-range': range });
+  }
   if (method === 'POST') {
     const input = Array.isArray(opts.body) ? opts.body : [opts.body];
     if (!input.length || input.length > 500) fail('Invalid D1 insert batch.');
