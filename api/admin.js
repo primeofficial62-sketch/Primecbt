@@ -13,7 +13,7 @@ const { adminD1 } = require('./admin-d1');
 //   GEN_CONCURRENCY              (optional) parallel question-writing calls. Defaults to 4, bounded to four concurrent requests.
 //   OCR_CONCURRENCY              (optional) parallel OCR calls for scanned PDFs. Defaults to 3 (use 2 on a free Gemini key).
 //
-// API KEY ROTATION: keys are stored in the Supabase table "api_keys" (add them in Admin > API Keys).
+// API KEY ROTATION: provider keys are stored in the Cloudflare D1 api_keys table (Admin > API Keys).
 // When one key hits its limit, the same request is retried on the next key straight away.
 //
 // BACKGROUND JOBS: "queue_generation" saves jobs in "question_jobs". The Cloudflare Worker schedule
