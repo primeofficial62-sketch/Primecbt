@@ -33,6 +33,25 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Validate Turso credentials
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$TURSO_DATABASE_URL" || { echo "::error::Missing TURSO_DATABASE_URL GitHub Actions secret."; exit 1; }
+          test -n "$TURSO_AUTH_TOKEN" || { echo "::error::Missing TURSO_AUTH_TOKEN GitHub Actions secret."; exit 1; }
+          case "$TURSO_DATABASE_URL" in
+            libsql://*) ;;
+            *) echo "::error::TURSO_DATABASE_URL must start with libsql://."; exit 1 ;;
+          esac
+
+      - name: Apply PRIME CBT academic schema to Turso
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: npm run migrate:turso
+
       - name: Run PRIME CBT backend and frontend contract tests
         run: node --test tests/backend-contract.test.mjs tests/d1-schema.test.mjs tests/referrals-d1.test.mjs tests/student-profile-d1.test.mjs tests/admin-pin-d1.test.mjs
 
