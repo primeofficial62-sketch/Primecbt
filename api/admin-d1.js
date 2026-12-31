@@ -80,7 +80,7 @@ async function adminD1(path, opts, db) {
   const url = new URL(path, 'https://d1.internal');
   const match = url.pathname.match(/^\/rest\/v1\/([a-z_]+)$/);
   if (!match || !Object.prototype.hasOwnProperty.call(TABLES, match[1])) return null;
-  const table = match[1], columns = TABLES[table], method = String((opts && opts.method) || 'GET').toUpperCase();
+  const table = match[1], storageTable = table === 'learning_progress' ? 'learning_lesson_progress' : table, columns = TABLES[table], method = String((opts && opts.method) || 'GET').toUpperCase();
   const params = url.searchParams;
   const where = whereClause(params, columns);
   const select = (params.get('select') || '*').split(',').map(s => s.trim());
@@ -101,7 +101,7 @@ async function adminD1(path, opts, db) {
   if (!Number.isInteger(offset) || offset < 0 || offset > 1000000) fail('Invalid D1 offset.');
   const limitSql = limit == null ? (offset ? ' LIMIT -1' : '') : ' LIMIT ' + limit;
   const pageSql = method === 'GET' ? limitSql + (offset ? ' OFFSET ' + offset : '') : limitSql;
-  if (method === 'GET') return response(decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + orderSql + pageSql, where.values)));
+  if (method === 'GET') return response(decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + storageTable + where.sql + orderSql + pageSql, where.values)));
   if (method === 'POST') {
     const input = Array.isArray(opts.body) ? opts.body : [opts.body];
     if (!input.length || input.length > 500) fail('Invalid D1 insert batch.');
@@ -114,14 +114,14 @@ async function adminD1(path, opts, db) {
       const placeholders = keys.map(() => '?').join(',');
       const updateKeys = keys.filter(k => !conflict.includes(k));
       const upsert = (opts.headers && /resolution=merge-duplicates/i.test(String(opts.headers.Prefer || opts.headers.prefer || '')));
-      let sql = 'INSERT INTO ' + table + ' (' + keys.join(',') + ') VALUES (' + placeholders + ')';
+      let sql = 'INSERT INTO ' + storageTable + ' (' + keys.join(',') + ') VALUES (' + placeholders + ')';
       if (upsert && updateKeys.length) sql += ' ON CONFLICT (' + conflict.join(',') + ') DO UPDATE SET ' + updateKeys.map(k => k + '=excluded.' + k).join(',');
       else if (upsert) sql += ' ON CONFLICT (' + conflict.join(',') + ') DO NOTHING';
       else sql += ' ON CONFLICT DO NOTHING';
       await execute(db, sql, keys.map(k => bindValue(row[k])));
       const keyValues = conflict.map(k => row[k]);
       if (keyValues.every(v => v !== undefined)) {
-        const found = await rows(db, 'SELECT * FROM ' + table + ' WHERE ' + conflict.map(k => k + '=?').join(' AND ') + ' LIMIT 1', keyValues);
+        const found = await rows(db, 'SELECT * FROM ' + storageTable + ' WHERE ' + conflict.map(k => k + '=?').join(' AND ') + ' LIMIT 1', keyValues);
         if (found[0]) saved.push(...decodeRows(table, [found[0]]));
       }
     }
@@ -130,13 +130,13 @@ async function adminD1(path, opts, db) {
   if (method === 'PATCH') {
     const row = normalizeRow(table, opts.body), keys = Object.keys(row);
     if (!where.sql) fail('D1 updates require an explicit filter.');
-    await execute(db, 'UPDATE ' + table + ' SET ' + keys.map(k => k + '=?').join(',') + where.sql, [...keys.map(k => row[k] === undefined ? null : typeof row[k] === 'object' && row[k] !== null ? JSON.stringify(row[k]) : row[k]), ...where.values]);
+    await execute(db, 'UPDATE ' + storageTable + ' SET ' + keys.map(k => k + '=?').join(',') + where.sql, [...keys.map(k => row[k] === undefined ? null : typeof row[k] === 'object' && row[k] !== null ? JSON.stringify(row[k]) : row[k]), ...where.values]);
     return response(decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + orderSql + limitSql, where.values)));
   }
   if (method === 'DELETE') {
     if (!where.sql) fail('D1 deletes require an explicit filter.');
     const before = await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + limitSql, where.values);
-    await execute(db, 'DELETE FROM ' + table + where.sql + limitSql, where.values);
+    await execute(db, 'DELETE FROM ' + storageTable + where.sql + limitSql, where.values);
     return response(decodeRows(table, before));
   }
   fail('Unsupported D1 Admin API method: ' + method, 405);
