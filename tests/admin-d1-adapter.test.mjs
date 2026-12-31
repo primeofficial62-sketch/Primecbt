@@ -12,7 +12,7 @@ test('Admin API dispatches typed control-plane resources to D1 before legacy dat
 });
 
 test('D1 adapter only exposes explicitly declared control-plane tables and columns', () => {
-  for (const table of ['admin_config','admin_settings','admin_subadmins','admin_subadmin_invites','admin_subadmin_activity','app_flags','premium_unlimited_users','premium_subscription_audit']) {
+  for (const table of ['admin_config','admin_settings','admin_subadmins','admin_subadmin_invites','admin_subadmin_activity','app_flags','premium_unlimited_users','premium_subscription_audit','department_courses','learning_topics','learning_lessons','learning_question_drafts','learning_progress','learning_bookmarks']) {
     assert.ok(adapter.includes(table));
   }
   assert.match(adapter, /Unsupported D1 filter column/);
@@ -74,4 +74,30 @@ test('Admin question imports validate the D1 course and write canonical question
   assert.ok(body.includes('db.batch(batch)'));
   assert.equal(body.includes("sb('/rest/v1/"), false);
   assert.equal(body.includes('sb("/rest/v1/'), false);
+});
+
+
+test('Content Studio resources have separate D1 tables and preserve departmental-to-bank mapping', async () => {
+  const migration = await readFile(new URL('../migrations/0006_content_studio_catalogue.sql', import.meta.url), 'utf8');
+  for (const table of ['department_courses','learning_topics','learning_lessons','learning_question_drafts','learning_progress','learning_bookmarks']) {
+    assert.match(migration, new RegExp('CREATE TABLE IF NOT EXISTS ' + table));
+    assert.ok(adapter.includes(table));
+  }
+  assert.match(migration, /course_id TEXT REFERENCES courses\(id\) ON DELETE SET NULL/);
+  assert.match(migration, /department_course_id TEXT NOT NULL REFERENCES department_courses\(id\) ON DELETE CASCADE/);
+  assert.match(migration, /topic_id TEXT NOT NULL REFERENCES learning_topics\(id\) ON DELETE CASCADE/);
+  assert.match(migration, /lesson_id TEXT NOT NULL REFERENCES learning_lessons\(id\) ON DELETE CASCADE/);
+  assert.match(adapter, /learning_question_drafts: \['options'\]/);
+});
+
+test('Content Studio library reads D1 departmental catalogue and canonical bank courses', () => {
+  const start = api.indexOf('async lesson_library(');
+  const next = api.indexOf(String.fromCharCode(10) + '  async scan_learning_topic_duplicates(', start);
+  assert.notEqual(start, -1);
+  const body = api.slice(start, next);
+  assert.match(body, /configCtx\.getStore\(\).*DB/);
+  assert.match(body, /FROM department_courses/);
+  assert.match(body, /FROM courses/);
+  assert.match(body, /course_code AS code/);
+  assert.doesNotMatch(body, /sb\(['"]\/rest\/v1\//);
 });
