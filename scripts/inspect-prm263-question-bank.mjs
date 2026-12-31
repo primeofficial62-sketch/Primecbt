@@ -12,7 +12,7 @@ try{
  if(!response.ok)throw new Error("R2 fetch failed: "+response.status);
  const parsed=await pdfParse(Buffer.from(await response.arrayBuffer()));
  const text=String(parsed.text||"").replace(/\r/g,"");
- const answerAt=text.search(/ANSWER\s+(KEY|SECTION)|ANSWERS\s+AND\s+EXPLANATIONS|ANSWER\s+KEY\s+AND\s+EXPLANATIONS/i);
+ const answerAt=text.search(/^\s*001\.\s*Answer:/im);
  const questionText=answerAt>0?text.slice(0,answerAt):text;
  const answerText=answerAt>0?text.slice(answerAt):text;
  const qMap=new Map();let current=null,currentOption=null;
