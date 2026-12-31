@@ -372,7 +372,8 @@ async function providerChatStream(provider, messages, maxTokens, requestId = '')
           : response.status === 429
             ? { exhausted_until: new Date(Date.now() + 60000).toISOString(), last_error: '[' + provider + ' ' + response.status + '] ' + detail }
             : { last_error: '[' + provider + ' ' + response.status + '] ' + detail };
-        await updateD1ProviderKey(env, key, patch).catch(() => {});\n        providerKeyCache.delete(provider);
+        await updateD1ProviderKey(env, key, patch).catch(() => {});
+        providerKeyCache.delete(provider);
       }
     } catch (error) {
       console.warn('PRIME AI provider request failed:', { requestId: requestId || null, provider, model, code: 'provider_network_error', message: error?.message || String(error) });
