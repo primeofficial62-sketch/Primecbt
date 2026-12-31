@@ -12,9 +12,11 @@ test("Worker injects the cache helper into application pages",()=>{assert.match(
 test("local cache has a bounded entry count and practice consumes cached public data",async()=>{
  const helper=await readFile(new URL("../prime-local-storage.js",import.meta.url),"utf8");
  const practice=await readFile(new URL("../practice.html",import.meta.url),"utf8");
- assert.match(helper,/MAX_ENTRIES\\s*=\\s*250/);
- assert.match(helper,/live\\.length-MAX_ENTRIES/);
- assert.match(practice,/getLocalCachedValue\\('catalog',\\s*'courses'/);
+ assert.match(helper,/MAX_ENTRIES\s*=\s*250/);
+ assert.match(helper,/live\.length-MAX_ENTRIES/);
+ assert.match(practice,/getLocalCachedValue\('question-bank',\s*'question-counts'/);
  assert.match(practice,/getLocalCachedValue\\('question-bank',\\s*'question-counts'/);
+ assert.match(practice,/getLocalCachedValue\('topics'/);
  assert.match(practice,/Personal course selections, profile data, exam attempts and entitlements stay live/);
+ assert.match(practice,/addEventListener\('DOMContentLoaded', loadCourses/);
 });
