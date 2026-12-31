@@ -3,6 +3,7 @@ import createAssistantHandler from "../api/assistant.js";
 import createLessonImageHandler from "../api/lesson-image.js";
 import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleTursoHealth } from "./handlers/turso-health.mjs";
+import { handleD1Health } from "./handlers/d1-health.mjs";
 import { handleEmail } from "./handlers/email.mjs";
 import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
@@ -343,6 +344,7 @@ export default {
       return finishAiUsageResponse(await createLessonImageHandler(env)(request), aiAccess, env);
     }
     if (incomingUrl.pathname === "/api/internal/turso-health") return handleTursoHealth(request, env);
+    if (incomingUrl.pathname === "/api/internal/d1-health") return handleD1Health(request, env);
     if (incomingUrl.pathname === "/api/daily-nudge") return handleDailyNudge(request, env);
     if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
     if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env, ctx);
