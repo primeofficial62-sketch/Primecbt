@@ -24,6 +24,7 @@ const myCourses = await readFile(new URL('../my-courses.html', import.meta.url),
 const staffRegisterSource = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const workerEntry = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
+const aiUsageHandler = await readFile(new URL('../src/handlers/ai-usage.mjs', import.meta.url), 'utf8');
 const materialsHtml = await readFile(new URL('../materials.html', import.meta.url), 'utf8');
 const learnClient = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
 const welcomePage = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -57,8 +58,8 @@ const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
 test('student-facing AI routes enforce the matching Premium feature entitlement', () => {
   assert.match(workerEntry, /AI_PROTECTED_PATHS/);
-  assert.match(workerEntry, /prime_reserve_ai_usage/);
-  assert.match(workerEntry, /prime_finish_ai_usage/);
+  assert.match(workerEntry, /reserveAiUsage/);
+  assert.match(workerEntry, /settleAiUsageResponse/);
   assert.match(workerEntry, /PREMIUM_FEATURE_RESTRICTED/);
   assert.match(workerEntry, /premiumFeatureForRequest/);
   assert.match(aiAccessScript, /premium_access_status/);
