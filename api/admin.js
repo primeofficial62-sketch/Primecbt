@@ -530,6 +530,22 @@ async function count(table, filter) {
 }
 async function safeCount(table, filter) { try { return await count(table, filter); } catch (e) { return 0; } }
 
+async function listD1StudentProfilesByIds(userIds) {
+  const ids = Array.from(new Set((userIds || []).map(String).filter(id => /^[0-9a-f-]{36}$/i.test(id)))).slice(0, 500);
+  if (!ids.length) return [];
+  const db = (configCtx.getStore() || {}).DB;
+  if (!db || typeof db.prepare !== 'function') throw new HttpError(503, 'Cloudflare D1 is unavailable for student profile lookup.');
+  const marks = ids.map(() => '?').join(',');
+  const result = await db.prepare(
+    `SELECT auth_user_id AS id, display_name AS full_name, matriculation_number AS student_id,
+            COALESCE(json_extract(metadata_json, '$.staff_id'), '') AS staff_id
+       FROM student_profiles
+      WHERE auth_user_id IN (${marks}) AND deleted_at IS NULL`
+  ).bind(...ids).all();
+  return result.results || [];
+}
+
+
  // Supabase Auth is the identity source only. Include every registered account,
  // even when its optional D1 student profile has not yet been created.
  async function listRegisteredAuthUsers() {
@@ -4814,7 +4830,7 @@ const actions = {
     const actor = await requireAuth(req); requireMain(actor);
     const user = await findAuthUserByEmail(b.email);
     if (!user) throw new HttpError(404, 'No existing PRIME CBT account was found with that email.');
-    const profile = ((await sb('/rest/v1/profiles?id=eq.' + enc(user.id) + '&select=id,full_name,student_id,staff_id&limit=1')).data || [])[0] || {};
+    const profile = (await listD1StudentProfilesByIds([user.id]))[0] || {};
     const existing = ((await sb('/rest/v1/admin_subadmins?user_id=eq.' + enc(user.id) + '&select=id,status,permissions,email&limit=1')).data || [])[0] || null;
     return { user:{id:user.id,email:user.email,name:profile.full_name || (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || '',student_id:profile.student_id || '',staff_id:profile.staff_id || ''}, existing:existing };
   },
@@ -4927,7 +4943,7 @@ const actions = {
     const invites = (await sb('/rest/v1/admin_subadmin_invites?select=id,user_id,email,permissions,created_at,expires_at,used_at&order=created_at.desc')).data || [];
     const ids = [...new Set(active.concat(invites).map(x=>x.user_id).filter(Boolean))];
     let profiles = [];
-    if(ids.length) profiles = (await sb('/rest/v1/profiles?select=id,full_name,student_id,staff_id&id=in.('+ids.join(',')+')')).data || [];
+    if(ids.length) profiles = await listD1StudentProfilesByIds(ids);
     const byId = Object.fromEntries(profiles.map(p=>[p.id,p]));
     const rows = active.map(x=>{const p=byId[x.user_id]||{};return Object.assign({},x,{name:p.full_name||'',student_id:p.student_id||'',staff_id:p.staff_id||'',record_type:'account'});});
     invites.forEach(x=>{
@@ -6045,7 +6061,7 @@ const actions = {
     const email = String(b.email || '').trim().toLowerCase();
     const user = await findAuthUserByEmail(email);
     if (!user) throw new HttpError(404, 'No registered PRIME CBT account was found with that email.');
-    const profile = ((await sb('/rest/v1/profiles?select=id&id=eq.' + enc(user.id) + '&limit=1')).data || [])[0];
+    const profile = (await listD1StudentProfilesByIds([user.id]))[0];
     if (!profile) throw new HttpError(404, 'This account is not registered as a PRIME CBT student.');
     const grantedAt = new Date().toISOString();
     const saved = (await sb('/rest/v1/premium_unlimited_users?on_conflict=user_id', {
