@@ -12,7 +12,7 @@ test('Admin API dispatches typed control-plane resources to D1 before legacy dat
 });
 
 test('D1 adapter only exposes explicitly declared control-plane tables and columns', () => {
-  for (const table of ['admin_config','admin_settings','admin_subadmins','admin_subadmin_invites','admin_subadmin_activity','app_flags','premium_unlimited_users','premium_subscription_audit','department_courses','learning_topics','learning_lessons','learning_question_drafts','learning_progress','learning_bookmarks']) {
+  for (const table of ['admin_config','admin_settings','admin_subadmins','admin_subadmin_invites','admin_subadmin_activity','app_flags','premium_unlimited_users','premium_subscription_audit','course_syllabus_topics','department_courses','learning_topics','learning_lessons','learning_question_drafts','learning_progress','learning_bookmarks']) {
     assert.ok(adapter.includes(table === 'learning_lesson_progress' ? "learning_progress: ['user_id','lesson_id']" : table));
   }
   assert.match(adapter, /Unsupported D1 filter column/);
@@ -79,6 +79,10 @@ test('Admin question imports validate the D1 course and write canonical question
 
 test('Content Studio resources have separate D1 tables and preserve departmental-to-bank mapping', async () => {
   const migration = await readFile(new URL('../migrations/0006_content_studio_catalogue.sql', import.meta.url), 'utf8');
+  const syllabusMigration = await readFile(new URL('../migrations/0007_course_syllabus_topics.sql', import.meta.url), 'utf8');
+  assert.match(syllabusMigration, /CREATE TABLE IF NOT EXISTS course_syllabus_topics/);
+  assert.match(syllabusMigration, /course_id TEXT NOT NULL REFERENCES courses\(id\)/);
+  assert.match(syllabusMigration, /course_syllabus_topics_course_status_idx/);
   for (const table of ['department_courses','learning_topics','learning_lessons','learning_question_drafts','learning_lesson_progress','learning_bookmarks']) {
     assert.match(migration, new RegExp('CREATE TABLE IF NOT EXISTS ' + table));
     assert.ok(adapter.includes(table));
