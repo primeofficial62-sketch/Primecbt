@@ -131,11 +131,11 @@ async function adminD1(path, opts, db) {
     const row = normalizeRow(table, opts.body), keys = Object.keys(row);
     if (!where.sql) fail('D1 updates require an explicit filter.');
     await execute(db, 'UPDATE ' + storageTable + ' SET ' + keys.map(k => k + '=?').join(',') + where.sql, [...keys.map(k => row[k] === undefined ? null : typeof row[k] === 'object' && row[k] !== null ? JSON.stringify(row[k]) : row[k]), ...where.values]);
-    return response(decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + orderSql + limitSql, where.values)));
+    return response(decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + storageTable + where.sql + orderSql + limitSql, where.values)));
   }
   if (method === 'DELETE') {
     if (!where.sql) fail('D1 deletes require an explicit filter.');
-    const before = await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + limitSql, where.values);
+    const before = await rows(db, 'SELECT ' + selected + ' FROM ' + storageTable + where.sql + limitSql, where.values);
     await execute(db, 'DELETE FROM ' + storageTable + where.sql + limitSql, where.values);
     return response(decodeRows(table, before));
   }
