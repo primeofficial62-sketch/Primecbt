@@ -167,7 +167,7 @@ async function finishReservation(request, env, reservationId, success) {
   try {
     const statements = [];
     if (success) statements.push(db.prepare(
-      "INSERT INTO ai_usage_events (id,reservation_id,auth_user_id,feature_key,outcome,units) SELECT lower(hex(randomblob(16))),id,auth_user_id,feature_key,'success',1 FROM ai_usage_reservations WHERE id=?1 AND auth_user_id=?2 AND status='reserved' ON CONFLICT DO NOTHING"
+      "INSERT INTO ai_usage_events (id,reservation_id,auth_user_id,feature_key,outcome,units) SELECT lower(hex(randomblob(16))),r.id,r.auth_user_id,r.feature_key,'success',1 FROM ai_usage_reservations r WHERE r.id=?1 AND r.auth_user_id=?2 AND r.status='reserved' AND NOT EXISTS (SELECT 1 FROM ai_usage_events e WHERE e.reservation_id=r.id)"
     ).bind(reservationId, auth.user.id));
     statements.push(db.prepare(
       "UPDATE ai_usage_reservations SET status=?1,settled_at=?2 WHERE id=?3 AND auth_user_id=?4 AND status='reserved'"
