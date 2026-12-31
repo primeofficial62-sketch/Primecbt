@@ -101,11 +101,11 @@ async function insertRows(rows, batchSize = 100) {
 
 console.log("D1_MATERIAL_REGISTRY_IMPORT_MODE:", apply ? "APPLY_ADDITIVE_INSERTS" : "DRY_RUN");
 const [sourceResult, r2Objects, existingRows] = await Promise.all([
-  turso.execute("SELECT id,course_id,title,storage_bucket,storage_key,content_type,size_bytes,source_etag,course_code_candidates_json,status,duplicate_of_id,source_system,created_at,updated_at FROM course_materials ORDER BY status,id"),
+  turso.execute("SELECT id,course_id,title,storage_bucket,storage_key,content_type,file_size_bytes,source_etag,course_code_candidates_json,status,duplicate_of_id,source_system,created_at,updated_at FROM course_materials ORDER BY status,id"),
   listR2Objects(),
   d1Rows("SELECT id,course_id,title,storage_bucket,storage_key,content_type,size_bytes,source_etag,course_code_candidates_json,status,duplicate_of_id,source_system,created_at,updated_at FROM material_registry"),
 ]);
-const sourceRows = plain(sourceResult.rows);
+const sourceRows = plain(sourceResult.rows).map(row => ({ ...row, size_bytes: Number(row.file_size_bytes || 0) }));
 const sourceById = new Map(sourceRows.map(row => [String(row.id), row]));
 const sourceByKey = new Map(sourceRows.map(row => [String(row.storage_key), row]));
 const r2ByKey = new Map(r2Objects.map(row => [row.key, row]));
