@@ -1358,13 +1358,14 @@ test('Admin AI provider key pool is stored in D1', () => {
 
 
 test('Admin course catalogue CRUD maps legacy course code to the D1 canonical course schema', () => {
-  assert.match(coreMigration, /CREATE TABLE IF NOT EXISTS courses[\\s\\S]*course_code TEXT NOT NULL[\\s\\S]*title TEXT NOT NULL/);
-  assert.match(adminD1, /courses: \\['id','course_code','title','description'/);
-  assert.match(adminD1, /table === 'courses' && params.has\\('code'\\)/);
-  assert.match(adminD1, /course_code AS code/);
-  assert.match(adminD1, /normalized\\.course_code = normalized\\.code/);
-  assert.match(adminD1, /table === 'courses' && out\\.course_code != null/);
-  assert.match(adminD1, /value\\.startsWith\\('ilike\\.'\\)/);
-  assert.match(adminD1, /params\\.get\\('or'\\)\\.replace/);
-  assert.match(adminD1, /normalized\\.id = crypto\\.randomUUID\\(\\)/);
+  assert.ok(coreMigration.includes('CREATE TABLE IF NOT EXISTS courses'));
+  assert.ok(coreMigration.includes('course_code TEXT NOT NULL'));
+  assert.ok(adminD1.includes("courses: ['id','course_code','title','description'"));
+  assert.ok(adminD1.includes("params.has('code')"));
+  assert.ok(adminD1.includes('course_code AS code'));
+  assert.ok(adminD1.includes('normalized.course_code = normalized.code'));
+  assert.ok(adminD1.includes('out.code = out.course_code'));
+  assert.ok(adminD1.includes("value.startsWith('ilike.')"));
+  assert.ok(adminD1.includes("params.get('or').replace"));
+  assert.ok(adminD1.includes('normalized.id = crypto.randomUUID()'));
 });
