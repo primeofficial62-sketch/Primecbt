@@ -7954,29 +7954,41 @@ const actions = {
     const items = b.items;
     if (!Array.isArray(items) || !items.length) throw new HttpError(400, 'No questions found.');
     if (items.length > 300) throw new HttpError(400, 'Import up to 300 questions at a time.');
+    const db = (configCtx.getStore() || {}).DB;
+    if (!db) throw new HttpError(503, 'Cloudflare D1 is unavailable.');
+    const course = await db.prepare('SELECT id FROM courses WHERE id = ? LIMIT 1').bind(String(b.course_id)).first();
+    if (!course) throw new HttpError(404, 'Course not found.');
     const rows = items.map(function (it, i) {
       const n = 'Question ' + (i + 1) + ': ';
       if (!it || typeof it.question !== 'string' || !it.question.trim()) throw new HttpError(400, n + 'missing "question".');
       if (!Array.isArray(it.options) || it.options.length < 2 || it.options.length > 8 || !it.options.every(function (o) { return typeof o === 'string' && o.trim(); })) throw new HttpError(400, n + '"options" needs 2 to 8 non-empty texts.');
       if (!Number.isInteger(it.correct_index) || it.correct_index < 0 || it.correct_index >= it.options.length) throw new HttpError(400, n + '"correct_index" must point at one of the options (first is 0).');
-      const row = { course_id: b.course_id, question: it.question.trim(), options: it.options.map(function (o) { return o.trim(); }), correct_index: it.correct_index, explanation: it.explanation || null, difficulty: it.difficulty || null };
-      // Optional diagram: an https image link or a clean SVG. Only sent when given, so older databases keep working.
+      const metadata = {};
+      if (it.difficulty) metadata.difficulty = String(it.difficulty).slice(0, 30);
       const img = /^https:\/\//i.test(String(it.image_url || '')) ? String(it.image_url).trim() : null;
       const svg = cleanSvg(it.svg);
-      if (img) row.image_url = img;
-      if (svg) row.svg = svg;
-      return row;
+      if (img) metadata.image_url = img;
+      if (svg) metadata.svg = svg;
+      return {
+        id: crypto.randomUUID(),
+        course_id: String(b.course_id),
+        question_text: it.question.trim(),
+        question_type: 'multiple_choice',
+        options_json: JSON.stringify(it.options.map(function (o) { return o.trim(); })),
+        answer_key: String(it.correct_index),
+        explanation: it.explanation == null ? null : String(it.explanation),
+        status: 'published',
+        source_type: 'admin_import',
+        metadata_json: JSON.stringify(metadata)
+      };
     });
-    try {
-      await sb('/rest/v1/questions', { method: 'POST', body: rows });
-    } catch (e) {
-      // image_url / svg columns not added yet: save the questions without the diagrams
-      if (/svg|image_url|schema cache/i.test(e.message)) {
-        await sb('/rest/v1/questions', { method: 'POST', body: rows.map(function (r) { const c = Object.assign({}, r); delete c.svg; delete c.image_url; return c; }) });
-      } else throw e;
-    }
+    const statement = 'INSERT INTO question_bank (id,course_id,question_text,question_type,options_json,answer_key,explanation,status,source_type,metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?)';
+    const batch = rows.map(function (row) {
+      return db.prepare(statement).bind(row.id,row.course_id,row.question_text,row.question_type,row.options_json,row.answer_key,row.explanation,row.status,row.source_type,row.metadata_json);
+    });
+    await db.batch(batch);
     return { added: rows.length };
-  },
+  }
   
   // PRIME COMMAND V2 — fast deterministic admin operations plus approval-gated writes.
   async pc_task_history(req) {
