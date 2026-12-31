@@ -11,7 +11,7 @@ const catalog=[
  {code:"AGR 207",title:"Introduction to General Agriculture",department:null,aliases:["AGR 201"],evidence:["AGR 201 course summary and practice questions","AGR 207 PDF"]},
  {code:"ANP 102",title:"Animal Physiology: Digestion",department:"Animal Physiology",evidence:["ANP 102 Digestion notes"]},
  {code:"ANS 263",title:"Fundamentals of Pasture Production and Utilization",department:"Pasture and Range Management",evidence:["ANS 263 lecture note"]},
- {code:"BIO 101",title:"General Biology I",department:"Biology",evidence:["BIO 101 course-title pages and lecture notes"]},
+ {code:"BIO 101",title:"General Biology I",department:null,evidence:["BIO 101 course-title pages and lecture notes"]},
  {code:"CHM 101",title:"General Physical Chemistry",department:"Chemistry",evidence:["CHM 101 past questions and answers"]},
  {code:"CHM 102",title:"Organic Chemistry",department:"Chemistry",evidence:["CHM 102 Organic Chemistry notes"]},
  {code:"CHM 202",title:"Introduction to Analytical Chemistry",department:"Chemistry",evidence:["CHM 202 Gravimetric Analysis and lecture notes"]},
