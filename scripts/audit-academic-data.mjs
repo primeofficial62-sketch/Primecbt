@@ -133,7 +133,17 @@ async function auditDirectoryIdParity() {
     d1_programmes_missing_d1_department: d1.programmes.filter(row => !d1DepartmentIds.has(String(row.department_id))).length,
     turso_programmes_missing_turso_department: remote.programmes.filter(row => !tursoDepartmentIds.has(String(row.department_id))).length,
   };
-  const pass = parity.institutions.missing_in_d1 === 0 &&
+  const mappingResult = await turso.execute("SELECT source_table,COUNT(*) AS mapping_count FROM content_external_ids WHERE source_system='repo_static_academics' AND target_table=source_table GROUP BY source_table");
+  const mappingCounts = Object.fromEntries(mappingResult.rows.map(row => [String(row.source_table), Number(row.mapping_count || 0)]));
+  const mappingCoverage = {
+    faculty_mappings: mappingCounts.faculties || 0,
+    faculty_rows_missing_in_d1: parity.faculties.missing_in_d1,
+    department_mappings: mappingCounts.departments || 0,
+    department_rows_missing_in_d1: parity.departments.missing_in_d1,
+  };
+  const mappingComplete = mappingCoverage.faculty_mappings === mappingCoverage.faculty_rows_missing_in_d1 &&
+    mappingCoverage.department_mappings === mappingCoverage.department_rows_missing_in_d1;
+  const pass = mappingComplete && parity.institutions.missing_in_d1 === 0 &&
     parity.institutions.missing_in_turso === 0 &&
     parity.institutions.shared_row_mismatches === 0 &&
     parity.faculties.missing_in_turso === 0 &&
@@ -146,7 +156,7 @@ async function auditDirectoryIdParity() {
     parity.departments.d1_unique_slug_conflicts === 0 &&
     Object.values(refs).every(value => value === 0);
   console.log("DIRECTORY_ID_PARITY:", JSON.stringify(parity));
-  console.log("DIRECTORY_FOREIGN_KEY_PREFLIGHT:", JSON.stringify(refs));
+  console.log("DIRECTORY_FOREIGN_KEY_PREFLIGHT:", JSON.stringify(refs));\n  console.log("DIRECTORY_EXTERNAL_MAPPING_COVERAGE:", JSON.stringify(mappingCoverage));
   console.log("DIRECTORY_BACKFILL_PREFLIGHT:", pass ? "PASS" : "REVIEW_REQUIRED");
 }
 
