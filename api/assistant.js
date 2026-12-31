@@ -345,9 +345,7 @@ async function loadProviderKeys(provider) {
 }
 async function providerChatStream(provider, messages, maxTokens, requestId = '') {
   const keys = await loadProviderKeys(provider);
-  const endpoint = provider === 'gemini'
-    ? GEMINI_URL
-    : 'https://openrouter.ai/api/v1/chat/completions';
+  const endpoint = provider === 'gemini' ? GEMINI_URL : 'https://openrouter.ai/api/v1/chat/completions';
   const model = provider === 'gemini'
     ? (env.GEMINI_ASSISTANT_MODEL || env.GEMINI_MODEL || 'gemini-3.5-flash-lite')
     : (env.OPENROUTER_ASSISTANT_MODEL || 'openai/gpt-4o-mini');
@@ -362,36 +360,23 @@ async function providerChatStream(provider, messages, maxTokens, requestId = '')
         signal: assistantTimeout(maxTokens),
       });
       if (response.ok && response.body) {
-        if (key.id && SUPABASE_SERVICE_KEY) {
-          fetch(`${AUTH_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
-            method: 'PATCH',
-            headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-            body: JSON.stringify({ last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null })
-          }).catch(() => {});
-        }
+        if (key.id) await updateD1ProviderKey(env, key, { last_used: new Date().toISOString(), uses: (Number(key.uses) || 0) + 1, last_error: null }).catch(() => {});
         return new Response(response.body, { headers: streamHeaders(provider) });
       }
       const detail = (await response.text()).slice(0, 240);
       const failureCode = response.status === 401 ? 'provider_invalid_key' : response.status === 403 ? 'provider_access_denied' : response.status === 429 ? 'provider_rate_limited' : response.status >= 500 ? 'provider_server_error' : 'provider_http_error';
       console.warn('PRIME AI provider rejected request:', { requestId: requestId || null, provider, model, status: response.status, code: failureCode, detail });
-      if (key.id && SUPABASE_SERVICE_KEY) {
-        const patch = response.status === 429
-          ? { exhausted_until: new Date(Date.now() + 60000).toISOString(), last_error: '[' + provider + ' ' + response.status + '] ' + detail }
-          : { last_error: '[' + provider + ' ' + response.status + '] ' + detail };
-        fetch(`${AUTH_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
-          method: 'PATCH',
-          headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify(patch)
-        }).catch(() => {});
+      if (key.id) {
+        const patch = response.status === 401
+          ? { enabled: false, last_error: '[' + provider + ' 401] Invalid or revoked key' }
+          : response.status === 429
+            ? { exhausted_until: new Date(Date.now() + 60000).toISOString(), last_error: '[' + provider + ' ' + response.status + '] ' + detail }
+            : { last_error: '[' + provider + ' ' + response.status + '] ' + detail };
+        await updateD1ProviderKey(env, key, patch).catch(() => {});
       }
-      if (response.status === 401 && key.id && SUPABASE_SERVICE_KEY) {
-        fetch(`${AUTH_URL}/rest/v1/api_keys?id=eq.${encodeURIComponent(key.id)}`, {
-          method: 'PATCH',
-          headers: { apikey: SUPABASE_SERVICE_KEY, ...(SUPABASE_SERVICE_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify({ enabled: false, last_error: '[' + provider + ' 401] Invalid or revoked key' })
-        }).catch(() => {});
-      }
-    } catch (error) { console.warn('PRIME AI provider request failed:', { requestId: requestId || null, provider, model, code: 'provider_network_error', message: error?.message || String(error) }); }
+    } catch (error) {
+      console.warn('PRIME AI provider request failed:', { requestId: requestId || null, provider, model, code: 'provider_network_error', message: error?.message || String(error) });
+    }
   }
   providerKeyCache.delete(provider);
   return null;
@@ -400,57 +385,9 @@ async function providerChatStream(provider, messages, maxTokens, requestId = '')
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const dayMs = (s) => Date.parse(`${s}T00:00:00Z`);
 
-// ---------- Supabase helpers (use the student's own token, so RLS applies) ----------
-async function countRows(path, token) {
-  const r = await fetch(`${AUTH_URL}/rest/v1/${path}`, {
-    method: 'HEAD',
-    headers: { apikey: AUTH_KEY, Authorization: `Bearer ${token}`, Prefer: 'count=exact' },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!r.ok) throw new Error(`count ${r.status}`);
-  const m = (r.headers.get('content-range') || '').match(/\/(\d+)$/);
-  return m ? Number(m[1]) : 0;
-}
-
-async function getRows(path, token) {
-  const r = await fetch(`${AUTH_URL}/rest/v1/${path}`, {
-    headers: { apikey: AUTH_KEY, Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!r.ok) throw new Error(`rows ${r.status}`);
-  return r.json();
-}
-
-// Daily limit. Prefer the durable Supabase RPC; if it is temporarily unavailable,
-// apply a per-isolate fallback so a database outage does not disable the assistant.
-async function useQuota(token, limit = DAILY_LIMIT, userId = 'unknown') {
-  try {
-    const r = await fetch(`${AUTH_URL}/rest/v1/rpc/ai_use_quota`, {
-      method: 'POST',
-      headers: { apikey: AUTH_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_limit: Math.max(1, Number(limit) || DAILY_LIMIT) }),
-      signal: AbortSignal.timeout(6000),
-    });
-    if (r.ok) {
-      const result = await r.json();
-      if (typeof result === 'boolean') return { allowed: result };
-      if (result && typeof result.allowed === 'boolean') return result;
-    }
-  } catch (error) {
-    console.warn('Assistant quota RPC unavailable; using temporary local fallback:', error?.message || String(error));
-  }
-  const day = new Date().toISOString().slice(0, 10);
-  const key = day + ':' + String(userId || 'unknown');
-  const current = localQuotaFallback.get(key) || 0;
-  const safeLimit = Math.max(1, Number(limit) || DAILY_LIMIT);
-  if (current >= safeLimit) return { allowed: false };
-  localQuotaFallback.set(key, current + 1);
-  if (localQuotaFallback.size > 5000) {
-    for (const [entry] of localQuotaFallback) {
-      if (!entry.startsWith(day + ':')) localQuotaFallback.delete(entry);
-    }
-  }
-  return { allowed: true, fallback: true };
+function parseObject(value) {
+  if (value && typeof value === 'object') return value;
+  try { return JSON.parse(String(value || '{}')); } catch { return {}; }
 }
 
 async function studentData(user, token, today) {
