@@ -3,9 +3,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { groqText } from "../src/lib/ai-provider.mjs";
 
+const fakeD1 = (groqRows, providerRows = {}) => ({ prepare(sql) { return { bind(...args) { return {
+  all: async () => ({ results: sql.includes("provider='groq'") ? groqRows : (providerRows[args[0]] || []) }),
+  run: async () => ({ meta: { changes: 1 } })
+}; } }; } });
 test("Groq TPM throttling falls through to a configured alternate provider", async () => {
   const originalFetch = globalThis.fetch;
-  const calls = [];
+  const calls = [];\n  const DB = fakeD1([{id:"groq-id",key:"groq-test",uses:0}], {openrouter:[],openai:[{id:"openai-id",key:"openai-test",last_error:null}]});
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     calls.push(url);
@@ -22,7 +26,7 @@ test("Groq TPM throttling falls through to a configured alternate provider", asy
   };
   try {
     const answer = await groqText(
-      {SUPABASE_SERVICE_ROLE_KEY:"test-service",OPENAI_STUDY_MODEL:"gpt-4o-mini"},
+      {DB,OPENAI_STUDY_MODEL:"gpt-4o-mini"},
       "https://supabase-failover-test.example",
       "You are a test assistant.",
       "Reply with a short answer.",
