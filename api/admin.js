@@ -7988,7 +7988,7 @@ const actions = {
     });
     await db.batch(batch);
     return { added: rows.length };
-  }
+  },
   
   // PRIME COMMAND V2 — fast deterministic admin operations plus approval-gated writes.
   async pc_task_history(req) {
