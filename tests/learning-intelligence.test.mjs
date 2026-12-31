@@ -136,7 +136,12 @@ test("AI Intelligence workspace exposes semantic search, memory, tasks and safe 
   assert.ok(page.includes("primeOcrFile"));
   assert.ok(page.includes("primeExtractButton"));
   const assistant = await read("api/assistant.js");
-  assert.ok(assistant.includes("FROM student_profiles"));\n  assert.ok(assistant.includes("FROM test_results"));\n  assert.ok(assistant.includes("FROM learning_progress"));\n  assert.ok(assistant.includes("FROM question_bank"));\n  assert.ok(!assistant.includes("/rest/v1/"));\n  assert.ok(!assistant.includes("retrieveCourseKnowledge"));
+  assert.ok(assistant.includes("FROM student_profiles"));
+  assert.ok(assistant.includes("FROM test_results"));
+  assert.ok(assistant.includes("FROM learning_progress"));
+  assert.ok(assistant.includes("FROM question_bank"));
+  assert.ok(!assistant.includes("/rest/v1/"));
+  assert.ok(!assistant.includes("retrieveCourseKnowledge"));
   assert.ok(assistant.includes("D1 course excerpt lookup failed"));
   assert.ok(assistant.includes("PERSISTENT LEARNING MEMORY (D1 learning-progress records)"));
 
