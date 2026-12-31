@@ -2,7 +2,7 @@
 
 ## Target ownership
 
-- Cloudflare D1 (binding DB) is the system of record for student profiles and academic records, course selections and enrolments, subscriptions, payment and verification history, premium entitlements, admin authorization, referrals, community records, notifications, study plans, learning progress, settings and audit events.
+- Cloudflare D1 (binding DB) is the system of record for student profiles and academic records, course selections and enrolments, subscriptions, payment and verification history, premium entitlements, admin authorization, referrals, community records, notifications, study plans, learning progress, question banks, materials metadata, durable exam history, AI usage accounting, settings and audit events.
 - Supabase Auth remains the identity provider only: sign-in, Google OAuth, OTP, password recovery, session issuance and token refresh. D1 stores the Supabase Auth subject in auth_user_id; it does not store passwords, refresh tokens or authentication secrets.
 - Cloudflare R2 stores PDFs and user files.
 - Cloudflare Durable Objects own live exam/session coordination.
