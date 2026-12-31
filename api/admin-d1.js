@@ -1,6 +1,7 @@
 // Typed Cloudflare D1 adapter for the Admin Panel control-plane tables.
 // This deliberately does not emulate arbitrary PostgREST or permit arbitrary SQL.
 const TABLES = Object.freeze({
+  api_keys: ['id','label','key','provider','priority','enabled','uses','exhausted_until','last_error','last_used','created_at','updated_at'],
   admin_config: ['id','pin_hash','pin_length','pin_version','failed_attempts','locked_until','updated_at'],
   admin_settings: ['key','value','updated_at'],
   admin_subadmins: ['id','user_id','email','permissions','status','pin_hash','pin_set_at','email_verified_at','failed_attempts','locked_until','session_version','created_at','updated_at'],
@@ -22,6 +23,7 @@ const TABLES = Object.freeze({
 });
 const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'] });
 const CONFLICT_KEYS = Object.freeze({
+  api_keys: ['id'],
   admin_config: ['id'], admin_settings: ['key'], admin_subadmins: ['user_id'],
   admin_subadmin_invites: ['id'], admin_subadmin_activity: ['id'],
   app_flags: ['key'], premium_unlimited_users: ['user_id'], premium_subscription_audit: ['id'],
