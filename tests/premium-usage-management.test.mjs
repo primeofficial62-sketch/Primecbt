@@ -6,6 +6,7 @@ const migration = readFileSync(new URL("../supabase/migrations/20261225011000_pr
 const sharedAiMigration = readFileSync(new URL("../supabase/migrations/20261227170000_prime_shared_ai_daily_allowance.sql", import.meta.url), "utf8");
 const allowlistMigration = readFileSync(new URL("../supabase/migrations/20261225012500_prime_premium_metered_feature_allowlist.sql", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/index.mjs", import.meta.url), "utf8");
+const aiUsage = readFileSync(new URL("../src/handlers/ai-usage.mjs", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../admin/admin.html", import.meta.url), "utf8");
 const api = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 const pdfReader = readFileSync(new URL("../pdf-reader.html", import.meta.url), "utf8");
@@ -22,11 +23,11 @@ test("Non-AI premium usage remains per user and feature with atomic quota enforc
 });
 
 test("Cloudflare protects AI routes by consuming the central usage RPC", () => {
-  assert.match(worker, /prime_reserve_ai_usage/);
-  assert.match(worker, /prime_finish_ai_usage/);
+  assert.match(worker, /reserveAiUsage/);
+  assert.match(worker, /settleAiUsageResponse/);
   assert.match(worker, /finishAiUsageResponse/);
-  assert.match(worker, /PREMIUM_USAGE_LIMIT_REACHED/);
-  assert.match(worker, /limited \? 429 : 403/);
+  assert.match(aiUsage, /PREMIUM_USAGE_LIMIT_REACHED/);
+  assert.ok(worker.includes("if (aiAccess && aiAccess.denied) return aiAccess.denied;"));
   assert.doesNotMatch(worker, /rpc\/prime_premium_feature_allowed/);
 });
 
