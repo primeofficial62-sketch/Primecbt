@@ -34,7 +34,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Run PRIME CBT backend and frontend contract tests
-        run: node --test tests/backend-contract.test.mjs tests/d1-schema.test.mjs tests/referrals-d1.test.mjs tests/student-profile-d1.test.mjs
+        run: node --test tests/backend-contract.test.mjs tests/d1-schema.test.mjs tests/referrals-d1.test.mjs tests/student-profile-d1.test.mjs tests/admin-pin-d1.test.mjs
 
       - name: Stage public website assets without server files or repository metadata
         run: |
@@ -168,6 +168,12 @@ jobs:
               code, body = get(base, "/api/check-ins")
               print("CHECKIN_API_AUTH_GUARD", code)
               assert code == 401, "Check-in API route is not reaching its authentication guard"
+
+              code, body = post(base, "/api/admin", {"action": "status"})
+              print("ADMIN_PIN_D1_STATUS", code, len(body))
+              assert code == 200, "Admin PIN status still depends on the legacy Supabase API key"
+              admin_status = json.loads(body)
+              assert admin_status.get("setup") is True and admin_status.get("authed") is False, "D1 admin PIN status is not initialized or unexpectedly authenticated"
 
               code, body = get(base, "/api/year-in-review?year=2026")
               print("YEAR_REVIEW_API_AUTH_GUARD", code)
