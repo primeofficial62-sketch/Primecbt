@@ -165,6 +165,14 @@ function courseLevel(course) {
   const match = String(course.code || course.title || '').match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);
   return match ? Number(match[1]) * 100 : 0;
 }
+// Cache only public course metadata and published learning content. Personal
+// course selections, profile data, exam attempts and entitlements stay live.
+async function getLocalCachedValue(namespace, key, loader, ttlMs) {
+  const cache = window.PrimeLocalStore;
+  if (!cache || typeof cache.getOrFetch !== 'function') return loader();
+  const result = await cache.getOrFetch(namespace, key, loader, { ttlMs });
+  return result.value;
+}
 async function loadStudentCourseScope() {
   const { data: authData, error: authError } = await sb.auth.getSession();
   currentUser = authData && authData.session && authData.session.user;
@@ -241,7 +249,7 @@ async function loadCourses() {
   });
   // Question totals are secondary, but never silently turn a slow response
   // into permanent zero counts. Retry transient network/timeout failures.
-  const countsPromise = (async () => {
+  const countsPromise = getLocalCachedValue('question-bank', 'question-counts', async () => {
     let lastError = null;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
@@ -253,27 +261,28 @@ async function loadCourses() {
       }
       if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 900));
     }
-    console.error('[practice] question_counts failed after retries:', lastError);
+    throw lastError || new Error('Question counts could not be loaded');
+  }, 60 * 1000).catch(error => {
+    console.error('[practice] question_counts failed after retries:', error);
     return null;
-  })();
-  let catalogueResult;
+  });
+  let catalogueRows;
   try {
-    catalogueResult = await sb.from('courses')
-      .select('id,title,code,description')
-      .order('code', { ascending: true });
+    catalogueRows = await getLocalCachedValue('catalog', 'courses', async () => {
+      const result = await sb.from('courses')
+        .select('id,title,code,description')
+        .order('code', { ascending: true });
+      if (result.error) throw result.error;
+      return result.data || [];
+    }, 5 * 60 * 1000);
   } catch (error) {
     loaded = true; courses = []; render();
     showHomeError(error && error.message ? error.message : 'Could not load the course catalogue.');
     return;
   }
-  if (catalogueResult.error) {
-    loaded = true; courses = []; render();
-    showHomeError(catalogueResult.error.message || 'Could not load the course catalogue.');
-    return;
-  }
 
   const pick = (r, ks) => { for (const k of ks) if (r[k] != null && r[k] !== '') return r[k]; return ''; };
-  catalogueCourses = (catalogueResult.data || []).map(c => ({
+  catalogueCourses = (catalogueRows || []).map(c => ({
     ...c,
     title: pick(c, ['title','name','course_name','course_title','subject']) || 'Untitled course',
     code: pick(c, ['code','course_code']),
