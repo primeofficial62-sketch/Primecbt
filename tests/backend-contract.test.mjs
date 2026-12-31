@@ -8,6 +8,8 @@ const studyTools = await readFile(new URL('../src/handlers/study-tools.mjs', imp
 const explainHandler = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
 const explainDetails = await readFile(new URL('../index.ts', import.meta.url), 'utf8');
 const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
+const adminD1 = await readFile(new URL('../api/admin-d1.js', import.meta.url), 'utf8');
+const adminAiKeysMigration = await readFile(new URL('../migrations/0014_admin_ai_provider_keys.sql', import.meta.url), 'utf8');
 const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
 const academics = await readFile(new URL('../academics.js', import.meta.url), 'utf8');
 const login = await readFile(new URL('../login.html', import.meta.url), 'utf8');
@@ -1342,9 +1344,9 @@ test('Admin registered-student counts come from Auth while student profiles come
 
 
 test('Admin AI provider key pool is stored in D1', () => {
-  assert.match(adapter, /api_keys: \['id','label','key','provider','priority','enabled','uses','exhausted_until','last_error','last_used','created_at','updated_at'\]/);
-  assert.match(adapter, /api_keys: \['id'\]/);
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS api_keys/);
-  assert.match(migration, /UNIQUE\(provider,key\)/);
-  assert.match(migration, /CREATE INDEX IF NOT EXISTS api_keys_provider_enabled_priority_idx/);
+  assert.match(adminD1, /api_keys: \['id','label','key','provider','priority','enabled','uses','exhausted_until','last_error','last_used','created_at','updated_at'\]/);
+  assert.match(adminD1, /api_keys: \['id'\]/);
+  assert.match(adminAiKeysMigration, /CREATE TABLE IF NOT EXISTS api_keys/);
+  assert.match(adminAiKeysMigration, /UNIQUE\(provider,key\)/);
+  assert.match(adminAiKeysMigration, /CREATE INDEX IF NOT EXISTS api_keys_provider_enabled_priority_idx/);
 });
