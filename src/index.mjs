@@ -111,6 +111,7 @@ async function primeAiAccessResponse(request, env) {
   const featureKey = await premiumFeatureForRequest(request);
   const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   if (!token) return { denied: json({ error: "Please sign in to use PRIME AI.", code: "AUTH_REQUIRED" }, 401) };
+  if (request.method === "GET" || request.method === "HEAD") return { denied: null, reservationId: null, token };
   if (!featureKey) return { denied: null, reservationId: null, token };
   const requestBody = request.method === "GET" || request.method === "HEAD" ? {} : await request.clone().json().catch(() => ({}));
   const courseExplainer = new URL(request.url).pathname === "/api/assistant" && requestBody.course_explainer === true;
