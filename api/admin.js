@@ -6644,8 +6644,8 @@ const actions = {
     const source=String(b.text||'').slice(0,100000);
     if(!source.trim())throw new HttpError(400,'Enter or extract at least one topic.');
     const clean=[],seenInput=new Set(),inputDuplicates=[];
-    source.split(/\\r?\\n/).forEach(function(raw){
-      let title=raw.replace(/^\\s*(?:[-*•]|\\d+[.)])\\s*/,'').trim();
+    source.split(/\r?\n/).forEach(function(raw){
+      let title=raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim();
       title=title.replace(/^["'“”]+|["'“”]+$/g,'').trim();
       if(title.length>2&&title.length<=180){const key=normQ(title);if(!seenInput.has(key)){seenInput.add(key);clean.push(title);}else inputDuplicates.push(title);}
     });
