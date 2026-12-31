@@ -28,7 +28,7 @@
     return openDb().then(function(db) { return new Promise(function(resolve,reject) {
       var tx=db.transaction(STORE,mode),result;
       try { result=action(tx.objectStore(STORE)); } catch(error) { reject(error); return; }
-      tx.oncomplete=function(){resolve(result && "result" in result ? result.result : result);};
+      tx.oncomplete=function(){resolve(result && typeof result === "object" && "result" in result ? result.result : result);};
       tx.onerror=function(){reject(tx.error || new Error("Local cache transaction failed"));};
       tx.onabort=function(){reject(tx.error || new Error("Local cache transaction aborted"));};
     });});
