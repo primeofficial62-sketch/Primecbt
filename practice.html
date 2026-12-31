@@ -616,7 +616,12 @@ $('backBtn').addEventListener('click', event => {
 // One popstate listener owns both the on-screen arrow and the device Back action.
 window.addEventListener('popstate', restorePracticeRoute);
 
-let rt; const refetch = () => { clearTimeout(rt); rt = setTimeout(loadCourses, 1500); };
+let rt; const refetch = () => {
+  const cache = window.PrimeLocalStore;
+  if (cache && typeof cache.remove === 'function') cache.remove('catalog', 'courses').catch(() => {});
+  clearTimeout(rt);
+  rt = setTimeout(loadCourses, 1500);
+};
 sb.channel('practice-live')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refetch)
   .on('postgres_changes', { event: '*', schema: 'public', table: 'student_department_courses', filter: currentUser ? 'user_id=eq.' + currentUser.id : undefined }, refetch)
