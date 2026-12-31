@@ -45,8 +45,9 @@ test('D1 PIN adapter only permits the admin_config singleton and safe fields', a
   assert.equal(get.data[0].pin_length, 4);
   assert.match(statements[0].sql, /^SELECT id,pin_length FROM admin_config WHERE id = 1/);
   await adminPinD1('/rest/v1/admin_config?id=eq.1', { method: 'PATCH', body: { failed_attempts: 0, locked_until: null } }, db);
-  assert.match(lastSql, /^SELECT \* FROM admin_config WHERE id = 1/);
-  assert.deepEqual(lastValues, []);
+  assert.match(statements[1].sql, /^UPDATE admin_config SET failed_attempts = \\?, locked_until = \\? WHERE id = 1/);
+  assert.deepEqual(statements[1].values, [0, null]);
+  assert.match(statements[2].sql, /^SELECT \\* FROM admin_config WHERE id = 1/);
 });
 
 test('D1 migration provisions only a salted hash and never overwrites an existing PIN', () => {
