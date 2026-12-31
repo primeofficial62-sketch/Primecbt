@@ -4,6 +4,7 @@ import createLessonImageHandler from "../api/lesson-image.js";
 import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleTursoHealth } from "./handlers/turso-health.mjs";
 import { handleD1Health } from "./handlers/d1-health.mjs";
+import { reserveAiUsage, finishAiUsageReservation as finishAiUsageReservationD1, settleAiUsageResponse } from "./handlers/ai-usage.mjs";
 import { handleEmail } from "./handlers/email.mjs";
 import { handleExplain } from "./handlers/explain.mjs";
 import { handleStudyTools } from "./handlers/study-tools.mjs";
@@ -106,13 +107,11 @@ async function premiumFeatureForRequest(request) {
 }
 
 async function primeAiAccessResponse(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
   const featureKey = await premiumFeatureForRequest(request);
   const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   if (!token) return { denied: json({ error: "Please sign in to use PRIME AI.", code: "AUTH_REQUIRED" }, 401) };
   if (!featureKey) return { denied: null, reservationId: null, token };
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   const requestBody = request.method === "GET" || request.method === "HEAD" ? {} : await request.clone().json().catch(() => ({}));
   const courseExplainer = new URL(request.url).pathname === "/api/assistant" && requestBody.course_explainer === true;
   const suppliedReservationId = String(requestBody.usage_reservation_id || "");
@@ -120,62 +119,15 @@ async function primeAiAccessResponse(request, env) {
     return { denied: json({ error: "The course explanation session is invalid. Please start the explanation again.", code: "INVALID_USAGE_RESERVATION" }, 400) };
   }
   const reservationId = courseExplainer ? suppliedReservationId : crypto.randomUUID();
-  try {
-    const response = await fetch(url + "/rest/v1/rpc/prime_reserve_ai_usage", { method: "POST", headers: { apikey: key, authorization: "Bearer " + token, "content-type": "application/json" }, body: JSON.stringify({ p_feature_key: featureKey, p_reservation_id: reservationId }), signal: AbortSignal.timeout(7000) });
-    if (!response.ok) { console.error("PRIME shared AI usage reservation failed:", featureKey, response.status); return { denied: json({ error: "AI access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503) }; }
-    const usage = await response.json();
-    if (!usage || usage.allowed !== true) {
-      const limited = usage && usage.code === "PREMIUM_USAGE_LIMIT_REACHED";
-      return { denied: json({ error: limited ? "You've used all " + (usage.limit || 3) + " included uses today. Your shared daily allowance resets at midnight (Lagos time)." : "This feature is not currently available for this account.", code: usage && usage.code || "PREMIUM_FEATURE_RESTRICTED", feature: featureKey, used: usage && usage.used, limit: usage && usage.limit, remaining: usage && usage.remaining, period: usage && usage.period }, limited ? 429 : 403) };
-    }
-    return { denied: null, reservationId: usage.reservation_id || null, token, deferSettlement: courseExplainer };
-  } catch (error) { console.error("PRIME shared AI usage reservation unavailable:", error?.message || String(error)); return { denied: json({ error: "AI access could not be verified. Please try again shortly.", code: "PREMIUM_ACCESS_CHECK_FAILED" }, 503) }; }
+  const access = await reserveAiUsage(request, env, featureKey, reservationId);
+  if (access.denied) return access;
+  return { ...access, token, deferSettlement: courseExplainer };
 }
-async function finishAiUsageResponse(response, access, env) {
-  if (!access) return response;
-  // Successful sections remain under one open reservation until the whole
-  // multi-section explanation explicitly finishes. Failed sections are refunded.
-  // Pro/Elite unlimited access has no reservation; expose that fact to the client
-  // so it does not try to settle a reservation that was never created.
-  if (access.deferSettlement && response.ok) {
-    const headers = new Headers(response.headers);
-    headers.set("X-Prime-AI-Usage-Tracked", access.reservationId ? "true" : "false");
-    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-  }
-  if (!access.reservationId) return response;
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  try {
-    const settled = await fetch(url + "/rest/v1/rpc/prime_finish_ai_usage", { method: "POST", headers: { apikey: key, authorization: "Bearer " + access.token, "content-type": "application/json" }, body: JSON.stringify({ p_reservation_id: access.reservationId, p_success: response.ok }), signal: AbortSignal.timeout(7000) });
-    if (!settled.ok) console.error("PRIME AI usage settlement failed:", response.status, settled.status);
-  } catch (error) { console.error("PRIME AI usage settlement unavailable:", error?.message || String(error)); }
-  return response;
+async function finishAiUsageResponse(response, access, request, env) {
+  return settleAiUsageResponse(response, access, request, env);
 }
 async function finishAiUsageReservation(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
-  if (!token) return json({ error: "Please sign in to finish this AI action.", code: "AUTH_REQUIRED" }, 401);
-  let body = {};
-  try { body = await request.clone().json(); } catch (_) {}
-  const reservationId = String(body.usage_reservation_id || "");
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reservationId)) return json({ error: "The AI usage reservation is invalid.", code: "INVALID_USAGE_RESERVATION" }, 400);
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  try {
-    const settled = await fetch(url + "/rest/v1/rpc/prime_finish_ai_usage", {
-      method: "POST",
-      headers: { apikey: key, authorization: "Bearer " + token, "content-type": "application/json" },
-      body: JSON.stringify({ p_reservation_id: reservationId, p_success: body.success === true }),
-      signal: AbortSignal.timeout(7000)
-    });
-    if (!settled.ok) return json({ error: "Could not finalise this AI usage reservation.", code: "USAGE_SETTLEMENT_FAILED" }, 503);
-    const result = await settled.json().catch(() => ({}));
-    if (!result.saved) return json({ error: "The AI usage reservation could not be found for this account.", code: result.code || "RESERVATION_NOT_FOUND" }, 404);
-    return json({ ok: true, status: result.status || (body.success === true ? "success" : "failed"), refunded: result.refunded === true });
-  } catch (error) {
-    console.error("PRIME AI course-explainer settlement unavailable:", error?.message || String(error));
-    return json({ error: "Could not finalise this AI action. Please try again.", code: "USAGE_SETTLEMENT_UNAVAILABLE" }, 503);
-  }
+  return finishAiUsageReservationD1(request, env);
 }
 export default {
   async scheduled(controller, env, ctx) {
@@ -339,10 +291,10 @@ export default {
     if (incomingUrl.pathname === "/api/ai-attachments" || incomingUrl.pathname.startsWith("/api/ai-attachments/")) return handleAIAttachments(request, env);
     if (incomingUrl.pathname === "/api/connect-attachments" || incomingUrl.pathname === "/api/avatar-upload" || incomingUrl.pathname.startsWith("/api/avatar/")) return handleR2UserFiles(request, env);
     if (incomingUrl.pathname === "/api/assistant") {
-      return finishAiUsageResponse(await createAssistantHandler(env)(request), aiAccess, env);
+      return finishAiUsageResponse(await createAssistantHandler(env)(request), aiAccess, request, env);
     }
     if (incomingUrl.pathname === "/api/lesson-image") {
-      return finishAiUsageResponse(await createLessonImageHandler(env)(request), aiAccess, env);
+      return finishAiUsageResponse(await createLessonImageHandler(env)(request), aiAccess, request, env);
     }
     if (incomingUrl.pathname === "/api/internal/turso-health") return handleTursoHealth(request, env);
     if (incomingUrl.pathname === "/api/internal/d1-health") return handleD1Health(request, env);
@@ -367,9 +319,9 @@ export default {
     if (incomingUrl.pathname === "/api/daily-nudge") return handleDailyNudge(request, env);
     if (incomingUrl.pathname === "/api/email") return handleEmail(request, env);
     if (incomingUrl.pathname === "/api/explain") return handleExplain(request, env, ctx);
-    if (incomingUrl.pathname === "/api/study-tools") return finishAiUsageResponse(await handleStudyTools(request, env), aiAccess, env);
-    if (incomingUrl.pathname === "/api/learning-intelligence") return finishAiUsageResponse(await handleLearningIntelligence(request, env), aiAccess, env);
-    if (incomingUrl.pathname === "/api/ai-intelligence") return finishAiUsageResponse(await handleAIIntelligence(request, env), aiAccess, env);
+    if (incomingUrl.pathname === "/api/study-tools") return finishAiUsageResponse(await handleStudyTools(request, env), aiAccess, request, env);
+    if (incomingUrl.pathname === "/api/learning-intelligence") return finishAiUsageResponse(await handleLearningIntelligence(request, env), aiAccess, request, env);
+    if (incomingUrl.pathname === "/api/ai-intelligence") return finishAiUsageResponse(await handleAIIntelligence(request, env), aiAccess, request, env);
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
     if (incomingUrl.pathname === "/api/referrals") return handleReferrals(request, env);
     if (incomingUrl.pathname === "/api/student-profile") return handleStudentProfile(request, env);
