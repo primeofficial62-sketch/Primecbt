@@ -1,0 +1,56 @@
+name: PRIME CBT Academic Catalogue Import
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - scripts/import-academic-catalogue.mjs
+      - .github/workflows/academic-catalogue-import.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: primecbt-academic-catalogue-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout production branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Validate import credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN."; exit 1; }
+          test -n "$TURSO_DATABASE_URL" || { echo "::error::Missing TURSO_DATABASE_URL."; exit 1; }
+          test -n "$TURSO_AUTH_TOKEN" || { echo "::error::Missing TURSO_AUTH_TOKEN."; exit 1; }
+          case "$TURSO_DATABASE_URL" in
+            libsql://*) ;;
+            *) echo "::error::TURSO_DATABASE_URL must start with libsql://."; exit 1 ;;
+          esac
+
+      - name: Import and verify academic catalogue (D1 to Turso)
+        env:
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PRIME_CBT_D1_ID: 05d9fd38-018b-49a8-b58c-4667b656ad29
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/import-academic-catalogue.mjs
