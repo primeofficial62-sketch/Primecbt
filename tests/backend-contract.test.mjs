@@ -1369,3 +1369,18 @@ test('Admin course catalogue CRUD maps legacy course code to the D1 canonical co
   assert.ok(adminD1.includes("params.get('or').replace"));
   assert.ok(adminD1.includes('normalized.id = crypto.randomUUID()'));
 });
+
+
+test('Admin staff lookup and unlimited-access checks read student profiles from D1', () => {
+  assert.ok(admin.includes('async function listD1StudentProfilesByIds(userIds)'));
+  assert.ok(admin.includes('FROM student_profiles'));
+  const lookup = admin.slice(admin.indexOf('  async subadmin_lookup('), admin.indexOf('  async subadmin_invite_create('));
+  assert.ok(lookup.includes('listD1StudentProfilesByIds([user.id])'));
+  assert.ok(!lookup.includes('/rest/v1/profiles'));
+  const staffList = admin.slice(admin.indexOf('  async subadmin_list('), admin.indexOf('  async subadmin_activity_list('));
+  assert.ok(staffList.includes('listD1StudentProfilesByIds(ids)'));
+  assert.ok(!staffList.includes('/rest/v1/profiles'));
+  const unlimitedGrant = admin.slice(admin.indexOf('  async premium_unlimited_grant('), admin.indexOf('  async premium_unlimited_revoke('));
+  assert.ok(unlimitedGrant.includes('listD1StudentProfilesByIds([user.id])'));
+  assert.ok(!unlimitedGrant.includes('/rest/v1/profiles'));
+});
