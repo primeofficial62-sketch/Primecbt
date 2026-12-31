@@ -21,3 +21,15 @@ test('D1 adapter only exposes explicitly declared control-plane tables and colum
   assert.match(adapter, /D1 deletes require an explicit filter/);
   assert.doesNotMatch(adapter, /\$\{[^}]*\}/);
 });
+
+test('Admin notification broadcasts, history and deletion use the canonical D1 notifications table', () => {
+  for (const action of ['notify','notif_history','del_notifs']) {
+    const start = api.indexOf('async ' + action + '(');
+    assert.notEqual(start, -1, 'missing action ' + action);
+    const next = api.indexOf('\\n  async ', start + 8);
+    const body = api.slice(start, next < 0 ? api.length : next);
+    assert.match(body, /req\\.workerEnv\\.DB/);
+    assert.match(body, /notifications/);
+    assert.doesNotMatch(body, /sb\\(['"]\\/rest\\/v1\\//);
+  }
+});
