@@ -10,8 +10,8 @@ const safeName = (value) => String(value || "attachment").replace(/[^\p{L}\p{N}.
 async function getUser(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return { error: json({ error: "Please sign in to manage chat attachments." }, 401) };
-  const url = env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co";
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const url = env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   const response = await fetch(url + "/auth/v1/user", {
     headers: { apikey: key, Authorization: "Bearer " + token },
     signal: AbortSignal.timeout(8000)
