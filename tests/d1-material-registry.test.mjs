@@ -31,7 +31,7 @@ test("R2 registry import is additive and validates the source objects first", ()
 test("material registry import runs only after a successful deploy or explicit manual apply", () => {
   assert.ok(workflow.includes("workflow_run:"));
   assert.ok(workflow.includes("Deploy PRIME CBT Worker"));
-  assert.ok(workflow.includes("workflow.event.workflow_run.conclusion == 'success'"));
+  assert.ok(workflow.includes("github.event.workflow_run.conclusion == 'success'"));
   assert.ok(workflow.includes("default: false"));
   assert.ok(workflow.includes("PRIME_CBT_D1_MATERIAL_REGISTRY_IMPORT:"));
 });
