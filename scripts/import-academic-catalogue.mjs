@@ -63,7 +63,7 @@ const specs = [
     select: "SELECT id,institution_id,name,sort_order FROM academic_levels ORDER BY institution_id,sort_order,id",
     columns: ["id","institution_id","level_code","level_name","sort_order"],
     map: r => {
-      const match = String(r.name || "").match(/\\b(100|200|300|400|500|600)\\b/);
+      const match = String(r.name || "").match(/(100|200|300|400|500|600)/);
       const code = match?.[1] || String(r.sort_order || "").match(/100|200|300|400|500|600/)?.[0];
       if (!code) throw new Error(`Cannot map academic level '${r.name}' to a supported level code.`);
       return { id:r.id, institution_id:r.institution_id, level_code:code, level_name:r.name, sort_order:Number(r.sort_order || code) };
