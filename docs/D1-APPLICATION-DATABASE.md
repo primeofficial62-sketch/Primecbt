@@ -31,7 +31,7 @@ The D1/Turso faculty and department counts are materially different. D1 is not y
 
 Course and question content is currently empty in both databases. The 139 R2 PDFs are available source material, but no course catalogue or question bank should be fabricated from filenames alone. Extract candidate codes/titles, validate them against the institutional catalogue, then import reviewed course and question records with stable IDs.
 
-The old Supabase project is retired and must not be queried, reconnected, restored or used as a migration source. Historical operational records can only be restored from an independently available export, backup, R2 object or other verified source; never fabricate missing rows.
+No old-Supabase export is assumed. The old Supabase project is retired and must not be queried, reconnected, restored or used as a migration source. Historical operational records can only be restored from an independently available export, backup, R2 object or other verified source; never fabricate missing rows.
 
 ## Required feature cutover order
 
