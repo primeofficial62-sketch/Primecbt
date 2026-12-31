@@ -8,13 +8,21 @@ const TABLES = Object.freeze({
   admin_subadmin_activity: ['id','actor_user_id','actor_email','action','resource','resource_id','details','created_at'],
   app_flags: ['key','value','updated_at'],
   premium_unlimited_users: ['user_id','email','granted_at','granted_by'],
-  premium_subscription_audit: ['id','actor_email','actor_role','action','target_user_id','target_email','previous_state','new_state','created_at']
+  premium_subscription_audit: ['id','actor_email','actor_role','action','target_user_id','target_email','previous_state','new_state','created_at'],
+  department_courses: ['id','institution','institution_key','department','department_key','level','level_key','semester','course_title','course_code','course_code_key','course_id','created_by','created_at'],
+  learning_topics: ['id','department_course_id','title','description','sort_order','status','created_at','updated_at','published_at'],
+  learning_lessons: ['id','topic_id','title','content','summary','estimated_minutes','sort_order','status','version','created_by','created_at','updated_at','published_at'],
+  learning_question_drafts: ['id','lesson_id','department_course_id','course_id','question','options','correct_index','explanation','hint','difficulty','status','published_question_id','created_at','reviewed_at'],
+  learning_progress: ['user_id','lesson_id','last_position','completed','last_opened_at','updated_at','completed_at'],
+  learning_bookmarks: ['user_id','lesson_id','note','created_at']
 });
-const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'] });
+const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'] });
 const CONFLICT_KEYS = Object.freeze({
   admin_config: ['id'], admin_settings: ['key'], admin_subadmins: ['user_id'],
   admin_subadmin_invites: ['id'], admin_subadmin_activity: ['id'],
-  app_flags: ['key'], premium_unlimited_users: ['user_id'], premium_subscription_audit: ['id']
+  app_flags: ['key'], premium_unlimited_users: ['user_id'], premium_subscription_audit: ['id'],
+  department_courses: ['id'], learning_topics: ['id'], learning_lessons: ['id'],
+  learning_question_drafts: ['id'], learning_progress: ['user_id','lesson_id'], learning_bookmarks: ['user_id','lesson_id']
 });
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 function fail(message, status = 400) { const e = new Error(message); e.status = status; throw e; }
