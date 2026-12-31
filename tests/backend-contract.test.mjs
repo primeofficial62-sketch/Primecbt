@@ -10,6 +10,7 @@ const explainDetails = await readFile(new URL('../index.ts', import.meta.url), '
 const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
 const adminD1 = await readFile(new URL('../api/admin-d1.js', import.meta.url), 'utf8');
 const coreMigration = await readFile(new URL('../migrations/0001_prime_cbt_application_core.sql', import.meta.url), 'utf8');
+const adminExamResultsMigration = await readFile(new URL('../migrations/0015_admin_exam_results_view.sql', import.meta.url), 'utf8');
 const adminAiKeysMigration = await readFile(new URL('../migrations/0014_admin_ai_provider_keys.sql', import.meta.url), 'utf8');
 const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
 const academics = await readFile(new URL('../academics.js', import.meta.url), 'utf8');
@@ -1368,4 +1369,14 @@ test('Admin course catalogue CRUD maps legacy course code to the D1 canonical co
   assert.ok(adminD1.includes("value.startsWith('ilike.')"));
   assert.ok(adminD1.includes("params.get('or').replace"));
   assert.ok(adminD1.includes('normalized.id = crypto.randomUUID()'));
+});
+
+
+test('Admin exam result analytics read from the canonical D1 exam ledger', () => {
+  assert.ok(adminExamResultsMigration.includes('CREATE VIEW IF NOT EXISTS test_results'));
+  assert.ok(adminExamResultsMigration.includes('ea.correct_count AS score'));
+  assert.ok(adminExamResultsMigration.includes("ea.status IN ('submitted','graded')"));
+  assert.ok(adminExamResultsMigration.includes('JOIN courses c ON c.id = ea.course_id'));
+  assert.ok(adminD1.includes("test_results: ['id','user_id','course_code','course_title','score','total_questions','created_at']"));
+  assert.ok(adminD1.includes("table === 'test_results' && method !== 'GET'"));
 });
