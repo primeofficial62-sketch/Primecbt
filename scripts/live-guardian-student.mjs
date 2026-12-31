@@ -8,7 +8,8 @@ const lines = ["", "## Authenticated student smoke test", ""];
 if (!email || !password) {
   lines.push("SKIPPED — configure GUARDIAN_STUDENT_EMAIL and GUARDIAN_STUDENT_PASSWORD as GitHub Actions secrets for a dedicated, non-production test student. No login was attempted.");
   fs.appendFileSync("guardian-report.md", lines.join("\n") + "\n");
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=skipped\n");\n  console.log("Student authenticated test skipped: dedicated test credentials are not configured.");
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=skipped\n");
+  console.log("Student authenticated test skipped: dedicated test credentials are not configured.");
   process.exit(0);
 }
 
@@ -73,14 +74,16 @@ try {
   lines.push("- Result: PASS");
   lines.push("- Login, persisted Supabase session for the dedicated test account, session persistence after reload, and Home / Practice / Materials route access passed.");
   lines.push("- Routes: " + journey.map(x => x.path + " (" + x.status + ")").join(", "));
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=passed\n");\n  console.log(JSON.stringify({ result: "PASS", journey, pageErrors: errors }));
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=passed\n");
+  console.log(JSON.stringify({ result: "PASS", journey, pageErrors: errors }));
   if (errors.length) throw new Error("Uncaught browser exceptions during student session: " + errors.join(" | "));
 } catch (error) {
   failure = String(error);
   lines.push("- Result: FAIL");
   lines.push("- Failure: " + failure);
   lines.push("- Uncaught browser exceptions: " + errors.join(" | "));
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=failed\n");\n  console.error("Authenticated student test failed:", failure);
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=failed\n");
+  console.error("Authenticated student test failed:", failure);
 } finally {
   await browser.close();
   fs.appendFileSync("guardian-report.md", lines.join("\n") + "\n");
