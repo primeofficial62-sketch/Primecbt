@@ -27,7 +27,7 @@ try {
   const afterLogin = page.url();
   if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(afterLogin).pathname)) throw new Error("Student login did not leave the login page.");
   const readPersistedSession = async () => page.evaluate((expectedEmail) => {
-    const raw = window.localStorage.getItem("sb-ibuqvaqlkpcqqreybiec-auth-token");
+    const raw = window.localStorage.getItem("sb-ndwoatgzmrsvedvgbrpe-auth-token");
     if (!raw) return { present: false, accountMatches: false };
     try {
       const session = JSON.parse(raw);
@@ -41,14 +41,14 @@ try {
   }, email);
   const sessionBeforeReload = await readPersistedSession();
   if (!sessionBeforeReload.present || !sessionBeforeReload.accountMatches) {
-    throw new Error("A persisted Supabase session for the dedicated Guardian student was not found after login.");
+    throw new Error("A persisted current Supabase Auth session for the dedicated Guardian student was not found after login.");
   }
   await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
   await page.waitForTimeout(1500);
   if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(page.url()).pathname)) throw new Error("Student session did not survive a page reload.");
   const sessionAfterReload = await readPersistedSession();
   if (!sessionAfterReload.present || !sessionAfterReload.accountMatches) {
-    throw new Error("The dedicated Guardian student's Supabase session did not persist after reload.");
+    throw new Error("The dedicated Guardian student's current Supabase Auth session did not persist after reload.");
   }
   const journey = [];
   for (const path of ["/home", "/practice", "/materials"]) {
