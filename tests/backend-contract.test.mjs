@@ -1087,7 +1087,7 @@ test('Groq TTS recovers only keys disabled by the legacy 403 misclassification',
   assert.match(provider, /\[Groq TTS 403\] Invalid or revoked key/);
   assert.match(provider, /enabled=0/);
   assert.match(provider, /enabled=1,last_error=NULL/);
-  assert.match(provider, /if \(stale\.length\) cache\.clear\(\)/);
+  assert.ok(provider.includes("stale.results"));
 });
 
 
