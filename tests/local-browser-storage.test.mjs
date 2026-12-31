@@ -16,3 +16,27 @@ test("practice uses local cache for public course data and waits for deferred he
  assert.ok(practice.includes("entitlements stay live"));
  assert.ok(practice.includes("addEventListener('DOMContentLoaded', loadCourses"));
 });
+
+test("Materials pages cache only safe student-visible catalogue data",async()=>{
+ const learn=await readFile(new URL("../learn.js",import.meta.url),"utf8");
+ const courseTopics=await readFile(new URL("../course-topics.html",import.meta.url),"utf8");
+ assert.ok(learn.includes("getLocalCachedValue('materials-index','student-visible-catalog-'+offset"));
+ assert.ok(learn.includes(".filter(isStudentMaterial)"));
+ assert.ok(learn.includes("userId:ownerId"));
+ assert.ok(courseTopics.includes("getLocalCachedValue('topics', 'course-topic-index-' + key"));
+ assert.ok(courseTopics.includes("getLocalCachedValue('materials-index', 'course-pdf-index-' + key"));
+ assert.ok(courseTopics.includes("material-topic-index-' + key"));
+ assert.ok(courseTopics.includes("cache.remove('topics', 'course-topic-index-' + key)"));
+});
+test("integrated local-cache page scripts remain syntactically valid",async()=>{
+ const practice=await readFile(new URL("../practice.html",import.meta.url),"utf8");
+ const learn=await readFile(new URL("../learn.js",import.meta.url),"utf8");
+ const topics=await readFile(new URL("../course-topics.html",import.meta.url),"utf8");
+ assert.doesNotThrow(()=>new vm.Script(learn));
+ for(const html of [practice,topics]){
+  const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  for(const match of scripts){
+   if(match[1].trim())assert.doesNotThrow(()=>new vm.Script(match[1]));
+  }
+ }
+});

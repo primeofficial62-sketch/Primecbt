@@ -53,6 +53,12 @@ h1{font-size:1.35rem;line-height:1.25;overflow-wrap:anywhere}.meta{font-size:.82
 document.addEventListener('DOMContentLoaded', async () => {
   const sb = window.supabase.createClient("https://ibuqvaqlkpcqqreybiec.supabase.co", "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV");
   const $ = (id) => document.getElementById(id), enc = encodeURIComponent;
+  const getLocalCachedValue = async (namespace, cacheKey, loader, ttlMs) => {
+    const cache = window.PrimeLocalStore;
+    if (!cache || typeof cache.getOrFetch !== 'function') return loader();
+    const result = await cache.getOrFetch(namespace, cacheKey, loader, { ttlMs });
+    return result.value;
+  };
   const course = (new URLSearchParams(location.search).get('course') || '').trim();
   const body = $('body');
   let shell = null;   // { hint, search, list } once the topic list is on screen
@@ -248,14 +254,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   let mats = [], done = new Set(), materialTopics = new Map();
   try {
-    const [t, m] = await Promise.all([
-      sb.from('course_topics').select('topic, material_count').eq('course_key', key),
-      sb.from('materials').select('id, title, file_url').eq('course', course).like('file_url', '%/api/material-pdf/%').order('created_at')
+    const [topicRows, materialRows] = await Promise.all([
+      getLocalCachedValue('topics', 'course-topic-index-' + key, async () => {
+        const result = await sb.from('course_topics').select('topic, material_count').eq('course_key', key);
+        if (result.error) throw result.error;
+        return result.data || [];
+      }, 2 * 60 * 1000),
+      getLocalCachedValue('materials-index', 'course-pdf-index-' + key, async () => {
+        const result = await sb.from('materials').select('id, title, file_url').eq('course', course).like('file_url', '%/api/material-pdf/%').order('created_at');
+        if (result.error) throw result.error;
+        return result.data || [];
+      }, 2 * 60 * 1000)
     ]);
-    if (t.error || m.error) throw (t.error || m.error);
-    (t.data || []).forEach((x) => addTopic(x.topic, x.material_count || 1));
-    mats = (m.data || []).filter((m) => m.file_url && /\\.pdf(\\?|#|$)/i.test(m.file_url)).slice().sort(comparePdfTitles); pdfs = mats.length;
-    const have = await fetchAll(() => sb.from('material_topics').select('material_id,topic').eq('course_key', key));
+    (topicRows || []).forEach((x) => addTopic(x.topic, x.material_count || 1));
+    mats = (materialRows || []).filter((m) => m.file_url && /\.pdf(\?|#|$)/i.test(m.file_url)).slice().sort(comparePdfTitles); pdfs = mats.length;
+    const have = await getLocalCachedValue('materials-index', 'material-topic-index-' + key, async () =>
+      fetchAll(() => sb.from('material_topics').select('material_id,topic').eq('course_key', key)),
+      60 * 1000
+    );
     done = new Set(have.map((r) => String(r.material_id)));
     have.forEach((r) => { const id = String(r.material_id); if (!materialTopics.has(id)) materialTopics.set(id, []); if (r.topic && !materialTopics.get(id).includes(r.topic)) materialTopics.get(id).push(r.topic); });
   } catch (e) {
@@ -289,7 +305,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
           const { error } = await sb.from('material_topics').upsert(rows, { onConflict: 'material_id,topic_key', ignoreDuplicates: true });
           if (error) console.warn('Topics could not be saved (they still show this visit):', error.message);
-          else { tried[m.id] = { n: 0, ok: true }; writeJSON(TRIED_KEY, tried); }
+          else {
+            tried[m.id] = { n: 0, ok: true }; writeJSON(TRIED_KEY, tried);
+            const cache = window.PrimeLocalStore;
+            if (cache && typeof cache.remove === 'function') {
+              await Promise.all([
+                cache.remove('materials-index', 'material-topic-index-' + key),
+                cache.remove('topics', 'course-topic-index-' + key)
+              ]);
+            }
+          }
         } catch (saveError) {
           console.warn('Topics could not be saved (they still show this visit):', saveError.message);
         }
