@@ -1,0 +1,122 @@
+// Typed Cloudflare D1 adapter for the Admin Panel control-plane tables.
+// This deliberately does not emulate arbitrary PostgREST or permit arbitrary SQL.
+const TABLES = Object.freeze({
+  admin_config: ['id','pin_hash','pin_length','pin_version','failed_attempts','locked_until','updated_at'],
+  admin_settings: ['key','value','updated_at'],
+  admin_subadmins: ['id','user_id','email','permissions','status','pin_hash','pin_set_at','email_verified_at','failed_attempts','locked_until','session_version','created_at','updated_at'],
+  admin_subadmin_invites: ['id','user_id','email','token_hash','permissions','otp_hash','otp_expires_at','otp_sent_at','otp_attempts','verified_at','expires_at','used_at','created_by','created_at'],
+  admin_subadmin_activity: ['id','actor_user_id','actor_email','action','resource','resource_id','details','created_at'],
+  app_flags: ['key','value','updated_at'],
+  premium_unlimited_users: ['user_id','email','granted_at','granted_by'],
+  premium_subscription_audit: ['id','actor_email','actor_role','action','target_user_id','target_email','previous_state','new_state','created_at']
+});
+const CONFLICT_KEYS = Object.freeze({
+  admin_config: ['id'], admin_settings: ['key'], admin_subadmins: ['user_id'],
+  admin_subadmin_invites: ['id'], admin_subadmin_activity: ['id'],
+  app_flags: ['key'], premium_unlimited_users: ['user_id'], premium_subscription_audit: ['id']
+});
+const IDENT = /^[a-z_][a-z0-9_]*$/;
+function fail(message, status = 400) { const e = new Error(message); e.status = status; throw e; }
+function parseFilter(value) {
+  if (value.startsWith('eq.')) return { op: '=', value: value.slice(3) };
+  if (value === 'is.null') return { op: 'IS NULL' };
+  if (value === 'not.is.null') return { op: 'IS NOT NULL' };
+  if (value.startsWith('in.(') && value.endsWith(')')) {
+    const values = value.slice(4, -1).split(',').map(v => v.replace(/^"(.*)"$/, '$1'));
+    if (!values.length || values.length > 100) fail('Invalid D1 filter.');
+    return { op: 'IN', values };
+  }
+  fail('Unsupported D1 filter operator.');
+}
+function whereClause(params, columns) {
+  const clauses = [], values = [];
+  for (const [key, raw] of params.entries()) {
+    if (['select','order','limit','on_conflict'].includes(key)) continue;
+    if (!columns.includes(key)) fail('Unsupported D1 filter column: ' + key);
+    const f = parseFilter(raw);
+    if (f.op === 'IS NULL' || f.op === 'IS NOT NULL') clauses.push(key + ' ' + f.op);
+    else if (f.op === 'IN') { clauses.push(key + ' IN (' + f.values.map(() => '?').join(',') + ')'); values.push(...f.values); }
+    else { clauses.push(key + ' = ?'); values.push(f.value); }
+  }
+  return { sql: clauses.length ? ' WHERE ' + clauses.join(' AND ') : '', values };
+}
+function normalizeRow(table, row) {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) fail('Expected a D1 row object.');
+  const allowed = TABLES[table];
+  const keys = Object.keys(row);
+  if (!keys.length || keys.some(k => !allowed.includes(k))) fail('Unsupported D1 write column.');
+  return row;
+}
+function response(data, status = 200) {
+  return { data, res: { status, headers: new Headers({ 'content-type': 'application/json' }) } };
+}
+async function rows(db, sql, values = []) {
+  const result = await db.prepare(sql).bind(...values).all();
+  return result.results || [];
+}
+async function execute(db, sql, values = []) {
+  return db.prepare(sql).bind(...values).run();
+}
+async function adminD1(path, opts, db) {
+  if (!db || typeof db.prepare !== 'function') fail('Cloudflare D1 binding DB is unavailable.', 503);
+  const url = new URL(path, 'https://d1.internal');
+  const match = url.pathname.match(/^\/rest\/v1\/([a-z_]+)$/);
+  if (!match || !Object.prototype.hasOwnProperty.call(TABLES, match[1])) return null;
+  const table = match[1], columns = TABLES[table], method = String((opts && opts.method) || 'GET').toUpperCase();
+  const params = url.searchParams;
+  const where = whereClause(params, columns);
+  const select = (params.get('select') || '*').split(',').map(s => s.trim());
+  if (select.some(c => c !== '*' && !columns.includes(c))) fail('Unsupported D1 select column.');
+  const selected = select.includes('*') ? '*' : select.join(',');
+  const order = params.get('order');
+  let orderSql = '';
+  if (order) {
+    const m = order.match(/^([a-z_]+)(?:\.(asc|desc))?$/i);
+    if (!m || !columns.includes(m[1])) fail('Unsupported D1 order clause.');
+    orderSql = ' ORDER BY ' + m[1] + ' ' + String(m[2] || 'asc').toUpperCase();
+  }
+  const limitRaw = params.get('limit');
+  const limit = limitRaw == null ? null : Number(limitRaw);
+  if (limit != null && (!Number.isInteger(limit) || limit < 0 || limit > 5000)) fail('Invalid D1 limit.');
+  const limitSql = limit == null ? '' : ' LIMIT ' + limit;
+  if (method === 'GET') return response(await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + orderSql + limitSql, where.values));
+  if (method === 'POST') {
+    const input = Array.isArray(opts.body) ? opts.body : [opts.body];
+    if (!input.length || input.length > 500) fail('Invalid D1 insert batch.');
+    const saved = [];
+    for (const raw of input) {
+      const row = normalizeRow(table, raw), keys = Object.keys(row);
+      const conflictParam = params.get('on_conflict');
+      const conflict = conflictParam ? conflictParam.split(',') : CONFLICT_KEYS[table];
+      if (conflict.some(k => !columns.includes(k))) fail('Unsupported D1 conflict key.');
+      const placeholders = keys.map(() => '?').join(',');
+      const updateKeys = keys.filter(k => !conflict.includes(k));
+      const upsert = (opts.headers && /resolution=merge-duplicates/i.test(String(opts.headers.Prefer || opts.headers.prefer || '')));
+      let sql = 'INSERT INTO ' + table + ' (' + keys.join(',') + ') VALUES (' + placeholders + ')';
+      if (upsert && updateKeys.length) sql += ' ON CONFLICT (' + conflict.join(',') + ') DO UPDATE SET ' + updateKeys.map(k => k + '=excluded.' + k).join(',');
+      else if (upsert) sql += ' ON CONFLICT (' + conflict.join(',') + ') DO NOTHING';
+      else sql += ' ON CONFLICT DO NOTHING';
+      await execute(db, sql, keys.map(k => row[k] === undefined ? null : typeof row[k] === 'object' && row[k] !== null ? JSON.stringify(row[k]) : row[k]));
+      const keyValues = conflict.map(k => row[k]);
+      if (keyValues.every(v => v !== undefined)) {
+        const found = await rows(db, 'SELECT * FROM ' + table + ' WHERE ' + conflict.map(k => k + '=?').join(' AND ') + ' LIMIT 1', keyValues);
+        if (found[0]) saved.push(found[0]);
+      }
+    }
+    return response(saved, 201);
+  }
+  if (method === 'PATCH') {
+    const row = normalizeRow(table, opts.body), keys = Object.keys(row);
+    if (!where.sql) fail('D1 updates require an explicit filter.');
+    await execute(db, 'UPDATE ' + table + ' SET ' + keys.map(k => k + '=?').join(',') + where.sql, [...keys.map(k => row[k] === undefined ? null : typeof row[k] === 'object' && row[k] !== null ? JSON.stringify(row[k]) : row[k]), ...where.values]);
+    return response(await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + orderSql + limitSql, where.values));
+  }
+  if (method === 'DELETE') {
+    if (!where.sql) fail('D1 deletes require an explicit filter.');
+    const before = await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + limitSql, where.values);
+    await execute(db, 'DELETE FROM ' + table + where.sql + limitSql, where.values);
+    return response(before);
+  }
+  fail('Unsupported D1 Admin API method: ' + method, 405);
+}
+module.exports = { adminD1, TABLES };
