@@ -43,7 +43,8 @@ const rows = objects.map(object=>{
   const filename = key.split("/").pop();
   const pieces = filename.split("-");
   const title = pieces.length > 2 ? pieces.slice(2).join("-").replace(/\.pdf$/i,"").replaceAll("_"," ").trim() : filename.replace(/\.pdf$/i,"");
-  const candidates = [...new Set((filename.toUpperCase().match(codePattern) || []).map(code=>code.replaceAll("_"," ").replaceAll("-"," ").trim()))];
+  const contentFilename = pieces.length > 2 ? pieces.slice(2).join("-") : filename;
+  const candidates = [...new Set((contentFilename.toUpperCase().match(codePattern) || []).map(code=>code.replaceAll("_"," ").replaceAll("-"," ").trim()))];
   return {
     id:makeId(key),
     title:title || "Untitled PDF material",
@@ -67,9 +68,14 @@ try {
     const same = String(prior.id)===row.id &&
       Number(prior.file_size_bytes)===row.file_size_bytes &&
       String(prior.source_etag || "")===String(row.source_etag || "") &&
-      String(prior.course_code_candidates_json)===row.course_code_candidates_json &&
       String(prior.duplicate_of_id || "")===String(row.duplicate_of_id || "");
     if (!same) throw new Error(`Existing Turso material registry row conflicts with current R2 object: ${row.id}. No row was overwritten.`);
+    if (String(prior.course_code_candidates_json) !== row.course_code_candidates_json) {
+      const currentRow = current.rows.find(item => String(item.storage_key) === row.storage_key);
+      const status = String(currentRow?.status || "");
+      if (status !== "pending_review" && status !== "duplicate") throw new Error("Refusing to change course-code candidates for reviewed material " + row.id + ".");
+      await client.execute({sql:"UPDATE course_materials SET course_code_candidates_json = ?, updated_at = datetime('now') WHERE id = ? AND course_id IS NULL AND status IN ('pending_review','duplicate')",args:[row.course_code_candidates_json,row.id]});
+    }
   }
 
   const statements = rows.map(row=>({
