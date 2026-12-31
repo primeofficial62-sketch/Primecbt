@@ -27,7 +27,7 @@ test("PDF reader AI actions use their own three-per-day feature allowance and Pr
   assert.doesNotMatch(pdfHandler, /prime_premium_feature_allowed|reserve_ai_explanation|finish_ai_explanation/);
   assert.match(moreDetails, /prime_premium_feature_allowed/);
   assert.match(moreDetails, /crypto\.randomUUID\(\)/);
-  assert.match(worker, /PDF-reader AI uses the shared reserve\/settle daily allowance/);
+  assert.match(worker, /PDF-reader AI shares the same D1-backed daily allowance/);
 });
 
 test("Daily AI limit prompt keeps the free reset message without exposing plan details", () => {
