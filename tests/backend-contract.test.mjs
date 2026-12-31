@@ -88,7 +88,7 @@ test('AI provider-key pools used by Worker AI features are read and updated thro
   const studyKeyBlock = studyTools.slice(studyTools.indexOf("async function loadGeminiKeys"), studyTools.indexOf("async function callGemini"));
   const learningKeyBlock = learningIntelligenceHandler.slice(learningIntelligenceHandler.indexOf("async function learningProviderKeys"), learningIntelligenceHandler.indexOf("export async function learningText"));
   const intelligenceKeyBlock = aiIntelligenceHandler.slice(aiIntelligenceHandler.indexOf("async function activeGeminiKeys"), aiIntelligenceHandler.indexOf("async function embed"));
-  assert.doesNotMatch(studyKeyBlock + learningKeyBlock + intelligenceKeyBlock, /SUPABASE_SERVICE_ROLE_KEY|\\/rest\\/v1\\/api_keys/);
+  const keyPoolCode = studyKeyBlock + learningKeyBlock + intelligenceKeyBlock;\n  assert.doesNotMatch(keyPoolCode, /SUPABASE_SERVICE_ROLE_KEY/);\n  assert.ok(!keyPoolCode.includes("/rest/v1/api_keys"));
 });
 
 test('student-facing AI routes enforce the matching Premium feature entitlement', () => {
