@@ -27,7 +27,7 @@ try {
   const afterLogin = page.url();
   if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(afterLogin).pathname)) throw new Error("Student login did not leave the login page.");
   const readPersistedSession = async () => page.evaluate((expectedEmail) => {
-    const raw = window.localStorage.getItem("sb-ibuqvaqlkpcqqreybiec-auth-token");
+    const raw = window.localStorage.getItem("sb-ndwoatgzmrsvedvgbrpe-auth-token");
     if (!raw) return { present: false, accountMatches: false };
     try {
       const session = JSON.parse(raw);
