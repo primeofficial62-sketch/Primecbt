@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
+const sharedAuth = await readFile(new URL('../prime-auth.js', import.meta.url), 'utf8');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const nav = await readFile(new URL('../nav.js', import.meta.url), 'utf8');
 const authPages = await Promise.all(['signup.html', 'login.html', 'auth.html', 'pdf-reader.html'].map(name => readFile(new URL(`../${name}`, import.meta.url), 'utf8')));
@@ -133,7 +134,6 @@ test('authentication and PDF reader critical scripts retain their original execu
     assert.match(page, /window\.PrimeAuth && window\.PrimeAuth\.client/);
     assert.doesNotMatch(page, /createClient\(SUPABASE_URL/);
   }
-  const sharedAuth = await readFile(new URL('../prime-auth.js', import.meta.url), 'utf8');
   assert.match(sharedAuth, /https:\/\/ndwoatgzmrsvedvgbrpe\.supabase\.co/);
   assert.match(sharedAuth, /flowType: 'pkce'/);
   assert.match(sharedAuth, /persistSession: true/);
