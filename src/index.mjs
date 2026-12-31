@@ -110,8 +110,8 @@ async function primeAiAccessResponse(request, env) {
   const json = (body, status) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
   if (!token) return { denied: json({ error: "Please sign in to use PRIME AI.", code: "AUTH_REQUIRED" }, 401) };
   if (!featureKey) return { denied: null, reservationId: null, token };
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const url = String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   const requestBody = request.method === "GET" || request.method === "HEAD" ? {} : await request.clone().json().catch(() => ({}));
   const courseExplainer = new URL(request.url).pathname === "/api/assistant" && requestBody.course_explainer === true;
   const suppliedReservationId = String(requestBody.usage_reservation_id || "");
@@ -142,8 +142,8 @@ async function finishAiUsageResponse(response, access, env) {
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
   if (!access.reservationId) return response;
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const url = String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   try {
     const settled = await fetch(url + "/rest/v1/rpc/prime_finish_ai_usage", { method: "POST", headers: { apikey: key, authorization: "Bearer " + access.token, "content-type": "application/json" }, body: JSON.stringify({ p_reservation_id: access.reservationId, p_success: response.ok }), signal: AbortSignal.timeout(7000) });
     if (!settled.ok) console.error("PRIME AI usage settlement failed:", response.status, settled.status);
@@ -158,8 +158,8 @@ async function finishAiUsageReservation(request, env) {
   try { body = await request.clone().json(); } catch (_) {}
   const reservationId = String(body.usage_reservation_id || "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reservationId)) return json({ error: "The AI usage reservation is invalid.", code: "INVALID_USAGE_RESERVATION" }, 400);
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const url = String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   try {
     const settled = await fetch(url + "/rest/v1/rpc/prime_finish_ai_usage", {
       method: "POST",
@@ -290,8 +290,8 @@ export default {
     const inviteMatch = incomingUrl.pathname.match(/^\/community-invite\/([0-9a-f-]{36})\/?$/i);
     if (inviteMatch) {
       const token = inviteMatch[1];
-      const supabaseUrl = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-      const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+      const supabaseUrl = String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+      const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
       try {
         const lookup = await fetch(supabaseUrl + "/rest/v1/rpc/connect_public_invite_preview", {
           method: "POST",
