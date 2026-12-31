@@ -61,7 +61,7 @@ const cbtPage = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
 
 test('PRIME Tutor uses the new Supabase Auth project and D1 for application context and provider keys', () => {
   assert.match(assistant, /AUTH_URL/);
-  assert.match(assistant, /auth\\/v1\\/user/);
+  assert.ok(assistant.includes("/auth/v1/user"));
   assert.match(assistant, /listD1ProviderKeys/);
   assert.match(assistant, /updateD1ProviderKey/);
   assert.match(assistant, /FROM student_profiles/);
