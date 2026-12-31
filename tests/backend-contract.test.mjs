@@ -393,7 +393,7 @@ test('assistant routes image uploads through Groq vision', () => {
 test('assistant sends only the fields needed for recent test-result context', () => {
   const block = assistant.match(/async function resultsBlock[\s\S]*?\n}\n/);
   assert.ok(block, 'resultsBlock should exist');
-  assert.match(block[0], /select=score,total_questions,course_title,course_code,created_at/);
+  assert.match(block[0], /SELECT score,total_questions,course_title,course_code,created_at,correct_count FROM test_results/);
   assert.doesNotMatch(block[0], /select=\*/);
 });
 
@@ -705,7 +705,7 @@ test('assistant routes academic tasks across Gemini, Groq and OpenRouter while k
   assert.ok(assistant.includes("providerChatStream('gemini'"));
   assert.ok(assistant.includes('loadProviderKeys(provider)'));
   assert.ok(assistant.includes('AI_PROVIDERS_UNAVAILABLE'));
-  assert.ok(assistant.includes('groqChatDetailed(env, SUPABASE_URL, providerMessages'));
+  assert.ok(assistant.includes('groqChatDetailed(env, AUTH_URL, providerMessages'));
   assert.ok(assistant.includes('async function groqSearchStream'));
   assert.ok(assistant.includes('async function geminiSearchStream'));
   assert.ok(assistant.includes('Never silently answer a requested web search with an ungrounded chat completion.'));
