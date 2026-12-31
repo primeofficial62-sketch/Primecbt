@@ -17,7 +17,7 @@ const expectedTables = [
   "topic_subtopics", "question_categories", "question_sources", "question_sets",
   "questions", "question_options", "question_set_items", "department_courses",
   "course_syllabus_topics", "learning_topics", "learning_lessons",
-  "learning_question_drafts", "material_topics", "content_import_batches",
+  "learning_question_drafts", "material_topics", "materials", "question_bank", "content_import_batches",
   "content_external_ids"
 ];
 
