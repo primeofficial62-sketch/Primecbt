@@ -13,9 +13,14 @@ export async function handleTursoHealth(request, env) {
     return json({ error: "Method not allowed." }, 405);
   }
 
-  const expected = String(env.CRON_SECRET || "");
-  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!expected || supplied !== expected) {
+  // This diagnostic endpoint uses its own secret so testing never depends on,
+  // exposes, or changes the production CRON_SECRET used by scheduled jobs.
+  const expected = String(env.TURSO_HEALTH_SECRET || "");
+  const supplied = String(request.headers.get("x-turso-health-secret") || "");
+  if (!expected) {
+    return json({ ok: false, code: "TURSO_HEALTH_SECRET_NOT_CONFIGURED" }, 503);
+  }
+  if (supplied !== expected) {
     return json({ error: "Unauthorized." }, 401);
   }
 
