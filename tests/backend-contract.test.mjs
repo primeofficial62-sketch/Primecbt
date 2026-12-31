@@ -64,10 +64,13 @@ test('AI usage, provider keys and PDF explanation cache are D1-backed with Supab
   assert.match(aiUsageHandler, /ai_usage_reservations/);
   assert.match(aiUsageHandler, /ai_usage_events/);
   assert.match(aiUsageHandler, /premium_unlimited_users/);
-  assert.match(aiUsageHandler, /Africa\\/Lagos/);
-  assert.doesNotMatch(aiUsageHandler, /ibuqvaqlkpcqqreybiec|\\/rest\\/v1\\/|prime_reserve_ai_usage|prime_finish_ai_usage/);
-  assert.doesNotMatch(explainHandler, /ibuqvaqlkpcqqreybiec|\\/rest\\/v1\\/|studentRpc|reserve_ai_explanation/);
-  assert.doesNotMatch(aiProvider, /SUPABASE_SERVICE_ROLE_KEY|\\/rest\\/v1\\/api_keys/);
+  assert.ok(aiUsageHandler.includes("Africa/Lagos"));
+  assert.doesNotMatch(aiUsageHandler, /ibuqvaqlkpcqqreybiec|prime_reserve_ai_usage|prime_finish_ai_usage/);
+  assert.ok(!aiUsageHandler.includes("/rest/v1/"));
+  assert.doesNotMatch(explainHandler, /ibuqvaqlkpcqqreybiec|studentRpc|reserve_ai_explanation/);
+  assert.ok(!explainHandler.includes("/rest/v1/"));
+  assert.doesNotMatch(aiProvider, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.ok(!aiProvider.includes("/rest/v1/api_keys"));
   assert.match(explainHandler, /page_explanations/);
 });
 
