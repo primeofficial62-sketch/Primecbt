@@ -1,3 +1,4 @@
+import { listD1ProviderKeys } from "../lib/d1-provider-keys.mjs";
 import { groqText } from "../lib/ai-provider.mjs";
 import { PRIME_AI_INTELLIGENCE_STANDARD } from "../lib/prime-ai-standard.mjs";
 
@@ -6,28 +7,20 @@ const safeText = (value, max = 5000) => String(value ?? "").replace(/[\u0000-\u0
 
 async function learningProviderKeys(env, url, provider) {
   const keys = [], seen = new Set();
-  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (serviceKey) {
-    const cacheKey = url + "|" + provider;
-    const cached = learningProviderCache.get(cacheKey);
-    if (cached && cached.until > Date.now()) return cached.keys;
-    try {
-      const response = await fetch(url + "/rest/v1/api_keys?select=id,key,uses,exhausted_until&provider=eq." + encodeURIComponent(provider) + "&enabled=eq.true&order=priority.asc,last_used.asc.nullsfirst&limit=12", {
-        headers: { apikey: serviceKey, ...(serviceKey.startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}) },
-        signal: AbortSignal.timeout(7000)
-      });
-      if (response.ok) {
-        for (const item of await response.json()) {
-          if (item.key && (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now()) && !seen.has(item.key)) {
-            keys.push({ key: item.key, id: item.id }); seen.add(item.key);
-          }
-        }
+  const cacheKey = "d1|" + provider;
+  const cached = learningProviderCache.get(cacheKey);
+  if (cached && cached.until > Date.now()) return cached.keys;
+  try {
+    const rows = await listD1ProviderKeys(env, provider, { limit: 12 });
+    for (const item of rows) {
+      if (item.key && (!item.exhausted_until || Date.parse(item.exhausted_until) <= Date.now()) && !seen.has(item.key)) {
+        keys.push({ key: item.key, id: item.id }); seen.add(item.key);
       }
-    } catch (error) {
-      console.warn("Learning Intelligence " + provider + " key-pool lookup failed:", error?.message || String(error));
     }
-    learningProviderCache.set(cacheKey, { keys, until: Date.now() + 20000 });
+  } catch (error) {
+    console.warn("Learning Intelligence " + provider + " D1 key-pool lookup failed:", error?.message || String(error));
   }
+  learningProviderCache.set(cacheKey, { keys, until: Date.now() + 20000 });
   const fallback = provider === "openai" ? env.OPENAI_API_KEY : env.GEMINI_API_KEY || env.GOOGLE_API_KEY;
   if (fallback && !seen.has(fallback)) keys.push({ key: fallback, id: null });
   return keys;
