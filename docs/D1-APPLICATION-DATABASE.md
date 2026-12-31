@@ -37,3 +37,8 @@ No old-Supabase export is assumed. Existing user identities continue to authenti
 - Before applying to production, inspect the remote schema and migration history. This migration is additive and idempotent at the object-creation level, but Wrangler still tracks its execution.
 - Do not deploy a Worker release that assumes a feature has moved before its D1 adapter and tests are present.
 - Keep the existing Auth project and existing Auth users intact.
+## Admin Panel D1 control-plane foundation
+
+`migrations/0005_admin_panel_control_plane.sql` adds the D1-owned control-plane tables required by the PIN-authenticated Admin Panel: PIN hash and lockout state, key/value settings and flags, sub-admin grants and invitations, activity history, unlimited-access grants, and premium subscription audit history. It is additive and deliberately does not seed a PIN or copy any user/payment records. The PIN is provisioned through a secure server-side setup flow and is never committed to source control.
+
+This migration is only the schema foundation. The Admin API still requires a route-by-route D1 data-access replacement and parity tests before the Worker can switch away from legacy PostgREST. Do not remove its current database dependency until that replacement is complete and verified.
