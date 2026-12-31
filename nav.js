@@ -30,9 +30,9 @@
   }
   b.dataset.sharedNavInitialized = 'true';
 
-  const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
-  const LOGIN_PAGE = 'auth.html';
+  const SUPABASE_URL = 'https://ndwoatgzmrsvedvgbrpe.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y';
+  const LOGIN_PAGE = '/login.html';
   const SUPPORT_FALLBACK = 'home.html#support';   // used only if the page has no support handler
 
   const I = {
@@ -269,7 +269,7 @@
     try { localStorage.removeItem('pcbt_snap'); } catch (_) {}   // same as home's log out
     try {
       if (window.supabase) {
-        const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const db = (window.PrimeAuth && window.PrimeAuth.client) || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         await db.auth.signOut();
       }
     } catch (err) { console.error('[nav] sign out failed:', err); }
