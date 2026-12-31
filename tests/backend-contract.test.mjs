@@ -1365,4 +1365,6 @@ test('Admin course catalogue CRUD maps legacy course code to the D1 canonical co
   assert.match(adminD1, /normalized\\.course_code = normalized\\.code/);
   assert.match(adminD1, /table === 'courses' && out\\.course_code != null/);
   assert.match(adminD1, /value\\.startsWith\\('ilike\\.'\\)/);
+  assert.match(adminD1, /params\\.get\\('or'\\)\\.replace/);
+  assert.match(adminD1, /normalized\\.id = crypto\\.randomUUID\\(\\)/);
 });
