@@ -2,8 +2,8 @@
 // Env: SUPABASE_SERVICE_ROLE_KEY (required). GEMINI_API_KEY is optional: Gemini keys are read from the
 // api_keys table (same pool as explain-details) and GEMINI_API_KEY is only used as a last fallback.
 
-const SUPABASE_URL = process.env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co";
-const PUB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+const SUPABASE_URL = process.env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+const PUB_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
 // "-latest" aliases keep working when Google retires a version (same ones explain-details uses)
 const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
 const MAX_ATTEMPTS = 4;
