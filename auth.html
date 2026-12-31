@@ -9,7 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
 <link rel="apple-touch-icon" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://ibuqvaqlkpcqqreybiec.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://ndwoatgzmrsvedvgbrpe.supabase.co" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js">
@@ -442,6 +442,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/prime-auth.js?v=20261231-auth-cutover"></script>
 <script src="analytics.js" defer></script>
 <script src="profile-gate.js"></script>
 <script src="academics.js?v=20261229"></script>
@@ -825,16 +826,11 @@ window.PRIME_INSTITUTIONS = { data: {"university":[["Abdulkadir Kure University,
 ["Zamfara State College of Education, Maru","S","Zamfara"]],"other":[]} };
 </script>
 <script>
-  // ========== SUPABASE CLIENT ==========
-  const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  const supabaseClient = (window.supabase && window.supabase.createClient)
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-    : (function () {
-        const fail = () => Promise.resolve({ data: null, error: { message: 'Failed to fetch' } });
-        const q = { select: () => q, eq: () => q, then: (ok) => fail().then(ok) };
-        return { from: () => q, auth: new Proxy({ onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), getSession: () => Promise.resolve({ data: { session: null } }) }, { get: (t, k) => k in t ? t[k] : fail }) };
-      })();
+  // ========== SHARED PRIME AUTH CLIENT ==========
+  // Authentication is handled only by the new Supabase Auth project.
+  // Application data is not queried from this Auth-only project.
+  const supabaseClient = window.PrimeAuth && window.PrimeAuth.client;
+  if (!supabaseClient) throw new Error('PRIME Auth client failed to initialize.');
 
   window.primeReferralAuthClient = supabaseClient;
 

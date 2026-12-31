@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
+const sharedAuth = await readFile(new URL('../prime-auth.js', import.meta.url), 'utf8');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const nav = await readFile(new URL('../nav.js', import.meta.url), 'utf8');
 const authPages = await Promise.all(['signup.html', 'login.html', 'auth.html', 'pdf-reader.html'].map(name => readFile(new URL(`../${name}`, import.meta.url), 'utf8')));
@@ -128,9 +129,14 @@ test('lesson-only third-party libraries load on demand rather than at Materials 
 test('authentication and PDF reader critical scripts retain their original execution mode', () => {
   assert.match(home, /prime-auth\.js[\s\S]*?profile-gate\.js/);
   assert.match(authPages[0], /Nigerian institutions/);
-  assert.match(authPages[0], /SUPABASE_URL/);
-  assert.match(authPages[1], /SUPABASE_URL/);
-  assert.match(authPages[2], /SUPABASE_URL/);
+  for (const page of authPages.slice(0, 3)) {
+    assert.match(page, /prime-auth\.js\?v=20261231-auth-cutover/);
+    assert.match(page, /window\.PrimeAuth && window\.PrimeAuth\.client/);
+    assert.doesNotMatch(page, /createClient\(SUPABASE_URL/);
+  }
+  assert.match(sharedAuth, /https:\/\/ndwoatgzmrsvedvgbrpe\.supabase\.co/);
+  assert.match(sharedAuth, /flowType: 'pkce'/);
+  assert.match(sharedAuth, /persistSession: true/);
   assert.match(authPages[3], /<script type="module">[\s\S]*loadMaterial\(\)/);
   assert.doesNotMatch(home + authPages.join(' '), /phase4-(?:home-dashboard|signup|login|auth|pdf-reader)-runtime\.js/);
   assert.ok(home.length < 100000);
