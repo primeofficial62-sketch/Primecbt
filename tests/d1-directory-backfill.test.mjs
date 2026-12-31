@@ -18,8 +18,8 @@ test("D1 directory backfill is additive and never updates or deletes existing ro
 
 test("directory import refuses to write unless the complete parity preflight passes", () => {
   assert.ok(script.includes('process.env.PRIME_CBT_D1_DIRECTORY_BACKFILL === "APPLY"'));
-  assert.ok(script.includes("mappingCoverage.faculty_mappings === mappingCoverage.faculty_rows_missing_in_d1"));
-  assert.ok(script.includes("mappingCoverage.department_mappings === mappingCoverage.department_rows_missing_in_d1"));
+  assert.ok(script.includes("mappings.faculties !== missingFaculties.length"));
+  assert.ok(script.includes("mappings.departments !== missingDepartments.length"));
   assert.ok(script.includes("DIRECTORY_BACKFILL_PREFLIGHT: PASS"));
   assert.ok(script.includes("if (!apply)"));
 });
