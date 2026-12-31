@@ -35,7 +35,7 @@ test('profile API validates institution, faculty, department, programme and leve
 
 test('profile updates whitelist editable fields and preserve verification and account status', () => {
   assert.match(source, /const PROFILE_FIELDS = new Set/);
-  assert.match(source, /verification_status/);
+  assert.match(source, /Never accept verification_status or profile_status/);
   assert.match(source, /profile_status/);
   assert.match(source, /profile_status='active'/);
   assert.match(source, /ON CONFLICT\(auth_user_id\) DO NOTHING/);
