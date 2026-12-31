@@ -11,6 +11,8 @@ for (const [name, value] of Object.entries({ accountId, apiToken, databaseId, tu
 }
 if (!tursoUrl.startsWith("libsql://")) throw new Error("TURSO_DATABASE_URL must use libsql://.");
 
+const d1OperationalTables = ["exam_attempts", "ai_usage_events", "ai_usage_reservations", "page_explanations", "api_keys"];
+
 const expectedTables = [
   "institutions", "faculties", "departments", "programmes", "academic_levels",
   "courses", "course_offerings", "course_prerequisites", "course_topics",
@@ -51,6 +53,17 @@ async function audit(label, query) {
     }
     const result = await query(`SELECT COUNT(*) AS row_count FROM "${table}"`);
     console.log(`rows.${table}:`, Number(result[0]?.row_count || 0));
+  }
+  if (label === "Cloudflare D1") {
+    console.log("D1-only operational tables:");
+    for (const table of d1OperationalTables) {
+      if (!present.has(table)) {
+        console.log(`rows.${table}: MISSING_TABLE`);
+        continue;
+      }
+      const result = await query(`SELECT COUNT(*) AS row_count FROM "${table}"`);
+      console.log(`rows.${table}:`, Number(result[0]?.row_count || 0));
+    }
   }
 }
 
