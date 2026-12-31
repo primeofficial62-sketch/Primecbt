@@ -114,8 +114,7 @@ test("email sign-in waits for initial Supabase session restoration and routes wi
 test("OAuth callback pages hide the sign-in UI until callback routing completes", () => {
   for (const name of ["login.html", "auth.html"]) {
     const source = read(name);
-    assert.match(source, /prime-oauth-return/);
-    assert.match(source, /visibility: hidden !important/);
-    assert.match(source, /documentElement\.classList\.remove\('prime-oauth-return'\)/);
+    assert.match(source, /document\.documentElement\.style\.visibility = 'hidden'/);
+    assert.match(source, /document\.documentElement\.style\.visibility = ''/);
   }
 });
