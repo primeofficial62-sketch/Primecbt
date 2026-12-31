@@ -2,6 +2,7 @@
 // This deliberately does not emulate arbitrary PostgREST or permit arbitrary SQL.
 const TABLES = Object.freeze({
   api_keys: ['id','label','key','provider','priority','enabled','uses','exhausted_until','last_error','last_used','created_at','updated_at'],
+  courses: ['id','course_code','title','description','institution_id','department_id','credit_units','status','metadata_json','created_at','updated_at'],
   admin_config: ['id','pin_hash','pin_length','pin_version','failed_attempts','locked_until','updated_at'],
   admin_settings: ['key','value','updated_at'],
   admin_subadmins: ['id','user_id','email','permissions','status','pin_hash','pin_set_at','email_verified_at','failed_attempts','locked_until','session_version','created_at','updated_at'],
@@ -23,7 +24,7 @@ const TABLES = Object.freeze({
 });
 const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'] });
 const CONFLICT_KEYS = Object.freeze({
-  api_keys: ['id'],
+  api_keys: ['id'], courses: ['id'],
   admin_config: ['id'], admin_settings: ['key'], admin_subadmins: ['user_id'],
   admin_subadmin_invites: ['id'], admin_subadmin_activity: ['id'],
   app_flags: ['key'], premium_unlimited_users: ['user_id'], premium_subscription_audit: ['id'],
@@ -35,6 +36,7 @@ function fail(message, status = 400) { const e = new Error(message); e.status = 
 function parseFilter(value) {
   if (value.startsWith('eq.')) return { op: '=', value: value.slice(3) };
   if (value.startsWith('lt.')) return { op: '<', value: value.slice(3) };
+  if (value.startsWith('ilike.')) return { op: 'LIKE', value: value.slice(7).replace(/\\*/g, '%') };
   if (value === 'is.null') return { op: 'IS NULL' };
   if (value === 'not.is.null') return { op: 'IS NOT NULL' };
   if (value.startsWith('in.(') && value.endsWith(')')) {
@@ -53,7 +55,7 @@ function whereClause(params, columns) {
       if (!alternatives.length || alternatives.length > 12) fail('Invalid D1 OR filter.');
       const parts = [];
       for (const item of alternatives) {
-        const m = item.match(/^([a-z_]+)\\.(is\\.null|not\\.is\\.null|eq\\..+|lt\\..+)$/);
+        const m = item.match(/^([a-z_]+)\\.(is\\.null|not\\.is\\.null|eq\\..+|lt\\..+|ilike\\..+)$/);
         if (!m || !columns.includes(m[1])) fail('Unsupported D1 OR filter.');
         const f = parseFilter(m[2]);
         if (f.op === 'IS NULL' || f.op === 'IS NOT NULL') parts.push(m[1] + ' ' + f.op);
@@ -73,15 +75,23 @@ function whereClause(params, columns) {
 function normalizeRow(table, row) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) fail('Expected a D1 row object.');
   const allowed = TABLES[table];
-  const keys = Object.keys(row);
+  const normalized = { ...row };
+  if (table === 'courses' && !normalized.id) normalized.id = crypto.randomUUID();
+  if (table === 'courses' && Object.prototype.hasOwnProperty.call(normalized, 'code')) {
+    if (Object.prototype.hasOwnProperty.call(normalized, 'course_code')) fail('Supply either code or course_code, not both.');
+    normalized.course_code = normalized.code;
+    delete normalized.code;
+  }
+  const keys = Object.keys(normalized);
   if (!keys.length || keys.some(k => !allowed.includes(k))) fail('Unsupported D1 write column.');
-  return row;
+  return normalized;
 }
 function decodeRows(table, data) {
   const jsonColumns = JSON_COLUMNS[table] || [];
   return (data || []).map(row => {
     const out = { ...row };
     for (const key of jsonColumns) if (typeof out[key] === 'string') { try { out[key] = JSON.parse(out[key]); } catch { /* preserve malformed legacy values for diagnosis */ } }
+    if (table === 'courses' && out.course_code != null) out.code = out.course_code;
     return out;
   });
 }
@@ -103,10 +113,15 @@ async function adminD1(path, opts, db) {
   if (!match || !Object.prototype.hasOwnProperty.call(TABLES, match[1])) return null;
   const table = match[1], storageTable = table === 'learning_progress' ? 'learning_lesson_progress' : table, columns = TABLES[table], method = String((opts && opts.method) || 'GET').toUpperCase();
   const params = url.searchParams;
+  if (table === 'courses') {
+    if (params.has('code')) { params.set('course_code', params.get('code')); params.delete('code'); }
+    if (params.has('or')) params.set('or', params.get('or').replace(/(^|,)code\\./g, '$1course_code.'));
+  }
   const where = whereClause(params, columns);
   const select = (params.get('select') || '*').split(',').map(s => s.trim());
-  if (select.some(c => c !== '*' && !columns.includes(c))) fail('Unsupported D1 select column.');
-  const selected = select.includes('*') ? '*' : select.join(',');
+  if (select.some(c => c !== '*' && !(table === 'courses' && c === 'code') && !columns.includes(c))) fail('Unsupported D1 select column.');
+  const selected = select.includes('*') ? (table === 'courses' ? '*, course_code AS code' : '*')
+    : select.map(c => table === 'courses' && c === 'code' ? 'course_code AS code' : c).join(',');
   const order = params.get('order');
   let orderSql = '';
   if (order) {
@@ -114,8 +129,9 @@ async function adminD1(path, opts, db) {
     if (!terms.length || terms.length > 5) fail('Unsupported D1 order clause.');
     const parsed = terms.map(term => {
       const m = term.match(/^([a-z_]+)(?:\\.(asc|desc))?(?:\\.(nullsfirst|nullslast))?$/i);
-      if (!m || !columns.includes(m[1])) fail('Unsupported D1 order clause.');
-      return m[1] + ' ' + String(m[2] || 'asc').toUpperCase() + (m[3] ? ' NULLS ' + (m[3].toLowerCase() === 'nullsfirst' ? 'FIRST' : 'LAST') : '');
+      const column = table === 'courses' && m && m[1] === 'code' ? 'course_code' : m && m[1];
+      if (!m || !columns.includes(column)) fail('Unsupported D1 order clause.');
+      return column + ' ' + String(m[2] || 'asc').toUpperCase() + (m[3] ? ' NULLS ' + (m[3].toLowerCase() === 'nullsfirst' ? 'FIRST' : 'LAST') : '');
     });
     orderSql = ' ORDER BY ' + parsed.join(', ');
   }

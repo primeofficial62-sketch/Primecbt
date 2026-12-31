@@ -9,6 +9,7 @@ const explainHandler = await readFile(new URL('../src/handlers/explain.mjs', imp
 const explainDetails = await readFile(new URL('../index.ts', import.meta.url), 'utf8');
 const admin = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
 const adminD1 = await readFile(new URL('../api/admin-d1.js', import.meta.url), 'utf8');
+const coreMigration = await readFile(new URL('../migrations/0001_prime_cbt_application_core.sql', import.meta.url), 'utf8');
 const adminAiKeysMigration = await readFile(new URL('../migrations/0014_admin_ai_provider_keys.sql', import.meta.url), 'utf8');
 const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
 const academics = await readFile(new URL('../academics.js', import.meta.url), 'utf8');
@@ -1353,4 +1354,18 @@ test('Admin AI provider key pool is stored in D1', () => {
   assert.match(adminD1, /const alternatives = raw.replace/);
   assert.match(adminD1, /const terms = order.split/);
   assert.match(adminD1, /SELECT COUNT\(\*\) AS total FROM/);
+});
+
+
+test('Admin course catalogue CRUD maps legacy course code to the D1 canonical course schema', () => {
+  assert.ok(coreMigration.includes('CREATE TABLE IF NOT EXISTS courses'));
+  assert.ok(coreMigration.includes('course_code TEXT NOT NULL'));
+  assert.ok(adminD1.includes("courses: ['id','course_code','title','description'"));
+  assert.ok(adminD1.includes("params.has('code')"));
+  assert.ok(adminD1.includes('course_code AS code'));
+  assert.ok(adminD1.includes('normalized.course_code = normalized.code'));
+  assert.ok(adminD1.includes('out.code = out.course_code'));
+  assert.ok(adminD1.includes("value.startsWith('ilike.')"));
+  assert.ok(adminD1.includes("params.get('or').replace"));
+  assert.ok(adminD1.includes('normalized.id = crypto.randomUUID()'));
 });
