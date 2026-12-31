@@ -156,7 +156,8 @@ async function auditDirectoryIdParity() {
     parity.departments.d1_unique_slug_conflicts === 0 &&
     Object.values(refs).every(value => value === 0);
   console.log("DIRECTORY_ID_PARITY:", JSON.stringify(parity));
-  console.log("DIRECTORY_FOREIGN_KEY_PREFLIGHT:", JSON.stringify(refs));\n  console.log("DIRECTORY_EXTERNAL_MAPPING_COVERAGE:", JSON.stringify(mappingCoverage));
+  console.log("DIRECTORY_FOREIGN_KEY_PREFLIGHT:", JSON.stringify(refs));
+  console.log("DIRECTORY_EXTERNAL_MAPPING_COVERAGE:", JSON.stringify(mappingCoverage));
   console.log("DIRECTORY_BACKFILL_PREFLIGHT:", pass ? "PASS" : "REVIEW_REQUIRED");
 }
 
