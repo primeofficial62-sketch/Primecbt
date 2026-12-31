@@ -30,7 +30,7 @@ async function listObjects() {
 }
 
 const makeId = key => "r2_" + createHash("sha256").update(key).digest("hex").slice(0,32);
-const codePattern = /[A-Z]{2,4}[-_ ]?\d{3}/g;
+const codePattern = /(?<![A-Z0-9])[A-Z]{2,4}[-_ ]?\d{3}(?![A-Z0-9])/g;
 const objects = await listObjects();
 const canonicalByEtag = new Map();
 const rows = objects.map(object=>{
