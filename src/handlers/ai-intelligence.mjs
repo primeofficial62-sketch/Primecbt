@@ -164,7 +164,7 @@ async function extractVisualText(env, dataUrl, prompt) {
   const mimeType = match[1].toLowerCase();
   const defaultInstruction = mimeType.startsWith("audio/") ? "Transcribe the audio faithfully. Preserve speaker turns when distinguishable, meaningful pauses, technical terms and numbers. Add timestamps at clear topic or speaker changes when possible. Mark uncertain words instead of guessing; do not summarise in place of transcription." : mimeType.startsWith("video/") ? "Analyze this short video lecture in time order. Transcribe spoken content where possible, capture on-screen text, explain visible diagrams and charts, and attach approximate timestamps to key points. Separate what is visible from what is inferred; mark uncertain speech instead of guessing." : "Transcribe all readable text faithfully. Preserve headings, numbered lists, equations, tables, labels, units and page order. For handwriting, mark uncertain words rather than guessing. Describe charts, diagrams and figures with their visible labels and relationships. Do not add facts that are not visible. Add page markers only when the source makes page boundaries clear.";
   const instruction = text(prompt, 1800) || defaultInstruction;
-  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""));
+  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, ""));
   if (!keys.length) throw new Error("Visual document extraction needs an active Gemini key in PRIME's existing key pool.");
   const model = env.GEMINI_VISION_MODEL || env.GEMINI_MODEL || "gemini-3.8-flash";
   let lastStatus = 0;
@@ -185,10 +185,10 @@ async function extractVisualText(env, dataUrl, prompt) {
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
         const output = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
-        if (output) { await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, false, ""); return output; }
+        if (output) { await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, ""), key, false, ""); return output; }
       }
       lastStatus = response.status;
-      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, true, data?.error?.message || "");
+      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, ""), key, true, data?.error?.message || "");
       if (![403,429,503].includes(response.status)) break;
     } catch (error) { console.warn("PRIME visual extraction request failed:", error?.message || String(error)); }
   }
@@ -265,8 +265,8 @@ export async function handleAIIntelligence(request, env) {
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 12000000) return json({error:"This file is too large. Use a supported PDF, image, audio or video file smaller than 8 MB."},413);
   if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const url = String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return json({ error: "Please sign in to use PRIME Intelligence." }, 401);
   const auth = await supa(url, key, token, "/auth/v1/user");
