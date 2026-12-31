@@ -56,5 +56,5 @@ test("AI reservations count exactly once after completion", () => {
 test("PDF explanation idempotency remains intact while sharing the Basic daily allowance", () => {
   assert.match(perFeatureMigration, /explanation_key=p_key and status in\('reserved','success'\)/);
   assert.match(sharedMigration, /Could not patch PDF shared quota count/);
-  assert.match(pdf, /reserve_ai_explanation/);
+  assert.match(pdf, /page_explanations/);
 });
