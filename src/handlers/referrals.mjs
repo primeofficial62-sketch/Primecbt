@@ -66,7 +66,7 @@ async function dashboard(db, userId, code) {
 }
 async function attributeReferral(db, userId, code) {
   const referralCode = await db.prepare("SELECT id,owner_auth_user_id FROM referral_codes WHERE code=?1 AND status='active' LIMIT 1").bind(code).first();
-  if (!referralCode || referralCode.owner_auth_user_id === userId) return { ok: false, attributed: false };
+  if (!referralCode || referralCode.owner_auth_user_id === userId) return { ok: false, attributed: false, reason: "invalid_or_self_referral" };
   const existing = await db.prepare("SELECT id FROM referrals WHERE referred_auth_user_id=?1 LIMIT 1").bind(userId).first();
   if (existing) return { ok: true, attributed: false, reason: "already_attributed" };
   try {
