@@ -44,7 +44,7 @@ const rows = objects.map(object=>{
   const pieces = filename.split("-");
   const title = pieces.length > 2 ? pieces.slice(2).join("-").replace(/\.pdf$/i,"").replaceAll("_"," ").trim() : filename.replace(/\.pdf$/i,"");
   const contentFilename = pieces.length > 2 ? pieces.slice(2).join("-") : filename;
-  const candidates = [...new Set((contentFilename.toUpperCase().match(codePattern) || []).map(code=>code.replaceAll("_"," ").replaceAll("-"," ").trim()))];
+  const candidates = [...new Set((contentFilename.toUpperCase().match(codePattern) || []).map(code => { const match = code.match(/^([A-Z]{2,4})[-_ ]?(\\d{3})$/); return match ? match[1] + " " + match[2] : code.replaceAll("_"," ").replaceAll("-"," ").trim(); }))];
   return {
     id:makeId(key),
     title:title || "Untitled PDF material",
