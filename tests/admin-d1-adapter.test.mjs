@@ -59,3 +59,19 @@ test('Bulk topic preview resolves courses and duplicate topics from D1 without l
   assert.equal(body.includes("sb('/rest/v1/"), false);
   assert.equal(body.includes('sb("/rest/v1/'), false);
 });
+
+
+test('Admin question imports validate the D1 course and write canonical question_bank rows', () => {
+  const start = api.indexOf('async import_questions(');
+  const next = api.indexOf(String.fromCharCode(10) + '  async pc_task_history(', start);
+  assert.notEqual(start, -1, 'missing import_questions action');
+  const body = api.slice(start, next < 0 ? api.length : next);
+  assert.ok(body.includes('configCtx.getStore() || {}).DB'));
+  assert.ok(body.includes('SELECT id FROM courses WHERE id = ?'));
+  assert.ok(body.includes('INSERT INTO question_bank'));
+  assert.ok(body.includes('options_json'));
+  assert.ok(body.includes('answer_key'));
+  assert.ok(body.includes('db.batch(batch)'));
+  assert.equal(body.includes("sb('/rest/v1/"), false);
+  assert.equal(body.includes('sb("/rest/v1/'), false);
+});
