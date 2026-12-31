@@ -33,3 +33,16 @@ test('Admin notification broadcasts, history and deletion use the canonical D1 n
     assert.doesNotMatch(body, /sb\(['"]\/rest\/v1\//);
   }
 });
+
+test('Admin syllabus topic reads and question counts use canonical D1 academic tables', () => {
+  for (const action of ['bulk_topic_course_topics','question_counts','notify','notif_history','del_notifs']) {
+    const start = api.indexOf('async ' + action + '(');
+    assert.notEqual(start, -1, 'missing action ' + action);
+    const next = api.indexOf('\n  async ', start + 8);
+    const body = api.slice(start, next < 0 ? api.length : next);
+    assert.match(body, /configCtx\.getStore\(\).*DB/);
+    assert.doesNotMatch(body, /sb\(['"]\/rest\/v1\//);
+  }
+  assert.match(api, /FROM course_topics WHERE course_id = \?/);
+  assert.match(api, /FROM question_bank GROUP BY course_id/);
+});
