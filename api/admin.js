@@ -4557,17 +4557,13 @@ const actions = {
   },
   async lesson_library(req) {
     await requireAuth(req);
-    const courses=[];
-    for(let offset=0;offset<10000;offset+=1000) {
-      const page=(await sb('/rest/v1/department_courses?select=id,course_id,institution,department,level,course_code,course_title&order=course_code.asc&limit=1000&offset='+offset)).data||[];
-      courses.push(...page);if(page.length<1000)break;
-    }
-    const question_bank_courses=[];
-    for(let offset=0;offset<10000;offset+=1000) {
-      const page=(await sb('/rest/v1/courses?select=id,code,title&order=code.asc&limit=1000&offset='+offset)).data||[];
-      question_bank_courses.push(...page);if(page.length<1000)break;
-    }
-    return {courses,question_bank_courses};
+    const db=(configCtx.getStore()||{}).DB;
+    if(!db)throw new HttpError(503,'Cloudflare D1 is unavailable.');
+    const [departmentResult,bankResult]=await Promise.all([
+      db.prepare('SELECT id,course_id,institution,department,level,course_code,course_title FROM department_courses ORDER BY course_code ASC LIMIT 10000').all(),
+      db.prepare('SELECT id,course_code AS code,title FROM courses ORDER BY course_code ASC LIMIT 10000').all()
+    ]);
+    return {courses:departmentResult.results||[],question_bank_courses:bankResult.results||[]};
   },
 
   async scan_learning_topic_duplicates(req,res,b) {
