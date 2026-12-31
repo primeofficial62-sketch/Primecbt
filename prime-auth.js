@@ -71,7 +71,8 @@
 
   window.PrimeAuth = {
     client: client,
-    waitForInitialSession: waitForInitialSession,\n    signInWithGoogle: signInWithGoogle,
+    waitForInitialSession: waitForInitialSession,
+    signInWithGoogle: signInWithGoogle,
     clearLegacySession: clearLegacySession,
     subscription: authSubscription && authSubscription.data && authSubscription.data.subscription || null
   };
