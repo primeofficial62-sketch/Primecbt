@@ -89,12 +89,18 @@ jobs:
           per_db_limit = 500_000_000
           account_limit = 5_000_000_000
           databases = get(base + "?per_page=100")
-          account_bytes = sum(int(item.get("file_size") or 0) for item in databases)
+          detailed_databases = []
+          for item in databases:
+              identifier = item.get("uuid") or item.get("id")
+              if not identifier:
+                  raise RuntimeError("Cloudflare database listing omitted a database identifier.")
+              detailed_databases.append(get(base + "/" + identifier + "?fields=name,uuid,file_size"))
+          account_bytes = sum(int(item.get("file_size") or 0) for item in detailed_databases)
           print("PRIME_CBT_D1_NAME", current.get("name"))
           print("PRIME_CBT_D1_BYTES_USED", current_bytes)
           print("PRIME_CBT_D1_MB_USED", round(current_bytes / 1_000_000, 3))
           print("PRIME_CBT_D1_MB_REMAINING", round(max(0, per_db_limit - current_bytes) / 1_000_000, 3))
-          print("CLOUDFLARE_D1_DATABASES_COUNTED", len(databases))
+          print("CLOUDFLARE_D1_DATABASES_COUNTED", len(detailed_databases))
           print("CLOUDFLARE_D1_ACCOUNT_GB_USED", round(account_bytes / 1_000_000_000, 6))
           print("CLOUDFLARE_D1_ACCOUNT_GB_REMAINING", round(max(0, account_limit - account_bytes) / 1_000_000_000, 6))
           if current_bytes > per_db_limit:
