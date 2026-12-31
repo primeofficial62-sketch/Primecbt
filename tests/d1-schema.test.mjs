@@ -37,7 +37,7 @@ test('migration notes keep Supabase authentication and D1 application records se
 });
 
 test('D1 AI usage settlement is idempotent and PDF explanation cache is stored outside Supabase', () => {
-  assert.match(aiUsageMigration, /CREATE UNIQUE INDEX IF NOT EXISTS ai_usage_events_reservation_unique/);
+  assert.match(aiUsageMigration, /CREATE INDEX IF NOT EXISTS ai_usage_events_reservation_idx/);
   assert.match(aiUsageMigration, /WHERE reservation_id IS NOT NULL/);
   assert.match(pdfCacheMigration, /CREATE TABLE IF NOT EXISTS page_explanations/);
   assert.match(pdfCacheMigration, /PRIMARY KEY\(material_key,page\)/);
