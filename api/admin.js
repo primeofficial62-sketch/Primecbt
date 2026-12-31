@@ -5491,20 +5491,11 @@ const actions = {
   // Uses the SQL function question_counts(). If it is missing, it pages through the question list instead.
   async question_counts(req) {
     await requireAuth(req);
+    const db = (configCtx.getStore() || {}).DB;
+    if (!db) throw new HttpError(503, 'Cloudflare D1 is unavailable.');
+    const result = await db.prepare('SELECT course_id, COUNT(*) AS n FROM question_bank GROUP BY course_id').all();
     const counts = {};
-    try {
-      const r = await sb('/rest/v1/rpc/question_counts', { method: 'POST', body: {} });
-      (r.data || []).forEach(function (x) { counts[String(x.course_id)] = Number(x.n) || 0; });
-    } catch (e) {
-      const pages = Math.ceil((await safeCount('questions')) / 1000);
-      for (let p = 0; p < pages; p += 5) {
-        const set = [];
-        for (let k = p; k < Math.min(p + 5, pages); k++) set.push(sb('/rest/v1/questions?select=course_id&order=id.asc&limit=1000&offset=' + k * 1000));
-        (await Promise.all(set)).forEach(function (r) {
-          (r.data || []).forEach(function (q) { const id = String(q.course_id); counts[id] = (counts[id] || 0) + 1; });
-        });
-      }
-    }
+    (result.results || []).forEach(function (row) { counts[String(row.course_id)] = Number(row.n) || 0; });
     return { counts: counts };
   },
 
@@ -6625,14 +6616,16 @@ const actions = {
     return {course:course,saved:savedRows.length,skipped:skipped,skippedTitles:skippedTitles,added:savedRows.map(function(row){return row.title;}),material_topics_added:materialTopicsAdded,topics:topics};
   },
 
-  async bulk_topic_course_topics(req,res,b){
+  async bulk_topic_course_topics(req, res, b) {
     await requireAuth(req);
-    const courseId=String(b.course_id||'');
-    if(!isId(courseId))throw new HttpError(400,'Select a valid course.');
-    const course=((await sb('/rest/v1/courses?id=eq.'+enc(courseId)+'&select=id,code,title&limit=1')).data||[])[0];
-    if(!course)throw new HttpError(404,'The selected course was not found.');
-    const topics=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(courseId)+'&select=id,title,description,sort_order,status&order=sort_order.asc&limit=5000')).data||[];
-    return {course:course,topics:topics};
+    const courseId = String(b.course_id || '');
+    if (!isId(courseId)) throw new HttpError(400, 'Select a valid course.');
+    const db = (configCtx.getStore() || {}).DB;
+    if (!db) throw new HttpError(503, 'Cloudflare D1 is unavailable.');
+    const course = await db.prepare('SELECT id, course_code AS code, title FROM courses WHERE id = ? LIMIT 1').bind(courseId).first();
+    if (!course) throw new HttpError(404, 'The selected course was not found.');
+    const result = await db.prepare('SELECT id, title, description, sort_order, status FROM course_topics WHERE course_id = ? ORDER BY sort_order ASC, title ASC LIMIT 5000').bind(courseId).all();
+    return { course: course, topics: result.results || [] };
   },
 
   async bulk_topic_import_selected(req,res,b){
@@ -7906,7 +7899,7 @@ const actions = {
 
   async notify(req, res, b) {
     await requireAuth(req);
-    const db = req.workerEnv && req.workerEnv.DB;
+    const db = (configCtx.getStore() || {}).DB;
     if (!db) throw new HttpError(503, 'Cloudflare D1 is unavailable.');
     const title = String(b.title || '').trim().slice(0, 120);
     if (!title) throw new HttpError(400, 'Add a title.');
@@ -7933,7 +7926,7 @@ const actions = {
 
   async notif_history(req) {
     await requireAuth(req);
-    const db = req.workerEnv && req.workerEnv.DB;
+    const db = (configCtx.getStore() || {}).DB;
     if (!db) throw new HttpError(503, 'Cloudflare D1 is unavailable.');
     const result = await db.prepare("SELECT title, body, notification_type AS type, COUNT(*) AS count, MAX(created_at) AS last_at FROM notifications WHERE json_extract(metadata_json, '$.source') = 'admin_broadcast' GROUP BY title, body, notification_type ORDER BY last_at DESC LIMIT 30").all();
     return { items: result.results || [] };
@@ -7941,7 +7934,7 @@ const actions = {
 
   async del_notifs(req, res, b) {
     await requireAuth(req);
-    const db = req.workerEnv && req.workerEnv.DB;
+    const db = (configCtx.getStore() || {}).DB;
     if (!db) throw new HttpError(503, 'Cloudflare D1 is unavailable.');
     if (!b.title) throw new HttpError(400, 'Missing title.');
     if (b.body) {
