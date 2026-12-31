@@ -492,9 +492,9 @@ test('PDF explanations use a shared refundable daily allowance while Premium byp
   const explain = await readFile(new URL('../src/handlers/explain.mjs', import.meta.url), 'utf8');
   assert.ok(!study.includes('ai_use_quota'));
   assert.doesNotMatch(study, /AI_DAILY_LIMIT/);
-  assert.match(explain, /reserve_ai_explanation/);
-  assert.match(explain, /finish_ai_explanation/);
-  assert.match(explain, /prime_premium_feature_allowed/);
+  assert.match(explain, /page_explanations/);
+  assert.match(explain, /D1 Gemini key lookup failed/);
+  assert.doesNotMatch(explain, /prime_premium_feature_allowed|reserve_ai_explanation|finish_ai_explanation|studentRpc/);
   assert.match(explain, /crypto\.randomUUID\(\)/);
   assert.match(study, /maxOutputTokens: 3000/);
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
