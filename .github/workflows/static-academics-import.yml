@@ -1,0 +1,42 @@
+name: PRIME CBT Static Academic Catalogue Import
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - academics.js
+      - scripts/import-static-academics.mjs
+      - .github/workflows/static-academics-import.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: primecbt-static-academics-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout production branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Apply pending Turso schema migrations
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: npm run migrate:turso
+      - name: Import static faculty and department catalogue
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/import-static-academics.mjs
