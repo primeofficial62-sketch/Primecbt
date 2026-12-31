@@ -1915,10 +1915,42 @@ const meta = {
 
     setLoading(btn, true);
 
-    const { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
+    let { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
       email: email,
       password: password
     }));
+
+    // Existing students are being onboarded to the fresh Auth project without
+    // importing old records. If this email has no account in the new project,
+    // create its new Auth identity using the password entered securely here.
+    // Supabase email verification proves mailbox ownership before access.
+    if (error && /invalid login credentials|invalid login/i.test(error.message || '')) {
+      const provisioned = await authRequest(() => supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: window.location.origin + '/auth.html?mode=login' }
+      }));
+      if (!provisioned.error) {
+        data = provisioned.data;
+        error = null;
+        if (data.session) {
+          // Email confirmation is disabled for this project: continue directly.
+        } else {
+          pendingVerifyEmail = email;
+          saveProgress({ verifyEmail: email });
+          document.getElementById('verifySubtext').textContent =
+            `We created your new PRIME CBT login. Enter the verification code sent to ${email}.`;
+          setMode('verify');
+          buildOtpInputs();
+          runCooldown(document.getElementById('resendCodeLink'), 30, 'Resend code');
+          setLoading(btn, false);
+          showToast('New login created. Verify your email to continue.', 'success', 6500);
+          return;
+        }
+      } else {
+        error = provisioned.error;
+      }
+    }
 
     setLoading(btn, false);
 
