@@ -8,7 +8,7 @@ function headers(serviceKey) {
   return { apikey: serviceKey, ...(String(serviceKey || "").startsWith("eyJ") ? { Authorization: "Bearer " + serviceKey } : {}) };
 }
 async function getKeys(env, url) {
-  const cacheKey = "d1-groq-key-pool";
+  const cacheKey = "d1-groq-key-pool|" + String(url || "");
   const cached = cache.get(cacheKey);
   if (cached && cached.until > Date.now()) return cached.keys;
   const keys = [], seen = new Set();
@@ -107,7 +107,7 @@ export async function groqChat(env, url, messages, options = {}) {
 }
 
 async function fallbackKeys(env, url, provider) {
-  const cacheKey = "d1-fallback-" + provider;
+  const cacheKey = "d1-fallback-" + provider + "|" + String(url || "");
   const cached = fallbackKeyCache.get(cacheKey);
   if (cached && cached.until > Date.now()) return cached.keys;
   const keys = [];
