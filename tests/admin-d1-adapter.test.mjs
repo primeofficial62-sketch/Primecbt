@@ -13,7 +13,7 @@ test('Admin API dispatches typed control-plane resources to D1 before legacy dat
 
 test('D1 adapter only exposes explicitly declared control-plane tables and columns', () => {
   for (const table of ['admin_config','admin_settings','admin_subadmins','admin_subadmin_invites','admin_subadmin_activity','app_flags','premium_unlimited_users','premium_subscription_audit','department_courses','learning_topics','learning_lessons','learning_question_drafts','learning_progress','learning_bookmarks']) {
-    assert.ok(adapter.includes(table));
+    assert.ok(adapter.includes(table === 'learning_lesson_progress' ? "learning_progress: ['user_id','lesson_id']" : table));
   }
   assert.match(adapter, /Unsupported D1 filter column/);
   assert.match(adapter, /Unsupported D1 write column/);
@@ -79,14 +79,14 @@ test('Admin question imports validate the D1 course and write canonical question
 
 test('Content Studio resources have separate D1 tables and preserve departmental-to-bank mapping', async () => {
   const migration = await readFile(new URL('../migrations/0006_content_studio_catalogue.sql', import.meta.url), 'utf8');
-  for (const table of ['department_courses','learning_topics','learning_lessons','learning_question_drafts','learning_progress','learning_bookmarks']) {
+  for (const table of ['department_courses','learning_topics','learning_lessons','learning_question_drafts','learning_lesson_progress','learning_bookmarks']) {
     assert.match(migration, new RegExp('CREATE TABLE IF NOT EXISTS ' + table));
     assert.ok(adapter.includes(table));
   }
   assert.match(migration, /course_id TEXT REFERENCES courses\(id\) ON DELETE SET NULL/);
   assert.match(migration, /department_course_id TEXT NOT NULL REFERENCES department_courses\(id\) ON DELETE CASCADE/);
   assert.match(migration, /topic_id TEXT NOT NULL REFERENCES learning_topics\(id\) ON DELETE CASCADE/);
-  assert.match(migration, /lesson_id TEXT NOT NULL REFERENCES learning_lessons\(id\) ON DELETE CASCADE/);
+  assert.match(migration, /lesson_id TEXT NOT NULL REFERENCES learning_lessons\(id\) ON DELETE CASCADE/);\n  assert.match(migration, /CREATE TABLE IF NOT EXISTS learning_lesson_progress/);\n  assert.doesNotMatch(migration, /CREATE TABLE IF NOT EXISTS learning_progress/);\n  assert.match(adapter, /table === 'learning_progress' \? 'learning_lesson_progress'/);
   assert.match(adapter, /learning_question_drafts: \['options'\]/);
 });
 
