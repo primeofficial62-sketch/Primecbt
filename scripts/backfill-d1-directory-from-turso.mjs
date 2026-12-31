@@ -44,7 +44,7 @@ function key(value) {
 function sqlText(value) {
   if (value === null || value === undefined) return "NULL";
   const text = String(value);
-  if (text.includes("\\0")) throw new Error("Directory text contains a NUL byte; refusing import.");
+  if (text.includes(String.fromCharCode(0))) throw new Error("Directory text contains a NUL byte; refusing import.");
   return "'" + text.replace(/'/g, "''") + "'";
 }
 function sameFields(a, b, fields) {
