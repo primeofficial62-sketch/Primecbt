@@ -23,7 +23,7 @@ test('Unlimited access remains a per-user administrator grant, not a client-edit
   assert.match(grant, /await requireAuth\(req\)/);
   assert.match(grant, /findAuthUserByEmail\(email\)/);
   assert.match(grant, /listD1StudentProfilesByIds\(\[user\.id\]\)/);
-  assert.doesNotMatch(grant, /rest\\/v1\\/profiles/);
+  assert.doesNotMatch(grant, /rest\/v1\/profiles/);
   assert.match(grant, /premium_unlimited_users\?on_conflict=user_id/);
   assert.match(revoke, /await requireAuth\(req\)/);
   assert.match(revoke, /DELETE/);
