@@ -14,7 +14,7 @@ export async function handleTursoHealth(request, env) {
   }
 
   const expected = String(env.CRON_SECRET || "");
-  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!expected || supplied !== expected) {
     return json({ error: "Unauthorized." }, 401);
   }
