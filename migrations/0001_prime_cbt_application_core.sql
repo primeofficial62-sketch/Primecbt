@@ -55,3 +55,112 @@ CREATE TABLE IF NOT EXISTS app_settings (setting_key TEXT PRIMARY KEY, setting_v
 CREATE TABLE IF NOT EXISTS audit_logs (id TEXT PRIMARY KEY, actor_auth_user_id TEXT, action TEXT NOT NULL, resource_type TEXT NOT NULL, resource_id TEXT, outcome TEXT NOT NULL DEFAULT 'success' CHECK(outcome IN ('success','denied','failed')), request_id TEXT, details_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(details_json)), created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
 CREATE INDEX IF NOT EXISTS audit_logs_resource_idx ON audit_logs(resource_type,resource_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS audit_logs_actor_idx ON audit_logs(actor_auth_user_id,created_at DESC);
+
+-- Learning content catalogue and durable exam records. Binary PDFs remain in R2;
+-- materials stores object metadata and the R2 key, not the file bytes.
+CREATE TABLE IF NOT EXISTS course_topics (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE RESTRICT,
+  title TEXT NOT NULL,
+  description TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('draft','published','archived')),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  UNIQUE(course_id,title)
+);
+CREATE INDEX IF NOT EXISTS course_topics_course_idx ON course_topics(course_id,status,sort_order);
+
+CREATE TABLE IF NOT EXISTS materials (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE RESTRICT,
+  topic_id TEXT REFERENCES course_topics(id) ON DELETE RESTRICT,
+  title TEXT NOT NULL,
+  material_type TEXT NOT NULL CHECK(material_type IN ('pdf','document','video','link','other')),
+  storage_provider TEXT NOT NULL DEFAULT 'r2',
+  storage_key TEXT,
+  source_url TEXT,
+  status TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('draft','published','archived','processing','failed')),
+  uploaded_by_auth_user_id TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  metadata_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(metadata_json))
+);
+CREATE INDEX IF NOT EXISTS materials_course_status_idx ON materials(course_id,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS materials_topic_idx ON materials(topic_id,status);
+
+CREATE TABLE IF NOT EXISTS question_bank (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE RESTRICT,
+  topic_id TEXT REFERENCES course_topics(id) ON DELETE RESTRICT,
+  material_id TEXT REFERENCES materials(id) ON DELETE RESTRICT,
+  question_text TEXT NOT NULL,
+  question_type TEXT NOT NULL DEFAULT 'multiple_choice' CHECK(question_type IN ('multiple_choice','true_false','short_answer')),
+  options_json TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(options_json)),
+  answer_key TEXT,
+  explanation TEXT,
+  status TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('draft','published','archived','review')),
+  source_type TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  metadata_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(metadata_json))
+);
+CREATE INDEX IF NOT EXISTS question_bank_course_status_idx ON question_bank(course_id,status);
+CREATE INDEX IF NOT EXISTS question_bank_topic_status_idx ON question_bank(topic_id,status);
+CREATE INDEX IF NOT EXISTS question_bank_material_idx ON question_bank(material_id);
+
+CREATE TABLE IF NOT EXISTS exam_attempts (
+  id TEXT PRIMARY KEY,
+  auth_user_id TEXT NOT NULL REFERENCES student_profiles(auth_user_id) ON DELETE RESTRICT,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE RESTRICT,
+  exam_type TEXT NOT NULL CHECK(exam_type IN ('practice','mock','quiz','challenge')),
+  status TEXT NOT NULL DEFAULT 'in_progress' CHECK(status IN ('in_progress','submitted','graded','abandoned')),
+  question_order_json TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(question_order_json)),
+  score REAL,
+  total_questions INTEGER NOT NULL DEFAULT 0 CHECK(total_questions>=0),
+  correct_count INTEGER NOT NULL DEFAULT 0 CHECK(correct_count>=0),
+  started_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  submitted_at TEXT,
+  graded_at TEXT,
+  result_snapshot_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(result_snapshot_json))
+);
+CREATE INDEX IF NOT EXISTS exam_attempts_owner_idx ON exam_attempts(auth_user_id,started_at DESC);
+CREATE INDEX IF NOT EXISTS exam_attempts_course_idx ON exam_attempts(course_id,status,started_at DESC);
+
+CREATE TABLE IF NOT EXISTS exam_answers (
+  id TEXT PRIMARY KEY,
+  attempt_id TEXT NOT NULL REFERENCES exam_attempts(id) ON DELETE RESTRICT,
+  question_id TEXT NOT NULL REFERENCES question_bank(id) ON DELETE RESTRICT,
+  selected_answer TEXT,
+  is_correct INTEGER CHECK(is_correct IS NULL OR is_correct IN (0,1)),
+  answered_at TEXT,
+  explanation_snapshot TEXT,
+  UNIQUE(attempt_id,question_id)
+);
+CREATE INDEX IF NOT EXISTS exam_answers_attempt_idx ON exam_answers(attempt_id);
+
+CREATE TABLE IF NOT EXISTS ai_usage_reservations (
+  id TEXT PRIMARY KEY,
+  auth_user_id TEXT NOT NULL REFERENCES student_profiles(auth_user_id) ON DELETE RESTRICT,
+  feature_key TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('reserved','succeeded','refunded','expired')),
+  period_key TEXT NOT NULL,
+  expires_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  settled_at TEXT,
+  metadata_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(metadata_json)),
+  UNIQUE(auth_user_id,id)
+);
+CREATE INDEX IF NOT EXISTS ai_usage_reservations_owner_period_idx ON ai_usage_reservations(auth_user_id,feature_key,period_key,status);
+
+CREATE TABLE IF NOT EXISTS ai_usage_events (
+  id TEXT PRIMARY KEY,
+  reservation_id TEXT REFERENCES ai_usage_reservations(id) ON DELETE RESTRICT,
+  auth_user_id TEXT NOT NULL REFERENCES student_profiles(auth_user_id) ON DELETE RESTRICT,
+  feature_key TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK(outcome IN ('success','failed','refunded')),
+  units INTEGER NOT NULL DEFAULT 1 CHECK(units>0),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  metadata_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(metadata_json))
+);
+CREATE INDEX IF NOT EXISTS ai_usage_events_owner_feature_idx ON ai_usage_events(auth_user_id,feature_key,created_at DESC);
