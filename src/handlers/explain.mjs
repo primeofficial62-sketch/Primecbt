@@ -39,7 +39,7 @@ const AUTH_URL = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
 const AUTH_KEY = "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
 function settings(env) {
   return {
-    url: String(env.SUPABASE_AUTH_URL || AUTH_URL).replace(/\\/$/, ""),
+    url: (() => { const value = String(env.SUPABASE_AUTH_URL || AUTH_URL); return value.endsWith("/") ? value.slice(0, -1) : value; })(),
     publicKey: env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || AUTH_KEY,
     db: env.DB,
     geminiFallback: env.GEMINI_API_KEY || ""
