@@ -165,8 +165,8 @@ test("AI Tutor carries selected course identity into semantic retrieval and lear
   assert.match(chat, /payload\.course_code = activeCourseContext\.course_code/);
   assert.match(chat, /course_code: learnerCourseCode/);
   assert.match(retrieval, /filter_course_code: options\.course_code \|\| null/);
-  assert.match(assistant, /course_id=eq\.\$\{encodeURIComponent\(courseId\)\}/);
-  assert.match(assistant, /excerpts\(last\.content, token, courseId\)/);
+  assert.ok(assistant.includes('qb.course_id=?'));
+  assert.ok(assistant.includes('excerpts(last.content, courseId)'));
   assert.match(assistant, /ACTIVE COURSE SCOPE/);
   assert.match(learning, /const courseCode = safeText\(body\.course_code, 80\) \|\| null/);
   assert.doesNotThrow(() => new vm.Script(chat), "AI chat browser script must parse");
