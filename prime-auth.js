@@ -2,9 +2,9 @@
   'use strict';
   if (window.PrimeAuth && window.PrimeAuth.client) return;
 
-  var SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
-  var SUPABASE_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
-  var STORAGE_KEY = 'sb-ibuqvaqlkpcqqreybiec-auth-token';
+  var SUPABASE_URL = 'https://ndwoatgzmrsvedvgbrpe.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y';
+  var STORAGE_KEY = 'sb-ndwoatgzmrsvedvgbrpe-auth-token';
 
   if (!window.supabase || typeof window.supabase.createClient !== 'function') {
     console.error('[PrimeAuth] Supabase SDK did not load.');
