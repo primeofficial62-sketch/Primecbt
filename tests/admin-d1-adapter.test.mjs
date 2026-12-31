@@ -28,7 +28,7 @@ test('Admin notification broadcasts, history and deletion use the canonical D1 n
     assert.notEqual(start, -1, 'missing action ' + action);
     const next = api.indexOf('\n  async ', start + 8);
     const body = api.slice(start, next < 0 ? api.length : next);
-    assert.match(body, /req\.workerEnv\.DB/);
+    assert.match(body, /configCtx\.getStore\(\).*DB/);
     assert.match(body, /notifications/);
     assert.doesNotMatch(body, /sb\(['"]\/rest\/v1\//);
   }
