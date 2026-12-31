@@ -97,7 +97,7 @@ test('student-facing AI routes enforce the matching Premium feature entitlement'
   assert.match(workerEntry, /AI_PROTECTED_PATHS/);
   assert.match(workerEntry, /reserveAiUsage/);
   assert.match(workerEntry, /settleAiUsageResponse/);
-  assert.match(workerEntry, /PREMIUM_FEATURE_RESTRICTED/);
+  assert.match(aiUsageHandler, /PREMIUM_FEATURE_RESTRICTED/);
   assert.match(workerEntry, /premiumFeatureForRequest/);
   assert.match(aiAccessScript, /premium_access_status/);
   assert.match(aiAccessScript, /ai_pdf_explanations/);
@@ -1086,7 +1086,7 @@ test('Groq TTS recovers only keys disabled by the legacy 403 misclassification',
   const provider = await readFile(new URL('../src/lib/ai-provider.mjs', import.meta.url), 'utf8');
   assert.match(provider, /\[Groq TTS 403\] Invalid or revoked key/);
   assert.match(provider, /enabled=eq\.false/);
-  assert.match(provider, /enabled: true, last_error: null/);
+  assert.match(provider, /enabled=1,last_error=NULL/);
   assert.match(provider, /if \(stale\.length\) cache\.clear\(\)/);
 });
 
@@ -1264,13 +1264,14 @@ test('PRIME AI document uploads support PPTX and clearly disclose extraction cov
 test('one Explain Course action shares a single AI usage reservation across all sections', async () => {
   const chat = await readFile(new URL('../ai-assistant-chat.js', import.meta.url), 'utf8');
   const worker = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
+  const usage = await readFile(new URL('../src/handlers/ai-usage.mjs', import.meta.url), 'utf8');
   assert.match(chat, /var usageReservationId=crypto\.randomUUID\(\)/);
   assert.match(chat, /usageReservationId:usageReservationId/g);
   assert.match(chat, /payload\.course_explainer = true/);
   assert.match(chat, /payload\.usage_reservation_id = lastEntry\.usageReservationId/);
   assert.match(chat, /action:'finish_usage_reservation'/);
-  assert.ok(worker.includes('if (access.deferSettlement && response.ok) {'));
-  assert.match(worker, /X-Prime-AI-Usage-Tracked/);
+  assert.ok(usage.includes('if (access.deferSettlement && response.ok) {'));
+  assert.match(usage, /X-Prime-AI-Usage-Tracked/);
   assert.match(worker, /finishAiUsageReservation/);
   assert.match(worker, /actionBody\.action === "finish_usage_reservation"/);
 });
