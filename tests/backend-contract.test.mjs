@@ -393,7 +393,7 @@ test('assistant routes image uploads through Groq vision', () => {
 test('assistant sends only the fields needed for recent test-result context', () => {
   const block = assistant.match(/async function resultsBlock[\s\S]*?\n}\n/);
   assert.ok(block, 'resultsBlock should exist');
-  assert.match(block[0], /SELECT score,total_questions,course_title,course_code,created_at,correct_count FROM test_results/);
+  assert.match(block[0], /SELECT score,total_questions,course_title,course_code,created_at FROM test_results/);
   assert.doesNotMatch(block[0], /select=\*/);
 });
 
