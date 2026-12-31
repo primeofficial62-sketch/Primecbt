@@ -25,6 +25,9 @@ const staffRegisterSource = await readFile(new URL('../staff-register.html', imp
 const serviceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
 const workerEntry = await readFile(new URL('../src/index.mjs', import.meta.url), 'utf8');
 const aiUsageHandler = await readFile(new URL('../src/handlers/ai-usage.mjs', import.meta.url), 'utf8');
+const aiIntelligenceHandler = await readFile(new URL('../src/handlers/ai-intelligence.mjs', import.meta.url), 'utf8');
+const learningIntelligenceHandler = await readFile(new URL('../src/handlers/learning-intelligence.mjs', import.meta.url), 'utf8');
+const d1ProviderKeys = await readFile(new URL('../src/lib/d1-provider-keys.mjs', import.meta.url), 'utf8');
 const materialsHtml = await readFile(new URL('../materials.html', import.meta.url), 'utf8');
 const learnClient = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
 const welcomePage = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -72,6 +75,20 @@ test('AI usage, provider keys and PDF explanation cache are D1-backed with Supab
   assert.doesNotMatch(aiProvider, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.ok(!aiProvider.includes("/rest/v1/api_keys"));
   assert.match(explainHandler, /page_explanations/);
+});
+
+test('AI provider-key pools used by Worker AI features are read and updated through D1', () => {
+  assert.match(d1ProviderKeys, /FROM api_keys/);
+  assert.match(d1ProviderKeys, /UPDATE api_keys/);
+  assert.match(studyTools, /listD1ProviderKeys/);
+  assert.match(studyTools, /updateD1ProviderKey/);
+  assert.match(aiIntelligenceHandler, /listD1ProviderKeys/);
+  assert.match(aiIntelligenceHandler, /updateD1ProviderKey/);
+  assert.match(learningIntelligenceHandler, /listD1ProviderKeys/);
+  const studyKeyBlock = studyTools.slice(studyTools.indexOf("async function loadGeminiKeys"), studyTools.indexOf("async function callGemini"));
+  const learningKeyBlock = learningIntelligenceHandler.slice(learningIntelligenceHandler.indexOf("async function learningProviderKeys"), learningIntelligenceHandler.indexOf("export async function learningText"));
+  const intelligenceKeyBlock = aiIntelligenceHandler.slice(aiIntelligenceHandler.indexOf("async function activeGeminiKeys"), aiIntelligenceHandler.indexOf("async function embed"));
+  assert.doesNotMatch(studyKeyBlock + learningKeyBlock + intelligenceKeyBlock, /SUPABASE_SERVICE_ROLE_KEY|\\/rest\\/v1\\/api_keys/);
 });
 
 test('student-facing AI routes enforce the matching Premium feature entitlement', () => {
