@@ -7,82 +7,107 @@ import { handleCheckins } from "../src/handlers/check-ins.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("anonymous referral clicks are hashed and deduplicated by the database RPC", async () => {
-  const original = globalThis.fetch;
-  let rpcBody = null;
-  try {
-    globalThis.fetch = async (url, options = {}) => {
-      assert.match(String(url), /\/rest\/v1\/rpc\/prime_track_referral_click$/);
-      rpcBody = JSON.parse(options.body);
-      return new Response(JSON.stringify({ ok: true, counted: true }), { status: 200 });
-    };
-    const request = new Request("https://prime-cbt.name.ng/api/referrals", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "click", code: "a".repeat(32), visitor_key: "a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6" })
-    });
-    const response = await handleReferrals(request, { SUPABASE_SERVICE_ROLE_KEY: "service-role-test" });
-    assert.equal(response.status, 200);
-    assert.equal((await response.json()).counted, true);
-    assert.equal(rpcBody.p_code, "a".repeat(32));
-    assert.match(rpcBody.p_visitor_hash, /^[a-f0-9]{64}$/);
-    assert.notEqual(rpcBody.p_visitor_hash, "visitor-1234567890abcdef");
-  } finally { globalThis.fetch = original; }
+function makeReferralDb(options = {}) {
+  const calls = [];
+  const code = options.code || "a".repeat(32);
+  const userId = options.userId || "11111111-1111-4111-8111-111111111111";
+  const ownerId = options.ownerId || "22222222-2222-4222-8222-222222222222";
+  return {
+    calls,
+    prepare(sql) {
+      const normalized = String(sql).replace(/\s+/g, " ").trim();
+      const statement = {
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          calls.push({ method: "first", sql: normalized, values: this.values });
+          if (normalized.includes("FROM referral_codes WHERE code=")) return options.codeRow === null ? null : { id: "referral-code-id", owner_auth_user_id: ownerId };
+          if (normalized.includes("FROM referral_codes WHERE owner_auth_user_id=")) return { id: "referral-code-id", code };
+          if (normalized.includes("AS clicks")) return { clicks: 3, registrations: 1, verified: 1, conversions: 0, pending_rewards: 0, rewards_delivered: 0, reward_points: 0 };
+          if (normalized.includes("FROM referrals WHERE referred_auth_user_id=")) return options.existingReferral ? { id: "existing-referral" } : null;
+          return null;
+        },
+        async all() { calls.push({ method: "all", sql: normalized, values: this.values }); return { results: [] }; },
+        async run() { calls.push({ method: "run", sql: normalized, values: this.values }); return { success: true, meta: { changes: 1 } }; }
+      };
+      return statement;
+    }
+  };
+}
+
+test("anonymous referral clicks are SHA-256 hashed and deduplicated in D1", async () => {
+  const db = makeReferralDb();
+  const request = new Request("https://prime-cbt.name.ng/api/referrals", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "click", code: "a".repeat(32), visitor_key: "a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6" })
+  });
+  const response = await handleReferrals(request, { DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  const insert = db.calls.find(call => call.method === "run" && call.sql.includes("INSERT INTO referral_clicks"));
+  assert.ok(insert);
+  assert.equal(insert.values[1], "referral-code-id");
+  assert.match(insert.values[2], /^[a-f0-9]{64}$/);
+  assert.notEqual(insert.values[2], "a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6");
+  assert.match(insert.sql, /ON CONFLICT\(referral_code_id,visitor_hash\)/);
 });
 
-test("referral dashboard RPC keeps the authenticated student identity", async () => {
-  const original = globalThis.fetch;
+test("referral dashboard validates Supabase Auth but reads all referral data from D1", async () => {
+  const original = globalThis.fetch, db = makeReferralDb();
   const calls = [];
   try {
     globalThis.fetch = async (url, options = {}) => {
       calls.push({ url: String(url), headers: options.headers || {} });
-      if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "11111111-1111-4111-8111-111111111111" }), { status: 200 });
-      assert.match(String(url), /prime_get_referral_dashboard$/);
+      assert.ok(String(url).endsWith("/auth/v1/user"));
       assert.equal(options.headers.Authorization, "Bearer student-session");
-      assert.notEqual(options.headers.apikey, "service-role-test");
-      return new Response(JSON.stringify({ code: "a".repeat(32), clicks: 2 }), { status: 200 });
+      return new Response(JSON.stringify({ id: "11111111-1111-4111-8111-111111111111" }), { status: 200 });
     };
     const request = new Request("https://prime-cbt.name.ng/api/referrals", { headers: { authorization: "Bearer student-session" } });
-    const response = await handleReferrals(request, { SUPABASE_SERVICE_ROLE_KEY: "service-role-test" });
+    const response = await handleReferrals(request, {
+      DB: db, SUPABASE_URL: "https://auth.example", SUPABASE_PUBLISHABLE_KEY: "public-key"
+    });
     const result = await response.json();
     assert.equal(response.status, 200);
     assert.equal(result.referral_url, "https://prime-cbt.name.ng/signup?ref=" + "a".repeat(32));
-    assert.equal(calls.length, 2);
+    assert.equal(result.stats.clicks, 3);
+    assert.deepEqual(result.referrals, []);
+    assert.equal(calls.length, 1);
+    assert.ok(db.calls.some(call => call.sql.includes("FROM referral_clicks")));
+    assert.ok(db.calls.some(call => call.sql.includes("FROM referrals")));
   } finally { globalThis.fetch = original; }
 });
 
-test("authenticated referral dashboard and attribution do not require service-role configuration", async () => {
-  const original = globalThis.fetch;
-  const calls = [];
+test("referral attribution is authenticated, one-time and persisted in D1", async () => {
+  const original = globalThis.fetch, db = makeReferralDb({ ownerId: "referrer-user" });
+  let authCalls = 0;
   try {
     globalThis.fetch = async (url, options = {}) => {
-      calls.push(String(url));
-      if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "33333333-3333-4333-8333-333333333333" }), { status: 200 });
+      authCalls++;
+      assert.ok(String(url).endsWith("/auth/v1/user"));
       assert.equal(options.headers.Authorization, "Bearer student-session");
-      assert.notEqual(options.headers.apikey, "service-role-test");
-      return new Response(JSON.stringify(String(url).endsWith("prime_get_referral_dashboard") ? { code: "b".repeat(32) } : { ok: true, status: "verified" }), { status: 200 });
+      return new Response(JSON.stringify({ id: "new-student-user" }), { status: 200 });
     };
-    const env = {};
-    const get = await handleReferrals(new Request("https://prime-cbt.name.ng/api/referrals", { headers: { authorization: "Bearer student-session" } }), env);
-    assert.equal(get.status, 200);
-    assert.ok((await get.json()).referral_url.includes("/signup?ref="));
-    const post = await handleReferrals(new Request("https://prime-cbt.name.ng/api/referrals", {
+    const request = new Request("https://prime-cbt.name.ng/api/referrals", {
       method: "POST", headers: { authorization: "Bearer student-session", "content-type": "application/json" },
-      body: JSON.stringify({ action: "attribute", code: "b".repeat(32) })
-    }), env);
-    assert.equal(post.status, 200);
-    assert.equal((await post.json()).status, "verified");
-    assert.equal(calls.filter(url => url.endsWith("/auth/v1/user")).length, 2);
+      body: JSON.stringify({ action: "attribute", code: "a".repeat(32) })
+    });
+    const response = await handleReferrals(request, {
+      DB: db, SUPABASE_URL: "https://auth.example", SUPABASE_PUBLISHABLE_KEY: "public-key"
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, attributed: true });
+    assert.equal(authCalls, 1);
+    const insert = db.calls.find(call => call.method === "run" && call.sql.includes("INSERT INTO referrals"));
+    assert.ok(insert);
+    assert.equal(insert.values[2], "referrer-user");
+    assert.equal(insert.values[3], "new-student-user");
   } finally { globalThis.fetch = original; }
 });
 
-test("anonymous referral click tracking still requires the service-role secret", async () => {
-  const response = await handleReferrals(new Request("https://prime-cbt.name.ng/api/referrals", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action: "click", code: "c".repeat(32), visitor_key: "a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6" })
-  }), {});
+test("referral endpoints fail closed when D1 is unavailable", async () => {
+  const response = await handleReferrals(new Request("https://prime-cbt.name.ng/api/referrals"), {});
   assert.equal(response.status, 503);
 });
-
 test("check-in GET and POST use the signed-in user's JWT for auth.uid RPCs", async () => {
   const original = globalThis.fetch;
   const called = [];
