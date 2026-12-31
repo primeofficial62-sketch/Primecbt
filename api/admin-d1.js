@@ -10,6 +10,7 @@ const TABLES = Object.freeze({
   premium_unlimited_users: ['user_id','email','granted_at','granted_by'],
   premium_subscription_audit: ['id','actor_email','actor_role','action','target_user_id','target_email','previous_state','new_state','created_at']
 });
+const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'] });
 const CONFLICT_KEYS = Object.freeze({
   admin_config: ['id'], admin_settings: ['key'], admin_subadmins: ['user_id'],
   admin_subadmin_invites: ['id'], admin_subadmin_activity: ['id'],
@@ -47,6 +48,15 @@ function normalizeRow(table, row) {
   if (!keys.length || keys.some(k => !allowed.includes(k))) fail('Unsupported D1 write column.');
   return row;
 }
+function decodeRows(table, data) {
+  const jsonColumns = JSON_COLUMNS[table] || [];
+  return (data || []).map(row => {
+    const out = { ...row };
+    for (const key of jsonColumns) if (typeof out[key] === 'string') { try { out[key] = JSON.parse(out[key]); } catch { /* preserve malformed legacy values for diagnosis */ } }
+    return out;
+  });
+}
+function bindValue(value) { return value === undefined ? null : typeof value === 'object' && value !== null ? JSON.stringify(value) : value; }
 function response(data, status = 200) {
   return { data, res: { status, headers: new Headers({ 'content-type': 'application/json' }) } };
 }
@@ -79,7 +89,7 @@ async function adminD1(path, opts, db) {
   const limit = limitRaw == null ? null : Number(limitRaw);
   if (limit != null && (!Number.isInteger(limit) || limit < 0 || limit > 5000)) fail('Invalid D1 limit.');
   const limitSql = limit == null ? '' : ' LIMIT ' + limit;
-  if (method === 'GET') return response(await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + orderSql + limitSql, where.values));
+  if (method === 'GET') return response(decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + orderSql + limitSql, where.values)));
   if (method === 'POST') {
     const input = Array.isArray(opts.body) ? opts.body : [opts.body];
     if (!input.length || input.length > 500) fail('Invalid D1 insert batch.');
@@ -96,11 +106,11 @@ async function adminD1(path, opts, db) {
       if (upsert && updateKeys.length) sql += ' ON CONFLICT (' + conflict.join(',') + ') DO UPDATE SET ' + updateKeys.map(k => k + '=excluded.' + k).join(',');
       else if (upsert) sql += ' ON CONFLICT (' + conflict.join(',') + ') DO NOTHING';
       else sql += ' ON CONFLICT DO NOTHING';
-      await execute(db, sql, keys.map(k => row[k] === undefined ? null : typeof row[k] === 'object' && row[k] !== null ? JSON.stringify(row[k]) : row[k]));
+      await execute(db, sql, keys.map(k => bindValue(row[k])));
       const keyValues = conflict.map(k => row[k]);
       if (keyValues.every(v => v !== undefined)) {
         const found = await rows(db, 'SELECT * FROM ' + table + ' WHERE ' + conflict.map(k => k + '=?').join(' AND ') + ' LIMIT 1', keyValues);
-        if (found[0]) saved.push(found[0]);
+        if (found[0]) saved.push(...decodeRows(table, [found[0]]));
       }
     }
     return response(saved, 201);
@@ -109,13 +119,13 @@ async function adminD1(path, opts, db) {
     const row = normalizeRow(table, opts.body), keys = Object.keys(row);
     if (!where.sql) fail('D1 updates require an explicit filter.');
     await execute(db, 'UPDATE ' + table + ' SET ' + keys.map(k => k + '=?').join(',') + where.sql, [...keys.map(k => row[k] === undefined ? null : typeof row[k] === 'object' && row[k] !== null ? JSON.stringify(row[k]) : row[k]), ...where.values]);
-    return response(await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + orderSql + limitSql, where.values));
+    return response(decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + orderSql + limitSql, where.values)));
   }
   if (method === 'DELETE') {
     if (!where.sql) fail('D1 deletes require an explicit filter.');
     const before = await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + limitSql, where.values);
     await execute(db, 'DELETE FROM ' + table + where.sql + limitSql, where.values);
-    return response(before);
+    return response(decodeRows(table, before));
   }
   fail('Unsupported D1 Admin API method: ' + method, 405);
 }
