@@ -1,0 +1,57 @@
+name: Admin D1 adapter tests
+
+on:
+  pull_request:
+    paths:
+      - "api/admin.js"
+      - "api/admin-d1.js"
+      - "migrations/0005_admin_panel_control_plane.sql"
+      - "tests/admin-d1-adapter.test.mjs"
+      - ".github/workflows/admin-d1-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "api/admin.js"
+      - "api/admin-d1.js"
+      - "migrations/0005_admin_panel_control_plane.sql"
+      - "tests/admin-d1-adapter.test.mjs"
+      - ".github/workflows/admin-d1-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  admin-d1-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Admin API and D1 adapter syntax
+        run: |
+          node --check api/admin.js
+          node --check api/admin-d1.js
+      - name: Run Admin D1 adapter contract tests
+        run: node --test tests/admin-d1-adapter.test.mjs
+      - name: Validate additive D1 migration SQL
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          db = sqlite3.connect(':memory:')
+          db.executescript(Path('migrations/0005_admin_panel_control_plane.sql').read_text())
+          expected = {
+              'admin_config', 'admin_settings', 'admin_subadmins',
+              'admin_subadmin_invites', 'admin_subadmin_activity',
+              'app_flags', 'premium_unlimited_users',
+              'premium_subscription_audit'
+          }
+          actual = {r[0] for r in db.execute(
+              "SELECT name FROM sqlite_master WHERE type='table'"
+          )}
+          missing = expected - actual
+          if missing:
+              raise SystemExit('Missing D1 tables: ' + ', '.join(sorted(missing)))
+          print('Validated all eight Admin control-plane tables.')
+          PY
