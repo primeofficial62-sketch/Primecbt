@@ -443,6 +443,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/prime-auth.js?v=20261231-central-auth"></script>
 <script src="analytics.js" defer></script>
 <script src="profile-gate.js"></script>
 <script src="academics.js?v=20261229"></script>
@@ -826,17 +827,9 @@ window.PRIME_INSTITUTIONS = { data: {"university":[["Abdulkadir Kure University,
 ["Zamfara State College of Education, Maru","S","Zamfara"]],"other":[]} };
 </script>
 <script>
-  // ========== SUPABASE CLIENT ==========
-  const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  const supabaseClient = (window.supabase && window.supabase.createClient)
-    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
-    : (function () {
-        const fail = () => Promise.resolve({ data: null, error: { message: 'Failed to fetch' } });
-        const q = { select: () => q, eq: () => q, then: (ok) => fail().then(ok) };
-        return { from: () => q, auth: new Proxy({ onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), getSession: () => Promise.resolve({ data: { session: null } }) }, { get: (t, k) => k in t ? t[k] : fail }) };
-      })();
-
+  // One shared PRIME Auth client. No page may create a second Supabase client.
+  const supabaseClient = window.PrimeAuth && window.PrimeAuth.client;
+  if (!supabaseClient) throw new Error('PRIME Auth client failed to initialize.');
   window.primeReferralAuthClient = supabaseClient;
 
   async function authRequest(run) {
@@ -1195,92 +1188,10 @@ switcher.dataset.mode = mode;
   let academicsRefreshTimer = null;
   let academicsHasRemoteData = false;
 
-  async function loadAcademics() {
-    // The admin Institutions editor stores each institution's faculty/department
-    // structure in public.institutions.faculties. Read that same record first so
-    // changes made in Admin are the source used by registration.
-    if (!supabaseClient || typeof supabaseClient.from !== 'function') return;
-    if (academicsRefreshPromise) return academicsRefreshPromise;
-
-    academicsRefreshPromise = (async () => {
-      let timeoutId;
-      try {
-        const timeout = new Promise((_, reject) => {
-          timeoutId = setTimeout(() => reject(new Error('Academic background refresh timed out')), 8000);
-        });
-        const request = (async () => {
-          const institutionResult = await supabaseClient.from('institutions')
-            .select('name,label,faculties')
-            .eq('name', FUNAAB_SCHOOL)
-            .eq('is_active', true)
-            .maybeSingle();
-          if (!institutionResult.error && institutionResult.data) {
-            const faculties = Array.isArray(institutionResult.data.faculties)
-              ? institutionResult.data.faculties : [];
-            const adminList = faculties
-              .map(faculty => ({
-                name: String(faculty.name || '').trim(),
-                departments: Array.isArray(faculty.departments)
-                  ? faculty.departments.map(name => String(name || '').trim()).filter(Boolean) : []
-              }))
-              .filter(faculty => faculty.name);
-            if (adminList.length) return adminList;
-          }
-
-          // Compatibility fallback for installations still using the older
-          // normalized colleges/departments tables.
-          const [c, d] = await Promise.all([
-            supabaseClient.from('colleges').select('id,name,sort_order').eq('is_active', true),
-            supabaseClient.from('departments').select('name,college_id,sort_order').eq('is_active', true)
-          ]);
-          if (c.error || d.error || !Array.isArray(c.data) || !c.data.length || !Array.isArray(d.data)) {
-            throw (c.error || d.error || new Error('Academic lists are unavailable'));
-          }
-          const bySort = (a, b) =>
-            ((a.sort_order ?? 999) - (b.sort_order ?? 999)) ||
-            String(a.name || '').localeCompare(String(b.name || ''));
-          const departmentsByCollege = new Map();
-          d.data.forEach(department => {
-            if (!departmentsByCollege.has(department.college_id)) {
-              departmentsByCollege.set(department.college_id, []);
-            }
-            departmentsByCollege.get(department.college_id).push(department);
-          });
-          return c.data.slice().sort(bySort).map(college => ({
-            name: college.name,
-            departments: (departmentsByCollege.get(college.id) || [])
-              .slice().sort(bySort).map(department => department.name)
-          }));
-        })();
-        const live = await Promise.race([request, timeout]);
-        if (!Array.isArray(live) || !live.length) throw new Error('No active colleges are available');
-        academics = live;
-        academicsHasRemoteData = true;
-        // Preserve the student's current selection while applying the refresh.
-        fillColleges(regCollege.value);
-      } catch (error) {
-        if (!academicsHasRemoteData) {
-          console.warn('PRIME CBT academic background refresh skipped; bundled data remains active.', error);
-        }
-      } finally {
-        if (timeoutId) clearTimeout(timeoutId);
-      }
-    })();
-
-    try {
-      await academicsRefreshPromise;
-    } finally {
-      academicsRefreshPromise = null;
-    }
-  }
-
-  function scheduleAcademicsRefresh() {
-    if (academicsRefreshTimer) clearTimeout(academicsRefreshTimer);
-    academicsRefreshTimer = setTimeout(() => {
-      academicsRefreshTimer = null;
-      loadAcademics();
-    }, 450);
-  }
+  // Academic catalogues are not read from Supabase Auth. Bundled academic
+  // reference data remains available while the application catalogue moves to D1.
+  async function loadAcademics() { return; }
+  function scheduleAcademicsRefresh() { return; }
 
   // ========== DROPDOWNS THAT ALWAYS OPEN DOWNWARD ==========
   // Phone browsers decide for themselves whether a native <select> list opens
