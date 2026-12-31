@@ -23,7 +23,7 @@ try {
   `);
 
   const files = (await readdir(migrationsDir))
-    .filter(name => /^\\d{4}_[a-z0-9_]+\\.sql$/i.test(name))
+    .filter(name => name.endsWith(".sql") && name.slice(0,4).length === 4 && [...name.slice(0,4)].every(char => char >= "0" && char <= "9") && name[4] === "_")
     .sort();
 
   if (!files.length) throw new Error("No Turso SQL migrations were found.");
