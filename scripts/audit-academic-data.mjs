@@ -46,7 +46,8 @@ async function audit(label, query) {
   console.log(`\n[${label}] academic table inventory`);
   console.log("present_expected_tables:", expectedTables.filter(name => present.has(name)).join(",") || "(none)");
   console.log("missing_expected_tables:", expectedTables.filter(name => !present.has(name)).join(",") || "(none)");
-  const tablesToCount = label === "Cloudflare D1" ? [...expectedTables, ...d1OperationalContentTables] : expectedTables;\n  for (const table of tablesToCount) {
+  const tablesToCount = label === "Cloudflare D1" ? [...expectedTables, ...d1OperationalContentTables] : expectedTables;
+  for (const table of tablesToCount) {
     if (!present.has(table)) {
       console.log(`rows.${table}: MISSING_TABLE`);
       continue;
