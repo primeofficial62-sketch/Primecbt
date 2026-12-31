@@ -32,8 +32,8 @@ test("All Basic premium features draw from one three-use Lagos-day counter", () 
 
 test("AI Tutor and other metered AI paths reserve quota server-side", () => {
   assert.match(worker, /return body\.learning_mode === true \? "learn_ai_tutor" : "ai_tutor"/);
-  assert.match(worker, /prime_reserve_ai_usage/);
-  assert.match(sharedMigration, /prime_reserve_ai_usage\(text,uuid\)/);
+  assert.match(worker, /reserveAiUsage/);
+  assert.match(worker, /finishAiUsageReservationD1/);
   assert.match(sharedMigration, /reserve_ai_explanation\(text\)/);
   assert.match(pdf, /reserve_ai_explanation/);
   assert.match(sharedMigration, /feature_flags''->>''ai_pdf_explanations/);
