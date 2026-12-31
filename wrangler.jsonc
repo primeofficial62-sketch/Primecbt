@@ -21,6 +21,22 @@
       "bucket_name": "prime-cbt-pdfs"
     }
   ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PRIME_CBT",
+        "class_name": "PrimeCBT"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-prime-cbt-sqlite",
+      "new_sqlite_classes": [
+        "PrimeCBT"
+      ]
+    }
+  ],
   "triggers": {
     "crons": [
       "* * * * *",
