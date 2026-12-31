@@ -408,36 +408,47 @@ async function loadTopics(course) {
   // courses and PDF topics were requested one after another, multiplying delay
   // on mobile data. Each source is bounded and optional.
   const jobs = [];
+  const idsKey = ids.map(String).sort().join('-');
   if (ids.length && !['agr207','frm211'].includes(String(code||'').toLowerCase().replace(/[^a-z0-9]+/g,''))) {
-    jobs.push(sb.from('course_syllabus_topics')
-      .select('id,course_id,title,description,sort_order').in('course_id', ids)
-      .eq('status', 'published').order('sort_order', { ascending: true })
-      .then(result => {
-        if (result.error) throw result.error;
-        (result.data || []).forEach(t => add({ topic:t.title, description:t.description||'', topic_key:t.id, question_count:0, focused_count:0, syllabus_topic_id:t.id }, 'syllabus'));
-      }).catch(e => console.warn('Could not load course syllabus topics.', e)));
+    jobs.push(getLocalCachedValue('topics', 'syllabus-' + idsKey, async () => {
+      const result = await sb.from('course_syllabus_topics')
+        .select('id,course_id,title,description,sort_order').in('course_id', ids)
+        .eq('status', 'published').order('sort_order', { ascending: true });
+      if (result.error) throw result.error;
+      return result.data || [];
+    }, 10 * 60 * 1000).then(topics => {
+      (topics || []).forEach(t => add({ topic:t.title, description:t.description||'', topic_key:t.id, question_count:0, focused_count:0, syllabus_topic_id:t.id }, 'syllabus'));
+    }).catch(e => console.warn('Could not load course syllabus topics.', e)));
 
-    jobs.push(sb.from('department_courses')
-      .select('id,course_id,course_code,course_title').in('course_id', ids)
-      .then(async result => {
-        if (result.error) throw result.error;
-        const departments = result.data || [];
-        if (!departments.length) return;
-        const topicResult = await sb.from('learning_topics')
-          .select('id,department_course_id,title,description,sort_order')
-          .in('department_course_id', departments.map(x=>x.id))
-          .eq('status','published').order('sort_order',{ascending:true});
-        if (topicResult.error) throw topicResult.error;
-        const dcById = new Map(departments.map(x=>[String(x.id),x]));
-        (topicResult.data||[]).forEach(t=>add({topic:t.title,description:t.description||'',topic_key:t.id,question_count:0,focused_count:0,lesson_topic_id:t.id,department_course_id:t.department_course_id,department_course:dcById.get(String(t.department_course_id))},'lessons'));
-      }).catch(e => console.warn('Could not load native learning topics.', e)));
+    jobs.push(getLocalCachedValue('topics', 'native-' + idsKey, async () => {
+      const result = await sb.from('department_courses')
+        .select('id,course_id,course_code,course_title').in('course_id', ids);
+      if (result.error) throw result.error;
+      const departments = result.data || [];
+      if (!departments.length) return [];
+      const topicResult = await sb.from('learning_topics')
+        .select('id,department_course_id,title,description,sort_order')
+        .in('department_course_id', departments.map(x=>x.id))
+        .eq('status','published').order('sort_order',{ascending:true});
+      if (topicResult.error) throw topicResult.error;
+      const dcById = new Map(departments.map(x=>[String(x.id),x]));
+      return (topicResult.data || []).map(t => ({
+        topic:t.title, description:t.description||'', topic_key:t.id, question_count:0,
+        focused_count:0, lesson_topic_id:t.id, department_course_id:t.department_course_id,
+        department_course:dcById.get(String(t.department_course_id))
+      }));
+    }, 10 * 60 * 1000).then(topics => {
+      (topics || []).forEach(t => add(t, 'lessons'));
+    }).catch(e => console.warn('Could not load native learning topics.', e)));
   }
   if (code) {
-    jobs.push(rpcWithRetry('get_course_topics', { p_code: code })
-      .then(({ data, error }) => {
-        if (error) throw error;
-        (data || []).forEach(t => add(t, 'pdf'));
-      }).catch(e => console.warn('Could not load PDF-derived course topics.', e)));
+    jobs.push(getLocalCachedValue('topics', 'pdf-' + code.toLowerCase().replace(/[^a-z0-9]+/g,''), async () => {
+      const result = await rpcWithRetry('get_course_topics', { p_code: code });
+      if (result.error) throw result.error;
+      return result.data || [];
+    }, 10 * 60 * 1000).then(topics => {
+      (topics || []).forEach(t => add(t, 'pdf'));
+    }).catch(e => console.warn('Could not load PDF-derived course topics.', e)));
   }
   await Promise.allSettled(jobs);
   topicCache[cacheKey] = { state: rows.length ? 'ready' : 'error', rows: rows, source: rows.map(x=>x.source).filter((x,i,a)=>a.indexOf(x)===i).join('+') || 'none', error: rows.length ? '' : 'No topics or readable course PDF topics are available yet.' };
