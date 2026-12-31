@@ -99,3 +99,22 @@ test("Google OAuth click handlers surface failures and restore the button", () =
     assert.match(source, /Google sign-in did not start/, name);
   }
 });
+
+
+test("email sign-in waits for initial Supabase session restoration and routes without an arbitrary delay", () => {
+  const login = read("login.html");
+  const auth = read("auth.html");
+  for (const source of [login, auth]) {
+    assert.match(source, /await window\.PrimeAuth\.waitForInitialSession\(\);/);
+    assert.match(source, /routeAfterAuth\(data\.session\)/);
+    assert.doesNotMatch(source, /setTimeout\(\(\) => routeAfterAuth\(data\.session\), 700\)/);
+  }
+});
+
+test("OAuth callback pages hide the sign-in UI until callback routing completes", () => {
+  for (const name of ["login.html", "auth.html"]) {
+    const source = read(name);
+    assert.match(source, /document\.documentElement\.style\.visibility = 'hidden'/);
+    assert.match(source, /document\.documentElement\.style\.visibility = ''/);
+  }
+});

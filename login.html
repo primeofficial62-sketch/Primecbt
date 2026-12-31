@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('oauth') === '1' || params.has('code')) {
+        document.documentElement.style.visibility = 'hidden';
+      }
+    })();
+  </script>
 <meta name="robots" content="noindex, nofollow">
   <title>PRIME CBT — Sign In</title>
   <link rel="icon" type="image/svg+xml" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
@@ -1914,6 +1922,9 @@ const meta = {
 
     setLoading(btn, true);
 
+    // Do not race password sign-in against Supabase's first persisted-session restore.
+    await window.PrimeAuth.waitForInitialSession();
+
     let { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
       email: email,
       password: password
@@ -1982,8 +1993,16 @@ const meta = {
 
     if (window.PrimeAnalytics) PrimeAnalytics.track('login', { method: 'email' });
     markReturningUser();
-    showToast('Logged in successfully!', 'success');
-    setTimeout(() => routeAfterAuth(data.session), 700);
+    // Route as soon as Supabase has returned the authenticated session.
+    if (!data || !data.session) {
+      const current = await authRequest(() => supabaseClient.auth.getSession());
+      if (current.error || !current.data || !current.data.session) {
+        showToast('Your login was accepted, but your session is still loading. Please try again.', 'error', 6500);
+        return;
+      }
+      data = { session: current.data.session };
+    }
+    routeAfterAuth(data.session);
   });
   
   // ========== EMAIL VERIFICATION CODE ==========
@@ -2310,7 +2329,7 @@ resendResetLink.addEventListener('click', async (e) => {
     goNext(true);
   }
   // Auth UI is visible immediately; session restoration runs in the background.
-  const showPage = () => {};
+  const showPage = () => { document.documentElement.style.visibility = ''; };
 
   // Detect a return from Google (PKCE "?code=" or implicit "#access_token=" or an error)
   const returnParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
