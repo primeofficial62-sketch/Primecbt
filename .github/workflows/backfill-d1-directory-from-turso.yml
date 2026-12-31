@@ -1,6 +1,12 @@
 name: PRIME CBT D1 Directory Backfill
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - scripts/backfill-d1-directory-from-turso.mjs
+      - .github/workflows/backfill-d1-directory-from-turso.yml
   push:
     branches:
       - main
