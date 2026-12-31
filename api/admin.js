@@ -7906,36 +7906,49 @@ const actions = {
 
   async notify(req, res, b) {
     await requireAuth(req);
+    const db = req.workerEnv && req.workerEnv.DB;
+    if (!db) throw new HttpError(503, 'Cloudflare D1 is unavailable.');
     const title = String(b.title || '').trim().slice(0, 120);
     if (!title) throw new HttpError(400, 'Add a title.');
-    const base = { title: title, body: String(b.body || '').slice(0, 600), type: ['info', 'exam', 'study', 'community', 'welcome', 'announcement'].indexOf(b.type) > -1 ? b.type : 'info' };
+    const type = ['info', 'exam', 'study', 'community', 'welcome', 'announcement'].indexOf(b.type) > -1 ? b.type : 'info';
     let ids;
-    if (b.to === 'all') ids = ((await sb('/rest/v1/profiles?select=id&limit=20000')).data || []).map(function (x) { return x.id; });
-    else if (isId(String(b.to))) ids = [b.to];
-    else throw new HttpError(400, 'Choose who to send to.');
-    for (let i = 0; i < ids.length; i += 500) {
-      await sb('/rest/v1/notifications', { method: 'POST', body: ids.slice(i, i + 500).map(function (id) { return Object.assign({ user_id: id }, base); }) });
+    if (b.to === 'all') {
+      const result = await db.prepare('SELECT auth_user_id FROM student_profiles WHERE profile_status = ?').bind('active').all();
+      ids = (result.results || []).map(function (x) { return x.auth_user_id; });
+    } else if (isId(String(b.to))) {
+      const exists = await db.prepare('SELECT auth_user_id FROM student_profiles WHERE auth_user_id = ? AND profile_status = ? LIMIT 1').bind(String(b.to), 'active').first();
+      if (!exists) throw new HttpError(404, 'Student account was not found.');
+      ids = [exists.auth_user_id];
+    } else throw new HttpError(400, 'Choose who to send to.');
+    const body = String(b.body || '').slice(0, 600);
+    for (let i = 0; i < ids.length; i += 100) {
+      const statements = ids.slice(i, i + 100).map(function (id) {
+        return db.prepare('INSERT INTO notifications (id, recipient_auth_user_id, notification_type, title, body, metadata_json) VALUES (?, ?, ?, ?, ?, ?)')
+          .bind(crypto.randomUUID(), id, type, title, body, JSON.stringify({ source: 'admin_broadcast', type: type }));
+      });
+      if (statements.length) await db.batch(statements);
     }
     return { sent: ids.length };
   },
 
   async notif_history(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/notifications?select=title,body,type,created_at&order=created_at.desc&limit=2000')).data || [];
-    const groups = {}, order = [];
-    rows.forEach(function (r) {
-      const k = r.title + '\u0001' + (r.body || '');
-      if (!groups[k]) { groups[k] = { title: r.title, body: r.body || '', type: r.type, count: 0, last_at: r.created_at }; order.push(k); }
-      groups[k].count++;
-    });
-    return { items: order.slice(0, 30).map(function (k) { return groups[k]; }) };
+    const db = req.workerEnv && req.workerEnv.DB;
+    if (!db) throw new HttpError(503, 'Cloudflare D1 is unavailable.');
+    const result = await db.prepare("SELECT title, body, notification_type AS type, COUNT(*) AS count, MAX(created_at) AS last_at FROM notifications WHERE json_extract(metadata_json, '$.source') = 'admin_broadcast' GROUP BY title, body, notification_type ORDER BY last_at DESC LIMIT 30").all();
+    return { items: result.results || [] };
   },
 
   async del_notifs(req, res, b) {
     await requireAuth(req);
+    const db = req.workerEnv && req.workerEnv.DB;
+    if (!db) throw new HttpError(503, 'Cloudflare D1 is unavailable.');
     if (!b.title) throw new HttpError(400, 'Missing title.');
-    const body = b.body ? 'body=eq.' + enc(b.body) : 'or=(body.is.null,body.eq.)';
-    await sb('/rest/v1/notifications?title=eq.' + enc(b.title) + '&' + body, { method: 'DELETE' });
+    if (b.body) {
+      await db.prepare("DELETE FROM notifications WHERE title = ? AND body = ? AND json_extract(metadata_json, '$.source') = 'admin_broadcast'").bind(String(b.title), String(b.body)).run();
+    } else {
+      await db.prepare("DELETE FROM notifications WHERE title = ? AND (body IS NULL OR body = '') AND json_extract(metadata_json, '$.source') = 'admin_broadcast'").bind(String(b.title)).run();
+    }
     return { ok: true };
   },
 
