@@ -1380,3 +1380,18 @@ test('Admin exam result analytics read from the canonical D1 exam ledger', () =>
   assert.ok(adminD1.includes("test_results: ['id','user_id','course_code','course_title','score','total_questions','created_at']"));
   assert.ok(adminD1.includes("table === 'test_results' && method !== 'GET'"));
 });
+
+
+test('Admin staff lookup and unlimited-access checks read student profiles from D1', () => {
+  assert.ok(admin.includes('async function listD1StudentProfilesByIds(userIds)'));
+  assert.ok(admin.includes('FROM student_profiles'));
+  const lookup = admin.slice(admin.indexOf('  async subadmin_lookup('), admin.indexOf('  async subadmin_invite_create('));
+  assert.ok(lookup.includes('listD1StudentProfilesByIds([user.id])'));
+  assert.ok(!lookup.includes('/rest/v1/profiles'));
+  const staffList = admin.slice(admin.indexOf('  async subadmin_list('), admin.indexOf('  async subadmin_activity_list('));
+  assert.ok(staffList.includes('listD1StudentProfilesByIds(ids)'));
+  assert.ok(!staffList.includes('/rest/v1/profiles'));
+  const unlimitedGrant = admin.slice(admin.indexOf('  async premium_unlimited_grant('), admin.indexOf('  async premium_unlimited_revoke('));
+  assert.ok(unlimitedGrant.includes('listD1StudentProfilesByIds([user.id])'));
+  assert.ok(!unlimitedGrant.includes('/rest/v1/profiles'));
+});
