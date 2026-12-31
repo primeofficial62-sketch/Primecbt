@@ -3,7 +3,7 @@ name: PRIME CBT Read-only Academic Data Audit
 on:
   push:
     branches:
-      - audit/academic-data-readonly
+      - main
     paths:
       - scripts/audit-academic-data.mjs
       - .github/workflows/academic-data-audit.yml
@@ -15,7 +15,7 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout audit branch
+      - name: Checkout production branch
         uses: actions/checkout@v4
 
       - name: Set up Node.js
