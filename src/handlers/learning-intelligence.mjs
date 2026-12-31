@@ -140,8 +140,8 @@ export async function handleLearningIntelligence(request, env) {
   if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 50000) return json({ error: "Learning request is too large." }, 413);
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const url = String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return json({ error: "Please sign in to use learning intelligence." }, 401);
   const auth = await supa(url, key, token, "/auth/v1/user");
