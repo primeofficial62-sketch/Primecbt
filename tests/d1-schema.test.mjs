@@ -32,3 +32,17 @@ test('migration notes keep Supabase authentication and D1 application records se
   assert.ok(architecture.includes('Cloudflare D1 (binding DB) is the system of record'));
   assert.ok(architecture.includes('No old-Supabase export is assumed'));
 });
+
+const adminControlSchema = await readFile(new URL('../migrations/0005_admin_panel_control_plane.sql', import.meta.url), 'utf8');
+
+test('D1 Admin Panel control-plane migration includes PIN, sub-admin, settings and audit storage', () => {
+  for (const table of ['admin_config','admin_settings','admin_subadmins','admin_subadmin_invites','admin_subadmin_activity','app_flags','premium_unlimited_users','premium_subscription_audit']) {
+    assert.ok(adminControlSchema.includes('CREATE TABLE IF NOT EXISTS ' + table + ' ('), 'missing Admin Panel table: ' + table);
+  }
+  assert.match(adminControlSchema, /pin_hash TEXT/);
+  assert.match(adminControlSchema, /failed_attempts INTEGER/);
+  assert.match(adminControlSchema, /locked_until TEXT/);
+  assert.match(adminControlSchema, /session_version INTEGER/);
+  assert.match(adminControlSchema, /CHECK \(json_valid\(permissions\)\)/);
+  assert.doesNotMatch(adminControlSchema, /INSERT INTO admin_config[\\s\\S]*pin_hash|DROP TABLE|DELETE FROM/i);
+});
