@@ -4,7 +4,7 @@ import { listD1ProviderKeys, updateD1ProviderKey } from "../src/lib/d1-provider-
 // Cloudflare Worker module: /api/assistant (Groq-powered PRIME CBT AI Tutor)
 // Save as:  api/assistant.js
 //
-// Groq API keys are loaded server-side from the existing Supabase api_keys pool or Worker secret.
+// Provider keys, student context, learning progress and exam results are loaded server-side from D1.
 
 
 export default function createAssistantHandler(env) {
