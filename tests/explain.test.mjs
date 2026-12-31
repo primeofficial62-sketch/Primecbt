@@ -14,11 +14,11 @@ test("explain rejects non-POST requests", async () => {
 test("explain fails closed when required Supabase keys are missing", async () => {
   const response = await handleExplain(new Request("https://prime-cbt.name.ng/api/explain", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", authorization: "Bearer test-token" },
     body: JSON.stringify({})
   }), {});
-  assert.equal(response.status, 500);
-  assert.deepEqual(await response.json(), { error: "AI is not configured yet." });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "PDF AI is not connected to the current Auth and D1 services.", code: "AI_CONFIGURATION_MISSING" });
 });
 
 test("explain rejects requests without a student bearer token", async () => {
