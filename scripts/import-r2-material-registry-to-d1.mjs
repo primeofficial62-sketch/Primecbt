@@ -118,7 +118,7 @@ if (sourceRows.length !== r2Objects.length || r2Objects.length !== r2ByKey.size)
 for (const row of sourceRows) {
   const key = String(row.storage_key || "");
   const object = r2ByKey.get(key);
-  if (!key.startsWith("course-materials/") || !object) throw new Error("A registry storage key is missing from the R2 bucket; no writes performed.");
+  if (!key.startsWith("course-materials/") || !object) throw new Error("A registry storage key is missing from the R2 bucket; no writes performed.");\n  if (row.storage_bucket && String(row.storage_bucket) !== bucket) throw new Error("A registry row references an unexpected R2 bucket; no writes performed.");
   if (Number(row.size_bytes || 0) !== object.size) throw new Error(`R2 size mismatch for registry row ${row.id}; no writes performed.`);
   if (row.source_etag && object.etag && normalizeEtag(row.source_etag) !== object.etag) {
     throw new Error(`R2 ETag mismatch for registry row ${row.id}; no writes performed.`);
