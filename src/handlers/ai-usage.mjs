@@ -14,9 +14,13 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
 });
-const dayKey = (date = new Date()) => new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit"
-}).format(date);
+const dayKey = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return value.year + "-" + value.month + "-" + value.day;
+};
 const dayStartIso = (key) => new Date(key + "T00:00:00+01:00").toISOString();
 const parseJson = (value, fallback = {}) => {
   if (value && typeof value === "object") return value;
@@ -103,7 +107,12 @@ async function reserveAiUsage(request, env, featureKey, reservationId) {
       return { denied: null, reservationId, token: auth.token, resumed: true };
     }
 
-    const featureSlots = AI_FEATURES.map(() => "?").join(",");
+    const countedFeatures = state.tier === "basic"
+      ? AI_FEATURES
+      : (featureKey === "ai_tutor" || featureKey === "learn_ai_tutor" ? ["ai_tutor", "learn_ai_tutor"] : [featureKey]);
+    const featureSlots = countedFeatures.map(() => "?").join(",");
+    const nowPlaceholder = countedFeatures.length + 7;
+    const limitPlaceholder = countedFeatures.length + 8;
     const sql = `
       INSERT INTO ai_usage_reservations (id,auth_user_id,feature_key,status,period_key,expires_at)
       SELECT ?1,?2,?3,'reserved',?4,?5
@@ -113,13 +122,13 @@ async function reserveAiUsage(request, env, featureKey, reservationId) {
             AND feature_key IN (${featureSlots}))
         +
         (SELECT COUNT(*) FROM ai_usage_reservations
-          WHERE auth_user_id=?2 AND period_key=?4 AND status='reserved' AND expires_at>?24)
-        < ?${AI_FEATURES.length + 8}
+          WHERE auth_user_id=?2 AND period_key=?4 AND status='reserved' AND expires_at>?${nowPlaceholder})
+        < ?${limitPlaceholder}
       ON CONFLICT(id) DO NOTHING
     `;
     const values = [reservationId, auth.user.id, featureKey, today,
       new Date(now.getTime() + 10 * 60 * 1000).toISOString(), start,
-      ...AI_FEATURES, nowIso, state.limit];
+      ...countedFeatures, nowIso, state.limit];
     const inserted = await db.prepare(sql).bind(...values).run();
     if (Number(inserted.meta?.changes || 0) === 1) {
       return { denied: null, reservationId, token: auth.token };
@@ -129,7 +138,7 @@ async function reserveAiUsage(request, env, featureKey, reservationId) {
         (SELECT COUNT(*) FROM ai_usage_events WHERE auth_user_id=?1 AND outcome='success' AND created_at>=?2 AND feature_key IN (${featureSlots}))
         +
         (SELECT COUNT(*) FROM ai_usage_reservations WHERE auth_user_id=?1 AND period_key=?3 AND status='reserved' AND expires_at>?4) AS used
-    `).bind(auth.user.id, start, today, nowIso, ...AI_FEATURES).first();
+    `).bind(auth.user.id, start, today, nowIso, ...countedFeatures).first();
     const used = Number(countRow?.used || 0);
     return { denied: json({
       error: "You've used all " + state.limit + " included uses today. Your shared daily allowance resets at midnight (Lagos time).",
