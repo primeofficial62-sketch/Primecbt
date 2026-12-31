@@ -3,8 +3,8 @@ export async function handleYearReview(request,env){
  if(!["GET","POST"].includes(request.method)) return json({error:"Method not allowed."},405);
  const token=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
  if(!token) return json({error:"Please sign in to view your Year in Review."},401);
- const base=String(env.SUPABASE_URL||"https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/,"");
- const key=env.SUPABASE_PUBLISHABLE_KEY||"sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+ const base=String(env.SUPABASE_URL||"https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/,"");
+ const key=env.SUPABASE_PUBLISHABLE_KEY||"sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
  try{
   const auth=await fetch(base+"/auth/v1/user",{headers:{apikey:key,authorization:"Bearer "+token},signal:AbortSignal.timeout(7000)});
   if(!auth.ok) return json({error:"Your session has expired. Please sign in again."},401);
