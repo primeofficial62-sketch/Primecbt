@@ -40,7 +40,7 @@ function parseFilter(value) {
 function whereClause(params, columns) {
   const clauses = [], values = [];
   for (const [key, raw] of params.entries()) {
-    if (['select','order','limit','on_conflict'].includes(key)) continue;
+    if (['select','order','limit','offset','on_conflict'].includes(key)) continue;
     if (!columns.includes(key)) fail('Unsupported D1 filter column: ' + key);
     const f = parseFilter(raw);
     if (f.op === 'IS NULL' || f.op === 'IS NOT NULL') clauses.push(key + ' ' + f.op);
@@ -96,8 +96,12 @@ async function adminD1(path, opts, db) {
   const limitRaw = params.get('limit');
   const limit = limitRaw == null ? null : Number(limitRaw);
   if (limit != null && (!Number.isInteger(limit) || limit < 0 || limit > 5000)) fail('Invalid D1 limit.');
-  const limitSql = limit == null ? '' : ' LIMIT ' + limit;
-  if (method === 'GET') return response(decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + orderSql + limitSql, where.values)));
+  const offsetRaw = params.get('offset');
+  const offset = offsetRaw == null ? 0 : Number(offsetRaw);
+  if (!Number.isInteger(offset) || offset < 0 || offset > 1000000) fail('Invalid D1 offset.');
+  const limitSql = limit == null ? (offset ? ' LIMIT -1' : '') : ' LIMIT ' + limit;
+  const pageSql = method === 'GET' ? limitSql + (offset ? ' OFFSET ' + offset : '') : limitSql;
+  if (method === 'GET') return response(decodeRows(table, await rows(db, 'SELECT ' + selected + ' FROM ' + table + where.sql + orderSql + pageSql, where.values)));
   if (method === 'POST') {
     const input = Array.isArray(opts.body) ? opts.body : [opts.body];
     if (!input.length || input.length > 500) fail('Invalid D1 insert batch.');
