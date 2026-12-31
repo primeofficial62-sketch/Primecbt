@@ -382,8 +382,8 @@ test('Material and bulk topic workflows use exact course IDs and mirror topics t
   const end = admin.indexOf('\n  },', start);
   const block = admin.slice(start, end);
   assert.ok(start >= 0 && end > start, 'bulk_topic_import_selected handler should exist');
-  assert.match(block, /courses\?id=eq\./);
-  assert.match(block, /department_courses\?course_id=eq\./);
+  assert.match(block, /courses WHERE id = \\?/);
+  assert.match(block, /FROM department_courses WHERE course_id = \\?/);
   assert.match(block, /learning_topics/);
   assert.match(block, /course_syllabus_topics/);
 });
