@@ -1,5 +1,3 @@
-import { DurableObject } from "cloudflare:workers";
-
 /**
  * PRIME CBT Durable Object foundation.
  *
@@ -10,10 +8,14 @@ import { DurableObject } from "cloudflare:workers";
  * The Worker does not route student traffic here yet. Session protocols,
  * authentication checks, expiry rules and persistence contracts must be
  * implemented and tested before enabling live exam traffic.
+ *
+ * A plain class is supported by the Workers Durable Objects runtime and
+ * keeps the Worker entry point importable by the repository's Node checks.
  */
-export class PrimeCBT extends DurableObject {
+export class PrimeCBT {
   constructor(ctx, env) {
-    super(ctx, env);
+    this.ctx = ctx;
+    this.env = env;
   }
 
   async fetch(request) {
