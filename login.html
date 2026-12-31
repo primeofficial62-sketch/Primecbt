@@ -437,7 +437,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="analytics.js" defer></script>
-<script src="profile-gate.js"></script>
 <script src="academics.js?v=20261229"></script>
 <script>
 /* Nigerian institutions (universities, polytechnics, colleges). Compiled from public NUC / NBTE / NCCE lists.
@@ -820,8 +819,8 @@ window.PRIME_INSTITUTIONS = { data: {"university":[["Abdulkadir Kure University,
 </script>
 <script>
   // ========== SUPABASE CLIENT ==========
-  const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const SUPABASE_URL = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+const SUPABASE_KEY = "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   const supabaseClient = (window.supabase && window.supabase.createClient)
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
     : (function () {
@@ -2265,45 +2264,13 @@ resendResetLink.addEventListener('click', async (e) => {
   // Runs when the page loads with a session (e.g. just returned from Google).
   let routed = false;
   async function routeAfterAuth(session) {
-    if (routed) return;
+    if (routed || !session?.user) return;
     routed = true;
     markReturningUser();
-
-    let legacyMeta = session.user?.user_metadata || {};
-    let requestedStaffRole = ['lecturer','hoc','ahoc'].includes(legacyMeta.requested_staff_role) ? legacyMeta.requested_staff_role : '';
-    if (!requestedStaffRole) {
-      try { requestedStaffRole = ['lecturer','hoc','ahoc'].includes(localStorage.getItem('prime_signup_role')) ? localStorage.getItem('prime_signup_role') : ''; } catch (_) {}
-      if (requestedStaffRole) {
-        const update = await supabaseClient.auth.updateUser({ data: { requested_account_role: requestedStaffRole, requested_staff_role: requestedStaffRole } });
-        if (!update.error) legacyMeta = Object.assign({}, legacyMeta, { requested_account_role: requestedStaffRole, requested_staff_role: requestedStaffRole });
-      }
-    }
-
-    if (requestedStaffRole) {
-      if (legacyMeta.requested_staff_role === requestedStaffRole) {
-        try { localStorage.removeItem('prime_signup_role'); } catch (_) {}
-      }
-      const roleRow = await supabaseClient.from('user_primary_roles').select('primary_role').eq('user_id', session.user.id).maybeSingle();
-      if (roleRow.data?.primary_role && roleRow.data.primary_role !== 'student') {
-        window.location.replace('staff-dashboard.html');
-        return;
-      }
-      const application = await supabaseClient.from('staff_role_applications').select('status').eq('user_id', session.user.id).maybeSingle();
-      if (application.data?.status === 'pending') {
-        await supabaseClient.auth.signOut();
-        window.location.replace('staff-pending.html?status=pending&role=' + encodeURIComponent(requestedStaffRole));
-        return;
-      }
-      window.location.replace('staff-register.html?role=' + encodeURIComponent(requestedStaffRole));
-      return;
-    }
-    if (needsProfileSetup(session.user)) {
-      window.location.replace('profile-setup.html');
-      return;
-    }
+    // Fresh-account login: do not query the old Supabase profile/role tables
+    // or block a valid Supabase Auth session on a missing legacy profile.
     goNext(true);
   }
-
   // Auth UI is visible immediately; session restoration runs in the background.
   const showPage = () => {};
 
