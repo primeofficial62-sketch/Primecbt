@@ -15,6 +15,13 @@
       "/*"
     ]
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "primecbt",
+      "database_id": "05d9fd38-018b-49a8-b58c-4667b656ad29"
+    }
+  ],
   "r2_buckets": [
     {
       "binding": "PDF_BUCKET",
