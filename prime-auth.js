@@ -26,7 +26,7 @@
   var initialSettled = false;
   var initialSession = new Promise(function (resolve) { resolveInitial = resolve; });
   var authSubscription = client.auth.onAuthStateChange(function (event, session) {
-    if (!initialSettled && (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'SIGNED_OUT')) {
+    if (!initialSettled && event === 'INITIAL_SESSION') {
       initialSettled = true;
       resolveInitial({ event: event, session: session || null });
     }
@@ -47,6 +47,21 @@
     ]);
   }
 
+  // Always send OAuth back to the canonical production origin. Never derive this
+  // from localhost, preview hosts, referrers, or an untrusted query parameter.
+  var PRODUCTION_ORIGIN = 'https://prime-cbt.name.ng';
+  function oauthRedirect(path) {
+    var allowed = ['/login.html?oauth=1', '/signup.html?oauth=1', '/auth.html?oauth=1'];
+    return PRODUCTION_ORIGIN + (allowed.indexOf(path) >= 0 ? path : '/login.html?oauth=1');
+  }
+
+  function signInWithGoogle(path) {
+    return client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: oauthRedirect(path) }
+    });
+  }
+
   function clearLegacySession() {
     try { window.localStorage.removeItem(STORAGE_KEY); } catch (error) {}
     try { window.sessionStorage.removeItem(STORAGE_KEY); } catch (error) {}
@@ -56,7 +71,7 @@
 
   window.PrimeAuth = {
     client: client,
-    waitForInitialSession: waitForInitialSession,
+    waitForInitialSession: waitForInitialSession,\n    signInWithGoogle: signInWithGoogle,
     clearLegacySession: clearLegacySession,
     subscription: authSubscription && authSubscription.data && authSubscription.data.subscription || null
   };
