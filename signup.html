@@ -2082,7 +2082,7 @@ const meta = {
     markReturningUser();
     clearProgress();
     showToast('Account verified!', 'success');
-    setTimeout(() => routeAfterAuth(verifiedData.session), 700);
+    routeAfterAuth(verifiedData.session);
   });
 
   // ========== RESEND CODE ==========
@@ -2222,7 +2222,7 @@ document.getElementById('resetForm').addEventListener('submit', async (e) => {
   markReturningUser();
   clearProgress();
   showToast('Password updated! Logging you in…', 'success');
-  setTimeout(goNext, 1200);
+  goNext(true);
 });
 
 const resendResetLink = document.getElementById('resendResetLink');
