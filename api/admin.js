@@ -31,6 +31,7 @@
 
 const crypto = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
+const { adminD1 } = require('./admin-d1');
 
 // Time budget for one question-writing run. The Worker execution budget is bounded, so a run stops starting
 // new work after 150 seconds, saves what it has, and the next run writes only what is still missing.
@@ -259,6 +260,11 @@ class HttpError extends Error { constructor(status, msg) { super(msg); this.stat
 /* ---------- Supabase REST (server-side, service key) ---------- */
 async function sb(path, opts) {
   opts = opts || {};
+  // Admin control-plane resources are served from Cloudflare D1. The typed adapter
+  // rejects unsupported filters/columns and never accepts arbitrary SQL.
+  const workerEnv = configCtx.getStore() || {};
+  const d1Result = await adminD1(path, opts, workerEnv.DB);
+  if (d1Result) return d1Result;
   const requestSignal = opts.signal || null;
   const controller = new AbortController();
   if (requestSignal) {
