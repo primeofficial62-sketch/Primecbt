@@ -621,7 +621,9 @@ sb.channel('practice-live')
   .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, refetch)
   .on('postgres_changes', { event: '*', schema: 'public', table: 'student_department_courses', filter: currentUser ? 'user_id=eq.' + currentUser.id : undefined }, refetch)
   .subscribe(s => $('dot').classList.toggle('on', s === 'SUBSCRIBED'));
-loadCourses();
+// Deferred shared cache scripts are ready before DOMContentLoaded.
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadCourses, { once: true });
+else loadCourses();
 </script>
 
 
