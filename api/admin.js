@@ -6623,75 +6623,54 @@ const actions = {
     if (!db) throw new HttpError(503, 'Cloudflare D1 is unavailable.');
     const course = await db.prepare('SELECT id, course_code AS code, title FROM courses WHERE id = ? LIMIT 1').bind(courseId).first();
     if (!course) throw new HttpError(404, 'The selected course was not found.');
-    const result = await db.prepare('SELECT id, title, description, sort_order, status FROM course_topics WHERE course_id = ? ORDER BY sort_order ASC, title ASC LIMIT 5000').bind(courseId).all();
+    const result = await db.prepare('SELECT id, title, description, sort_order, status FROM course_syllabus_topics WHERE course_id = ? ORDER BY sort_order ASC, title ASC LIMIT 5000').bind(courseId).all();
     return { course: course, topics: result.results || [] };
   },
 
   async bulk_topic_import_selected(req,res,b){
     await requireAuth(req);
+    const db=(configCtx.getStore()||{}).DB;
+    if(!db)throw new HttpError(503,'Cloudflare D1 is unavailable.');
     const selectedId=String(b.course_id||'').trim();
     if(!selectedId)throw new HttpError(400,'Select a course before adding topics.');
-    let course=((await sb('/rest/v1/courses?id=eq.'+enc(selectedId)+'&select=id,code,title&limit=1')).data||[])[0];
-    // Backward compatibility for older clients that still send a course code.
+    let course=await db.prepare('SELECT id,course_code AS code,title FROM courses WHERE id = ? LIMIT 1').bind(selectedId).first();
     if(!course){
-      const matches=(await sb('/rest/v1/courses?select=id,code,title&limit=3000')).data||[];
-      const exact=matches.filter(function(row){return normText(row.code||row.title)===normText(selectedId);});
+      const matches=(await db.prepare('SELECT id,course_code AS code,title FROM courses ORDER BY course_code ASC LIMIT 3000').all()).results||[];
+      const exact=matches.filter(row=>normText(row.code||row.title)===normText(selectedId));
       if(exact.length>1)throw new HttpError(409,'More than one course uses this code. Refresh the form and select the exact course.');
       course=exact[0]||null;
     }
     if(!course)throw new HttpError(404,'The selected course was not found. Refresh the course list and select it again.');
-    const courseId=String(course.id);
     const source=String(b.text||'').slice(0,100000);
     if(!source.trim())throw new HttpError(400,'Enter or extract at least one topic.');
     const clean=[],seenInput=new Set(),inputDuplicates=[];
-    source.split(/\r?\n/).forEach(function(raw){
-      let title=raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').trim();
+    source.split(/\\r?\\n/).forEach(function(raw){
+      let title=raw.replace(/^\\s*(?:[-*•]|\\d+[.)])\\s*/,'').trim();
       title=title.replace(/^["'“”]+|["'“”]+$/g,'').trim();
-      if(title.length>2&&title.length<=180){
-        const key=normQ(title);
-        if(!seenInput.has(key)){seenInput.add(key);clean.push(title);}else{inputDuplicates.push(title);}
-      }
+      if(title.length>2&&title.length<=180){const key=normQ(title);if(!seenInput.has(key)){seenInput.add(key);clean.push(title);}else inputDuplicates.push(title);}
     });
     if(!clean.length)throw new HttpError(400,'No usable topic titles were found. Put each topic on a separate line.');
-    const existing=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(courseId)+'&select=title&limit=10000')).data||[];
-    const known=new Set(existing.map(function(t){return normQ(t.title);}));
-    const rows=[],skippedTitles=existing.filter(function(t){return clean.some(function(title){return normQ(title)===normQ(t.title);});}).map(function(t){return t.title;});let order=existing.reduce(function(max,t){return Math.max(max,Number(t.sort_order)||0);},0)+1,skipped=inputDuplicates.length;
-    clean.forEach(function(title){
-      const key=normQ(title);
-      if(known.has(key)){if(!skippedTitles.some(function(x){return normQ(x)===key;}))skippedTitles.push(title);skipped++;return;}
-      rows.push({course_id:courseId,title:title,description:'',sort_order:order++,status:'published'});
-      known.add(key);
-    });
-    let saved=0;
-    for(let i=0;i<rows.length;i+=100){
-      const result=await sb('/rest/v1/course_syllabus_topics',{method:'POST',headers:{Prefer:'return=representation'},body:rows.slice(i,i+100)});
-      saved+=(result.data||[]).length;
-    }
-    const updated=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(courseId)+'&select=id,title,description,sort_order,status&order=sort_order.asc&limit=5000')).data||[];
-    // Mirror imported syllabus topics into every department-course record explicitly
-    // mapped to this exact question-bank course. This keeps Admin Content Studio and
-    // the student Practice syllabus in sync without guessing between duplicate course codes.
-    const departmentCourses=(await sb('/rest/v1/department_courses?course_id=eq.'+enc(courseId)+'&select=id,course_id,course_code,course_title&limit=1000')).data||[];
+    const existing=(await db.prepare('SELECT title,sort_order FROM course_syllabus_topics WHERE course_id = ? LIMIT 10000').bind(course.id).all()).results||[];
+    const known=new Set(existing.map(row=>normQ(row.title)));
+    const skippedTitles=existing.filter(row=>clean.some(title=>normQ(title)===normQ(row.title))).map(row=>row.title);
+    let order=existing.reduce((max,row)=>Math.max(max,Number(row.sort_order)||0),-1)+1,skipped=inputDuplicates.length;
+    const rows=[];
+    for(const title of clean){const key=normQ(title);if(known.has(key)){if(!skippedTitles.some(x=>normQ(x)===key))skippedTitles.push(title);skipped++;continue;}known.add(key);rows.push({id:crypto.randomUUID(),course_id:course.id,title,description:'',sort_order:order++,status:'published'});}
+    const now=new Date().toISOString();
+    for(let i=0;i<rows.length;i+=100){const batch=rows.slice(i,i+100).map(row=>db.prepare('INSERT INTO course_syllabus_topics (id,course_id,title,description,sort_order,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)').bind(row.id,row.course_id,row.title,row.description,row.sort_order,row.status,now,now));await db.batch(batch);}
+    const updated=(await db.prepare('SELECT id,title,description,sort_order,status FROM course_syllabus_topics WHERE course_id = ? ORDER BY sort_order ASC LIMIT 5000').bind(course.id).all()).results||[];
+    const departmentCourses=(await db.prepare('SELECT id FROM department_courses WHERE course_id = ? LIMIT 1000').bind(course.id).all()).results||[];
     let adminTopicsAdded=0;
     for(const dc of departmentCourses){
-      const current=(await sb('/rest/v1/learning_topics?department_course_id=eq.'+enc(dc.id)+'&select=title,sort_order&limit=10000')).data||[];
-      const knownAdmin=new Set(current.map(function(row){return normQ(row.title);}));
-      let nextOrder=current.reduce(function(max,row){return Math.max(max,Number(row.sort_order)||0);},-1)+1;
+      const current=(await db.prepare('SELECT title,sort_order FROM learning_topics WHERE department_course_id = ? LIMIT 10000').bind(dc.id).all()).results||[];
+      const knownAdmin=new Set(current.map(row=>normQ(row.title)));
+      let nextOrder=current.reduce((max,row)=>Math.max(max,Number(row.sort_order)||0),-1)+1;
       const mirror=[];
-      clean.forEach(function(title){
-        const key=normQ(title);
-        if(!key||knownAdmin.has(key))return;
-        knownAdmin.add(key);
-        mirror.push({department_course_id:dc.id,title:title,description:'',sort_order:nextOrder++,status:'published',published_at:new Date().toISOString()});
-      });
-      for(let i=0;i<mirror.length;i+=100){
-        const inserted=(await sb('/rest/v1/learning_topics',{method:'POST',headers:{Prefer:'return=representation'},body:mirror.slice(i,i+100)})).data||[];
-        adminTopicsAdded+=inserted.length;
-      }
+      for(const title of clean){const key=normQ(title);if(!key||knownAdmin.has(key))continue;knownAdmin.add(key);mirror.push({id:crypto.randomUUID(),department_course_id:dc.id,title,description:'',sort_order:nextOrder++,status:'published',published_at:now});}
+      for(let i=0;i<mirror.length;i+=100){const batch=mirror.slice(i,i+100).map(row=>db.prepare('INSERT INTO learning_topics (id,department_course_id,title,description,sort_order,status,published_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)').bind(row.id,row.department_course_id,row.title,row.description,row.sort_order,row.status,row.published_at,now,now));await db.batch(batch);adminTopicsAdded+=mirror.slice(i,i+100).length;}
     }
-    return {course:course,saved:saved,admin_topics_added:adminTopicsAdded,department_courses_synced:departmentCourses.length,skipped:skipped,skippedTitles:skippedTitles,topics:updated};
+    return {course:course,saved:rows.length,admin_topics_added:adminTopicsAdded,department_courses_synced:departmentCourses.length,skipped:skipped,skippedTitles:skippedTitles,topics:updated};
   },
-
   async bulk_topic_preview(req,res,b){
     await requireAuth(req);
     const source=String(b.text||'').slice(0,100000);
@@ -6721,61 +6700,52 @@ const actions = {
     const output=[];
     for(const group of groups){const matches=group.titleMatches||byCode[courseKey(group.code)]||[];const matchedCourse=group.course||(matches.length===1?matches[0]:null);const seen={},titles=[];
       group.topics.forEach(function(topic){const title=String(topic||'').replace(/^\\s*(?:[-*•]|\\d+[.)])\\s*/,'').trim(),key=normQ(title);if(title.length>2&&title.length<=180&&!seen[key]){seen[key]=1;titles.push(title);}});
-      const existing=matchedCourse?await db.prepare('SELECT title FROM course_topics WHERE course_id = ? LIMIT 5000').bind(matchedCourse.id).all():{results:[]};const known=new Set((existing.results||[]).map(function(topic){return normQ(topic.title);}));
+      const existing=matchedCourse?await db.prepare('SELECT title FROM course_syllabus_topics WHERE course_id = ? LIMIT 5000').bind(matchedCourse.id).all():{results:[]};const known=new Set((existing.results||[]).map(function(topic){return normQ(topic.title);}));
       output.push({code:group.code,course:matchedCourse?{id:matchedCourse.id,title:matchedCourse.title,code:matchedCourse.code}:null,ambiguous:matches.length>1?matches.map(function(course){return{id:course.id,title:course.title,code:course.code};}):[],unknown:matches.length===0,topics:titles.map(function(title){return{title:title,duplicate:known.has(normQ(title))};})});}
     return {groups:output,unmatched:unmatched,total_topics:output.reduce(function(total,group){return total+group.topics.length;},0)};
   },
   async bulk_topic_import(req,res,b){
     await requireAuth(req);
-    const preview=await actions.bulk_topic_preview(req,res,b),rows=[],skipped=[];
+    const preview=await actions.bulk_topic_preview(req,res,b),db=(configCtx.getStore()||{}).DB;
+    if(!db)throw new HttpError(503,'Cloudflare D1 is unavailable.');
+    const skipped=[],syllabusRows=[];
     for(const group of preview.groups){
       if(!group.course||group.unknown||group.ambiguous.length){
         skipped.push({code:group.code,reason:group.ambiguous.length?'More than one course has this code.':'Course code was not found in the Courses list.'});
         continue;
       }
-      const fresh=(await sb('/rest/v1/course_syllabus_topics?course_id=eq.'+enc(group.course.id)+'&select=title&limit=10000')).data||[];
-      const known=new Set(fresh.map(function(t){return normQ(t.title);}));
-      let order=fresh.length;
+      const fresh=(await db.prepare('SELECT title,sort_order FROM course_syllabus_topics WHERE course_id = ? LIMIT 10000').bind(group.course.id).all()).results||[];
+      const known=new Set(fresh.map(row=>normQ(row.title)));
+      let order=fresh.reduce((max,row)=>Math.max(max,Number(row.sort_order)||0),-1)+1;
       for(const topic of group.topics){
-        const key=normQ(topic.title);
-        if(!key||known.has(key))continue;
-        rows.push({course_id:group.course.id,title:topic.title,description:'',sort_order:order++,status:'published'});
-        known.add(key);
+        const key=normQ(topic.title);if(!key||known.has(key))continue;
+        known.add(key);syllabusRows.push({id:crypto.randomUUID(),course_id:group.course.id,title:topic.title,description:'',sort_order:order++,status:'published'});
       }
     }
-    let saved=0;
-    for(let i=0;i<rows.length;i+=100){
-      const result=await sb('/rest/v1/course_syllabus_topics',{method:'POST',headers:{Prefer:'return=representation'},body:rows.slice(i,i+100)});
-      saved+=(result.data||[]).length;
+    const now=new Date().toISOString();
+    for(let i=0;i<syllabusRows.length;i+=100){
+      const batch=syllabusRows.slice(i,i+100).map(row=>db.prepare('INSERT INTO course_syllabus_topics (id,course_id,title,description,sort_order,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)').bind(row.id,row.course_id,row.title,row.description,row.sort_order,row.status,now,now));
+      await db.batch(batch);
     }
-
-    let adminTopicsAdded = 0, departmentCoursesSynced = 0;
-    for (const group of preview.groups) {
-      if (!group.course || group.unknown || group.ambiguous.length) continue;
-      const departmentCourses = (await sb('/rest/v1/department_courses?course_id=eq.' + enc(group.course.id) + '&select=id&limit=1000')).data || [];
-      departmentCoursesSynced += departmentCourses.length;
-      for (const dc of departmentCourses) {
-        const current = (await sb('/rest/v1/learning_topics?department_course_id=eq.' + enc(dc.id) + '&select=title,sort_order&limit=10000')).data || [];
-        const known = new Set(current.map(function (row) { return normQ(row.title); }));
-        let order = current.reduce(function (max, row) { return Math.max(max, Number(row.sort_order) || 0); }, -1) + 1;
-        const mirror = [];
-        for (const topic of group.topics) {
-          const key = normQ(topic.title);
-          if (!key || known.has(key)) continue;
-          known.add(key);
-          mirror.push({ department_course_id: dc.id, title: topic.title, description: '', sort_order: order++, status: 'published', published_at: new Date().toISOString() });
-        }
-        for (let i = 0; i < mirror.length; i += 100) {
-          const inserted = (await sb('/rest/v1/learning_topics', { method: 'POST', headers: { Prefer: 'return=representation' }, body: mirror.slice(i, i + 100) })).data || [];
-          adminTopicsAdded += inserted.length;
+    let adminTopicsAdded=0,departmentCoursesSynced=0;
+    for(const group of preview.groups){
+      if(!group.course||group.unknown||group.ambiguous.length)continue;
+      const departmentCourses=(await db.prepare('SELECT id FROM department_courses WHERE course_id = ? LIMIT 1000').bind(group.course.id).all()).results||[];
+      departmentCoursesSynced+=departmentCourses.length;
+      for(const dc of departmentCourses){
+        const current=(await db.prepare('SELECT title,sort_order FROM learning_topics WHERE department_course_id = ? LIMIT 10000').bind(dc.id).all()).results||[];
+        const known=new Set(current.map(row=>normQ(row.title)));
+        let order=current.reduce((max,row)=>Math.max(max,Number(row.sort_order)||0),-1)+1;
+        const mirror=[];
+        for(const topic of group.topics){const key=normQ(topic.title);if(!key||known.has(key))continue;known.add(key);mirror.push({id:crypto.randomUUID(),department_course_id:dc.id,title:topic.title,description:'',sort_order:order++,status:'published',published_at:now});}
+        for(let i=0;i<mirror.length;i+=100){
+          const batch=mirror.slice(i,i+100).map(row=>db.prepare('INSERT INTO learning_topics (id,department_course_id,title,description,sort_order,status,published_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)').bind(row.id,row.department_course_id,row.title,row.description,row.sort_order,row.status,row.published_at,now,now));
+          await db.batch(batch);adminTopicsAdded+=mirror.slice(i,i+100).length;
         }
       }
     }
-    return {saved:saved,admin_topics_added:adminTopicsAdded,department_courses_synced:departmentCoursesSynced,skipped:skipped,preview:preview};
+    return {saved:syllabusRows.length,admin_topics_added:adminTopicsAdded,department_courses_synced:departmentCoursesSynced,skipped:skipped,preview:preview};
   },
-
-  // Reconcile all saved topic sources for one course. The PDF/material rows remain linked
-  // to their real material IDs; the published syllabus and lesson catalogue are kept aligned.
   async sync_course_topics(req,res,b){
     await requireAuth(req);
     const departmentCourseId=String(b.department_course_id||'');
