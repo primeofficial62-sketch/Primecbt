@@ -28,11 +28,7 @@ const catalog=[
  {code:"ICH 243",title:"Agrochemical Industries",department:"Chemistry",evidence:["ICH 243 lecture material"]},
  {code:"MTS 101",title:"Algebra and Trigonometry",department:"Mathematics",evidence:["MTS 101 past questions and answers"]},
  {code:"MTS 105",title:"Set Theory",department:"Mathematics",evidence:["MTS 100 / MTS 105 question and answer pack"]},
- {code:"PRM 263",title:"Pasture Management",department:"Pasture and Range Management",evidence:["PRM 263 100 questions and answers"]},
- {code:"PHY 201",title:"Physics",department:"Physics",evidence:["PHY 201 PDF"]},
- {code:"STS 201",title:"Statistical Methods",department:"Statistics",evidence:["STS 201 merged course material and outline"]},
- {code:"WMA 201",title:"Water and Environmental Management",department:"Water Resources Management and Agricultural Meteorology",evidence:["WMA 201 lecture material; title pending syllabus verification"]},
- {code:"WMA 202",title:"Water and Environmental Management",department:"Water Resources Management and Agricultural Meteorology",evidence:["WMA 202 summary; title pending syllabus verification"]}
+ {code:"PRM 263",title:"Pasture Management",department:"Pasture and Range Management",evidence:["PRM 263 100 questions and answers"]}
 ];
 const aliasToCanonical=new Map();
 for(const c of catalog)for(const a of (c.aliases||[]))aliasToCanonical.set(a,c.code);
@@ -45,7 +41,7 @@ try{
  const institutionId=String(inst.rows[0].id);
  const deptRows=await db.execute({sql:"SELECT id,name FROM departments WHERE institution_id=?",args:[institutionId]});
  const deptMap=new Map(deptRows.rows.map(x=>[norm(x.name),String(x.id)]));
- const before=await db.execute("SELECT id,course_code,title,department_id,metadata_json FROM courses WHERE institution_id=?",[institutionId]);
+ const before=await db.execute({sql:"SELECT id,course_code,title,department_id,metadata_json FROM courses WHERE institution_id=?",args:[institutionId]});
  const existingByCode=new Map(before.rows.map(x=>[norm(x.course_code),x]));
  const planned=[];
  for(const c of catalog){
