@@ -477,12 +477,12 @@ async function studentData(user, today) {
 async function resultsBlock(user) {
   try {
     if (!env.DB) return "Test results: unavailable right now.";
-    const result = await env.DB.prepare("SELECT score,total_questions,course_title,course_code,created_at,correct_count FROM test_results WHERE user_id=?1 ORDER BY created_at DESC LIMIT 20")
+    const result = await env.DB.prepare("SELECT score,total_questions,course_title,course_code,created_at FROM test_results WHERE user_id=?1 ORDER BY created_at DESC LIMIT 20")
       .bind(user.id).all();
     const rows = result.results || [];
     if (!rows.length) return "Test results: the student has not taken any test yet.";
     const lines = rows.map(row =>
-      `- ${String(row.created_at || "").slice(0,10)} | ${row.course_title || row.course_code || "Unknown course"} | score=${row.score ?? "n/a"} | correct=${row.correct_count ?? "n/a"}/${row.total_questions ?? "n/a"}`
+      `- ${String(row.created_at || "").slice(0,10)} | ${row.course_title || row.course_code || "Unknown course"} | correct=${Number(row.score) || 0}/${Number(row.total_questions) || 0}${Number(row.total_questions) ? " (" + Math.round((Number(row.score) || 0) / Number(row.total_questions) * 100) + "%)" : ""}`
     );
     return `Recent test results (newest first):\n${lines.join("\n")}`;
   } catch (error) {
