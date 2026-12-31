@@ -10,7 +10,7 @@ if (!email || !pin) {
   lines.push("SKIPPED — configure GUARDIAN_ADMIN_EMAIL and GUARDIAN_ADMIN_PIN as GitHub Actions secrets for a dedicated least-privilege sub-admin account. No admin login was attempted.");
   fs.appendFileSync("guardian-report.md", lines.join("\n") + "\n");
   console.log("Admin authenticated test skipped: dedicated sub-admin credentials are not configured.");
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=skipped\\n");
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=skipped\n");
   process.exit(0);
 }
 
@@ -30,13 +30,26 @@ try {
   await page.locator("#subLoginOpen").click();
   await page.locator("#subLoginEmail").fill(email);
   await page.locator("#subLoginPin").fill(pin);
+  const initialSubLoginMessage = (await page.locator("#lockSub").textContent().catch(() => "") || "").trim();
   await page.locator("#subLoginBtn").click();
 
-  await page.waitForFunction(() => {
+  await page.waitForFunction((initialMessage) => {
+    const app = document.querySelector("#app");
+    const lock = document.querySelector("#lock");
+    const message = (document.querySelector("#lockSub")?.textContent || "").trim();
+    const ready = Boolean(app && !app.hidden && lock && lock.hidden);
+    return ready || Boolean(message && message !== initialMessage);
+  }, initialSubLoginMessage, { timeout: 25000 });
+
+  const panelReady = await page.evaluate(() => {
     const app = document.querySelector("#app");
     const lock = document.querySelector("#lock");
     return Boolean(app && !app.hidden && lock && lock.hidden);
-  }, null, { timeout: 25000 });
+  });
+  if (!panelReady) {
+    const message = (await page.locator("#lockSub").textContent().catch(() => "") || "").trim();
+    throw new Error("Sub-admin sign-in was rejected: " + (message || "the admin panel did not open."));
+  }
 
   const initialTitle = (await page.locator("#pageTitle").textContent().catch(() => "") || "").trim();
   if (!initialTitle) throw new Error("Admin panel opened without a visible page title.");
@@ -56,14 +69,14 @@ try {
   lines.push("- Result: PASS");
   lines.push("- Dedicated least-privilege sub-admin sign-in, server session creation, admin panel rendering, and session persistence after reload passed.");
   lines.push("- Test scope is read-only: no student records, payments, subscriptions, entitlements, settings, or admin data were changed.");
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=passed\\n");
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=passed\n");
   console.log(JSON.stringify({ result: "PASS", panelLoaded: true, sessionReload: true, pageErrors: errors }));
 } catch (error) {
   failure = String(error);
   lines.push("- Result: FAIL");
   lines.push("- Failure: " + failure);
   lines.push("- Uncaught browser exceptions: " + errors.join(" | "));
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=failed\\n");
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=failed\n");
   console.error("Authenticated admin test failed:", failure);
 } finally {
   await browser.close();
