@@ -44,16 +44,12 @@ test("student Home does not expose a Premium dropdown entry", () => {
   assert.doesNotMatch(home, /primeGoProEntry|prime-pro-popup\.js|PRIME CBT Premium/);
 });
 
-test("student Profile exposes Premium only through a hidden server-gated tester shortcut", () => {
+test("student Profile keeps the legacy Premium test shortcut hidden while the D1 payment flow is being migrated", () => {
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
-  assert.doesNotMatch(profile, /My Plan|PrimePro\.init/);
+  assert.doesNotMatch(profile, /My Plan|PrimePro\.init|premiumGate|pro_status\(/);
   assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
-  assert.match(profile, /premiumGate\.data\.can_manage === true/);
-  assert.match(profile, /premiumGate\.data\.premium_mode === 'live'/);
-  assert.match(profile, /premiumGate\.data\.premium_mode === 'test'/);
-  assert.match(profile, /premiumGate\.data\.is_tester === true/);
-  assert.match(profile, /profilePlanBadge[^>]*hidden/);
-  assert.match(profile, /launchAccess\.launch_mode !== 'live'/);
+  assert.ok(profile.includes("api('/api/dashboard')"));
+  assert.match(profile, /href="premium\.html"/);
   assert.match(profile, /href="practice-history\.html"/);
 });
 
@@ -114,11 +110,11 @@ test("student accounts cannot open the Premium page directly", () => {
   assert.match(page, /window\.location\.replace\('admin\/admin\.html'\)/);
 });
 
-test("student Profile Premium shortcut appears only when server confirms plan management is enabled", () => {
+test("student Profile no longer calls retired Premium launch RPCs", () => {
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
-  assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
-  assert.match(profile, /premiumGate\.data\.can_manage === true/);
-  assert.match(profile, /premiumGate\.data\.premium_mode === 'live'/);
+  assert.match(profile, /api\('\/api\/dashboard'\)/);
+  assert.doesNotMatch(profile, /premiumGate|premium_access_status|pro_status\(/);
+  assert.match(profile, /href="premium\.html"/);
   assert.match(profile, /href="practice-history\.html"/);
   assert.match(profile, /My Year in Review/);
 });
