@@ -316,15 +316,28 @@
   }
   el.edit.addEventListener('click',()=>setEditing(!state.editing));el.cancel.addEventListener('click',()=>setEditing(false));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.editing)setEditing(false);});
+  el.schoolSelect.addEventListener('change',async()=>{
+    try{
+      const institution_id=el.schoolSelect.value;
+      state.faculties=await directory('faculties',{institution_id});
+      state.departments=await directory('departments',{institution_id});
+      state.levels=await directory('academic_levels',{institution_id});
+      options(el.college,state.faculties,'Choose faculty / college','');
+      options(el.dept,[],'Choose department','');
+      options(el.level,state.levels,'Choose level','');
+      options(el.programme,[],'Choose programme','');
+    }catch(e){el.formMsg.textContent=e.message;el.formMsg.hidden=false;}
+  });
   el.college.addEventListener('change',async()=>{
     try{
-      state.departments=await directory('departments',{institution_id:state.profile.institution_id,faculty_id:el.college.value});
+      const institution_id=state.profile.institution_id||el.schoolSelect.value;
+      state.departments=await directory('departments',{institution_id,faculty_id:el.college.value});
       options(el.dept,state.departments,'Choose department','');
       state.programmes=[];options(el.programme,[],'Choose programme','');
     }catch(e){el.formMsg.textContent=e.message;el.formMsg.hidden=false;}
   });
   el.dept.addEventListener('change',async()=>{
-    try{state.programmes=await directory('programmes',{institution_id:state.profile.institution_id,department_id:el.dept.value});options(el.programme,state.programmes,'Choose programme','');}
+    try{state.programmes=await directory('programmes',{institution_id:state.profile.institution_id||el.schoolSelect.value,department_id:el.dept.value});options(el.programme,state.programmes,'Choose programme','');}
     catch(e){el.formMsg.textContent=e.message;el.formMsg.hidden=false;}
   });
   el.form.addEventListener('submit',async e=>{
