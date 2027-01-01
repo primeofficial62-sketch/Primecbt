@@ -11,6 +11,8 @@ test("student Materials catalogue reads mapped and unassigned review-ready PDFs 
   assert.ok(index.includes('incomingUrl.pathname === "/api/materials"'));
   assert.ok(handler.includes("FROM material_registry m LEFT JOIN courses c ON c.id=m.course_id"));
   assert.ok(handler.includes("WHERE m.status='pending_review'"));
+  assert.ok(handler.includes('requestedId ? "AND m.id=? " : ""'));
+  assert.ok(handler.includes("return json({ ok: true, material: materials[0] })"));
   assert.ok(handler.includes("course: String(row.course_code || \"\""));
   assert.ok(handler.includes('crypto.createHmac("sha256", secret)'));
   assert.ok(handler.includes('"read|" + key'));
