@@ -24,7 +24,7 @@ async function d1(sql){
  return payload.result?.[0]||{};
 }
 try{
- const d1Courses=(await d1("SELECT id,course_code,title,status FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code='AEM 301")).results||[];
+ const d1Courses=(await d1("SELECT id,course_code,title,status FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code='AEM 301'")).results||[];
  const tursoCourses=(await db.execute("SELECT id,course_code,title,status FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code='AEM 301'")).rows;
  if(d1Courses.length!==1||tursoCourses.length!==1)throw new Error("Expected exactly one AEM 301 course in D1 and Turso.");
  const a=d1Courses[0],b=tursoCourses[0];
