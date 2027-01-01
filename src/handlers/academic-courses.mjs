@@ -70,13 +70,12 @@ export async function handleAcademicCourses(request, env) {
     const courseId = String(url.searchParams.get("course_id") || "").trim();
 
     if (courseId) {
-      const courseResult = await env.DB.prepare(
-        "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status " +
-        "FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id " +
-        "WHERE c.id=? AND c.institution_id=? AND c.status IN ('active','inactive') AND i.status='active' LIMIT 1"
-      ).bind(courseId, profile.institution_id).all();
-      if (!courseResult.results?.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
-      const row = courseResult.results[0];
+      const courseResult = await client.execute({
+        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND c.institution_id=? AND c.status IN ('active','inactive') AND i.status='active' LIMIT 1",
+        args: [courseId, profile.institution_id]
+      });
+      if (!courseResult.rows?.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
+      const row = courseResult.rows[0];
       const eligible = await eligibleCourseIds(client, [courseId], profile);
       if (!eligible.has(courseId)) throw new HttpError(403, "This course is not offered to your registered programme and academic level.");
       const [questionCount, topics, subtopics] = await Promise.all([
@@ -110,13 +109,11 @@ export async function handleAcademicCourses(request, env) {
       })) });
     }
 
-    const result = await env.DB.prepare(
-      "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status " +
-      "FROM courses c JOIN institutions i ON i.id=c.institution_id " +
-      "WHERE c.institution_id=? AND c.status IN ('active','inactive') AND i.status='active' " +
-      "ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE"
-    ).bind(profile.institution_id).all();
-    const allRows = result.results || [];
+    const result = await client.execute({
+      sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.institution_id=? AND c.status IN ('active','inactive') AND i.status='active' ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
+      args: [profile.institution_id]
+    });
+    const allRows = result.rows.map(row => Object.fromEntries(Object.entries(row)));
     const eligible = await eligibleCourseIds(client, allRows.map(row => String(row.id)), profile);
     const [questionCounts, topicCounts] = await Promise.all([
       client.execute("SELECT q.course_id,COUNT(DISTINCT q.id) AS row_count FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.status='published' AND qs.status='published' GROUP BY q.course_id"),
@@ -138,7 +135,7 @@ export async function handleAcademicCourses(request, env) {
         unavailable: false, practice_ready: row.status === "active" && questionCount > 0,
         availability_reason: row.status !== "active" ? "This course is awaiting academic review." :
           questionCount === 0 ? "The course is listed; its reviewed question bank is not ready yet." :
-          "The reviewed question bank is available; the CBT session runner is being connected."
+          "The reviewed question bank is available for Practice and Mock Exams."
       };
     });
     return json({ ok: true, source: "d1+turso", count: courses.length, courses });
