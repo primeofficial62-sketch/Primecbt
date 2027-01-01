@@ -105,15 +105,63 @@ const [sourceResult, r2Objects, existingRows] = await Promise.all([
   listR2Objects(),
   d1Rows("SELECT id,course_id,title,storage_bucket,storage_key,content_type,size_bytes,source_etag,course_code_candidates_json,status,duplicate_of_id,source_system,created_at,updated_at FROM material_registry"),
 ]);
-const sourceRows = plain(sourceResult.rows).map(row => ({ ...row, size_bytes: Number(row.file_size_bytes || 0) }));
+let sourceRows = plain(sourceResult.rows).map(row => ({ ...row, size_bytes: Number(row.file_size_bytes || 0) }));
+const r2ByKey = new Map(r2Objects.map(row => [row.key, row]));
+if (r2Objects.length !== r2ByKey.size) {
+  throw new Error("R2 inventory contains duplicate storage keys; no writes performed.");
+}
+
+// D1 is the operational source of truth for material metadata already present there.
+// Reconcile those records into Turso by stable ID, after confirming their R2 objects.
+const d1ById = new Map(existingRows.map(row => [String(row.id), row]));
+const d1Keys = new Set();
+for (const row of existingRows) {
+  const key = String(row.storage_key || "");
+  const object = r2ByKey.get(key);
+  if (!key.startsWith("course-materials/") || !object) {
+    throw new Error(`D1 material ${row.id} points to an R2 object that is missing; no source changes performed.`);
+  }
+  if (d1Keys.has(key)) throw new Error("D1 material registry contains duplicate storage keys; no source changes performed.");
+  d1Keys.add(key);
+  if (Number(row.size_bytes || 0) !== object.size) {
+    throw new Error(`D1 material ${row.id} size does not match its R2 object; no source changes performed.`);
+  }
+  if (row.source_etag && object.etag && normalizeEtag(row.source_etag) !== object.etag) {
+    throw new Error(`D1 material ${row.id} ETag does not match its R2 object; no source changes performed.`);
+  }
+  if (row.content_type && object.contentType && String(row.content_type).toLowerCase() !== object.contentType) {
+    throw new Error(`D1 material ${row.id} content type does not match its R2 object; no source changes performed.`);
+  }
+}
+const sourceIds = new Set(sourceRows.map(row => String(row.id)));
+for (const row of existingRows) {
+  const args = [
+    row.course_id ?? null, row.title, row.storage_bucket || bucket, row.storage_key,
+    row.content_type || "application/pdf", Number(row.size_bytes || 0), row.source_etag ?? null,
+    row.course_code_candidates_json || "[]", row.status || "pending_review", row.duplicate_of_id ?? null,
+    row.source_system || "cloudflare_r2", row.created_at, row.updated_at, String(row.id),
+  ];
+  if (sourceIds.has(String(row.id))) {
+    await turso.execute({
+      sql: `UPDATE course_materials SET course_id=?,title=?,storage_bucket=?,storage_key=?,content_type=?,file_size_bytes=?,source_etag=?,course_code_candidates_json=?,status=?,duplicate_of_id=?,source_system=?,created_at=?,updated_at=? WHERE id=?`,
+      args,
+    });
+  } else {
+    await turso.execute({
+      sql: `INSERT INTO course_materials (course_id,title,storage_bucket,storage_key,content_type,file_size_bytes,source_etag,course_code_candidates_json,status,duplicate_of_id,source_system,created_at,updated_at,id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      args,
+    });
+  }
+}
+const reconciledResult = await turso.execute("SELECT id,course_id,title,storage_bucket,storage_key,content_type,file_size_bytes,source_etag,course_code_candidates_json,status,duplicate_of_id,source_system,created_at,updated_at FROM course_materials ORDER BY status,id");
+sourceRows = plain(reconciledResult.rows).map(row => ({ ...row, size_bytes: Number(row.file_size_bytes || 0) }));
 const sourceById = new Map(sourceRows.map(row => [String(row.id), row]));
 const sourceByKey = new Map(sourceRows.map(row => [String(row.storage_key), row]));
-const r2ByKey = new Map(r2Objects.map(row => [row.key, row]));
 if (sourceRows.length !== sourceById.size || sourceRows.length !== sourceByKey.size) {
-  throw new Error("Turso material registry contains duplicate IDs or storage keys; no writes performed.");
+  throw new Error("Reconciled Turso registry contains duplicate IDs or storage keys; no writes performed.");
 }
 if (sourceRows.length !== r2Objects.length || r2Objects.length !== r2ByKey.size) {
-  throw new Error(`R2/Turso registry count mismatch: registry=${sourceRows.length}, R2=${r2Objects.length}; no writes performed.`);
+  throw new Error(`R2/Turso registry count mismatch after D1 reconciliation: registry=${sourceRows.length}, R2=${r2Objects.length}; no D1 import performed.`);
 }
 for (const row of sourceRows) {
   const key = String(row.storage_key || "");
@@ -147,8 +195,9 @@ const duplicateCount = sourceRows.filter(row => String(row.status) === "duplicat
 const pendingCount = sourceRows.filter(row => String(row.status) === "pending_review").length;
 const uniqueEtags = new Set(sourceRows.map(row => normalizeEtag(row.source_etag)).filter(Boolean)).size;
 const unmappedCount = sourceRows.filter(row => !row.course_id).length;
-if (sourceRows.length !== 139 || pendingCount !== 110 || duplicateCount !== 29 || uniqueEtags !== 110 || unmappedCount !== 51) {
-  throw new Error(`Unexpected source registry state: total=${sourceRows.length}, pending=${pendingCount}, duplicate=${duplicateCount}, unique_etags=${uniqueEtags}, unmapped=${unmappedCount}; no writes performed.`);
+const r2UniqueEtags = new Set(r2Objects.map(row => row.etag).filter(Boolean)).size;
+if (sourceRows.length !== r2Objects.length || uniqueEtags !== r2UniqueEtags) {
+  throw new Error(`Reconciled registry does not match R2 inventory: registry=${sourceRows.length}, R2=${r2Objects.length}, registry_etags=${uniqueEtags}, R2_etags=${r2UniqueEtags}; no D1 import performed.`);
 }
 
 const existingById = new Map(existingRows.map(row => [String(row.id), row]));
