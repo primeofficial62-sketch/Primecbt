@@ -100,7 +100,7 @@ for (const object of unique.values()) {
     parsed++;
   } catch (error) {
     failed++;
-    documents.push({ r2_key: key, filename, etag: object.etag || null, parse_error: error?.message || String(error), candidates: [] });
+    documents.push({ r2_key: key, filename, etag: object.etag || null, size_bytes: Number(object.size || 0), parse_error: error?.message || String(error), candidates: [] });
     console.log("PDF_PARSE_SKIPPED:", filename, error?.message || String(error));
   }
 }
