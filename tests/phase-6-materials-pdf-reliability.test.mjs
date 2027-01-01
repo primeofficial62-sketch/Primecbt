@@ -51,18 +51,20 @@ test("PDF page context preserves visual text rows for clearer AI explanations", 
   assert.match(html, /if \(text.length >= 60\) return \{ text: text.slice\(0, 12000\) \}/);
 });
 
-test("Materials catalogue paginates R2 records and displays a retry state on lookup errors", async () => {
+test("Materials catalogue reads authenticated D1 R2 records and provides a retry state", async () => {
   const learn = await read("learn.js");
   const materials = await read("materials.html");
-  assert.match(learn, /const pageSize=500,maxRows=50000,rows=\[\]/);
-  assert.match(learn, /\.range\(offset,offset\+pageSize-1\)/);
-  assert.ok(learn.includes("materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:rows}"));
-  assert.ok(learn.includes("getLocalCachedValue('materials-index','student-visible-catalog-'+offset"));
-  assert.ok(learn.includes(".filter(isStudentMaterial)"));
+  const handler = await read("src/handlers/materials-catalog.mjs");
+  assert.ok(learn.includes("fetch('/api/materials'"));
+  assert.ok(learn.includes("materialsCatalogRequests.has(ownerId)"));
+  assert.ok(learn.includes("expiresAt:Date.now()+45000"));
   assert.match(learn, /Could not load this course’s PDFs/);
   assert.match(learn, /retry\.addEventListener\('click',\(\)=>loadCoursePdfMaterials\(\)\)/);
-  assert.match(materials, /learn\.js\?v=20261229-complete-course-catalog-v1/);
+  assert.match(learn, /Could not load PDF resources/);
+  assert.match(handler, /status='pending_review'/);
+  assert.match(materials, /learn\.js\?v=20270101-d1-r2-materials/);
 });
+
 
 test("PDF reader cancels stale AI work and keeps PDF study tool requests abortable", async () => {
   const html = await read("pdf-reader.html");

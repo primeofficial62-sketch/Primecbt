@@ -15,6 +15,7 @@ import { handleR2UserFiles } from "./handlers/r2-user-files.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleReferrals } from "./handlers/referrals.mjs";
 import { handleStudentProfile } from "./handlers/student-profile.mjs";
+import { handleMaterialsCatalog } from "./handlers/materials-catalog.mjs";
 import { handleCheckins } from "./handlers/check-ins.mjs";
 import { handleYearReview } from "./handlers/year-review.mjs";
 import { handleYearReviewAdmin } from "./handlers/year-review-admin.mjs";
@@ -326,6 +327,7 @@ export default {
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
     if (incomingUrl.pathname === "/api/referrals") return handleReferrals(request, env);
     if (incomingUrl.pathname === "/api/student-profile") return handleStudentProfile(request, env);
+    if (incomingUrl.pathname === "/api/materials") return handleMaterialsCatalog(request, env);
     if (incomingUrl.pathname === "/api/check-ins") return handleCheckins(request, env);
     if (incomingUrl.pathname === "/api/year-in-review") return handleYearReview(request, env);
     if (incomingUrl.pathname === "/api/year-review-admin") return handleYearReviewAdmin(request, env, ctx);

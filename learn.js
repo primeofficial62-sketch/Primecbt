@@ -304,7 +304,13 @@ async function loadGeneralPdfMaterials(){
    const status=document.createElement('small');status.textContent='Not linked to a course yet';status.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';card.append(status);
    box.append(card);
   });
- }catch(error){section.hidden=true;console.warn('Other PDF resources could not be loaded:',error);}
+ }catch(error){
+  console.warn('Other PDF resources could not be loaded:',error);
+  box.replaceChildren();
+  const message=document.createElement('p');message.className='learn-status';message.textContent='Could not load PDF resources. Check your connection and try again.';
+  const retry=document.createElement('button');retry.type='button';retry.className='course-library-tab';retry.textContent='Retry';retry.addEventListener('click',()=>loadGeneralPdfMaterials());
+  box.append(message,retry);section.hidden=false;
+ }
 }
 const materialsCatalogRequests=new Map();
 let materialsCatalogCache={userId:null,expiresAt:0,data:null};
@@ -315,38 +321,21 @@ async function getCourseMaterialsCatalog(ownerId){
  }
  if(materialsCatalogRequests.has(ownerId))return materialsCatalogRequests.get(ownerId);
  const pending=(async()=>{
-  // Supabase REST applies a per-request row cap. Page through the R2 catalogue
-  // so older course PDFs do not silently disappear as the library grows.
-  const pageSize=500,maxRows=50000,rows=[];
-  // Past-question PDFs remain private import sources. Filter each page before
-  // it enters the browser cache so their source URLs are never persisted locally.
-  const isStudentMaterial=function(item){
-   const category=String(item.category||'').trim().toLowerCase();
-   const type=String(item.material_type||'').trim().toLowerCase();
-   const title=String(item.title||'');
-   const titleOnlyPast=/past[\s_-]*questions?/i.test(title)&&!/\b(summary|lecture notes?|study material|revision|study guide)\b/i.test(title);
-   return !/past[\s_-]*questions?/i.test(category) && !/past[\s_-]*questions?/i.test(type) && !titleOnlyPast;
-  };
-  for(let offset=0;offset<maxRows;offset+=pageSize){
-   let page;
-   try{
-    page=await getLocalCachedValue('materials-index','student-visible-catalog-'+offset,async()=>{
-     const result=await db.from('materials').select('id,title,course,file_url,file_type,category,topic,created_at')
-      .order('created_at',{ascending:true})
-      .range(offset,offset+pageSize-1);
-     if(result.error)throw result.error;
-     return (Array.isArray(result.data)?result.data:[]).filter(isStudentMaterial);
-    },2*60*1000,ownerId);
-   }catch(error){return {data:null,error};}
-   rows.push(...page);
-   if(page.length<pageSize)break;
-   if(offset+pageSize>=maxRows)return {data:null,error:new Error('The materials catalogue exceeded the safe pagination limit. Please contact support.')};
-  }
-  const result={data:rows,error:null};
-  if(String(user?.id||'')===ownerId){
-   materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data:rows};
-  }
-  return result;
+  try{
+   const token=String(session?.access_token||'');
+   if(!token)throw new Error('Sign in to view PDF resources.');
+   const response=await fetch('/api/materials',{method:'GET',headers:{Authorization:'Bearer '+token},credentials:'same-origin',cache:'no-store'});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.error||'The PDF catalogue could not be loaded.');
+   const data=(Array.isArray(payload.materials)?payload.materials:[]).map(item=>({
+    id:String(item.id),title:String(item.title||'PDF learning resource'),course:String(item.course||''),
+    file_url:String(item.file_url||''),file_type:String(item.file_type||'application/pdf'),
+    category:'PDF',topic:'',created_at:item.created_at||null,
+    course_code_candidates:Array.isArray(item.course_code_candidates)?item.course_code_candidates:[]
+   }));
+   if(String(user?.id||'')===ownerId)materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data};
+   return {data,error:null};
+  }catch(error){return {data:null,error};}
  })().finally(()=>materialsCatalogRequests.delete(ownerId));
  materialsCatalogRequests.set(ownerId,pending);
  return pending;
@@ -629,6 +618,6 @@ $('learnAskForm').addEventListener('submit',async e=>{
 $('learnClearChat').onclick=()=>{chatHistory=[];answerText='';$('learnChat').innerHTML='<p class="course-library-intro">Conversation cleared. Ask another question about this lesson.</p>';};
 $('learnBackLevels').onclick=()=>{if(history.state?.primeMaterialsRoute)history.back();else{show('learnLevels',{historyMode:'none'});renderLevels();}};$('learnCourseScopeTabs').addEventListener('click',event=>{const button=event.target.closest('[data-learn-course-scope]');if(!button)return;courseScope=button.dataset.learnCourseScope;courseScopeTouched=true;renderCourses();});$('learnBackCourses').onclick=()=>{pdfExtractionRun++;if(history.state?.primeMaterialsRoute)history.back();else{show('learnCourses',{historyMode:'none'});renderCourses();}};$('learnBackTopics').onclick=()=>{if(history.state?.primeMaterialsRoute)history.back();else{show('learnTopics',{historyMode:'none'});renderTopics();}};
 $('searchInput').addEventListener('input',()=>{if(!$('learnCourses').hidden){renderCourses();loadGeneralPdfMaterials();}else if(!$('learnTopics').hidden){renderTopics();renderCoursePdfMaterials();}else if(!$('learnLevels').hidden){renderLevels();loadGeneralPdfMaterials();}});
-async function init(){if(!window.supabase?.createClient)throw new Error('The learning service did not load. Check your connection and tap Try again.');db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);const x=await db.auth.getSession();session=x.data.session;if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}user=session.user;learnResourcesAllowed=true;const accessTasks=Promise.all([db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_summaries'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_flashcards'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_audio_learning'})]);const catalogueTask=db.from('courses').select('id,title,code,description').order('code',{ascending:true});const scopeTask=loadStudentCourseScope();const [access,r]=await Promise.all([accessTasks,catalogueTask,scopeTask]);const [summaryAccess,flashcardAccess,audioAccess]=access;if(!summaryAccess.error&&summaryAccess.data===true)$('learnSummaryToolPanel').hidden=false;if(!flashcardAccess.error&&flashcardAccess.data===true)$('learnFlashcardToolPanel').hidden=false;learnAudioAllowed=!audioAccess.error&&audioAccess.data===true;learnAudioCheckError=audioAccess.error?.message||'';if(learnAudioAllowed)['learnListen','learnPause','learnStop'].forEach(id=>$(id).hidden=false);if(r.error)throw r.error;courses=r.data||[];renderLevels();await loadGeneralPdfMaterials();const route=routeFromUrl();if(route.courseId){const c=courses.find(v=>String(v.id)===String(route.courseId));if(c)route.level=levelOf(c)||route.level;else route.courseId=null;}if(!history.state?.primeMaterialsRoute)seedLearnHistory(route);await restoreLearnRoute(route);}
+async function init(){if(!window.supabase?.createClient)throw new Error('The learning service did not load. Check your connection and tap Try again.');db=(window.PrimeAuth&&window.PrimeAuth.client)||window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);const x=await db.auth.getSession();session=x.data.session;if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}user=session.user;learnResourcesAllowed=true;const accessTasks=Promise.all([db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_summaries'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_flashcards'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_audio_learning'})]);const scopeTask=loadStudentCourseScope();const [access]=await Promise.all([accessTasks,scopeTask]);const [summaryAccess,flashcardAccess,audioAccess]=access;if(!summaryAccess.error&&summaryAccess.data===true)$('learnSummaryToolPanel').hidden=false;if(!flashcardAccess.error&&flashcardAccess.data===true)$('learnFlashcardToolPanel').hidden=false;learnAudioAllowed=!audioAccess.error&&audioAccess.data===true;learnAudioCheckError=audioAccess.error?.message||'';if(learnAudioAllowed)['learnListen','learnPause','learnStop'].forEach(id=>$(id).hidden=false);courses=[];renderLevels();await loadGeneralPdfMaterials();const route=routeFromUrl();if(route.courseId){const c=courses.find(v=>String(v.id)===String(route.courseId));if(c)route.level=levelOf(c)||route.level;else route.courseId=null;}if(!history.state?.primeMaterialsRoute)seedLearnHistory(route);await restoreLearnRoute(route);}
 try{await init();}catch(e){console.error('PRIME Materials failed to initialise:',e);['learnCourses','learnTopics','learnReaderSection'].forEach(id=>$(id).hidden=true);$('learnLevels').hidden=false;$('learnLevelGrid').innerHTML='<div class="learn-load-error"><span class="learn-load-error-icon" aria-hidden="true">!</span><strong>Materials could not load</strong><p>'+esc(e.message||'Please check your connection and try again.')+'</p><button type="button" id="learnRetryLoad">Try again</button></div>';$('learnRetryLoad').onclick=()=>location.reload();}
 })();

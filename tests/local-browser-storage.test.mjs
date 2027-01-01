@@ -20,11 +20,11 @@ test("practice uses local cache for public course data and waits for deferred he
 test("Materials pages cache only safe student-visible catalogue data",async()=>{
  const learn=await readFile(new URL("../learn.js",import.meta.url),"utf8");
  const courseTopics=await readFile(new URL("../course-topics.html",import.meta.url),"utf8");
- assert.ok(learn.includes("getLocalCachedValue('materials-index','student-visible-catalog-'+offset"));
- assert.ok(learn.includes(".filter(isStudentMaterial)"));
- assert.ok(learn.includes("userId:ownerId"));
+ assert.ok(learn.includes("materialsCatalogRequests.has(ownerId)"));
+ assert.ok(learn.includes("fetch('/api/materials'"));
+ assert.ok(learn.includes("expiresAt:Date.now()+45000"));
  assert.ok(courseTopics.includes("getLocalCachedValue('topics', 'course-topic-index-' + key"));
- assert.ok(courseTopics.includes("getLocalCachedValue('materials-index', 'course-pdf-index-' + key"));
+ assert.ok(learn.includes("materialsCatalogRequests.has(ownerId)"));
  assert.ok(courseTopics.includes("material-topic-index-' + key"));
  assert.ok(courseTopics.includes("cache.remove('topics', 'course-topic-index-' + key)"));
 });

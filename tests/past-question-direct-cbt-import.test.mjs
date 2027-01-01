@@ -44,11 +44,13 @@ test('Past-question import has bounded resumable batches and records inserted an
 test('Students do not see past-question source PDFs in Materials; admin sees the import report', async () => {
   const learn = await read('learn.js');
   const materials = await read('materials.html');
+  const catalog = await read('src/handlers/materials-catalog.mjs');
   const adminPage = await read('admin/admin.html');
-  assert.match(learn, /titleOnlyPast/);
-  assert.match(learn, /!\/past\[\\s_-\]\*questions\?/);
+  assert.match(catalog, /titleOnlyPast/);
+  assert.ok(catalog.includes("past[\\s_-]*questions?"));
   assert.doesNotMatch(materials, /data-category="Past questions"/);
   assert.match(adminPage, /past_import_extracted/);
+  assert.match(adminPage, /Duplicates skipped/);
   assert.match(adminPage, /Duplicates skipped/);
 });
 

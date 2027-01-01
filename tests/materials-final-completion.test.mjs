@@ -23,8 +23,8 @@ test("Materials navigation restores the correct level, course, topic and reader 
   assert.match(learn, /window\.addEventListener\('popstate'/);
   assert.match(learn, /history\.pushState/);
   assert.match(learn, /historyMode:'none'/);
-  assert.match(materials, /learn\.js\?v=20261229-complete-course-catalog-v1/);
-  assert.match(materials, /<script src="learn\.js\?v=20261229-complete-course-catalog-v1" defer><\/script>/);
+  assert.match(materials, /learn\.js\?v=20270101-d1-r2-materials/);
+  assert.match(materials, /<script src="learn\.js\?v=20270101-d1-r2-materials" defer><\/script>/);
   assert.doesNotMatch(materials, /<!-- PDF\.js is loaded on demand by learn\.js/);
 });
 
