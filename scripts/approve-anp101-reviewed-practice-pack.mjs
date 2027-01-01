@@ -17,6 +17,7 @@ const courseCode="ANP 101",officialTitle="Introductory Animal Physiology I";
 const officialSynopsisUrl="https://funaab.edu.ng/anp-course-synopsis/";
 const officialDepartmentUrl="https://funaab.edu.ng/section/animal-physiology/";
 const officialCollegeUrl="https://funaab.edu.ng/section/college-of-animal-science-and-livestock-production/";
+const officialProgrammeScopeUrl="https://funaab.edu.ng/wp-content/uploads/second.pdf#page=52";
 let d1Course=null,tursoCourse=null,d1PriorMetadata=null,tursoPriorMetadata=null,d1Changed=false,tursoChanged=false;
 try{
  const inst=await turso.execute("SELECT id FROM institutions WHERE slug='funaab'");
@@ -56,7 +57,7 @@ try{
  const stems=questions.map(x=>x.question.trim().toLowerCase());
  if(Number(set.question_count)!==30||questions.length!==30||invalid.length||new Set(stems).size!==30)throw new Error("ANP 101 academic review failed: expected 30 complete, unique, clean questions with four options, answer keys and explanations.");
  const approvedAt=new Date().toISOString();
- const approvalFields={review_status:"approved",course_title_verified:true,department_verified:true,programme_verified:true,offering_level_verified:true,official_course_title:officialTitle,official_source_urls:[officialSynopsisUrl,officialDepartmentUrl,officialCollegeUrl],academic_reviewed_at:approvedAt,academic_review_note:"Course title, department, programme and level checked against FUNAAB official course and department pages."};
+ const approvalFields={review_status:"approved",course_title_verified:true,department_verified:true,programme_verified:true,offering_level_verified:true,official_course_title:officialTitle,official_source_urls:[officialSynopsisUrl,officialDepartmentUrl,officialCollegeUrl,officialProgrammeScopeUrl],academic_reviewed_at:approvedAt,academic_review_note:"Course title, department, programme and level checked against FUNAAB official course and department pages."};
  const courseMeta={...d1PriorMetadata,...approvalFields};
  const tursoCourseMeta={...tursoPriorMetadata,...approvalFields};
  const newSetMeta={...setMeta,review_required:false,review_status:"approved",reviewed_at:approvedAt,review_basis:"Question stems, four options, answer keys and explanations checked against the official ANP 101 course synopsis; not an official past paper.",official_past_paper:false,official_course_synopsis_url:officialSynopsisUrl};
