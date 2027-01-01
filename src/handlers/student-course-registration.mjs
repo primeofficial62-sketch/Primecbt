@@ -30,10 +30,11 @@ async function profileFor(db, user) {
   if (!profile || profile.profile_status !== "active" || profile.deleted_at || !profile.institution_id || !profile.department_id || !profile.academic_level_id) {
     throw new HttpError(403, "Complete your active academic profile before registering courses.");
   }
-  const level = await db.prepare("SELECT level_code FROM academic_levels WHERE id=?1 AND institution_id=?2 LIMIT 1")
+  const level = await db.prepare("SELECT name,sort_order FROM academic_levels WHERE id=?1 AND institution_id=?2 LIMIT 1")
     .bind(profile.academic_level_id, profile.institution_id).first();
-  if (!level?.level_code) throw new HttpError(403, "Your academic level is not configured for course registration.");
-  return { ...profile, level_code: String(level.level_code) };
+  const match = String(level?.name || "").match(/(100|200|300|400|500|600)/) || String(level?.sort_order || "").match(/(100|200|300|400|500|600)/);
+  if (!match?.[1]) throw new HttpError(403, "Your academic level is not configured for course registration.");
+  return { ...profile, level_code: match[1] };
 }
 async function selectedCourses(db, userId) {
   const result = await db.prepare(
