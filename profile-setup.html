@@ -472,14 +472,25 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="prime-auth.js"></script>
 <script src="profile-gate.js"></script>
 <script>
 (() => {
   'use strict';
 
-  const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const sb = window.PrimeAuth && window.PrimeAuth.client;
+  if (!sb) { window.location.replace('auth.html?mode=login'); return; }
+  async function api(path, options = {}) {
+    const { data, error } = await sb.auth.getSession();
+    const token = data && data.session && data.session.access_token;
+    if (error || !token) throw new Error('Your session has expired. Please sign in again.');
+    const response = await fetch(path, { ...options, headers: {
+      'content-type': 'application/json', authorization: 'Bearer ' + token, ...(options.headers || {})
+    }});
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'The request could not be completed.');
+    return result;
+  }
 
   const $ = (id) => document.getElementById(id);
   const form = $('setupForm');
@@ -523,9 +534,22 @@
                     nameOf(a).localeCompare(nameOf(b), undefined, { numeric: true }));
 
   async function fetchList(table) {
-    const { data, error } = await sb.from(table).select('*');
-    if (error) { console.warn('[profile-setup] could not load', table, error.message); return []; }
-    return sortRows(data || []);
+    const names = { schools: 'institutions', colleges: 'faculties', departments: 'departments', levels: 'academic_levels' };
+    const list = names[table] || table;
+    const query = new URLSearchParams({ list });
+    const institutionId = getId('school') || '';
+    if (['faculties', 'departments', 'academic_levels'].includes(list)) query.set('institution_id', institutionId);
+    if (table === 'departments') query.set('faculty_id', getId('college') || '');
+    try {
+      const result = await api('/api/academic-directory?' + query.toString());
+      return sortRows((result.items || []).map((row) => ({
+        ...row, school_id: row.institution_id || null, college_id: row.faculty_id || null
+      })));
+    } catch (error) {
+      console.warn('[profile-setup] could not load', table, error.message);
+      showToast('Could not load ' + table + '. Please refresh and try again.', 'error');
+      return [];
+    }
   }
 
   // WhatsApp number -> international format (08012345678 -> +2348012345678). Null if it isn't a real number.
@@ -640,8 +664,20 @@
   const clearError = (key) => { const f = field(key); if (f) f.classList.remove('error'); };
   const setError = (key) => { const f = field(key); if (f) f.classList.add('error'); };
 
-  ctl.school.sel.addEventListener('change', () => { prefill.college = ''; prefill.department = ''; renderColleges(); clearError('school'); });
-  ctl.college.sel.addEventListener('change', () => { prefill.department = ''; renderDepartments(); clearError('college'); });
+  ctl.school.sel.addEventListener('change', async () => {
+    prefill.college = ''; prefill.department = '';
+    ctl.college.sel.selectedIndex = 0;
+    ctl.department.sel.selectedIndex = 0;
+    colleges = await fetchList('colleges');
+    departments = await fetchList('departments');
+    levels = await fetchList('levels');
+    renderColleges(); renderLevels(); clearError('school');
+  });
+  ctl.college.sel.addEventListener('change', async () => {
+    prefill.department = '';
+    departments = await fetchList('departments');
+    renderDepartments(); clearError('college');
+  });
   ctl.department.sel.addEventListener('change', () => clearError('department'));
   ctl.level.sel.addEventListener('change', () => clearError('level'));
   ctl.school.txt.addEventListener('input', () => clearError('school'));
@@ -799,17 +835,7 @@
 
   [ctl.school.sel, ctl.college.sel, ctl.department.sel].forEach(makeDropdown);
 
-  /* ---------- Live updates ---------- */
-  let timers = {};
-  const debounced = (name, fn) => () => { clearTimeout(timers[name]); timers[name] = setTimeout(fn, 300); };
-
-  const channel = sb.channel('profile-setup-lists')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'schools' }, debounced('s', loadSchools))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'colleges' }, debounced('c', loadColleges))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'departments' }, debounced('d', loadDepartments))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'levels' }, debounced('l', loadLevels))
-    .subscribe();
-
+  /* ---------- D1 academic directory ---------- */
   function refreshAll() { loadSchools().then(loadColleges).then(loadDepartments).then(loadLevels); }
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
@@ -817,8 +843,7 @@
   window.addEventListener('offline', () => showToast('You are offline', 'info'));
 
   /* ---------- Session ---------- */
-  sb.auth.getSession().then(({ data }) => {
-    const session = data && data.session;
+  window.PrimeAuth.waitForInitialSession().then(({ session }) => {
     if (!session) { window.location.replace('auth.html?mode=login'); return; }
     if (!needsSetup(session.user)) { window.location.replace('home.html'); return; }
 
@@ -899,25 +924,14 @@
       showToast(msg, 'error');
     };
 
-    // 1) Save to the profiles table, so every user carries their college, department and WhatsApp number
-    const payload = {
-      full_name: fullname,
-      institution: school,
-      school_id: getId('school'),
-      college,
-      department,
-      level,
-      semester,
-      whatsapp,
-      updated_at: new Date().toISOString()
-    };
+    // Save application profile data through the existing D1-backed student profile API.
     try {
-      let r = await sb.from('profiles').update(payload).eq('id', currentUser.id).select('id');
-      if (r.error) throw r.error;
-      if (!r.data || !r.data.length) {
-        r = await sb.from('profiles').insert(Object.assign({ id: currentUser.id }, payload));
-        if (r.error) throw r.error;
-      }
+      await api('/api/student-profile', { method: 'PATCH', body: JSON.stringify({
+        institution_id: getId('school'), faculty_id: getId('college'),
+        department_id: getId('department'), academic_level_id: getId('level'),
+        matriculation_number: $('matric').value.trim() || null,
+        display_name: fullname, phone_number: whatsapp
+      }) });
     } catch (err) {
       console.warn('[profile-setup] profile save failed', err);
       stop('Couldn’t save your profile. Check your connection and try again.');
