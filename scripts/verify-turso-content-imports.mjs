@@ -18,6 +18,7 @@ try{
   options:"SELECT COUNT(*) AS n FROM question_options",
   question_sets:"SELECT COUNT(*) AS n FROM question_sets",
   draft_sets:"SELECT COUNT(*) AS n FROM question_sets WHERE status='draft'",
+  published_sets:"SELECT COUNT(*) AS n FROM question_sets WHERE status='published'",
   question_set_items:"SELECT COUNT(*) AS n FROM question_set_items"
  };
  const result={};
@@ -25,9 +26,16 @@ try{
  const sets=await db.execute("SELECT c.course_code,s.title,s.question_count,s.status,COUNT(DISTINCT q.id) AS actual_questions,COUNT(o.id) AS actual_options FROM question_sets s JOIN courses c ON c.id=s.course_id LEFT JOIN question_set_items i ON i.question_set_id=s.id LEFT JOIN questions q ON q.id=i.question_id LEFT JOIN question_options o ON o.question_id=q.id GROUP BY s.id ORDER BY c.course_code");
  console.log("TURSO_IMPORT_COUNTS:",JSON.stringify(result));
  console.log("QUESTION_SET_AUDIT:",JSON.stringify(sets.rows.map(x=>Object.fromEntries(Object.entries(x)))));
- const ok=result.funaab_courses===29&&result.inactive_funaab_courses===29&&result.active_funaab_courses===0&&result.course_offerings===0&&result.course_materials===139&&result.linked_materials===88&&result.duplicate_materials===29&&result.questions===200&&result.review_questions===200&&result.published_questions===0&&result.options===800&&result.question_sets===2&&result.draft_sets===2&&result.question_set_items===200&&sets.rows.length===2&&sets.rows.every(x=>Number(x.question_count)===100&&Number(x.actual_questions)===100&&Number(x.actual_options)===400&&String(x.status)==="draft");
+ const expectedSets={"AGX 211":{count:100,status:"draft"},"ANP 101":{count:30,status:"published"},"MTS 101":{count:100,status:"draft"},"PRM 263":{count:100,status:"draft"}};
+ const setsOk=sets.rows.length===4&&sets.rows.every(x=>{
+  const expected=expectedSets[String(x.course_code)];
+  return expected&&Number(x.question_count)===expected.count&&Number(x.actual_questions)===expected.count&&Number(x.actual_options)===expected.count*4&&String(x.status)===expected.status;
+ });
+ const ok=result.funaab_courses===35&&result.inactive_funaab_courses===34&&result.active_funaab_courses===1&&result.course_offerings===35&&result.course_materials===139&&result.linked_materials===66&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
  console.log("IMPORT_AUDIT_PASSED:",ok);
- console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW: true");
+ console.log("COURSE_CATALOGUE_ACTIVE_VERIFIED: 1");
+ console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW: 34");
+ console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW: 73");
  console.log("NO_STUDENT_AUTH_PAYMENT_DATA_TOUCHED: true");
  if(!ok)throw new Error("Turso import audit did not match expected counts.");
 }finally{await db.close();}
