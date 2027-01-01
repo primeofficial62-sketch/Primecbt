@@ -49,7 +49,7 @@ test('Past Questions lists only reviewed published papers and starts with exact 
 });
 
 test('Topic Practice stays scoped to the selected course and published topic questions', () => {
-  assert.match(handler, /q\.course_id=\? AND q\.topic_id=\?/);
+  assert.match(handler, /JOIN course_topics t ON t\.id=\? AND t\.course_id=q\.course_id AND t\.status='published'/);
   assert.match(handler, /q\.status='published' AND qs\.status='published'/);
   assert.match(setup, /query\.set\('topic_id', topicKeyParam\)/);
   assert.match(setup, /state\.topicRows = ids\.map/);
