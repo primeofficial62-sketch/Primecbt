@@ -337,10 +337,7 @@ function render(animate = true) {
   hint.addEventListener('click', async () => {
     hint.disabled = true;
     try {
-      const { data, error } = await db.rpc('get_practice_question_hint', { p_question_id: q.id });
-      if (error) throw error;
-      const clue = typeof data === 'string' ? data : (data && data.hint) || '';
-      if (!clue.trim()) { toast('No hint is available for this question yet.'); return; }
+      throw new Error('Question hints will be available when the D1 practice service is enabled.');
       const existing = card.querySelector('.fb.hint');
       if (existing) existing.remove();
       const box = document.createElement('div'); box.className = 'fb hint'; box.textContent = 'Hint: ' + clue; card.append(box);
