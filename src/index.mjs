@@ -21,6 +21,8 @@ import { handleChallenges, processEndedChallenges } from "./handlers/challenges.
 import { handleReferrals } from "./handlers/referrals.mjs";
 import { handleStudentProfile } from "./handlers/student-profile.mjs";
 import { handleDashboard } from "./handlers/dashboard.mjs";
+import { handlePremium } from "./handlers/premium.mjs";
+import { handlePayments } from "./handlers/payments.mjs";
 import { handleAcademicDirectory } from "./handlers/academic-directory.mjs";
 import { handleMaterialsCatalog } from "./handlers/materials-catalog.mjs";
 import { handleCheckins } from "./handlers/check-ins.mjs";
@@ -338,6 +340,8 @@ export default {
     if (incomingUrl.pathname === "/api/referrals") return handleReferrals(request, env);
     if (incomingUrl.pathname === "/api/student-profile") return handleStudentProfile(request, env);
     if (incomingUrl.pathname === "/api/dashboard") return handleDashboard(request, env);
+    if (incomingUrl.pathname === "/api/premium") return handlePremium(request, env);
+    if (incomingUrl.pathname.startsWith("/api/payments/")) return handlePayments(request, env);
     if (incomingUrl.pathname === "/api/academic-directory") return handleAcademicDirectory(request, env);
     if (incomingUrl.pathname === "/api/materials") return handleMaterialsCatalog(request, env);
     if (incomingUrl.pathname === "/api/academic-courses") return handleAcademicCourses(request, env);
