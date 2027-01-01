@@ -98,3 +98,5 @@ try{
 }finally{await db.close();}
 
 // Additive idempotent rerun after the institution-level academic structure was completed.
+
+// Re-run the idempotent evidence-backed course/material linker after registry reconciliation.
