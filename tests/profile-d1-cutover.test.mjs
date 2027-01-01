@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [profile, account, setup, migration, schema, handler, dashboard] = await Promise.all([
+const [profile, account, setup, schema, handler, dashboard] = await Promise.all([
   read('../profile.html'), read('../account.html'), read('../profile-setup.html'),
-  read('../migrations/0026_student_profile_completion_fields.sql'),
   read('../migrations/0001_prime_cbt_application_core.sql'),
   read('../src/handlers/student-profile.mjs'), read('../src/handlers/dashboard.mjs')
 ]);
