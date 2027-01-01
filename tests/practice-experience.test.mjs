@@ -64,7 +64,7 @@ test('Exact topic/material question IDs are course-scoped and never replaced by 
 });
 
 test("CBT flushes offline answer queue before locking the live Durable Object for submission", async () => {
-  const page = await read("../cbt.html");
+  const page = await readFile(new URL("../cbt.html", import.meta.url), "utf8");
   const submit = page.slice(page.indexOf("async function submit(auto)"), page.indexOf("addEventListener('online'"));
   assert.ok(submit.indexOf("await syncPendingLocalAnswers()") >= 0);
   assert.ok(submit.indexOf("await syncPendingLocalAnswers()") < submit.indexOf("rpcWithRetry('submit_practice_session_once'"));
