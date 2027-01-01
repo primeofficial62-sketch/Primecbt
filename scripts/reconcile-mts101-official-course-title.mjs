@@ -24,8 +24,8 @@ async function d1(sql) {
 }
 const lit = value => "'" + String(value).replace(/'/g, "''") + "'";
 try {
-  const d1Rows = (await d1("SELECT id,course_code,title,status,metadata_json FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code='MTS 101")).results || [];
-  const tursoRows = (await db.execute("SELECT id,course_code,title,status,metadata_json FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code='MTS 101")).rows;
+  const d1Rows = (await d1("SELECT id,course_code,title,status,metadata_json FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code='MTS 101'")).results || [];
+  const tursoRows = (await db.execute("SELECT id,course_code,title,status,metadata_json FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code='MTS 101'")).rows;
   if (d1Rows.length !== 1 || tursoRows.length !== 1) throw new Error("Expected exactly one MTS 101 row in D1 and Turso.");
   const a = d1Rows[0], b = tursoRows[0];
   if (String(a.id) !== String(b.id)) throw new Error("D1/Turso MTS 101 IDs differ.");
