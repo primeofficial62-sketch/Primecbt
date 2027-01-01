@@ -126,8 +126,8 @@ async function answerAttempt(db,user,body){
     if(Number(answers[questionId].selected_index)!==selected) throw new HttpError(409,"This answer has already been locked.");
   } else {
     answers[questionId]={selected_index:selected,answered_at:new Date().toISOString()};
-    const update=await db.prepare("UPDATE practice_attempt_sessions SET answers_json=?1 WHERE id=?2 AND auth_user_id=?3 AND status='in_progress' AND json_extract(answers_json,?4) IS NULL")
-      .bind(JSON.stringify(answers),id,user.id,"$."+questionId).run();
+    const update=await db.prepare("UPDATE practice_attempt_sessions SET answers_json=?1 WHERE id=?2 AND auth_user_id=?3 AND status='in_progress' AND answers_json=?4")
+      .bind(JSON.stringify(answers),id,user.id,String(row.answers_json||"{}")).run();
     if(Number(update.meta?.changes||0)!==1) throw new HttpError(409,"Your answer was updated elsewhere. Refresh to synchronise this session.");
   }
   return {ok:true,correct_index:question.correct_index,explanation:question.explanation||"",is_correct:selected===question.correct_index,locked:true};
