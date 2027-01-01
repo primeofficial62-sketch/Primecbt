@@ -10,13 +10,13 @@ test("student academic catalogue authenticates with the new Auth project and rea
   assert.match(handler, /sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y/);
   assert.match(handler, /env\.DB\.prepare/);
   assert.match(handler, /FROM courses c LEFT JOIN institutions i/);
+  assert.match(handler, /WHERE c\\.id=\\? AND c\\.status IN/);
   assert.match(handler, /source: "d1\+turso"/);
   assert.doesNotMatch(handler, /SUPABASE_URL \|\|/);
 });
 
 test("academic topic lookups verify the course in D1 and load published topics from Turso", async () => {
   const handler = await read("../src/handlers/academic-courses.mjs");
-  assert.match(handler, /FROM courses WHERE id=\?/);
   assert.match(handler, /FROM course_topics WHERE course_id=\? AND status='published'/);
   assert.match(handler, /questionCounts/);
   assert.match(handler, /topicCounts/);
