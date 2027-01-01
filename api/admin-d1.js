@@ -190,7 +190,17 @@ async function adminD1(path, opts, db) {
     if (!input.length || input.length > 500) fail('Invalid D1 insert batch.');
     const saved = [];
     for (const raw of input) {
-      const row = normalizeRow(table, raw), keys = Object.keys(row);
+      const row = normalizeRow(table, raw);
+      if (table === 'connect_groups') {
+        if (!row.id) row.id = crypto.randomUUID();
+        if (!row.owner_id) {
+          const owner = await db.prepare("SELECT auth_user_id FROM admin_accounts WHERE status='active' ORDER BY created_at LIMIT 1").first();
+          if (!owner?.auth_user_id) fail('An active D1 administrator is required to create a Connect group.', 409);
+          await execute(db, "INSERT INTO student_profiles(auth_user_id,display_name) VALUES(?, 'PRIME CBT Administrator') ON CONFLICT(auth_user_id) DO NOTHING", [owner.auth_user_id]);
+          row.owner_id = owner.auth_user_id;
+        }
+      }
+      const keys = Object.keys(row);
       const conflictParam = params.get('on_conflict');
       const conflict = conflictParam ? conflictParam.split(',') : CONFLICT_KEYS[table];
       if (conflict.some(k => !columns.includes(k))) fail('Unsupported D1 conflict key.');
