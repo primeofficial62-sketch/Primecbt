@@ -7,7 +7,8 @@ const db=createClient({url,authToken});
 const base="https://api.cloudflare.com/client/v4/accounts/"+accountId+"/r2/buckets/prime-cbt-pdfs/objects";
 try{
  for(const code of ["AGX 211","GST 101","GST 111","PHY 103","CHM 101","GEO 101","MTS 101","PRM 263"]){
-  const material=await db.execute({sql:"SELECT title,storage_key FROM course_materials WHERE title LIKE ? AND status='pending_review' ORDER BY title LIMIT 1",args:["%"+code.replace(/ /g,"")+"%"]});
+  const compactCode=code.replace(/\s/g,"");
+  const material=await db.execute({sql:"SELECT title,storage_key FROM course_materials WHERE status='pending_review' AND (title LIKE ? OR title LIKE ? OR storage_key LIKE ? OR storage_key LIKE ?) ORDER BY title LIMIT 1",args:["%"+code+"%","%"+compactCode+"%","%"+code.replace(/ /g,"_")+"%","%"+compactCode+"%"]});
   if(!material.rows.length){console.log("MATERIAL_NOT_FOUND:",code);continue;}
   const row=material.rows[0];
   const response=await fetch(base+"/"+encodeURIComponent(String(row.storage_key)),{headers:{Authorization:"Bearer "+apiToken},signal:AbortSignal.timeout(120000)});
