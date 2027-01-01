@@ -198,23 +198,34 @@
       if (refreshInFlight) { refreshQueued = true; return; }
       refreshInFlight = true;
       try {
-        const result = await d1Api('/api/student-profile');
-        if (result.source !== 'd1' || !result.profile) throw new Error('The D1 student profile could not be verified.');
-        const p = result.profile;
+        const data = await d1Api('/api/dashboard');
+        if (!data || data.ok !== true || !data.profile) throw new Error('The D1 student profile could not be verified.');
+        const p = data.profile;
+        const role = data.role || {};
+        primaryRole = String(role.primary_role || 'student').toLowerCase();
+        if (primaryRole !== 'student') {
+          window.location.replace('staff-profile.html');
+          return;
+        }
         const meta = (authUser && authUser.user_metadata) || {};
-        const name = p.display_name || meta.full_name || meta.name ||
+        const name = data.user?.display_name || p.display_name || meta.full_name || meta.name ||
           ((authUser && authUser.email) || '').split('@')[0] || 'Student';
         $('roleChip').hidden = true;
-        setAvatar(name, pickAvatar(p, meta));
+        setAvatar(name, pickAvatar(p, meta) || data.user?.avatar_url || '');
         $('profileName').textContent = name;
         $('profileMeta').textContent = (authUser && authUser.email) || '';
         renderAcademicInfo(p);
         renderStudentTags(p);
-        $('courseCount').textContent = 'View courses';
+        const courseCount = Number(data.academic?.courses || 0);
+        $('courseCount').textContent = courseCount + (courseCount === 1 ? ' course' : ' courses');
+        const plan = String(data.subscription?.plan_code || 'basic').toLowerCase();
+        setProfilePlanBadge(plan === 'elite' || plan === 'pro' ? plan : 'basic');
+        // Premium plan management is exposed after the dedicated D1 entitlement cutover.
+        $('premiumTestShortcut').hidden = true;
         $('profileHeader').classList.remove('is-loading');
         clearStatus();
       } catch (err) {
-        console.error('[profile] D1 profile load failed:', err);
+        console.error('[profile] D1 dashboard load failed:', err);
         showStatus((err && err.message) || 'Your profile could not be refreshed. Please try again.');
       } finally {
         refreshInFlight = false;
