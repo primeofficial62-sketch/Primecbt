@@ -775,8 +775,59 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
     let loadToken = 0;
     async function loadCounts() {
-      state.counts = { total: Number(state.course && state.course.count || 0), easy: 0, medium: 0, hard: 0 };
-      return true;
+      const payload = await fetchAcademicApi('/api/practice-questions?course_id=' + encodeURIComponent(state.course.id));
+      state.maxQ = Math.max(1, Number(payload.limit) || 10);
+      state.counts = { total: Math.max(0, Number(payload.available_count) || 0), easy: 0, medium: 0, hard: 0 };
+      return payload.ok === true;
+    }
+    async function loadExactModeQuestions(mode) {
+      const query = new URLSearchParams({ course_id: String(state.course.id), mode });
+      if (mode === 'topic') {
+        if (!topicKeyParam) throw new Error('Choose a topic from the Materials page first.');
+        query.set('topic_id', topicKeyParam);
+      }
+      const payload = await fetchAcademicApi('/api/practice-questions?' + query.toString());
+      state.maxQ = Math.max(1, Number(payload.limit) || 10);
+      const ids = Array.isArray(payload.question_ids) ? payload.question_ids.map(String) : [];
+      if (mode === 'weak') state.weakIds = ids;
+      if (mode === 'topic') state.topicRows = ids.map(id => ({ id, matched: true }));
+      state.counts = { total: ids.length, easy: 0, medium: 0, hard: 0 };
+      return payload;
+    }
+    function startPastPaper(paper) {
+      const ids = Array.isArray(paper.question_ids) ? paper.question_ids : [];
+      if (!ids.length) return;
+      const out = new URLSearchParams({
+        course: String(state.course.id), courseId: String(state.course.id),
+        courseIds: String(state.course.id), level: String(practiceLevelParam || 0),
+        count: String(ids.length), mode: 'practice', kind: 'past',
+        ids: ids.join(','), byIds: '1', feedback: 'end'
+      });
+      location.href = CONFIG.nextPage + '?' + out.toString();
+    }
+    async function refreshPast() {
+      const payload = await fetchAcademicApi('/api/practice-questions?course_id=' + encodeURIComponent(state.course.id) + '&mode=past');
+      const papers = Array.isArray(payload.papers) ? payload.papers : [];
+      el.pastList.replaceChildren();
+      el.pastCount.textContent = papers.length ? papers.length + ' published paper' + (papers.length === 1 ? '' : 's') : 'No published papers';
+      if (!papers.length) {
+        showMessage('No past questions yet',
+          'There are no reviewed and published past-question papers for this course yet. You can still practise with the reviewed course question bank.',
+          'Try Quick Practice', toQuick);
+        return;
+      }
+      for (const paper of papers) {
+        const card = document.createElement('div'); card.className = 'paper-card';
+        const body = document.createElement('div'); body.className = 'paper-body';
+        const title = document.createElement('div'); title.className = 'paper-title'; title.textContent = paper.title || 'Past question paper';
+        const meta = document.createElement('div'); meta.className = 'paper-meta'; meta.textContent = Number(paper.question_count || 0) + ' reviewed questions';
+        body.append(title, meta);
+        const actions = document.createElement('div'); actions.className = 'paper-actions';
+        const take = document.createElement('button'); take.type = 'button'; take.className = 'paper-action primary'; take.textContent = 'Take CBT';
+        take.addEventListener('click', () => startPastPaper(paper));
+        actions.append(take); card.append(body, actions); el.pastList.append(card);
+      }
+      show('past');
     }
 
     const availableFor = (diff) => diff === 'mixed' ? state.counts.total : state.counts[diff] || 0;
@@ -915,7 +966,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       el.avail.replaceChildren();
       const strong = document.createElement('b');
       strong.textContent = avail.toLocaleString();
-      el.avail.append(strong, state.maxQ === null ? ' available · Unlimited per session' : ' available · Basic limit: 10/session');
+      el.avail.append(strong, state.maxQ <= 10 ? ' available · Basic limit: 10/session' : ' available · Pro/Elite limit: up to 500/session');
 
       el.modeGrid.querySelectorAll('.mode-card').forEach((c) => {
         const on = c.dataset.value === state.mode;
@@ -949,23 +1000,29 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     async function refresh() {
       try {
         if (state.kind === 'past') { await refreshPast(); return; }
-
-        const ok = await loadCounts();
-        if (!ok) return;
+        if (state.kind === 'weak' || state.kind === 'topic') {
+          const payload = await loadExactModeQuestions(state.kind);
+          if (payload.ok !== true) throw new Error(payload.error || 'Could not load this practice mode.');
+        } else {
+          const ok = await loadCounts();
+          if (!ok) return;
+        }
         lastRefreshOk = true;
         setLive(settledStatus());
         if (state.counts.total === 0) {
+          if (state.kind === 'weak') {
+            showMessage('No weak topics yet', 'Answer some questions first. Questions you miss in completed sessions will appear here.', 'Try Quick Practice', toQuick);
+            return;
+          }
+          if (state.kind === 'topic') {
+            showMessage('No topic questions yet', 'There are no reviewed questions mapped to this topic yet. Try Quick Practice while this topic bank is prepared.', 'Try Quick Practice', toQuick);
+            return;
+          }
           showMessage(
             'No questions yet',
-            `${courseTitleOf(state.course) || 'This course'} doesn’t have any questions yet. This page updates automatically when they are added.`,
+            `${courseTitleOf(state.course) || 'This course'} doesn’t have any reviewed and published questions yet.`,
             'Choose another course', () => { location.href = CONFIG.fallbackPage; }
           );
-          return;
-        }
-        if (state.kind === 'weak' && state.weakIds.length === 0) {
-          showMessage('No weak topics yet',
-            'Answer some questions first. The ones you miss will show up here so you can practise them.',
-            'Try Quick Practice', toQuick);
           return;
         }
         show('form');
@@ -1030,28 +1087,6 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
     el.start.addEventListener('click', async () => {
       if (!state.course || !(state.count > 0) || (state.kind === 'mock' && poolSize() < (state.maxQ === null ? 30 : 10))) return;
-      // Advanced Practice Modes require an active plan entitlement.
-      if (state.kind === 'weak') {
-        el.start.disabled = true;
-        el.startLabel.textContent = 'Checking access…';
-        try {
-          if (state.kind === 'weak') {
-            showMessage('Weak Topics is not available',
-              'This mode is not currently available for this account. Regular practice remains available with up to 10 questions per session.',
-              'Back to practice', () => { location.href = 'practice.html'; });
-            return;
-          }
-        } catch (_) {
-          showMessage('Could not verify access',
-            'Please check your connection and try again. No practice session has been started.',
-            'Try again', () => location.reload());
-          return;
-        } finally {
-          el.start.disabled = false;
-          render();
-        }
-      }
-
       const id = String(state.course.id);
       const timed = isTimed();
       const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -1098,15 +1133,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       show('loading');
       setLive('connecting');
       try {
-        // Until the D1 entitlement endpoint is connected, enforce the conservative
-        // Basic ceiling. This page no longer queries academic or plan tables in Supabase.
-        state.maxQ = 10;
-        if (['topic', 'weak', 'past'].includes(state.kind)) {
-          showMessage('This practice mode is being connected',
-            'Course-based Practice and Mock Exam now load their course records from Turso. This selected mode will be enabled after its question and student-progress services are connected.',
-            'Back to Practice', () => { location.href = 'practice.html'; });
-          return;
-        }
+        // The Worker derives Basic/Pro/Elite limits from D1 entitlements.
         state.course = await resolveCourse();
         if (!state.course) {
           el.sub.textContent = 'Course not found';
