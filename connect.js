@@ -27,116 +27,27 @@ function setConnectInbox(view){
 }
 async function loadDiscoverGroups(){
  const host=$('connectDiscoverList'),state=$('connectDiscoverState');state.hidden=false;state.textContent='Finding public groups…';
- const {data,error}=await db.from('connect_groups').select('id,name,description,course,visibility,cover_image_url,created_at,owner_id').eq('is_active',true).eq('visibility','public').order('sort_order').order('created_at',{ascending:false}).limit(100);
- if(error)throw error;
- const {data:members,error:memberError}=await db.from('connect_group_members').select('group_id').eq('user_id',me.id);if(memberError)throw memberError;
- const joined=new Set((members||[]).map(x=>x.group_id));
- const rows=(data||[]).filter(g=>!joined.has(g.id));
- host.replaceChildren();
- rows.forEach(g=>{
-  const card=document.createElement('article');card.className='connect-discover-card';
-  const top=document.createElement('div');top.className='connect-discover-card-top';top.append(imageNode(g.cover_image_url,'connect-group-avatar',g.name));
-  const meta=document.createElement('div');meta.className='connect-discover-card-copy';const title=document.createElement('strong');title.textContent=g.name;const desc=document.createElement('span');desc.textContent=g.description||g.course||'Student community';meta.append(title,desc);top.append(meta);
-  const action=document.createElement('button');action.type='button';action.textContent='Join group';action.addEventListener('click',async()=>{action.disabled=true;const joinedResult=await db.from('connect_group_members').insert({group_id:g.id,user_id:me.id});if(joinedResult.error){action.disabled=false;toast(joinedResult.error.message||'Could not join this group.');return}toast('You joined '+g.name+'.');await loadGroups();setConnectInbox('groups')});
-  card.append(top,action);host.append(card);
- });
- state.textContent=rows.length?'':'You have joined all available public groups.';state.hidden=rows.length>0;
-}
-function switchSpace(space){
- const connect=space==='connect';window.primeCommunitySpace?.(connect?'connect':'feed');
- const main=$('communityMain');
- const feed=main?.querySelector('.community-content');
- const root=$('connectRoot');
- main?.classList.toggle('is-connect-mode',connect);
- if(feed){feed.hidden=connect;feed.style.display=connect?'none':'';}
- if(root){root.hidden=!connect;root.style.display=connect?'block':'none';}
- const globalSearch=$('openSearch');if(globalSearch)globalSearch.hidden=connect;$('connectTopSearch').hidden=!connect;
- $('communityFilterBar')?.toggleAttribute('hidden',connect);
- document.querySelector('.community-filter-bar')?.toggleAttribute('hidden',connect);
- $('communityFilterPanel')?.setAttribute('hidden','');
- $('communityFilterBackdrop')?.setAttribute('hidden','');
- $('announcementsSpaceTab').classList.toggle('is-active',!connect);
- $('connectSpaceTab').classList.toggle('is-active',connect);
- $('announcementsSpaceTab').setAttribute('aria-selected',String(!connect));
- $('connectSpaceTab').setAttribute('aria-selected',String(connect));
- if(connect){
-  const params=new URLSearchParams(location.search);params.set('tab','connect');
-  history.replaceState({},'',location.pathname+'?'+params.toString());
-  loadHome().catch(e=>{console.error('[Connect]',e);$('connectGroupsState').textContent='Groups could not load. Tap Connect again to retry.';$('connectGroupsState').hidden=false;$('connectDmsState').textContent='Messages could not load. Tap Connect again to retry.';$('connectDmsState').hidden=false;toast('Connect could not load. Please try again.')});
- }else{history.replaceState({},'',location.pathname);}
-}
-function openPeopleDirectory(){
- const panel=$('connectDirectoryPanel');if(!panel)return;
- panel.hidden=false;requestAnimationFrame(()=>panel.classList.add('is-open'));
- $('connectHome').classList.add('directory-open');
- $('connectDirectorySearch').focus({preventScroll:true});
- loadDirectory(true).catch(err=>{console.warn('[Connect directory]',err);$('connectDirectoryState').textContent='Could not load students. Please try again.'});
-}
-function closePeopleDirectory(){
- const panel=$('connectDirectoryPanel');if(!panel)return;
- panel.classList.remove('is-open');$('connectHome').classList.remove('directory-open');
- setTimeout(()=>{if(!panel.classList.contains('is-open'))panel.hidden=true},240);
-}
-function directoryStudentRow(p){
- const row=document.createElement('button');row.type='button';row.className='connect-directory-student';
- row.append(imageNode(p.avatar_url,'connect-directory-avatar',p.full_name));
- const details=document.createElement('span');details.className='connect-directory-student-info';
- const name=document.createElement('strong');name.textContent=p.full_name||'PRIME CBT Student';details.append(name);
- const academic=p.show_academic_details===false?[]:[p.department,p.college||p.institution,p.study_level||p.level].filter(Boolean);
- if(academic.length){const line=document.createElement('span');line.className='connect-directory-academic';line.textContent=academic.join(' · ');details.append(line)}
- if(p.show_bio!==false&&p.bio){const bio=document.createElement('span');bio.className='connect-directory-bio';bio.textContent=p.bio;details.append(bio)}
- row.append(details);
- const action=document.createElement('span');action.className='connect-directory-message-icon';action.setAttribute('aria-hidden','true');action.textContent='›';row.append(action);
- row.addEventListener('click',()=>{closePeopleDirectory();openDM(p).catch(err=>{console.warn('[Connect directory DM]',err);toast('Could not open this conversation.')})});
- return row;
-}
-async function loadDirectory(reset=false){
- if(directoryLoading){if(reset)directoryReloadPending=true;return}
- if(reset){directoryOffset=0;directoryHasMore=false;$('connectDirectoryList').replaceChildren();$('connectDirectoryMore').hidden=true}
- directoryLoading=true;
- const state=$('connectDirectoryState');state.hidden=false;state.textContent='Finding students…';
- try{
-  const {data,error}=await db.rpc('prime_community_student_directory',{p_query:directoryQuery||null,p_institution:null,p_department:null,p_level:null,p_limit:60,p_offset:directoryOffset});
-  if(error)throw error;
-  const rows=(data||[]).filter(p=>p.profile_id!==me.id);
-  $('connectDirectoryList').append(...rows.map(directoryStudentRow));
-  directoryOffset+=rows.length;
-  const total=Number(rows[0]?.total_count)||directoryOffset;
-  directoryHasMore=rows.length===60&&directoryOffset<total;
-  state.textContent=directoryOffset?'':'No students found. Try another search.';
-  state.hidden=!!directoryOffset;
-  $('connectDirectoryMore').hidden=!directoryHasMore;
- }catch(error){state.textContent='Could not load students. Please try again.';state.hidden=false;throw error}
- finally{directoryLoading=false;if(directoryReloadPending){directoryReloadPending=false;loadDirectory(true).catch(err=>console.warn('[Connect directory refresh]',err))}}
+ const result=await connectRequest('list_groups');const rows=(result.data||[]).filter(g=>g.visibility==='public'&&!g.member_role&&g.owner_id!==me.id);
+ host.replaceChildren();rows.forEach(g=>{const card=document.createElement('article');card.className='connect-discover-card';const top=document.createElement('div');top.className='connect-discover-card-top';top.append(imageNode(g.cover_image_url,'connect-group-avatar',g.name));const meta=document.createElement('div');meta.className='connect-discover-card-copy';const title=document.createElement('strong');title.textContent=g.name;const desc=document.createElement('span');desc.textContent=g.description||g.course||'Student community';meta.append(title,desc);top.append(meta);const action=document.createElement('button');action.type='button';action.textContent='Join group';action.addEventListener('click',async()=>{action.disabled=true;try{await connectRequest('join_group',{group_id:g.id});toast('You joined '+g.name+'.');await loadGroups();setConnectInbox('groups')}catch(e){action.disabled=false;toast(e.message||'Could not join this group.')}});card.append(top,action);host.append(card)});
+ state.textContent=rows.length?'':'You have joined all available public groups.';state.hidden=!!rows.length;
 }
 
-function groupRow(g,groupMeta={}){const b=document.createElement('button');b.type='button';b.className='connect-list-row';const avatar=imageNode(g.cover_image_url,'connect-group-avatar',g.name);b.append(avatar);const copy=document.createElement('span');copy.className='connect-list-copy';const top=document.createElement('span');top.className='connect-list-titleline';const title=document.createElement('strong');title.className='connect-list-title';title.textContent=g.name;top.append(title);const preview=document.createElement('span');preview.className='connect-list-preview';preview.textContent=groupMeta.latest?((groupMeta.latest.author_id===me.id?'You: ':'')+(groupMeta.latest.body||'[Attachment]')):(g.description||'Open group conversation');const meta=document.createElement('span');meta.className='connect-list-meta';const official=document.createElement('span');official.className='connect-official';official.textContent=g.name==='PRIME CBT Community'?'OFFICIAL GROUP':'';meta.append(official);copy.append(top,preview,meta);b.append(copy);if(groupMeta.unread){const badge=document.createElement('span');badge.className='connect-unread';badge.textContent=String(groupMeta.unread);b.append(badge)}if(groupMeta.latest){const time=document.createElement('time');time.className='connect-list-time';time.textContent=stamp(groupMeta.latest.created_at);b.append(time)}b.addEventListener('click',()=>openGroup(g));return b}
 async function loadGroups(q=''){
  const state=$('connectGroupsState');state.textContent='Loading groups…';state.hidden=false;
- const {data,error}=await db.from('connect_groups').select('id,name,description,course,visibility,cover_image_url,created_at,owner_id,allow_member_invites,send_messages_mode,attachments_mode,polls_mode,allow_mentions_all,disappearing_seconds').eq('is_active',true).order('sort_order',{ascending:true}).order('created_at',{ascending:false}).limit(100);
- if(error)throw error;
- const groupsData=data||[]; // RLS already limits ordinary users to public, owned, or joined groups.
- const {data:memberRows,error:memberError}=await db.from('connect_group_members').select('group_id').eq('user_id',me.id);
- if(memberError)console.warn('[Connect memberships]',memberError.message);
- const joinedIds=[...new Set((memberRows||[]).map(x=>x.group_id))];
- groups=groupsData.filter(g=>(joinedIds.includes(g.id)||g.owner_id===me.id)&&(!q||[g.name,g.description,g.course].join(' ').toLowerCase().includes(q.toLowerCase())));
- const list=$('connectGroupsList');
- // Show the actual group directory as soon as its primary query returns.
- list.replaceChildren(...groups.map(g=>groupRow(g)));
+ const result=await connectRequest('list_groups');const rows=result.data||[];groups=rows.filter(g=>(g.member_role||g.owner_id===me.id)&&(!q||[g.name,g.description,g.course].join(' ').toLowerCase().includes(q.toLowerCase())));
+ const list=$('connectGroupsList');list.replaceChildren(...groups.map(g=>groupRow(g)));
  const count=$('connectGroupsCount');if(count)count.textContent=groups.length?String(groups.length)+' groups':'';
  state.textContent=groups.length?'':'No groups are available yet.';state.hidden=!!groups.length;
- if(!groups.length)return;
- if(!joinedIds.length)return;
- const r=await db.from('connect_group_messages').select('id,group_id,author_id,body,created_at').in('group_id',joinedIds).order('created_at',{ascending:false}).limit(300);
- if(r.error){console.warn('[Connect group previews]',r.error.message);return}
- const messages=r.data||[],messageIds=messages.filter(m=>m.author_id!==me.id).map(m=>m.id);
- let readIds=new Set();
- if(messageIds.length){const rr=await db.from('connect_group_message_reads').select('message_id').eq('user_id',me.id).in('message_id',messageIds);if(!rr.error)readIds=new Set((rr.data||[]).map(x=>x.message_id))}
- const latest=new Map(),unread=new Map();
- messages.forEach(m=>{if(!latest.has(m.group_id))latest.set(m.group_id,m);if(m.author_id!==me.id&&!readIds.has(m.id))unread.set(m.group_id,(unread.get(m.group_id)||0)+1)});
- list.replaceChildren(...groups.map(g=>groupRow(g,{latest:latest.get(g.id),unread:unread.get(g.id)||0})));
 }
-async function loadDMs(){const state=$('connectDmsState');state.textContent='Loading private messages…';state.hidden=false;const {data,error}=await db.from('messages').select('id,sender_id,receiver_id,content,created_at,read_at').or('sender_id.eq.'+me.id+',receiver_id.eq.'+me.id).order('created_at',{ascending:false}).limit(300);if(error)throw error;const latest=new Map(),unread=new Map();(data||[]).forEach(m=>{const other=m.sender_id===me.id?m.receiver_id:m.sender_id;if(other&&!latest.has(other))latest.set(other,m);if(m.receiver_id===me.id&&!m.read_at)unread.set(other,(unread.get(other)||0)+1)});const ids=[...latest.keys()];if(!ids.length){$('connectDmsList').replaceChildren();state.textContent='Your private conversations will appear here. Tap a student above to start one.';return}const {data:people,error:pe}=await db.rpc('prime_community_public_profiles',{p_profile_ids:ids});if(pe)throw pe;const byId=new Map((people||[]).map(p=>[p.profile_id,p]));dmContacts=ids.map(id=>byId.get(id)).filter(Boolean);const list=$('connectDmsList');list.replaceChildren();ids.forEach(id=>{const m=latest.get(id),p=byId.get(id)||{full_name:'PRIME CBT Student'},b=document.createElement('button');b.type='button';b.className='connect-list-row';b.append(imageNode(p.avatar_url,'connect-dm-avatar',p.full_name));const copy=document.createElement('span');copy.className='connect-list-copy';const top=document.createElement('span');top.className='connect-list-titleline';const name=document.createElement('strong');name.className='connect-list-title';name.textContent=p.full_name||'PRIME CBT Student';const time=document.createElement('time');time.className='connect-list-time';time.textContent=stamp(m.created_at);top.append(name,time);const preview=document.createElement('span');preview.className='connect-list-preview';preview.textContent=(m.sender_id===me.id?'You: ':'')+m.content;copy.append(top,preview);const unreadCount=unread.get(id)||0;if(unreadCount){const badge=document.createElement('span');badge.className='connect-unread';badge.textContent=String(unreadCount);b.append(badge)}b.append(copy);b.addEventListener('click',()=>openDM({...p,profile_id:id}));list.append(b)});state.hidden=true}
+
+async function loadDMs(){
+ const state=$('connectDmsState');state.textContent='Loading private messages…';state.hidden=false;
+ const result=await connectRequest('list_dms');const rows=result.data||[];const ids=[...new Set(rows.map(m=>m.other_user_id).filter(Boolean))];
+ if(!ids.length){$('connectDmsList').replaceChildren();dmContacts=[];state.textContent='Your private conversations will appear here. Tap a student above to start one.';return;}
+ const peopleResult=await connectRequest('profiles',{user_ids:ids});const byId=new Map((peopleResult.data||[]).map(p=>[p.profile_id,p]));dmContacts=ids.map(id=>byId.get(id)).filter(Boolean);
+ const list=$('connectDmsList');list.replaceChildren();ids.forEach(id=>{const m=rows.find(x=>x.other_user_id===id),p=byId.get(id)||{full_name:'PRIME CBT Student',profile_id:id},b=document.createElement('button');b.type='button';b.className='connect-list-row';b.append(imageNode(p.avatar_url,'connect-dm-avatar',p.full_name));const copy=document.createElement('span');copy.className='connect-list-copy';const top=document.createElement('span');top.className='connect-list-titleline';const name=document.createElement('strong');name.className='connect-list-title';name.textContent=p.full_name||'PRIME CBT Student';const time=document.createElement('time');time.className='connect-list-time';time.textContent=stamp(m.created_at);top.append(name,time);const preview=document.createElement('span');preview.className='connect-list-preview';preview.textContent=(m.sender_id===me.id?'You: ':'')+m.content;copy.append(top,preview);b.append(copy);b.addEventListener('click',()=>openDM({...p,profile_id:id}));list.append(b)});state.hidden=true;
+}
+
 function setChatHeader(title,subtitle,icon,description){pendingMentions=[];pendingMentionLabels={};$('connectPinnedBanner').hidden=true;$('connectTypingIndicator').hidden=true;$('connectChatSearchbar').hidden=true;$('connectChatSearchInput').value='';
  $('connectChatTitle').textContent=title;$('connectChatSubtitle').textContent=subtitle||'';
  $('connectChatAvatar').replaceChildren(imageNode(icon,'',title));
