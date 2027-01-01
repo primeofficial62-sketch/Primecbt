@@ -116,7 +116,7 @@ export async function handleDashboard(request, env) {
         plan_code: String(subscription?.plan_code || "basic"),
         ends_at: subscription?.ends_at || null
       },
-      role: { primary_role: String(role?.role_key || "student") },
+      role: (() => { const primaryRole = String(role?.role_key || "student"); return { primary_role: primaryRole, can_access: primaryRole !== "student", application_status: null }; })(),
       weaknesses: (weaknesses.results || []).map(row => ({
         course_id: String(row.course_id), courseCode: String(row.course_code || ""),
         course_title: String(row.course_title || row.course_code || "Course"),
