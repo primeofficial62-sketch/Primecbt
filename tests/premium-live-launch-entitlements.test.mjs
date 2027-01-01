@@ -7,6 +7,7 @@ const migration = readFileSync(new URL('../supabase/migrations/20261229214500_pr
 const visibilityMigration = readFileSync(new URL('../supabase/migrations/20261229220000_prime_premium_test_visibility_scope.sql', import.meta.url), 'utf8');
 const premiumPage = readFileSync(new URL('../premium.html', import.meta.url), 'utf8');
 const practiceSetup = readFileSync(new URL('../practice-setup.html', import.meta.url), 'utf8');
+const practiceHandler = readFileSync(new URL('../src/handlers/practice-questions.mjs', import.meta.url), 'utf8');
 
 test('Basic defaults match the published Basic allowance while Pro and Elite retain paid features', () => {
   const helper = api.slice(api.indexOf('function defaultPremiumPlanFeatures()'), api.indexOf('// Background work', api.indexOf('function defaultPremiumPlanFeatures()')));
@@ -31,8 +32,9 @@ test('Premium LIVE lets every account view and buy plans without turning Basic i
   assert.match(premiumPage, /access\.is_unlimited===true/);
 });
 
-test('Basic keeps the 10-question session cap while paid tiers use unlimited practice', () => {
-  assert.match(practiceSetup, /state\.maxQ = premium\?\.feature_flags\?\.unlimited_practice === true \? null : 10/);
-  assert.match(migration, /set plan = 'basic'.*where plan is null/s);
-  assert.match(migration, /update public\.admin_settings[\s\S]*key\s*=\s*'pro_mode'/);
+test('D1 enforces Basic ten-question sessions and permits paid tiers up to 500 questions', () => {
+  assert.match(practiceSetup, /state\.maxQ = 10/);
+  assert.match(practiceHandler, /access\.tier===\"basic\"&&!access\.unlimited\?10/);
+  assert.match(practiceHandler, /Math\.min\(500,Number\(body\.limit\)\)/);
+  assert.match(practiceHandler, /FROM subscriptions WHERE auth_user_id=/);
 });
