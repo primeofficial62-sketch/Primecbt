@@ -39,7 +39,7 @@ export async function handleDashboard(request, env) {
     ] = await Promise.all([
       db.prepare(
         "SELECT sp.auth_user_id,sp.institution_id,sp.faculty_id,sp.department_id,sp.programme_id,sp.academic_level_id," +
-        "sp.matriculation_number,sp.display_name,sp.phone_number,sp.verification_status,sp.profile_status,sp.updated_at," +
+        "sp.matriculation_number,sp.display_name,sp.phone_number,sp.semester,sp.avatar_url,sp.verification_status,sp.profile_status,sp.updated_at," +
         "i.name AS institution_name,f.name AS faculty_name,d.name AS department_name,p.name AS programme_name,al.name AS academic_level_name " +
         "FROM student_profiles sp LEFT JOIN institutions i ON i.id=sp.institution_id " +
         "LEFT JOIN faculties f ON f.id=sp.faculty_id LEFT JOIN departments d ON d.id=sp.department_id " +
@@ -85,7 +85,7 @@ export async function handleDashboard(request, env) {
       user: {
         id: user.id, email: String(user.email || ""),
         display_name: String(profile.display_name || fallbackName || user.email || "Student"),
-        avatar_url: String(metadata.avatar_url || metadata.picture || "")
+        avatar_url: String(profile.avatar_url || metadata.avatar_url || metadata.picture || "")
       },
       profile: {
         ...profile,
