@@ -8,7 +8,7 @@
 
   <!-- Start network connections immediately -->
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-  <link rel="preconnect" href="https://ibuqvaqlkpcqqreybiec.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://ndwoatgzmrsvedvgbrpe.supabase.co" crossorigin>
   <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   <link rel="stylesheet" href="responsive.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf_viewer.min.css">
@@ -211,8 +211,8 @@
 
   <!-- Inline modules are deferred, so this runs right after pdf.js has loaded -->
   <script type="module">
-    const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+    const SUPABASE_URL = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
     const SB_SCRIPTS = [
       "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js",
       "https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"
@@ -494,7 +494,7 @@
     }
     function cachedReaderToolsUserId() {
       try {
-        const session = JSON.parse(localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token') || 'null');
+        const session = JSON.parse(localStorage.getItem('sb-ndwoatgzmrsvedvgbrpe-auth-token') || 'null');
         return session && session.user && typeof session.user.id === 'string' ? session.user.id : null;
       } catch { return null; }
     }
@@ -1061,6 +1061,23 @@
 
     async function fetchMaterial() {
       if (!matId && !fileParam) return undefined;
+      // R2/Turso catalogue IDs are resolved through the PRIME Worker. Supabase
+      // is the Auth provider only; it does not own application material rows.
+      if (matId && /^r2_[a-f0-9]{32}$/i.test(matId)) {
+        const sb = await getSb();
+        const sessionResult = await sb.auth.getSession();
+        const accessToken = sessionResult?.data?.session?.access_token;
+        if (!accessToken) throw new Error('Sign in to open this material.');
+        const response = await fetch('/api/materials?id=' + encodeURIComponent(matId), {
+          method: 'GET',
+          headers: { Authorization: 'Bearer ' + accessToken },
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.material) throw new Error(payload.error || 'This material is not available.');
+        return payload.material;
+      }
       const sb = await getSb();
       let res = await queryMaterial(sb, COLS);
       if (res.error) res = await queryMaterial(sb, COLS_SAFE);
