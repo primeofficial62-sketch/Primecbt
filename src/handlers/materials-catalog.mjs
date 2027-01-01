@@ -40,7 +40,7 @@ export async function handleMaterialsCatalog(request,env){
     });
     const materials=result.rows.filter(row=>safeCourseMaterialKey(row.storage_key)).filter(row=>{
       const title=String(row.title||"");
-      const titleOnlyPast=/past[\\s_-]*questions?/i.test(title)&&!/(summary|lecture|notes?|handout|study guide|course outline|syllabus)/i.test(title);
+      const titleOnlyPast=/past[\s_-]*questions?/i.test(title)&&!/(summary|lecture|notes?|handout|study guide|course outline|syllabus)/i.test(title);
       return !titleOnlyPast;
     }).map(row=>{
       let candidates=[];try{const parsed=JSON.parse(row.course_code_candidates_json||"[]");if(Array.isArray(parsed))candidates=parsed.filter(v=>typeof v==="string").slice(0,12);}catch(_){}
