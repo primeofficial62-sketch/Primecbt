@@ -556,15 +556,15 @@ test('Practice reads its academic catalogue and published topics from authentica
   assert.match(admin, /await extractAndSaveMaterialTopics\(mat, course, text\)/);
   assert.match(admin, /Uploaded course PDF content:/);
   assert.match(adminHtml, /uploaded PDFs/);
-  assert.match(practiceHtml, /\/api\/academic-courses/);
-  assert.match(practiceHtml, /Turso course catalogue/);
-  assert.doesNotMatch(practiceHtml, /sb\\.from\\(/);
-  assert.doesNotMatch(practiceHtml, /sb\\.rpc\\(/);
-  assert.match(workerEntry, /handleAcademicCourses/);
-  assert.match(workerEntry, /\/api\/academic-courses/);
-  assert.match(academicCoursesHandler, /@libsql\\/client\\/web/);
-  assert.match(academicCoursesHandler, /course_topics WHERE course_id=\\? AND status='published'/);
-  assert.match(academicCoursesHandler, /questions q WHERE q\\.course_id=c\\.id AND q\\.status='published'/);
+  assert.ok(practiceHtml.includes('/api/academic-courses'));
+  assert.ok(practiceHtml.includes('Turso course catalogue'));
+  assert.ok(!practiceHtml.includes('sb.from('));
+  assert.ok(!practiceHtml.includes('sb.rpc('));
+  assert.ok(workerEntry.includes('handleAcademicCourses'));
+  assert.ok(workerEntry.includes('/api/academic-courses'));
+  assert.ok(academicCoursesHandler.includes('@libsql/client/web'));
+  assert.ok(academicCoursesHandler.includes("course_topics WHERE course_id=? AND status='published'"));
+  assert.ok(academicCoursesHandler.includes("questions q WHERE q.course_id=c.id AND q.status='published'"));
 });
 
 test('admin question generation resumes persisted course jobs after a page reload', async () => {
