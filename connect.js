@@ -1,6 +1,13 @@
 (()=>{'use strict';
-const URL='https://ibuqvaqlkpcqqreybiec.supabase.co',KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
-const $=id=>document.getElementById(id),db=window.supabase?.createClient?window.supabase.createClient(URL,KEY):null;
+const $=id=>document.getElementById(id);let db=null;
+async function connectRequest(action,payload={}){
+ const auth=window.PrimeAuth?.client||window.supabaseClient;
+ if(!auth)throw new Error('Secure sign-in is unavailable. Please reload Community.');
+ const {data,error}=await auth.auth.getSession();if(error)throw error;
+ const token=data?.session?.access_token;if(!token)throw new Error('Your session has expired. Please sign in again.');
+ const response=await fetch('/api/connect',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,...payload})});
+ const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Connect request failed.');return result;
+}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials=s=>String(s||'Student').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'S';
 const stamp=s=>{const d=new Date(s);return Number.isNaN(d.getTime())?'':d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
@@ -550,9 +557,11 @@ async function conversationOptions(){if(!active||active.kind==='group')return;
 async function acceptConnectInvite(){const token=new URLSearchParams(location.search).get('invite');if(!token)return;const {data:preview,error:previewError}=await db.rpc('connect_public_invite_preview',{p_token:token});if(previewError||!preview){toast('This invitation is invalid or has expired.');return}if(!confirm('Join '+(preview.name||'this group')+'?\\n\\n'+(preview.description||'You will be added to this PRIME CBT group.')))return;const {error}=await db.rpc('connect_accept_group_invite',{p_token:token});if(error)toast(error.message||'Invitation could not be accepted.');else toast('You joined '+preview.name+'.');history.replaceState({},'',location.pathname+'?tab=connect');}
 
 async function ensureConnectData(){
- if(!db)throw new Error('The secure connection library is unavailable. Please reload Community.');
- if(!me){const {data,error}=await db.auth.getSession();if(error)throw error;if(!data?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent('community.html'+location.search));return false}me=data.session.user;}
- if(!connectAccessChecked){const {data,error}=await db.rpc('connect_access_status');if(error)throw error;connectAccessChecked=true;connectAccessAllowed=data?.can_access===true;const owner=await db.rpc('connect_is_super_admin');isSuperAdmin=owner.data===true;}
+ const auth=window.PrimeAuth?.client||window.supabaseClient;
+ if(!auth)throw new Error('The secure sign-in library is unavailable. Please reload Community.');
+ db=auth;
+ if(!me){const {data,error}=await auth.auth.getSession();if(error)throw error;if(!data?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent('community.html'+location.search));return false}me=data.session.user;}
+ if(!connectAccessChecked){const result=await connectRequest('connect_status');connectAccessChecked=true;connectAccessAllowed=result.can_access===true;isSuperAdmin=result.is_super_admin===true;}
  if(!connectAccessAllowed)return false;
  if(!connectDataLoaded){
   if(!connectDataPromise)connectDataPromise=Promise.allSettled([loadGroups(),loadDMs()]).then(results=>{const failures=results.filter(x=>x.status==='rejected');if(failures.length)throw failures[0].reason;connectDataLoaded=true;}).finally(()=>{connectDataPromise=null;});
