@@ -13,8 +13,8 @@ test("practice uses local cache for public course data and waits for deferred he
  assert.ok(practice.includes("getLocalCachedValue('catalog', 'courses'"));
  assert.ok(practice.includes("fetchAcademicApi('/api/academic-courses'"));
  assert.ok(practice.includes("fetchAcademicApi('/api/academic-courses?course_id='"));
- assert.doesNotMatch(practice, /sb\\.from\\(/);
- assert.doesNotMatch(practice, /sb\\.rpc\\(/);
+ assert.ok(!practice.includes('sb.from('));
+ assert.ok(!practice.includes('sb.rpc('));
  assert.ok(practice.includes("addEventListener('DOMContentLoaded', loadCourses"));
 });
 
