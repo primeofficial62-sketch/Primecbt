@@ -123,3 +123,5 @@ module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToke
     try { await client.close(); } catch (_) {}
   }
 };
+
+module.exports.extractOutline = extractOutline;
