@@ -71,6 +71,36 @@ try {
   console.log("QUESTIONS_OPTIONS_AND_SET_ITEMS: unchanged");
   console.log("MTS101_QUESTION_CONTENT_REVIEW_REQUIRED: true");
   console.log("NO_OTHER_COURSES_OR_STUDENT_PAYMENT_AUTH_DATA_TOUCHED: true");
+
+  // MTS 105 is officially Algebra and Trigonometry for Biological Sciences;
+  // "Set Theory" is a topic in its published synopsis, not the course title.
+  const d1Mts105 = (await d1("SELECT id,course_code,title,status,metadata_json FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code='MTS 105'")).results || [];
+  const tursoMts105 = (await db.execute("SELECT id,course_code,title,status,metadata_json FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code='MTS 105'")).rows;
+  if (d1Mts105.length !== 1 || tursoMts105.length !== 1) throw new Error("Expected exactly one MTS 105 row in D1 and Turso.");
+  const m105a = d1Mts105[0], m105b = tursoMts105[0];
+  if (String(m105a.id) !== String(m105b.id)) throw new Error("D1/Turso MTS 105 IDs differ.");
+  if (String(m105a.title) !== "Set Theory" || String(m105b.title) !== "Set Theory") throw new Error("MTS 105 title is not the expected legacy value; no MTS 105 write performed.");
+  if (String(m105a.status) !== "inactive" || String(m105b.status) !== "inactive") throw new Error("MTS 105 is not inactive in both stores; no MTS 105 write performed.");
+  const mts105Note = "Official FUNAAB MTS 105 synopsis identifies the course as Algebra and Trigonometry for Biological Sciences. Set theory is one of the listed topics, not the course title. Keep course inactive pending programme/offering and learning-content verification.";
+  const mts105Source = "https://funaab.edu.ng/mts-105-course-synopsis/";
+  await d1("UPDATE courses SET title='Algebra and Trigonometry for Biological Sciences',metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.official_title_source',"+lit(mts105Source)+",'$.official_course_title_verified',json('true'),'$.course_identity_review',"+lit(mts105Note)+"),updated_at=datetime('now') WHERE id="+lit(String(m105a.id))+" AND course_code='MTS 105' AND title='Set Theory' AND status='inactive'");
+  await db.execute({
+    sql: "UPDATE courses SET title=?,metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.official_title_source',?,'$.official_course_title_verified',json('true'),'$.course_identity_review',?),updated_at=datetime('now') WHERE id=? AND course_code='MTS 105' AND title='Set Theory' AND status='inactive'",
+    args: ["Algebra and Trigonometry for Biological Sciences", mts105Source, mts105Note, String(m105b.id)]
+  });
+  const d1Mts105After = (await d1("SELECT id,course_code,title,status FROM courses WHERE id="+lit(String(m105a.id)))).results || [];
+  const tursoMts105After = (await db.execute({sql:"SELECT id,course_code,title,status FROM courses WHERE id=?",args:[String(m105b.id)]})).rows;
+  if (d1Mts105After.length !== 1 || tursoMts105After.length !== 1 ||
+      String(d1Mts105After[0].title) !== "Algebra and Trigonometry for Biological Sciences" ||
+      String(tursoMts105After[0].title) !== "Algebra and Trigonometry for Biological Sciences" ||
+      String(d1Mts105After[0].status) !== "inactive" || String(tursoMts105After[0].status) !== "inactive") {
+    throw new Error("Post-update MTS 105 D1/Turso verification failed.");
+  }
+  console.log("MTS105_OFFICIAL_TITLE: Algebra and Trigonometry for Biological Sciences");
+  console.log("MTS105_OFFICIAL_SOURCE: " + mts105Source);
+  console.log("MTS105_D1_TURSO_TITLE_PARITY: verified");
+  console.log("MTS105_COURSE_STATUS: inactive (unchanged)");
+  console.log("MTS105_QUESTION_CONTENT_AND_MATERIALS: unchanged");
 } finally {
   await db.close();
 }
