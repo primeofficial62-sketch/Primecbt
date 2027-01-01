@@ -36,7 +36,7 @@ test('Main admin can manage group names, descriptions, icons and visibility', ()
   const admin = read('admin/admin.html');
   const api = read('api/admin.js');
   assert.ok(admin.includes("id:'connectgroups'"));
-  assert.ok(admin.includes("key:'cover_image_url',label:'Group icon',type:'image_upload'"));
+  assert.ok(admin.includes("key:'cover_image_url',label:'Group icon URL',type:'text'"));
   assert.ok(api.includes('connect_groups: { cols:'));
   assert.ok(api.includes("connect_groups:'connectgroups'"));
   assert.ok(api.includes('Only the main administrator can manage official Connect groups.'));
