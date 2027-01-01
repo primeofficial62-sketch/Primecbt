@@ -21,6 +21,10 @@ jobs:
         with:
           node-version: "20"
       - run: npm install --no-audit --no-fund
+      - name: Validate importer syntax and focused contract tests
+        run: |
+          node --check scripts/import-r2-validated-practice-question-packs.mjs
+          node --test tests/r2-validated-practice-question-packs.test.mjs
       - name: Import validated R2 practice packs as draft review questions
         env:
           CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
