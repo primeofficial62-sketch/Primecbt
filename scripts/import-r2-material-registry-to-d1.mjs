@@ -202,12 +202,24 @@ if (sourceRows.length !== r2Objects.length || uniqueEtags !== r2UniqueEtags) {
 
 const existingById = new Map(existingRows.map(row => [String(row.id), row]));
 const existingKeys = new Map(existingRows.map(row => [String(row.storage_key), String(row.id)]));
+const registryDifferences = [];
 for (const row of existingRows) {
   const source = sourceById.get(String(row.id));
-  if (!source || ["course_id","title","storage_bucket","storage_key","content_type","size_bytes","source_etag","course_code_candidates_json","status","duplicate_of_id","source_system","created_at","updated_at"]
-    .some(field => String(row[field] ?? "") !== String(source[field] ?? ""))) {
-    throw new Error("Existing D1 material-registry rows differ from Turso source; no writes performed.");
+  if (!source) {
+    registryDifferences.push({ id: String(row.id), storage_key: String(row.storage_key), missing_from_turso: true });
+    continue;
   }
+  const fields = ["course_id","title","storage_bucket","storage_key","content_type","size_bytes","source_etag","course_code_candidates_json","status","duplicate_of_id","source_system","created_at","updated_at"];
+  const different = fields.filter(field => String(row[field] ?? "") !== String(source[field] ?? ""));
+  if (different.length) registryDifferences.push({
+    id: String(row.id),
+    storage_key: String(row.storage_key),
+    different_fields: different.map(field => ({ field, d1: String(row[field] ?? ""), turso: String(source[field] ?? "") }))
+  });
+}
+if (registryDifferences.length) {
+  console.log("D1_TURSO_REGISTRY_ROW_DIFFERENCES:", JSON.stringify(registryDifferences.slice(0, 25)));
+  throw new Error("Existing D1 material-registry rows differ from Turso source; no writes performed.");
 }
 const missing = sourceRows.filter(row => !existingById.has(String(row.id)));
 for (const row of missing) {
