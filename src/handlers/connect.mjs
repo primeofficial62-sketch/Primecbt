@@ -25,7 +25,8 @@ export async function canAccessConnectAttachment(db,userId,path){
  if(!m)return false;
  const [,kind,a,b]=m;
  if(kind==="group"){
-  return !!(await db.prepare("SELECT 1 FROM connect_group_members WHERE group_id=? AND user_id=?").bind(a,userId).first());
+  const member=await db.prepare("SELECT 1 FROM connect_group_members WHERE group_id=? AND user_id=?").bind(a,userId).first();if(member)return true;
+  const admin=await db.prepare("SELECT 1 FROM admin_accounts aa JOIN admin_account_roles ar ON ar.auth_user_id=aa.auth_user_id JOIN admin_roles r ON r.id=ar.role_id WHERE aa.auth_user_id=? AND aa.status='active' AND r.role_key IN ('super_admin','owner') LIMIT 1").bind(userId).first();return !!admin;
  }
  const [lo,hi]=[a.toLowerCase(),b.toLowerCase()].sort();
  return lo!==hi && !!(await db.prepare("SELECT 1 FROM connect_dm_conversations WHERE id=? AND user_a=? AND user_b=?").bind((await db.prepare("SELECT id FROM connect_dm_conversations WHERE user_a=? AND user_b=?").bind(lo,hi).first())?.id||"",lo,hi).first()) &&
