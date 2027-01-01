@@ -166,7 +166,7 @@ test('Connect advanced controls that have migrated are backed by D1 tables and W
   const core = read('migrations/0027_prime_connect_d1_core.sql');
   const extra = read('migrations/0028_prime_connect_safety_and_collaboration.sql');
   assert.match(js, /function bindMessageLongPress/);
-  for (const action of ['create_poll','poll_results','vote_poll','set_typing','list_typing','set_group_muted','create_invite','accept_invite','report_message','list_group_members','add_group_members']) {
+  for (const action of ['create_poll','poll_results','vote_poll','set_typing','list_typing','set_group_muted','create_invite','accept_invite','report_message','list_group_members','add_group_members','toggle_reaction','list_reactions','message_action','list_pins','shared_items','search_group_messages']) {
     assert.ok(handler.includes('action===\"'+action+'\"'), 'Missing D1 action: '+action);
   }
   for (const table of ['connect_group_message_pins','connect_group_polls','connect_group_poll_votes','connect_group_mutes','connect_typing_presence','connect_user_blocks','connect_message_hidden']) {
@@ -255,6 +255,8 @@ test('Connect uses shared PRIME Auth and D1 Worker endpoints without creating a 
   assert.ok(client.includes('window.PrimeAuth?.client'));
   assert.ok(client.includes("fetch('/api/connect'"));
   assert.ok(!client.includes('ibuqvaqlkpcqqreybiec.supabase.co'));
+  assert.ok(!client.includes('db.from('));
+  assert.ok(!client.includes('db.rpc('));
   assert.ok(worker.includes('incomingUrl.pathname === "/api/connect"'));
   assert.ok(handler.includes('INSERT INTO connect_dm_conversations'));
   assert.ok(handler.includes('connect_group_members'));
