@@ -5,9 +5,9 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 });
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 async function authenticate(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) throw new HttpError(401, "Sign in to load the academic directory.");
-  const url = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\\/$/, "");
+  const url = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_AUTH_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   const response = await fetch(url + "/auth/v1/user", {
     headers: { apikey: key, Authorization: "Bearer " + token },
