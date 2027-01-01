@@ -67,13 +67,12 @@ try{
   const matches=courseByCode.get(norm(course.course_code))||[];
   if(matches.length!==1||matches[0].id!==String(course.id))throw new Error("D1/Turso course identity mismatch or ambiguous code for "+course.course_code);
  }
- const docs=report.documents.filter(doc=>doc.r2_key&&doc.etag&&Array.isArray(doc.candidates));
  let d1Updated=0,tursoUpdated=0,linked=0,ambiguous=0,unmatched=0,missingD1=0,missingTurso=0;
  const linkedByCode={};
  for(const doc of docs){
   const evidenceCandidates=doc.candidates.filter(candidate=>{
    const evidence=(candidate.evidence||[]).join(" ");
-   return Boolean(candidate.filename_match)||Number(candidate.body_occurrences||0)>=2||/COURSE\\s*(CODE|OUTLINE)|CODE\\s*:/i.test(evidence);
+   return Boolean(candidate.filename_match)||Number(candidate.body_occurrences||0)>=2||/COURSE\s*(CODE|OUTLINE)|CODE\s*:/i.test(evidence);
   });
   const evidenceCodes=[...new Set(evidenceCandidates.map(candidate=>String(candidate.code||"").trim()).filter(Boolean))].sort();
   const matchesById=new Map();
