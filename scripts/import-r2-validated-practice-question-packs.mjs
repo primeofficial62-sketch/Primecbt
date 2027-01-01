@@ -31,7 +31,7 @@ function parseAnswerSection(text,expected){
   const line=raw.trim();
   if(!line||/^PRESIDO OF FUNAAB|^ANTICIPATE PRESIDO|^Page\s+\d+/i.test(line))continue;
   const am=line.match(/^(\d{1,3})[.)]\s*(?:Answer\s*:\s*)?([A-D])\s*[-–—:]?\s*(.*)$/i);
-  if(am){const n=Number(am[1]);if(n>=1&&n<=expected){current={n,key:am[2].toUpperCase(),answerText:clean(am[3]),explanation:""};answers.set(n,current);collect=false;continue;}}
+  if(am){const n=Number(am[1]);if(n>=1&&n<=expected){current={n,key:am[2].toUpperCase(),answerText:clean(am[3]),explanation:clean(am[3])};answers.set(n,current);collect=true;continue;}}
   if(/^Explanation\s*:/i.test(line)&&current){current.explanation=clean(line.replace(/^Explanation\s*:\s*/i,""));collect=true;continue;}
   if(current&&collect)current.explanation=clean(current.explanation+" "+line);
  }
