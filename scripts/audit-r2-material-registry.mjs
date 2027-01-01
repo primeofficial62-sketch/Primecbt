@@ -11,7 +11,7 @@ const r2Url="https://api.cloudflare.com/client/v4/accounts/"+accountId+"/r2/buck
 const d1Url="https://api.cloudflare.com/client/v4/accounts/"+accountId+"/d1/database/"+databaseId+"/query";
 const turso=createClient({url:tursoUrl,authToken:tursoToken});
 const normEtag=v=>String(v||"").trim().replace(/^"+|"+$/g,"").toLowerCase();
-const idForKey=k=>"r2_"+crypto.createHash("sha256").update(k).digest("hex").slice(0,32);
+
 async function listR2(){
  let cursor="",out=[];
  do{
@@ -72,12 +72,16 @@ try{
  for(const o of objects)if(o.etag){const a=etagGroups.get(o.etag)||[];a.push(o);etagGroups.set(o.etag,a);}
  const duplicateGroups=[...etagGroups.entries()].filter(([,a])=>a.length>1).map(([etag,a])=>({etag,count:a.length,keys:a.map(x=>x.key).sort()})).sort((a,b)=>b.count-a.count);
  const courseDuplicateGroups=duplicateGroups.filter(g=>g.keys.every(k=>k.startsWith("course-materials/")));
+ const tById=byId(tr);
  for(const group of courseDuplicateGroups){
-  const canonical=group.keys[0],canonicalId=idForKey(canonical);
-  for(const key of group.keys.slice(1)){
-   const row=tByKey.get(key);if(!row)continue;
-   if(String(row.status)!=="duplicate")add("duplicate_object_not_marked_duplicate",{key,status:String(row.status)});
-   if(String(row.duplicate_of_id||"")!==canonicalId)add("duplicate_link_wrong_target",{key,expected:canonicalId,actual:String(row.duplicate_of_id||"")});
+  const groupRows=group.keys.map(key=>({key,row:tByKey.get(key)})).filter(x=>x.row);
+  const marked=groupRows.filter(x=>String(x.row.status)==="duplicate");
+  if(marked.length!==group.keys.length-1)add("duplicate_group_registry_count_mismatch",{etag:group.etag,object_count:group.keys.length,marked_duplicate_rows:marked.length});
+  for(const {key,row} of groupRows){
+   if(String(row.status)!=="duplicate")continue;
+   const target=tById.get(String(row.duplicate_of_id||""));
+   if(!target)add("duplicate_link_target_missing",{key,duplicate_of_id:String(row.duplicate_of_id||"")});
+   else if(normEtag(target.source_etag)!==group.etag||String(target.status)==="duplicate")add("duplicate_link_wrong_target",{key,duplicate_of_id:String(row.duplicate_of_id),target_key:String(target.storage_key),target_etag:normEtag(target.source_etag),expected_etag:group.etag,target_status:String(target.status)});
    if(row.course_id)add("duplicate_object_has_course_mapping",{key,course_id:String(row.course_id)});
   }
  }
