@@ -54,11 +54,17 @@ export async function handlePremium(request, env) {
     const catalog = catalogValue && Array.isArray(catalogValue.plans) ? catalogValue : DEFAULT_CATALOG;
     const currency = String(catalog.currency || "NGN").toUpperCase();
     const now = new Date().toISOString();
-    const subscription = await env.DB.prepare(
-      "SELECT id,plan_code,status,starts_at,ends_at,created_at FROM subscriptions " +
-      "WHERE auth_user_id=?1 AND status='active' AND (starts_at IS NULL OR starts_at<=?2) " +
-      "AND (ends_at IS NULL OR ends_at>?2) ORDER BY created_at DESC LIMIT 1"
-    ).bind(user.id, now).first();
+    const [subscription, upcomingSubscription] = await Promise.all([
+      env.DB.prepare(
+        "SELECT id,plan_code,status,starts_at,ends_at,created_at FROM subscriptions " +
+        "WHERE auth_user_id=?1 AND status='active' AND (starts_at IS NULL OR starts_at<=?2) " +
+        "AND (ends_at IS NULL OR ends_at>?2) ORDER BY created_at DESC LIMIT 1"
+      ).bind(user.id, now).first(),
+      env.DB.prepare(
+        "SELECT id,plan_code,status,starts_at,ends_at,created_at FROM subscriptions " +
+        "WHERE auth_user_id=?1 AND status='active' AND starts_at>?2 ORDER BY starts_at ASC LIMIT 1"
+      ).bind(user.id, now).first()
+    ]);
     const entitlements = await env.DB.prepare(
       "SELECT entitlement_key,ends_at FROM premium_entitlements WHERE auth_user_id=?1 AND status='active' " +
       "AND (starts_at IS NULL OR starts_at<=?2) AND (ends_at IS NULL OR ends_at>?2) ORDER BY entitlement_key"
@@ -82,6 +88,7 @@ export async function handlePremium(request, env) {
       plans,
       current_plan: subscription?.plan_code || "basic",
       subscription: subscription || null,
+      upcoming_subscription: upcomingSubscription || null,
       entitlements: (entitlements.results || []).map(row => row.entitlement_key),
       payment_available: paymentAvailable,
       payment_mode: mode
