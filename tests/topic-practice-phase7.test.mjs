@@ -15,8 +15,9 @@ test('Topic Practice loads exact published question IDs for the selected course 
   assert.match(setup, /query\.set\('topic_id', topicKeyParam\)/);
   assert.match(setup, /state\.topicRows = ids\.map/);
   assert.match(handler, /requestedMode==="topic"/);
-  assert.match(handler, /JOIN course_topics t ON t\.id=\? AND t\.course_id=q\.course_id AND t\.status='published'/);
-  assert.match(handler, /q\.topic_id=t\.id OR qs\.topic_id=t\.id/);
+  assert.match(handler, /SELECT id FROM course_topics WHERE id=\? AND course_id=\? AND status='published'/);
+  assert.match(handler, /const topicFilter=topic\?/);
+  assert.match(handler, /q\.topic_id=\? OR qs\.topic_id=\?/);
   assert.match(academic, /COUNT\(DISTINCT CASE WHEN eq\.topic_id=t\.id OR eq\.set_topic_id=t\.id THEN eq\.id END\) AS question_count/);
   assert.match(academic, /COUNT\(DISTINCT CASE WHEN eq\.topic_id=t\.id THEN eq\.id END\) AS focused_count/);
   assert.match(academic, /question_count: Number\(topic\.question_count \|\| 0\), focused_count: Number\(topic\.focused_count \|\| 0\)/);
@@ -30,7 +31,7 @@ test('All active untimed Practice modes lock answers and timed/mock modes review
 });
 
 test('Topic question IDs are accepted only when every ID belongs to the selected course and a published set', () => {
-  assert.match(handler, /loadPublishedQuestions\(client,courseId,mode,requested,body\.question_ids\)/);
+  assert.match(handler, /loadPublishedQuestions\(client,courseId,mode,requested,body\.question_ids,body\.topic_id,body\.subtopic_id\)/);
   assert.match(handler, /q\.course_id=\?/);
   assert.match(handler, /requested\.some\(id => !eligibleById\.has\(id\)\)/);
   assert.match(handler, /if \(requested\.length && questions\.length !== requested\.length\) return \[\]/);
