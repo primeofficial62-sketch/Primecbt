@@ -44,6 +44,21 @@ export async function handleConnect(request,env){
   const body=request.method==="POST"?await request.json().catch(()=>({})):Object.fromEntries(new URL(request.url).searchParams);
   const action=String(body.action||"list_groups");
   const db=env.DB,uid=user.id;
+  if(action==="connect_status"){
+   const admin=await db.prepare("SELECT 1 FROM admin_accounts WHERE auth_user_id=? AND status='active'").bind(uid).first();
+   return json({can_access:true,is_super_admin:!!admin});
+  }
+  if(action==="list_dms"){
+   const rows=await db.prepare(`SELECT c.id AS conversation_id,CASE WHEN c.user_a=? THEN c.user_b ELSE c.user_a END AS other_user_id,m.id,m.sender_id,m.body AS content,m.attachment_path AS attachment_url,m.created_at,m.read_at FROM connect_dm_conversations c JOIN connect_dm_messages m ON m.conversation_id=c.id AND m.id=(SELECT x.id FROM connect_dm_messages x WHERE x.conversation_id=c.id AND x.deleted_at IS NULL ORDER BY x.created_at DESC LIMIT 1) WHERE c.user_a=? OR c.user_b=? ORDER BY m.created_at DESC LIMIT 300`).bind(uid,uid,uid).all();
+   return json({data:rows.results||[]});
+  }
+  if(action==="profiles"){
+   const ids=Array.isArray(body.user_ids)?[...new Set(body.user_ids.map(String).filter(validId))].slice(0,100):[];
+   if(!ids.length)return json({data:[]});
+   const placeholders=ids.map(()=>"?").join(",");
+   const rows=await db.prepare("SELECT auth_user_id AS profile_id,COALESCE(display_name,'PRIME CBT Student') AS full_name,avatar_url FROM student_profiles WHERE profile_status='active' AND auth_user_id IN ("+placeholders+")").bind(...ids).all();
+   return json({data:rows.results||[]});
+  }
   if(action==="list_groups"){
    const rows=await db.prepare(`SELECT g.*,m.role AS member_role,(SELECT COUNT(*) FROM connect_group_members x WHERE x.group_id=g.id) AS member_count FROM connect_groups g LEFT JOIN connect_group_members m ON m.group_id=g.id AND m.user_id=? WHERE g.is_active=1 AND (g.visibility='public' OR m.user_id IS NOT NULL OR g.owner_id=?) ORDER BY g.sort_order,g.created_at DESC LIMIT 100`).bind(uid,uid).all();
    return json({data:rows.results||[]});
