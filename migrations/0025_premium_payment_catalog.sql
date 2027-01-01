@@ -7,6 +7,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_premium_entitlements_source_unique
   ON premium_entitlements(source_type, source_id, entitlement_key)
   WHERE source_id IS NOT NULL;
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payment_transactions_one_open_premium_checkout
+  ON payment_transactions(auth_user_id, purpose)
+  WHERE provider='paystack' AND purpose='premium_subscription' AND status IN ('initiated','pending');
+
 INSERT OR IGNORE INTO app_settings (setting_key, setting_value_json, updated_by)
 VALUES (
   'premium_plan_catalog',
