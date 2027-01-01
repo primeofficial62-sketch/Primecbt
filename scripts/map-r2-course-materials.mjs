@@ -70,7 +70,15 @@ try{
  let d1Updated=0,tursoUpdated=0,linked=0,ambiguous=0,unmatched=0,missingD1=0,missingTurso=0;
  const linkedByCode={};
  for(const doc of docs){
+  const isQuestionCountFilename=(candidate)=>{
+   if(!candidate.filename_match||Number(candidate.body_occurrences||0)>0)return false;
+   const prefix=String(candidate.code||"").match(/^[A-Z]{2,4}/i)?.[0];
+   const number=String(candidate.code||"").match(/\d{3}/)?.[0];
+   if(!prefix||!number)return false;
+   return new RegExp(prefix+"[-_ ]?"+number+"[-_ ]*(?:QUESTIONS?|QA|ANSWERS)\\b","i").test(String(doc.filename||""));
+  };
   const evidenceCandidates=doc.candidates.filter(candidate=>{
+   if(isQuestionCountFilename(candidate))return false;
    const evidence=(candidate.evidence||[]).join(" ");
    return Boolean(candidate.filename_match)||Number(candidate.body_occurrences||0)>=2||/COURSE\s*(CODE|OUTLINE)|CODE\s*:/i.test(evidence);
   });
@@ -81,7 +89,13 @@ try{
   }
   const matches=[...matchesById.values()];
   if(!evidenceCodes.length||!matches.length){unmatched++;continue;}
-  const chosen=matches.length===1&&matches.length===evidenceCodes.length?matches[0]:null;
+  const unresolvedBodyCodes=evidenceCandidates.filter(candidate=>
+   !(courseByCode.get(norm(candidate.code))||[]).length&&Number(candidate.body_occurrences||0)>0
+  );
+  const unresolvedFilenameAssignment=evidenceCandidates.some(candidate=>
+   candidate.filename_match&&!(courseByCode.get(norm(candidate.code))||[]).length&&/PERIODICAL|ASSIGNMENT/i.test(String(doc.filename||""))
+  );
+  const chosen=matches.length===1&&!unresolvedBodyCodes.length&&!unresolvedFilenameAssignment?matches[0]:null;
   if(!chosen)ambiguous++;
   const key=String(doc.r2_key);
   const d1Rows=await d1Query("SELECT id,course_id,status,source_etag FROM material_registry WHERE storage_key="+sqlValue(key)+" LIMIT 1");
