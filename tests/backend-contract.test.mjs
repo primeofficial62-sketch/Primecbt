@@ -1251,13 +1251,12 @@ test('PDF question generation tries the clean Groq key before the slow OpenRoute
 
 test('All course PDFs remain visible to Basic, Pro and Elite students', async () => {
   const learn = await readFile(new URL('../learn.js', import.meta.url), 'utf8');
-  assert.match(learn, /learnResourcesAllowed=true/);
-  assert.doesNotMatch(learn, /prime_premium_feature_allowed'\s*,\s*\{p_feature_key:'learn_study_resources'\}/);
-  assert.doesNotMatch(learn, /if\(!learnResourcesAllowed\)\s*\{\s*renderCoursePdfMaterials\(\);return;/);
-  assert.match(learn, /Include both current PRIME-CBT Worker\/R2 URLs and supported legacy Supabase URLs/);
-  assert.doesNotMatch(learn, /\.like\('file_url','%\/api\/material-pdf\/%'\)/);
-  assert.match(learn, /isPdfMaterial\(m\)/);
-  assert.match(learn, /get_course_topics_catalog/);
+  assert.ok(learn.includes('learnResourcesAllowed=true'));
+  assert.ok(learn.includes("fetch('/api/materials'"));
+  assert.ok(learn.includes("fetch('/api/academic-courses?scope=materials'"));
+  assert.ok(learn.includes('isPdfMaterial(m)'));
+  assert.ok(!learn.includes('db.from('));
+  assert.ok(!learn.includes('db.rpc('));
 });
 
 

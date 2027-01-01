@@ -8,12 +8,10 @@ const read = (path) => readFile(new URL(path, root), "utf8");
 test("Materials course selection handles saved courses and safe full-catalogue fallback", async () => {
   const learn = await read("learn.js");
   assert.match(learn, /async function loadStudentCourseScope\(\)/);
-  assert.match(learn, /from\('student_department_courses'\)/);
-  assert.match(learn, /from\('department_courses'\)/);
-  assert.match(learn, /savedForLevel/);
-  assert.match(learn, /otherForLevel/);
+  assert.match(learn, /fetch\('\/api\/academic-courses\?scope=materials'/);
+  assert.match(learn, /offering_levels/);
   assert.match(learn, /courseScope='all'/);
-  assert.match(learn, /Course selection is optional: a failed lookup must never hide the catalogue/);
+  assert.doesNotMatch(learn, /db\.from\(|db\.rpc\(/);
 });
 
 test("Materials navigation restores the correct level, course, topic and reader route", async () => {
@@ -23,8 +21,8 @@ test("Materials navigation restores the correct level, course, topic and reader 
   assert.match(learn, /window\.addEventListener\('popstate'/);
   assert.match(learn, /history\.pushState/);
   assert.match(learn, /historyMode:'none'/);
-  assert.match(materials, /learn\.js\?v=20270101-d1-r2-materials/);
-  assert.match(materials, /<script src="learn\.js\?v=20270101-d1-r2-materials" defer><\/script>/);
+  assert.match(materials, /learn\.js\?v=20270101-live-course-pdf-catalogue-v1/);
+  assert.match(materials, /<script src="learn\.js\?v=20270101-live-course-pdf-catalogue-v1" defer><\/script>/);
   assert.doesNotMatch(materials, /<!-- PDF\.js is loaded on demand by learn\.js/);
 });
 
