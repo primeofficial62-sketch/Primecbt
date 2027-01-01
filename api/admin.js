@@ -8467,6 +8467,23 @@ const actions = {
   },
 
 
+  async turso_academic_r2_inventory(req,res,b) {
+    const actor=await requireAuth(req);requireMain(actor);
+    const bucket=setting('PDF_BUCKET',null);
+    if(!bucket||typeof bucket.list!=='function')throw new HttpError(503,'Cloudflare R2 PDF inventory is unavailable.');
+    const objects=[];let cursor;
+    do{
+      const page=await bucket.list({prefix:'course-materials/',limit:1000,cursor});
+      for(const object of page.objects||[]){
+        const key=String(object.key||'');
+        if(!/^course-materials\/[A-Za-z0-9_-]+\.pdf$/i.test(key))continue;
+        objects.push({storage_key:key,size_bytes:Number(object.size||0),source_etag:String(object.etag||''),content_type:String(object.httpMetadata?.contentType||'application/pdf'),uploaded:object.uploaded||null});
+      }
+      cursor=page.truncated?page.cursor:undefined;
+      if(page.truncated&&!cursor)throw new HttpError(502,'R2 inventory pagination was incomplete.');
+    }while(cursor);
+    return {ok:true,count:objects.length,objects};
+  },
   async turso_academic_records(req, res, b) {
     const actor = await requireAuth(req); requireMain(actor);
     const { createClient } = await import('@libsql/client/web');
@@ -8724,7 +8741,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
       // Main-admin PIN entry/status/logout are D1-only. They must remain available
       // even when the retired Supabase database key is invalid or unavailable.
-      const d1PinActions = ['status','setup','login','logout','turso_topic_mapping_catalog','turso_topic_mapping_assign','turso_academic_records','turso_academic_save','turso_academic_publish_set'];
+      const d1PinActions = ['status','setup','login','logout','turso_topic_mapping_catalog','turso_topic_mapping_assign','turso_academic_records','turso_academic_save','turso_academic_publish_set','turso_academic_r2_inventory'];
       if (d1PinActions.includes(b.action)) {
         if (!workerEnv || !workerEnv.DB || typeof workerEnv.DB.prepare !== 'function') {
           throw new HttpError(503, 'Admin PIN service is temporarily unavailable (Cloudflare D1 binding missing).');
