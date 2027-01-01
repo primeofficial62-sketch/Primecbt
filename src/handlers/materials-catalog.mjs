@@ -41,7 +41,7 @@ export async function handleMaterialsCatalog(request, env) {
     ).all();
     const isStudentMaterial = row => {
       const title = String(row.title || "");
-      const titleOnlyPast = /past[\\s_-]*questions?/i.test(title) && !/\\b(summary|lecture notes?|study material|revision|study guide)\\b/i.test(title);
+      const titleOnlyPast = /past[\s_-]*questions?/i.test(title) && !/\b(summary|lecture notes?|study material|revision|study guide)\b/i.test(title);
       return !titleOnlyPast && safeCourseMaterialKey(row.storage_key);
     };
     const materials = (result.results || []).filter(isStudentMaterial).map(row => {
