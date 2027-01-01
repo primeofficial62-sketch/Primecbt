@@ -7,16 +7,16 @@ const activeUrl = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
 
 test("R2 user files never fall back to the retired auth project", async () => {
   const originalFetch = globalThis.fetch;
-  let called = false;
-  globalThis.fetch = async () => { called = true; throw new Error("unexpected auth request"); };
+  let requestedUrl = "";
+  globalThis.fetch = async url => { requestedUrl = String(url); return new Response(JSON.stringify({ message: "invalid token" }), { status: 401 }); };
   try {
     const response = await handleR2UserFiles(new Request("https://prime-cbt.name.ng/api/avatar-upload", {
       method: "POST",
       headers: { authorization: "Bearer test-token", "x-avatar-path": "avatars/" + userId + "/avatar-1735689600000.png", "content-type": "image/png" },
       body: Buffer.from("image")
     }), { PDF_BUCKET: { async put() { throw new Error("must not write"); } } });
-    assert.equal(response.status, 503);
-    assert.equal(called, false);
+    assert.equal(response.status, 401);
+    assert.equal(requestedUrl, activeUrl + "/auth/v1/user");
   } finally {
     globalThis.fetch = originalFetch;
   }
