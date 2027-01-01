@@ -8532,6 +8532,16 @@ const actions = {
     if('status'in values&&!['active','inactive','archived','draft','published','review','pending_review','mapped','duplicate','excluded'].includes(String(values.status)))throw new HttpError(400,'The selected status is invalid.');
     if('metadata_json'in values){try{JSON.parse(String(values.metadata_json||'{}'));}catch(_){throw new HttpError(400,'Metadata must be valid JSON.');}}
     if('course_code_candidates_json'in values){try{const v=JSON.parse(String(values.course_code_candidates_json||'[]'));if(!Array.isArray(v))throw 0;}catch(_){throw new HttpError(400,'Course-code candidates must be a JSON array.');}}
+    if(table==='course_materials'&&values.status==='mapped'){
+      const key=String(values.storage_key||'');
+      if(!key||!/^course-materials\/[A-Za-z0-9_-]+\.pdf$/i.test(key))throw new HttpError(400,'Only a valid course-materials PDF object can be mapped.');
+      if(!values.course_id)throw new HttpError(400,'Choose a course before mapping a PDF.');
+      const bucket=setting('PDF_BUCKET',null);
+      if(!bucket||typeof bucket.head!=='function')throw new HttpError(503,'The Cloudflare R2 PDF bucket is unavailable.');
+      const object=await bucket.head(key);
+      if(!object)throw new HttpError(404,'The PDF object was not found in Cloudflare R2; it cannot be published to students.');
+    }
+    if(table==='course_materials'&&values.status==='duplicate'&&!values.duplicate_of_id)throw new HttpError(400,'Choose the original material before marking this object as a duplicate.');
     if(table==='academic_levels'&&!['100','200','300','400','500','600'].includes(String(values.level_code||'')))throw new HttpError(400,'Choose one of the six supported academic levels.');
     if(table==='questions'&&values.subtopic_id){const topic=String(values.topic_id||'');if(!topic)throw new HttpError(400,'Choose the parent topic before assigning a subtopic.');}
     const client=createClient({url,authToken:token}),id=String(b.id||data.id||crypto.randomUUID()).trim();
