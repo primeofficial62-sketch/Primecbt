@@ -6,9 +6,12 @@ test("Turso content audit reflects the verified ANP 101 release and current R2 m
   assert.match(script, /funaab_courses===35/);
   assert.match(script, /active_funaab_courses===1/);
   assert.match(script, /inactive_funaab_courses===34/);
-  assert.match(script, /course_offerings===47/);
+  assert.match(script, /course_offerings===13/);
+  assert.match(script, /inactive_course_offerings===0/);
+  assert.match(script, /programme_unrestricted_offerings===0/);
+  assert.match(script, /offeringScopeOk/);
   assert.match(script, /anp101_bagric_offerings===13/);
-  assert.match(script, /linked_materials===81/);
+  assert.match(script, /linked_materials===78/);
   assert.match(script, /questions===330/);
   assert.match(script, /published_questions===30/);
   assert.match(script, /published_sets===1/);
