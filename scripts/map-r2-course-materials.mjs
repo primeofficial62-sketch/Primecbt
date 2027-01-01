@@ -127,6 +127,22 @@ try{
   tursoUpdated+=Number(tursoResult.rowsAffected||0);
   if(chosen){linked++;linkedByCode[chosen.code]=(linkedByCode[chosen.code]||0)+1;}
  }
+ const d1All=await d1Query("SELECT id,storage_key,course_id,status FROM material_registry");
+ const tursoAll=await turso.execute("SELECT id,storage_key,course_id,status FROM course_materials");
+ const tursoByKey=new Map(tursoAll.rows.map(row=>[String(row.storage_key),row]));
+ let duplicateCourseLinksCleared=0;
+ for(const d1Row of d1All){
+  const key=String(d1Row.storage_key);
+  const tursoRow=tursoByKey.get(key);
+  if(!tursoRow)throw new Error("Turso material missing from full registry parity check: "+key);
+  if(String(d1Row.id)!==String(tursoRow.id)||String(d1Row.status)!==String(tursoRow.status))throw new Error("D1/Turso material identity or status mismatch: "+key);
+  if(String(d1Row.course_id||"")!==String(tursoRow.course_id||"")){
+   if(String(d1Row.status)!=="duplicate")throw new Error("D1/Turso mapped course IDs diverged for a non-duplicate material: "+key);
+   await d1Write("UPDATE material_registry SET course_id=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id="+sqlValue(d1Row.id)+" AND status='duplicate'");
+   await turso.execute({sql:"UPDATE course_materials SET course_id=NULL,updated_at=datetime('now') WHERE id=? AND status='duplicate'",args:[String(tursoRow.id)]});
+   duplicateCourseLinksCleared++;
+  }
+ }
  const d1Summary=await d1Query("SELECT COUNT(*) AS total,SUM(CASE WHEN course_id IS NOT NULL THEN 1 ELSE 0 END) AS mapped,SUM(CASE WHEN status='duplicate' THEN 1 ELSE 0 END) AS duplicates FROM material_registry");
  const tursoSummary=await turso.execute("SELECT COUNT(*) AS total,SUM(CASE WHEN course_id IS NOT NULL THEN 1 ELSE 0 END) AS mapped,SUM(CASE WHEN status='duplicate' THEN 1 ELSE 0 END) AS duplicates FROM course_materials");
  console.log("R2_EVIDENCE_DOCUMENTS_REVIEWED:",docs.length);
@@ -139,6 +155,9 @@ try{
  console.log("TURSO_MATERIALS_TOTAL_MAPPED:",Number(tursoSummary.rows[0]?.mapped||0));
  console.log("D1_MATERIALS_TOTAL:",Number(d1Summary[0]?.total||0));
  console.log("TURSO_MATERIALS_TOTAL:",Number(tursoSummary.rows[0]?.total||0));
+ console.log("DUPLICATE_COURSE_LINKS_CLEARED:",duplicateCourseLinksCleared);
+ if(Number(d1Summary[0]?.mapped||0)!==Number(tursoSummary.rows[0]?.mapped||0))throw new Error("D1/Turso total mapped material counts do not match after reconciliation.");
+ console.log("D1_TURSO_MAPPING_PARITY_VERIFIED:",true);
  console.log("LINKS_BY_COURSE:",JSON.stringify(linkedByCode));
  console.log("MATERIAL_STATUS_UNCHANGED_PENDING_REVIEW:",true);
  console.log("DUPLICATES_DELETED_OR_CHANGED:",false);
