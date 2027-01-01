@@ -195,11 +195,17 @@
         <div class="field"><label for="email">Email address</label><input type="email" id="email" autocomplete="email" disabled readonly></div>
         <div class="field" id="institutionField"><label for="institution">Institution</label><input type="text" id="institution" maxlength="160" disabled></div>
         <div class="field" id="schoolSelectField" hidden><label for="schoolSelect">Choose your institution</label><select id="schoolSelect" disabled><option value="">Choose your institution</option></select><small style="display:block;margin-top:7px;color:var(--muted-2);font-size:12px;line-height:1.45">Your institution will be locked after this first assignment. Contact PRIME CBT support if a correction is needed.</small></div>
-        <div class="field"><label for="college">Faculty / College</label><input type="text" id="college" maxlength="160" disabled></div>
+        <div class="field"><label for="college">Faculty / College</label><select id="college" disabled><option value="">Choose faculty / college</option></select></div>
         <div class="field-grid">
-          <div class="field"><label for="department">Department</label><input type="text" id="department" maxlength="120" disabled></div>
-          <div class="field"><label for="level">Level</label><input type="text" id="level" maxlength="40" disabled></div>
+          <div class="field"><label for="department">Department</label><select id="department" disabled><option value="">Choose department</option></select></div>
+          <div class="field"><label for="level">Level</label><select id="level" disabled><option value="">Choose level</option></select></div>
         </div>
+        <div class="field"><label for="programme">Programme</label><select id="programme" disabled><option value="">Choose programme</option></select></div>
+        <div class="field-grid">
+          <div class="field"><label for="semester">Semester</label><select id="semester" disabled><option value="">Choose semester</option><option value="First Semester">First Semester</option><option value="Second Semester">Second Semester</option></select></div>
+          <div class="field"><label for="matric">Matriculation number</label><input type="text" id="matric" maxlength="64" autocapitalize="characters" disabled></div>
+        </div>
+        <div class="field"><label for="phoneNumber">WhatsApp number</label><input type="tel" id="phoneNumber" maxlength="32" autocomplete="tel" disabled></div>
         <p id="formMsg" class="msg err" role="alert" hidden></p>
         <div id="formActions" class="actions" hidden>
           <button type="submit" id="saveBtn" class="cta">Save changes</button>
@@ -212,270 +218,160 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
   'use strict';
-
-  const CONFIG = {
-    SUPABASE_URL: 'https://ibuqvaqlkpcqqreybiec.supabase.co',
-    SUPABASE_ANON_KEY: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
-    loginPage: 'auth.html',   // your sign-up / log-in page
-    tables: { profiles: 'profiles' },
-    avatarBucket: 'avatars',
-    maxAvatarBytes: 2 * 1024 * 1024
-  };
-
-  const $ = (id) => document.getElementById(id);
+  const $ = id => document.getElementById(id);
   const el = {
-    back: $('backBtn'), edit: $('editToggleBtn'),
-    dot: $('liveDot'), liveText: $('liveText'),
-    err: $('errorBanner'), errText: $('errorText'), retry: $('retryBtn'),
-    avatarInitials: $('avatarInitials'), avatarImg: $('avatarImg'), avatarBtn: $('avatarBtn'), avatarFile: $('avatarFile'),
-    name: $('displayName'), sub: $('displaySub'), plan: $('planBadge'), planText: $('planText'),
-    role: $('roleBadge'), institution: $('institution'), institutionField: $('institutionField'),
-    schoolSelect: $('schoolSelect'), schoolSelectField: $('schoolSelectField'), college: $('college'),
-    form: $('accountForm'), fullName: $('fullName'), email: $('email'), dept: $('department'), level: $('level'),
-    formMsg: $('formMsg'), actions: $('formActions'), save: $('saveBtn'), cancel: $('cancelEditBtn'),
-    toast: $('toast')
+    back:$('backBtn'), edit:$('editToggleBtn'), dot:$('liveDot'), liveText:$('liveText'),
+    err:$('errorBanner'), errText:$('errorText'), retry:$('retryBtn'),
+    avatarInitials:$('avatarInitials'), avatarImg:$('avatarImg'), avatarBtn:$('avatarBtn'), avatarFile:$('avatarFile'),
+    name:$('displayName'), sub:$('displaySub'), plan:$('planBadge'), planText:$('planText'),
+    role:$('roleBadge'), institution:$('institution'), institutionField:$('institutionField'),
+    schoolSelect:$('schoolSelect'), schoolSelectField:$('schoolSelectField'), college:$('college'),
+    form:$('accountForm'), fullName:$('fullName'), email:$('email'), dept:$('department'), level:$('level'), programme:$('programme'),
+    semester:$('semester'), matric:$('matric'), phone:$('phoneNumber'),
+    formMsg:$('formMsg'), actions:$('formActions'), save:$('saveBtn'), cancel:$('cancelEditBtn'), toast:$('toast')
   };
-
-  const goBack = () => {
-    // Profile is the canonical parent of account editing.
-    const referrer = document.referrer;
-    if (referrer && new URL(referrer).origin === location.origin && /profile\.html(?:[?#]|$)/.test(referrer)) {
-      location.href = referrer;
-    } else {
-      location.href = 'profile.html';
-    }
-  };
-  el.back.addEventListener('click', goBack);
-
-  if (!window.supabase) {
-    el.errText.textContent = 'Couldn’t load the app. Check your connection and refresh.';
-    el.retry.hidden = true; el.err.hidden = false;
-    return;
+  const state={user:null,profile:null,schools:[],faculties:[],departments:[],levels:[],programmes:[],editing:false,loggingOut:false};
+  const auth=()=>window.PrimeAuth&&window.PrimeAuth.client;
+  const goBack=()=>{const ref=document.referrer;if(ref&&new URL(ref).origin===location.origin&&/profile\.html(?:[?#]|$)/.test(ref))location.href = ref;else location.href = 'profile.html';};
+  el.back.addEventListener('click',goBack);
+  if(!auth()){el.errText.textContent='Secure sign-in is still loading. Refresh this page.';el.retry.hidden=true;el.err.hidden=false;return;}
+  const initials=name=>{const a=String(name||'').trim().split(/\s+/).filter(Boolean);return a.length?(a[0][0]+(a.length>1?a[a.length-1][0]:'')).toUpperCase():'?';};
+  const toast=msg=>{el.toast.textContent=msg;el.toast.hidden=false;setTimeout(()=>el.toast.hidden=true,3200);};
+  const showError=msg=>{el.errText.textContent=msg;el.err.hidden=false;};
+  const clearError=()=>el.err.hidden=true;
+  const setLive=v=>{el.dot.classList.remove('on','off');if(v==='live'){el.dot.classList.add('on');el.liveText.textContent='Live';}else if(v==='offline'){el.dot.classList.add('off');el.liveText.textContent='Offline';}else el.liveText.textContent='Connecting';};
+  async function api(path,options={}){
+    const {data,error}=await auth().auth.getSession(),token=data&&data.session&&data.session.access_token;
+    if(error||!token)throw new Error('Please sign in again.');
+    const response=await fetch(path,{...options,headers:{...(options.headers||{}),authorization:'Bearer '+token,...(options.body?{'content-type':'application/json'}:{})}});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||'The request could not be completed.');
+    return result;
   }
-
-  const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
-  const T = CONFIG.tables;
-  const state = { user: null, profile: null, schools: [], editing: false, loggingOut: false };
-
-  /* ---------- helpers ---------- */
-  let toastTimer;
-  function toast(msg) {
-    el.toast.textContent = msg; el.toast.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.toast.hidden = true; }, 3200);
+  function options(select,rows,placeholder,selected){
+    select.replaceChildren(new Option(placeholder,''));
+    (rows||[]).forEach(row=>select.add(new Option(row.name,row.id)));
+    select.value=selected||'';
   }
-  function setLive(status) {
-    el.dot.classList.remove('on', 'off');
-    if (status === 'live') { el.dot.classList.add('on'); el.liveText.textContent = 'Live'; }
-    else if (status === 'offline') { el.dot.classList.add('off'); el.liveText.textContent = 'Offline'; }
-    else el.liveText.textContent = 'Connecting';
+  async function directory(list,params={}){
+    const q=new URLSearchParams({list,...params}),r=await api('/api/academic-directory?'+q);
+    return r.items||[];
   }
-  function showError(msg) { el.errText.textContent = msg; el.err.hidden = false; }
-  function clearError() { el.err.hidden = true; }
-  function redirectToLogin() {
-    // After logging in, auth.html sends the person back to this page
-    const next = location.pathname.split('/').pop() + location.search;
-    location.replace(`${CONFIG.loginPage}?mode=login&next=${encodeURIComponent(next)}`);
+  async function loadDirectory(){
+    const p=state.profile||{},institutionId=p.institution_id||'';
+    state.schools=await directory('institutions');
+    state.faculties=institutionId?await directory('faculties',{institution_id:institutionId}):[];
+    state.departments=institutionId?await directory('departments',{institution_id:institutionId}):[];
+    state.levels=institutionId?await directory('academic_levels',{institution_id:institutionId}):[];
+    state.programmes=(institutionId&&p.department_id)?await directory('programmes',{institution_id:institutionId,department_id:p.department_id}):[];
+    options(el.college,state.faculties,'Choose faculty / college',p.faculty_id);
+    options(el.dept,state.departments.filter(x=>!x.faculty_id||x.faculty_id===p.faculty_id),'Choose department',p.department_id);
+    options(el.level,state.levels,'Choose level',p.academic_level_id);
+    options(el.programme,state.programmes,'Choose programme',p.programme_id);
+    options(el.schoolSelect,state.schools,'Choose your institution',p.institution_id);
   }
-  const initials = (name) => {
-    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) return '';
-    return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
-  };
-  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-
-  /* ---------- render ---------- */
-  function currentName() {
-    const p = state.profile, u = state.user;
-    return (p && p.full_name) || (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || (u.email ? u.email.split('@')[0] : '');
+  function currentName(){const p=state.profile||{},u=state.user||{};return p.display_name||(u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||(u.email||'').split('@')[0]||'Student';}
+  function resolveAvatarUrl(value){const raw=String(value||'').trim();return /^https:\/\//i.test(raw)?raw:'';}
+  function renderProfile(){
+    const p=state.profile||{},u=state.user||{};
+    el.name.classList.remove('sk');el.sub.classList.remove('sk');el.sub.style.marginTop='2px';
+    el.name.textContent=currentName();
+    el.sub.textContent=[p.institution_name,p.faculty_name,p.department_name,p.programme_name,p.academic_level_name,p.semester].filter(Boolean).join(' · ')||'Complete your academic details';
+    const avatar=resolveAvatarUrl(p.avatar_url||p.avatar);
+    if(avatar){el.avatarImg.src=avatar;el.avatarImg.hidden=false;el.avatarInitials.hidden=true;}else{el.avatarImg.hidden=true;el.avatarInitials.hidden=false;el.avatarInitials.textContent=initials(currentName());}
+    el.email.value=u.email||'';el.institution.value=p.institution_name||'';
+    el.institutionField.hidden=!p.institution_id;el.schoolSelectField.hidden=!!p.institution_id;
+    if(p.verification_status==='verified'){el.role.textContent='Verified student';el.role.hidden=false;}else el.role.hidden=true;
+    el.plan.hidden=true;if(!state.editing)fillForm();
   }
-  function showInitials() {
-    el.avatarImg.hidden = true; el.avatarInitials.hidden = false;
-    el.avatarInitials.textContent = initials(currentName()) || '?';
+  function fillForm(){
+    const p=state.profile||{},u=state.user||{};
+    el.fullName.value=p.display_name||(u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'';
+    el.college.value=p.faculty_id||'';el.dept.value=p.department_id||'';
+    el.level.value=p.academic_level_id||'';el.programme.value=p.programme_id||'';
+    el.semester.value=p.semester||'';el.matric.value=p.matriculation_number||'';el.phone.value=p.phone_number||'';
+    el.schoolSelect.value=p.institution_id||'';
   }
-  function resolveAvatarUrl(value) {
-    const raw = String(value || '').trim();
-    if (!raw) return '';
-    if (/^(https?:|data:|blob:|\/)/i.test(raw)) return raw;
-    return '';
+  async function loadProfile(){
+    const r=await api('/api/student-profile');
+    if(r.source!=='d1'||!r.profile)throw new Error('D1 student profile unavailable.');
+    state.profile=r.profile;await loadDirectory();renderProfile();
   }
-  el.avatarImg.addEventListener('error', showInitials); // broken photo link -> initials
-
-  function renderProfile() {
-    const p = state.profile || {}, u = state.user;
-    el.name.classList.remove('sk'); el.sub.classList.remove('sk'); el.sub.style.marginTop = '2px';
-    el.name.textContent = currentName() || 'Add your name';
-    el.sub.textContent = [p.institution, p.college, p.department, p.level || p.study_level].filter(Boolean).join(' · ') || 'Complete your academic details';
-
-    const avatarUrl = resolveAvatarUrl(p.avatar_url || p.avatar);
-    if (avatarUrl) { el.avatarImg.src = avatarUrl; el.avatarImg.hidden = false; el.avatarInitials.hidden = true; }
-    else showInitials();
-
-    if (p.plan) { el.planText.textContent = p.plan; el.plan.hidden = false; } else { el.plan.hidden = true; }
-
-    el.email.value = u.email || '';
-    if (!state.editing) fillForm();
+  async function refresh(){try{await loadProfile();clearError();setLive(navigator.onLine?'live':'offline');}catch(e){console.error('[account] D1 profile load failed',e);showError('Your profile could not be loaded. '+e.message);setLive('offline');}}
+  el.retry.addEventListener('click',refresh);
+  let debounce=null;const schedule=()=>{clearTimeout(debounce);debounce=setTimeout(refresh,350);};
+  window.addEventListener('online',()=>{setLive('live');schedule();});
+  window.addEventListener('offline',()=>setLive('offline'));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.user)schedule();});
+  window.addEventListener('pageshow',e=>{if(e.persisted&&state.user)schedule();});
+  function setEditing(on){
+    state.editing=on;const hasInstitution=!!(state.profile&&state.profile.institution_id);
+    [el.fullName,el.college,el.dept,el.level,el.programme,el.semester,el.matric,el.phone].forEach(x=>x.disabled=!on);
+    el.institution.disabled=true;el.schoolSelect.disabled=!on||hasInstitution;
+    el.actions.hidden=!on;el.formMsg.hidden=true;el.edit.textContent=on?'Cancel':'Edit Profile';
+    if(on)el.fullName.focus();else fillForm();
   }
-  function fillForm() {
-    const p = state.profile || {};
-    el.fullName.value = p.full_name || (state.user.user_metadata && (state.user.user_metadata.full_name || state.user.user_metadata.name)) || '';
-    const hasSchool = !!p.school_id;
-    el.institutionField.hidden = !hasSchool;
-    el.schoolSelectField.hidden = hasSchool;
-    el.institution.value = p.institution || '';
-    const matched = state.schools.find((school) => String(school.name).trim().toLowerCase() === String(p.institution || '').trim().toLowerCase());
-    el.schoolSelect.replaceChildren(new Option('Choose your institution', ''));
-    state.schools.forEach((school) => el.schoolSelect.add(new Option(school.name, school.id)));
-    el.schoolSelect.value = p.school_id || (matched ? matched.id : '');
-    el.college.value = p.college || '';
-    el.dept.value = p.department || '';
-    el.level.value = p.level || '';
-  }
-
-  /* ---------- data ---------- */
-  async function loadSchools() {
-    const { data, error } = await db.from('schools').select('id,name,is_active,sort_order').eq('is_active', true).order('sort_order').order('name');
-    if (error) throw error;
-    state.schools = data || [];
-  }
-  async function loadProfile() {
-    const { data, error } = await db.from(T.profiles).select('*').eq('id', state.user.id).maybeSingle();
-    if (error) throw error;
-    state.profile = data; renderProfile();
-  }
-  async function refresh() {
-    const settled = await Promise.allSettled([loadProfile()]);
-    const failed = settled.filter((s) => s.status === 'rejected');
-    if (failed.length) {
-      console.error('[account] load errors:', failed.map((f) => f.reason));
-      showError('Some of your data couldn’t be loaded. Check your connection and try again.');
-    } else clearError();
-  }
-  el.retry.addEventListener('click', refresh);
-
-  /* ---------- realtime ---------- */
-  let channel = null, debounce = null;
-  const scheduleRefresh = () => { clearTimeout(debounce); debounce = setTimeout(refresh, 400); };
-  function subscribe() {
-    if (channel) db.removeChannel(channel);
-    const uid = state.user.id;
-    channel = db.channel('account-' + uid)
-      .on('postgres_changes', { event: '*', schema: 'public', table: T.profiles, filter: `id=eq.${uid}` }, scheduleRefresh)
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') setLive(navigator.onLine ? 'live' : 'offline');
-        else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) setLive('offline');
-      });
-  }
-  window.addEventListener('online', () => { setLive('live'); scheduleRefresh(); });
-  window.addEventListener('offline', () => setLive('offline'));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.user) scheduleRefresh(); });
-  window.addEventListener('pageshow', (e) => { if (e.persisted && state.user) scheduleRefresh(); });
-
-  /* ---------- edit profile ---------- */
-  function setEditing(on) {
-    state.editing = on;
-    const hasSchool = !!(state.profile && state.profile.school_id);
-    [el.fullName, el.college, el.dept, el.level].forEach((i) => { i.disabled = !on; });
-    el.institution.disabled = true;
-    el.schoolSelect.disabled = !on || hasSchool;
-    el.actions.hidden = !on; el.formMsg.hidden = true;
-    el.edit.textContent = on ? 'Cancel' : 'Edit Profile';
-    if (on) (hasSchool ? el.fullName : el.schoolSelect).focus(); else fillForm();
-  }
-  el.edit.addEventListener('click', () => setEditing(!state.editing));
-  el.cancel.addEventListener('click', () => setEditing(false));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.editing) setEditing(false); });
-
-  el.form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const full_name = el.fullName.value.trim();
-    if (!full_name) { el.formMsg.textContent = 'Enter your full name.'; el.formMsg.hidden = false; el.fullName.focus(); return; }
-    const existingSchoolId = state.profile && state.profile.school_id;
-    const selectedSchool = existingSchoolId ? null : state.schools.find((school) => school.id === el.schoolSelect.value);
-    if (!existingSchoolId && !selectedSchool) {
-      el.formMsg.textContent = 'Choose your institution before saving.'; el.formMsg.hidden = false; el.schoolSelect.focus(); return;
-    }
-    el.save.disabled = true; el.save.textContent = 'Saving…';
-    const { data, error } = await db.from(T.profiles).upsert({
-      id: state.user.id, full_name,
-      institution: existingSchoolId ? (state.profile.institution || null) : selectedSchool.name,
-      school_id: existingSchoolId || selectedSchool.id,
-      college: el.college.value.trim() || null,
-      department: el.dept.value.trim() || null, level: el.level.value.trim() || null,
-      updated_at: new Date().toISOString()
-    }).select().single();
-    el.save.disabled = false; el.save.textContent = 'Save changes';
-    if (error) {
-      console.error('[account] save failed:', error);
-      el.formMsg.textContent = 'Couldn’t save your changes. Try again.'; el.formMsg.hidden = false;
-      return;
-    }
-    state.profile = data; setEditing(false); renderProfile(); toast('Profile updated');
+  el.edit.addEventListener('click',()=>setEditing(!state.editing));el.cancel.addEventListener('click',()=>setEditing(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.editing)setEditing(false);});
+  el.college.addEventListener('change',async()=>{
+    try{
+      state.departments=await directory('departments',{institution_id:state.profile.institution_id,faculty_id:el.college.value});
+      options(el.dept,state.departments,'Choose department','');
+      state.programmes=[];options(el.programme,[],'Choose programme','');
+    }catch(e){el.formMsg.textContent=e.message;el.formMsg.hidden=false;}
   });
-
-  /* ---------- avatar ---------- */
-  el.avatarBtn.addEventListener('click', () => el.avatarFile.click());
-  el.avatarFile.addEventListener('change', async () => {
-    const file = el.avatarFile.files[0];
-    el.avatarFile.value = '';
-    if (!file) return;
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { toast('Choose a PNG, JPG or WebP image.'); return; }
-    if (file.size > CONFIG.maxAvatarBytes) { toast('Image must be under 2 MB.'); return; }
-    el.avatarBtn.disabled = true;
-    try {
-      const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
-      const path = `avatars/${state.user.id}/avatar-${Date.now()}.${ext}`;
-      const { data: sessionData, error: sessionError } = await db.auth.getSession();
-      if (sessionError || !sessionData?.session?.access_token) throw sessionError || new Error('Please sign in again.');
-      const upload = await fetch('/api/avatar-upload', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + sessionData.session.access_token, 'Content-Type': file.type, 'X-Avatar-Path': path },
-        body: file
-      });
-      const uploaded = await upload.json().catch(() => ({}));
-      if (!upload.ok || !uploaded.url) throw new Error(uploaded.error || 'The profile photo could not be uploaded.');
-      const avatarUrl = uploaded.url + '?v=' + Date.now();
-      const updatedAt = new Date().toISOString();
-      const { data, error } = await db.from(T.profiles).upsert({ id: state.user.id, avatar_url: avatarUrl, updated_at: updatedAt }).select().single();
-      if (error) throw error;
-      // Keep the Community directory/chat profile projection in sync immediately.
-      const communitySync = await db.from('community_student_profiles').update({ avatar_url: avatarUrl }).eq('profile_id', state.user.id);
-      if (communitySync.error) console.warn('[account] Community avatar sync deferred to profile trigger:', communitySync.error);
-      state.profile = data; renderProfile(); toast('Photo updated');
-    } catch (err) {
-      console.error('[account] avatar failed:', err);
-      toast('Couldn’t upload your photo. Try again.');
-    } finally { el.avatarBtn.disabled = false; }
+  el.dept.addEventListener('change',async()=>{
+    try{state.programmes=await directory('programmes',{institution_id:state.profile.institution_id,department_id:el.dept.value});options(el.programme,state.programmes,'Choose programme','');}
+    catch(e){el.formMsg.textContent=e.message;el.formMsg.hidden=false;}
   });
-  // signed out elsewhere (another tab, expired session) -> back to log in, then return here
-  db.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT' && !state.loggingOut) redirectToLogin(); });
-
-  /* ---------- boot ---------- */
-  (async function init() {
+  el.form.addEventListener('submit',async e=>{
+    e.preventDefault();const display_name=el.fullName.value.trim();
+    if(!display_name){el.formMsg.textContent='Enter your full name.';el.formMsg.hidden=false;el.fullName.focus();return;}
+    const institution_id=state.profile.institution_id||el.schoolSelect.value;
+    if(!institution_id){el.formMsg.textContent='Choose your institution.';el.formMsg.hidden=false;return;}
+    el.save.disabled=true;el.save.textContent='Saving…';
+    try{
+      const result=await api('/api/student-profile',{method:'PATCH',body:JSON.stringify({
+        display_name,institution_id,faculty_id:el.college.value||null,department_id:el.dept.value||null,
+        academic_level_id:el.level.value||null,programme_id:el.programme.value||null,
+        semester:el.semester.value||null,matriculation_number:el.matric.value.trim()||null,phone_number:el.phone.value.trim()||null
+      })});
+      state.profile=result.profile;await loadDirectory();renderProfile();setEditing(false);toast('Profile updated');
+    }catch(err){console.error('[account] D1 save failed',err);el.formMsg.textContent=err.message||'Could not save your changes.';el.formMsg.hidden=false;}
+    finally{el.save.disabled=false;el.save.textContent='Save changes';}
+  });
+  el.avatarBtn.addEventListener('click',()=>el.avatarFile.click());
+  el.avatarFile.addEventListener('change',async()=>{
+    const file=el.avatarFile.files[0];el.avatarFile.value='';if(!file)return;
+    if(!/^image\/(png|jpeg|webp)$/.test(file.type)){toast('Choose a PNG, JPG or WebP image.');return;}
+    if(file.size>2*1024*1024){toast('Image must be under 2 MB.');return;}
+    el.avatarBtn.disabled=true;
+    try{
+      const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+      const path='avatars/'+state.user.id+'/avatar-'+Date.now()+'.'+ext;
+      const {data,error}=await auth().auth.getSession(),token=data&&data.session&&data.session.access_token;
+      if(error||!token)throw new Error('Please sign in again.');
+      const upload=await fetch('/api/avatar-upload',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file.type,'X-Avatar-Path':path},body:file});
+      const uploaded=await upload.json().catch(()=>({}));
+      if(!upload.ok||!uploaded.url)throw new Error(uploaded.error||'The profile photo could not be uploaded.');
+      const result=await api('/api/student-profile',{method:'PATCH',body:JSON.stringify({avatar_url:uploaded.url})});
+      state.profile=result.profile;renderProfile();toast('Photo updated');
+    }catch(err){console.error('[account] avatar upload failed',err);toast(err.message||'Could not upload your photo.');}
+    finally{el.avatarBtn.disabled=false;}
+  });
+  auth().auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&!state.loggingOut)redirectToLogin();});
+  function redirectToLogin(){location.replace('auth.html?mode=login&next='+encodeURIComponent('account.html'));}
+  (async function init(){
     setLive('connecting');
-    try {
-      const { data: { session } } = await db.auth.getSession();
-      if (!session) return redirectToLogin();
-      const { data: { user }, error } = await db.auth.getUser();
-      if (error || !user) return redirectToLogin();
-      state.user = user;
-      try { await loadSchools(); } catch (schoolError) { console.warn('[account] school list unavailable:', schoolError); }
-      db.rpc('role_system_access_status').then(({ data, error }) => {
-        if (!error && data && data.primary_role) el.role.textContent = String(data.primary_role).replace(/_/g, ' ');
-      }).catch((err) => console.warn('[account] role status unavailable:', err));
-      el.edit.disabled = false; el.avatarBtn.disabled = false;
-      renderProfile();
+    try{
+      const initial=await window.PrimeAuth.waitForInitialSession(),session=initial&&initial.session;
+      if(!session||!session.user)return redirectToLogin();
+      state.user=session.user;el.edit.disabled=false;el.avatarBtn.disabled=false;
       await refresh();
-      subscribe();
-    } catch (err) {
-      console.error('[account] init failed:', err);
-      setLive('offline');
-      showError('Couldn’t connect. Check your connection and try again.');
-    }
+    }catch(err){console.error('[account] init failed',err);setLive('offline');showError('Could not connect. '+(err.message||'Refresh and try again.'));}
   })();
 })();
 </script>
