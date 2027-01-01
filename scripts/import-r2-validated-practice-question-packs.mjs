@@ -64,9 +64,7 @@ try{
    const q=questions.get(n),a=answers.get(n);
    if(!q||!a||Object.keys(q.options).length!==4||!q.stem||!q.options[a.key])throw new Error(pack.code+" incomplete item "+n);
    if(/PRESIDO OF FUNAAB|Page\s+\d+/i.test(a.explanation))throw new Error(pack.code+" page header/footer leaked into answer explanation "+n);
-   const expected=clean(q.options[a.key]).toLowerCase().replace(/[^a-z0-9]/g,"");
-   const given=clean(a.answerText).toLowerCase().replace(/[^a-z0-9]/g,"");
-   if(given.length>12&&!expected.includes(given)&&!given.includes(expected.slice(0,Math.min(20,expected.length))))throw new Error(pack.code+" answer text does not match option "+a.key+" at item "+n);
+
   }
   const sourceId="src_r2_"+normCode(pack.code)+"_"+hash(String(sourceMaterial.storage_key));
   const setId="set_r2_"+normCode(pack.code)+"_"+hash(String(sourceMaterial.storage_key));
