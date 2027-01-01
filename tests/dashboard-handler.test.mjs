@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [dashboard, worker, home] = await Promise.all([
+const [dashboard, worker, home, profile, nav] = await Promise.all([
   readFile(new URL('../src/handlers/dashboard.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../src/index.mjs', import.meta.url), 'utf8'),
-  readFile(new URL('../home.html', import.meta.url), 'utf8')
+  readFile(new URL('../home.html', import.meta.url), 'utf8'),
+  readFile(new URL('../profile.html', import.meta.url), 'utf8'),
+  readFile(new URL('../nav.js', import.meta.url), 'utf8')
 ]);
 
 test('Home dashboard data is owned by D1 and verified through the current Supabase Auth project', () => {
@@ -28,4 +30,17 @@ test('Home uses shared Auth and Worker APIs instead of retired direct PostgREST 
   assert.doesNotMatch(home, /ibuqvaqlkpcqqreybiec/);
   assert.doesNotMatch(home, /(?:supabaseClient|client)\.from\(/);
   assert.doesNotMatch(home, /(?:supabaseClient|client)\.rpc\(/);
+});
+
+test('Student Profile uses D1 dashboard data and the shared Auth client', () => {
+  assert.match(profile, /\/prime-auth\.js/);
+  assert.match(profile, /PrimeAuth\.waitForInitialSession/);
+  assert.match(profile, /api\('\/api\/dashboard'\)/);
+  assert.doesNotMatch(profile, /ibuqvaqlkpcqqreybiec|\.from\(|\.rpc\(|createClient\(/);
+});
+
+test('Shared navigation never creates or reads a session for the retired Supabase project', () => {
+  assert.match(nav, /sb-ndwoatgzmrsvedvgbrpe-auth-token/);
+  assert.match(nav, /window\.PrimeAuth && window\.PrimeAuth\.client/);
+  assert.doesNotMatch(nav, /ibuqvaqlkpcqqreybiec|sb_publishable_N2zd|createClient\(/);
 });
