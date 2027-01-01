@@ -98,6 +98,12 @@ export async function handleConnect(request,env){
    const rows=await db.prepare("SELECT id,group_id,author_id,body,attachment_path,reply_to_id,edited_at,created_at FROM connect_group_messages WHERE group_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100").bind(gid).all();
    return json({data:(rows.results||[]).reverse()});
   }
+  if(action==="start_dm"){
+   const other=String(body.other_user_id||"");if(!validId(other)||other===uid)throw new HttpError(400,"Invalid conversation participant.");
+   const [a,b]=[uid,other].sort();const blocked=await db.prepare("SELECT 1 FROM connect_user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(uid,other,other,uid).first();if(blocked)throw new HttpError(403,"Private messaging is unavailable between these accounts.");
+   await db.prepare("INSERT INTO connect_dm_conversations(id,user_a,user_b) VALUES(?,?,?) ON CONFLICT(user_a,user_b) DO NOTHING").bind(uuid(),a,b).run();
+   const conversation=await db.prepare("SELECT id FROM connect_dm_conversations WHERE user_a=? AND user_b=?").bind(a,b).first();return json({data:conversation});
+  }
   if(action==="can_message_user"){
    const other=String(body.other_user_id||"");if(!validId(other)||other===uid)throw new HttpError(400,"Invalid conversation participant.");
    const blocked=await db.prepare("SELECT 1 FROM connect_user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(uid,other,other,uid).first();
