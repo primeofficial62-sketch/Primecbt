@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="dark">
+<title>PRIME CBT · Topic Mapping</title>
+<style>
+:root{color-scheme:dark;--bg:#070D1C;--card:#10192B;--line:#273852;--text:#F1F5FF;--muted:#97A6CF;--mint:#31D3A2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Manrope,system-ui,sans-serif;padding:24px}
+main{max-width:1080px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:clamp(1.5rem,4vw,2.1rem);margin:0 0 6px}.muted{color:var(--muted);line-height:1.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:block;color:var(--muted);font-size:.86rem;margin-bottom:7px}
+select,button{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:#070D1C;color:var(--text);padding:10px 12px;font:inherit}
+button{background:var(--mint);border-color:var(--mint);color:#070D1C;font-weight:800;cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#070D1C;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.stat b{display:block;font-size:1.1rem}.list{display:grid;gap:8px}.item{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.status{min-height:24px;color:var(--mint);margin-top:12px}.warn{color:#F3C879}.back{color:var(--mint);text-decoration:none}
+@media(max-width:680px){body{padding:16px}.grid{grid-template-columns:1fr}.card{padding:14px}}
+</style></head>
+<body><main>
+<div class="top"><div><a class="back" href="/admin/admin.html">← Admin panel</a><h1>Topic Mapping</h1><p class="muted">Assign a reviewed question set to a published topic in the same course. Existing per-question mappings are preserved.</p></div></div>
+<section class="card"><div class="grid"><div><label for="course">Course</label><select id="course"><option value="">Loading courses…</option></select></div><div><label for="set">Question set</label><select id="set" disabled><option value="">Select a course first</option></select></div><div><label for="topic">Published topic</label><select id="topic" disabled><option value="">Select a course first</option></select></div><div style="display:flex;align-items:end"><button id="save" disabled>Save topic mapping</button></div></div><div id="status" class="status" role="status"></div></section>
+<section class="card"><h2 style="font-size:1.1rem;margin-bottom:12px">Course mapping overview</h2><div id="stats" class="stats muted">Choose a course to inspect its topic coverage.</div></section>
+<section class="card"><h2 style="font-size:1.1rem;margin-bottom:12px">Question sets</h2><p class="muted" style="margin-bottom:12px">A set-level mapping makes its eligible published questions available to the selected topic. Assignments are logged. No question text or answer key is modified.</p><div id="sets" class="list muted">No course selected.</div></section>
+</main>
+<script>
+(function(){
+ const $=id=>document.getElementById(id), state={course:null,data:null};
+ async function api(action,extra){const r=await fetch('/api/admin',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({action},extra||{}))});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Request failed ('+r.status+').');return d;}
+ function opt(v,t){const o=document.createElement('option');o.value=v;o.textContent=t;return o;}
+ function msg(t,bad){$('status').textContent=t;$('status').style.color=bad?'#F3C879':'var(--mint)';}
+ async function loadCourses(){try{const d=await api('turso_topic_mapping_catalog');$('course').replaceChildren(opt('','Choose a course'));d.courses.forEach(c=>$('course').append(opt(c.id,c.course_code+' · '+c.title+' — '+c.unmapped_set_count+'/'+c.set_count+' unmapped sets')));}catch(e){msg(e.message,true);$('course').replaceChildren(opt('','Admin sign-in required or service unavailable'));}}
+ async function loadCourse(id){state.course=id;state.data=null;$('set').disabled=true;$('topic').disabled=true;$('save').disabled=true;$('sets').textContent='Loading…';$('stats').textContent='Loading…';try{const d=await api('turso_topic_mapping_catalog',{course_id:id});state.data=d;$('topic').replaceChildren(opt('','Choose published topic'));d.topics.forEach(t=>$('topic').append(opt(t.id,t.title+' · '+t.question_count+' questions')));$('set').replaceChildren(opt('','Choose question set'));d.question_sets.forEach(s=>$('set').append(opt(s.id,s.title+' · '+s.question_count+' questions · '+(s.topic_id?'mapped':'unmapped'))));$('set').disabled=false;$('topic').disabled=false;paint();}catch(e){msg(e.message,true);$('sets').textContent=e.message;}}
+ function paint(){const d=state.data;if(!d)return;const mapped=d.question_sets.filter(s=>s.topic_id).length,unmapped=d.question_sets.length-mapped;$('stats').innerHTML='<div class="stat"><b>'+d.topics.length+'</b><span class="muted">Published topics</span></div><div class="stat"><b>'+d.question_sets.length+'</b><span class="muted">Question sets</span></div><div class="stat"><b>'+mapped+'</b><span class="muted">Mapped sets</span></div><div class="stat"><b>'+unmapped+'</b><span class="muted">Unmapped sets</span></div>';$('sets').replaceChildren();d.question_sets.forEach(s=>{const topic=d.topics.find(t=>t.id===s.topic_id);const el=document.createElement('div');el.className='item';const left=document.createElement('div');const strong=document.createElement('b');strong.textContent=s.title;const meta=document.createElement('div');meta.className='muted';meta.textContent=s.set_type+' · '+s.status+' · '+s.question_count+' questions · '+s.direct_mapped_count+' individually mapped';left.append(strong,meta);const right=document.createElement('div');right.className='muted';right.textContent=topic?'Mapped to: '+topic.title:'Not mapped';el.append(left,right);$('sets').append(el);});}
+ $('course').addEventListener('change',e=>{if(e.target.value)loadCourse(e.target.value);else{state.data=null;$('sets').textContent='No course selected.';$('stats').textContent='Choose a course to inspect its topic coverage.';}});
+ $('set').addEventListener('change',()=>{$('save').disabled=!($('set').value&&$('topic').value);});
+ $('topic').addEventListener('change',()=>{$('save').disabled=!($('set').value&&$('topic').value);});
+ $('save').addEventListener('click',async()=>{const s=state.data.question_sets.find(x=>x.id===$('set').value),t=state.data.topics.find(x=>x.id===$('topic').value);if(!s||!t)return;const ok=window.confirm('Map "'+s.title+'" to "'+t.title+'"? This changes the set-level topic only. Individual question topic assignments will remain unchanged.');if(!ok)return;$('save').disabled=true;msg('Saving mapping…');try{await api('turso_topic_mapping_assign',{course_id:state.course,question_set_id:s.id,topic_id:t.id});msg('Mapping saved and audit logged.');await loadCourse(state.course);}catch(e){msg(e.message,true);$('save').disabled=false;}});
+ loadCourses();
+})();
+</script></body></html>
