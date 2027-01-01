@@ -38,8 +38,8 @@ try{
  const level=await turso.execute({sql:"SELECT id FROM academic_levels WHERE institution_id=? AND level_code='100'",args:[institutionId]});
  if(dept.rows.length!==1||programme.rows.length!==1||String(programme.rows[0].department_id)!==String(d1Course.department_id)||level.rows.length!==1)throw new Error("Official ANP 101 department, programme or 100-level mapping is not unique and consistent.");
  const programmeId=String(programme.rows[0].id),levelId=String(level.rows[0].id);
- const offering=await turso.execute({sql:"SELECT id,programme_id FROM course_offerings WHERE course_id=? AND academic_level_id=?",args:[String(d1Course.id),levelId]});
- if(offering.rows.length!==1||!(offering.rows[0].programme_id===null||String(offering.rows[0].programme_id)===programmeId))throw new Error("Expected exactly one ANP 101 100-level offering with no conflicting programme mapping.");
+ const offering=await turso.execute({sql:"SELECT id,programme_id FROM course_offerings WHERE course_id=? AND academic_level_id=? AND programme_id=?",args:[String(d1Course.id),levelId,programmeId]});
+ if(offering.rows.length!==1||String(offering.rows[0].programme_id)!==programmeId)throw new Error("Expected exactly one ANP 101 100-level offering with no conflicting programme mapping.");
  const sets=await turso.execute({sql:"SELECT id,title,status,question_count,description,metadata_json FROM question_sets WHERE course_id=? AND title LIKE 'ANP 101%' ORDER BY created_at",args:[String(d1Course.id)]});
  if(sets.rows.length!==1)throw new Error("Expected exactly one ANP 101 practice question set.");
  const set=sets.rows[0],setMeta=parse(set.metadata_json);
