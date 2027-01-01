@@ -201,6 +201,11 @@
           <div class="field"><label for="level">Level</label><select id="level" disabled><option value="">Choose level</option></select></div>
         </div>
         <div class="field"><label for="programme">Programme</label><select id="programme" disabled><option value="">Choose programme</option></select></div>
+        <div class="field-grid">
+          <div class="field"><label for="semester">Semester</label><select id="semester" disabled><option value="">Choose semester</option><option value="First Semester">First Semester</option><option value="Second Semester">Second Semester</option></select></div>
+          <div class="field"><label for="matric">Matriculation number</label><input type="text" id="matric" maxlength="64" autocapitalize="characters" disabled></div>
+        </div>
+        <div class="field"><label for="phoneNumber">WhatsApp number</label><input type="tel" id="phoneNumber" maxlength="32" autocomplete="tel" disabled></div>
         <p id="formMsg" class="msg err" role="alert" hidden></p>
         <div id="formActions" class="actions" hidden>
           <button type="submit" id="saveBtn" class="cta">Save changes</button>
@@ -224,7 +229,7 @@
     name:$('displayName'), sub:$('displaySub'), plan:$('planBadge'), planText:$('planText'),
     role:$('roleBadge'), institution:$('institution'), institutionField:$('institutionField'),
     schoolSelect:$('schoolSelect'), schoolSelectField:$('schoolSelectField'), college:$('college'),
-    form:$('accountForm'), fullName:$('fullName'), email:$('email'), dept:$('department'), level:$('level'), programme:$('programme'),
+    form:$('accountForm'), fullName:$('fullName'), email:$('email'), dept:$('department'), level:$('level'), programme:$('programme'), semester:$('semester'), matric:$('matric'), phone:$('phoneNumber'),
     formMsg:$('formMsg'), actions:$('formActions'), save:$('saveBtn'), cancel:$('cancelEditBtn'), toast:$('toast')
   };
   const state={user:null,profile:null,schools:[],faculties:[],departments:[],levels:[],programmes:[],editing:false,loggingOut:false};
@@ -273,7 +278,7 @@
     const p=state.profile||{},u=state.user||{};
     el.name.classList.remove('sk');el.sub.classList.remove('sk');el.sub.style.marginTop='2px';
     el.name.textContent=currentName();
-    el.sub.textContent=[p.institution_name,p.faculty_name,p.department_name,p.programme_name,p.academic_level_name].filter(Boolean).join(' · ')||'Complete your academic details';
+    el.sub.textContent=[p.institution_name,p.faculty_name,p.department_name,p.programme_name,p.academic_level_name,p.semester].filter(Boolean).join(' · ')||'Complete your academic details';
     const avatar=resolveAvatarUrl(p.avatar_url || p.avatar);
     if(avatar){el.avatarImg.src=avatar;el.avatarImg.hidden=false;el.avatarInitials.hidden=true;}else{el.avatarImg.hidden=true;el.avatarInitials.hidden=false;el.avatarInitials.textContent=initials(currentName());}
     el.email.value=u.email||'';
@@ -288,6 +293,7 @@
     el.fullName.value=p.display_name||(u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||'';
     el.college.value=p.faculty_id||'';el.dept.value=p.department_id||'';
     el.level.value=p.academic_level_id||'';el.programme.value=p.programme_id||'';
+    el.semester.value=p.semester||'';el.matric.value=p.matriculation_number||'';el.phone.value=p.phone_number||'';
     el.schoolSelect.value=p.institution_id||'';
   }
   async function loadProfile(){
@@ -304,13 +310,20 @@
   window.addEventListener('pageshow',e=>{if(e.persisted&&state.user)schedule();});
   function setEditing(on){
     state.editing=on;const hasInstitution=!!(state.profile&&state.profile.institution_id);
-    [el.fullName,el.college,el.dept,el.level,el.programme].forEach(x=>x.disabled=!on);
+    [el.fullName,el.college,el.dept,el.level,el.programme,el.semester,el.matric,el.phone].forEach(x=>x.disabled=!on);
     el.institution.disabled=true;el.schoolSelect.disabled=!on||hasInstitution;
     el.actions.hidden=!on;el.formMsg.hidden=true;el.edit.textContent=on?'Cancel':'Edit Profile';
     if(on)el.fullName.focus();else fillForm();
   }
   el.edit.addEventListener('click',()=>setEditing(!state.editing));el.cancel.addEventListener('click',()=>setEditing(false));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.editing)setEditing(false);});
+  el.college.addEventListener('change',async()=>{
+    try{
+      state.departments=await directory('departments',{institution_id:state.profile.institution_id,faculty_id:el.college.value});
+      options(el.dept,state.departments,'Choose department','');
+      state.programmes=[];options(el.programme,[],'Choose programme','');
+    }catch(e){el.formMsg.textContent=e.message;el.formMsg.hidden=false;}
+  });
   el.dept.addEventListener('change',async()=>{
     try{state.programmes=await directory('programmes',{institution_id:state.profile.institution_id,department_id:el.dept.value});options(el.programme,state.programmes,'Choose programme','');}
     catch(e){el.formMsg.textContent=e.message;el.formMsg.hidden=false;}
@@ -324,7 +337,8 @@
     try{
       const result=await api('/api/student-profile',{method:'PATCH',body:JSON.stringify({
         display_name,institution_id,faculty_id:el.college.value||null,department_id:el.dept.value||null,
-        academic_level_id:el.level.value||null,programme_id:el.programme.value||null
+        academic_level_id:el.level.value||null,programme_id:el.programme.value||null,
+        semester:el.semester.value||null,matriculation_number:el.matric.value.trim()||null,phone_number:el.phone.value.trim()||null
       })});
       state.profile=result.profile;await loadDirectory();renderProfile();setEditing(false);toast('Profile updated');
     }catch(err){console.error('[account] D1 save failed',err);el.formMsg.textContent=err.message||'Could not save your changes.';el.formMsg.hidden=false;}
