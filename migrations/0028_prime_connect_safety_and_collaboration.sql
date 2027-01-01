@@ -1,4 +1,5 @@
 -- Remaining Connect safety and collaboration records, owned by D1.
+ALTER TABLE connect_group_messages ADD COLUMN poll_id TEXT;
 ALTER TABLE connect_message_reports ADD COLUMN group_id TEXT;
 ALTER TABLE connect_message_reports ADD COLUMN conversation_kind TEXT NOT NULL DEFAULT 'group' CHECK(conversation_kind IN ('group','dm'));
 ALTER TABLE connect_message_reports ADD COLUMN reported_content TEXT NOT NULL DEFAULT '';
