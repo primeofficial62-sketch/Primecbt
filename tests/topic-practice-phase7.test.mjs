@@ -52,3 +52,18 @@ test('Practice setup and CBT inline scripts remain syntactically valid', () => {
     }
   }
 });
+test('Published subtopics are returned with course topics and counted only from published question sets', async () => {
+  const academic = await readFile(new URL('../src/handlers/academic-courses.mjs', import.meta.url), 'utf8');
+  assert.match(academic, /FROM topic_subtopics s JOIN course_topics t/);
+  assert.match(academic, /q\.subtopic_id=s\.id AND q\.course_id=\?/);
+  assert.match(academic, /subtopics: subtopics\.rows\.filter/);
+});
+
+test('Subtopic Practice is constrained to the published parent topic, course and exact subtopic IDs', () => {
+  assert.match(handler, /const subtopicId=String\(url\.searchParams\.get\("subtopic_id"\)/);
+  assert.match(handler, /s\.id=\? AND s\.topic_id=\? AND s\.status='published'/);
+  assert.match(handler, /q\.subtopic_id=\?/);
+  assert.match(handler, /body\.subtopic_id/);
+  assert.match(setup, /subtopicKeyParam/);
+  assert.match(exam, /body\.subtopic_id = subtopicKey/);
+});
