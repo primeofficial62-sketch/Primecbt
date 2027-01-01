@@ -53,7 +53,7 @@ jobs:
         run: npm run migrate:turso
 
       - name: Run PRIME CBT backend and frontend contract tests
-        run: node --test tests/backend-contract.test.mjs tests/d1-schema.test.mjs tests/referrals-d1.test.mjs tests/student-profile-d1.test.mjs tests/admin-pin-d1.test.mjs
+        run: node --test tests/backend-contract.test.mjs tests/d1-schema.test.mjs tests/referrals-d1.test.mjs tests/student-profile-d1.test.mjs tests/admin-pin-d1.test.mjs tests/shared-navigation-accessibility.test.mjs tests/auth-session-routing.test.mjs
 
       - name: Stage public website assets without server files or repository metadata
         run: |
