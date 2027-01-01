@@ -34,13 +34,17 @@ export async function handleMaterialsCatalog(request, env) {
     const user = await authenticate(request, env);
     const secret = String(env.ADMIN_SESSION_SECRET || "");
     if (!secret) throw new HttpError(503, "PDF access is temporarily unavailable.");
-    const result = await env.DB.prepare(
-      "SELECT m.id,m.title,m.storage_key,m.content_type,m.size_bytes,m.course_code_candidates_json,m.created_at," +
+    const requestedId = String(new URL(request.url).searchParams.get("id") || "").trim();
+    if (requestedId && !/^r2_[a-f0-9]{32}$/i.test(requestedId)) throw new HttpError(400, "Invalid material ID.");
+    let query = "SELECT m.id,m.title,m.storage_key,m.content_type,m.size_bytes,m.course_code_candidates_json,m.created_at," +
       "m.course_id,c.course_code,c.title AS course_title " +
       "FROM material_registry m LEFT JOIN courses c ON c.id=m.course_id " +
       "WHERE m.status='pending_review' " +
-      "ORDER BY COALESCE(c.course_code,''),m.title COLLATE NOCASE,m.id LIMIT 250"
-    ).all();
+      (requestedId ? "AND m.id=? " : "") +
+      "ORDER BY COALESCE(c.course_code,''),m.title COLLATE NOCASE,m.id " +
+      (requestedId ? "LIMIT 1" : "LIMIT 250");
+    const statement = env.DB.prepare(query);
+    const result = await (requestedId ? statement.bind(requestedId) : statement).all();
     const isStudentMaterial = row => {
       const title = String(row.title || "");
       const titleOnlyPast = /past[\s_-]*questions?/i.test(title) && !/\b(summary|lecture notes?|study material|revision|study guide)\b/i.test(title);
@@ -66,6 +70,10 @@ export async function handleMaterialsCatalog(request, env) {
         course_title: String(row.course_title || "")
       };
     });
+    if (requestedId) {
+      if (!materials.length) throw new HttpError(404, "This material is not available in the student catalogue.");
+      return json({ ok: true, material: materials[0] });
+    }
     return json({ ok: true, count: materials.length, materials });
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500;
