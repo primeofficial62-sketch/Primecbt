@@ -6,7 +6,7 @@ const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
 const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
 
 test("student Home does not load the retired Premium popup or its Supabase data client", () => {
-  assert.doesNotMatch(home, /pro-ui\\.js|PrimePro\\.init|prime-pro-popup\\.js|primeGoProEntry/);
+  assert.ok(!home.includes('pro-ui.js') && !home.includes('PrimePro.init') && !home.includes('prime-pro-popup.js') && !home.includes('primeGoProEntry'));
   assert.ok(home.includes('home-plan-badge'));
 });
 
