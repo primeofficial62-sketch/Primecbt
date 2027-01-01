@@ -172,9 +172,7 @@
       badge.setAttribute('aria-label', 'Current plan: ' + label);
     }
 
-    // The subscription ledger is the source of truth for paid plan labels.
-    // Do not use pro_status() or plan_tier() here: tester access can expose
-    // preview entitlements without an actual Pro/Elite subscription.
+    // The D1 subscription ledger is the source of truth for paid plan labels.
     async function refreshProfilePlanBadge() {
       if (!sb || !uid) return;
       try {
