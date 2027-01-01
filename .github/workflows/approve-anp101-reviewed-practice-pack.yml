@@ -26,7 +26,7 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          PRIME_CBT_D1_ID: ${{ secrets.PRIME_CBT_D1_ID }}
+          PRIME_CBT_D1_ID: 05d9fd38-018b-49a8-b58c-4667b656ad29
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: node scripts/approve-anp101-reviewed-practice-pack.mjs
