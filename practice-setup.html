@@ -625,7 +625,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       wantMax: false,
       kind: 'generic',          // quick | weak | past | timed | mock | generic
       pace: 60,                 // seconds per question (timed)
-      maxQ: null,               // null = unlimited plan; Basic is capped at 10 questions per session
+      maxQ: 10,                 // refreshed from the D1 entitlement response
       weakIds: []
     };
 
@@ -921,7 +921,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         ? 'Mixed'
         : (state.difficulty || 'mixed').replace(/^./, (c) => c.toUpperCase());
       const modeLabel = state.kind === 'mock' ? 'Mock Exam' : isTimed() ? 'Timed Practice' : 'Practice Questions';
-      text('previewCount', isMock ? n + ' questions · ' + (state.maxQ === null ? 'full mock exam' : 'Basic mock exam') : (n ? n + ' questions' : 'Choose a question count'));
+      text('previewCount', isMock ? n + ' questions · ' + (state.maxQ <= 10 ? 'Basic mock exam' : 'Pro/Elite mock exam') : (n ? n + ' questions' : 'Choose a question count'));
       text('previewDifficulty', difficulty);
       text('previewFeedback', ['quick', 'topic', 'weak'].includes(state.kind) ? 'After each answer' : 'After you submit the session');
       text('previewOrder', (state.kind === 'quick' || isMock || state.kind === 'weak' || state.kind === 'topic' || state.randomize) ? 'Shuffled' : 'Course order');
@@ -987,7 +987,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         mock: 'Start Mock Exam · ' + mins + ' min'
       };
       el.startLabel.textContent = state.kind === 'mock' ? 'Start Mock Exam · 10 min' : state.kind === 'weak' ? 'Practise Weak Topics' : state.kind === 'quick' ? 'Start Quick Practice' : isTimed() ? 'Start Timed Practice · ' + totalMinutes() + ' min' : 'Start Practice Questions';
-      el.start.disabled = !(state.count > 0) || (state.kind === 'mock' && avail < (state.maxQ === null ? 30 : 10));
+      el.start.disabled = !(state.count > 0) || (state.kind === 'mock' && avail < (state.maxQ <= 10 ? 10 : 30));
     }
 
     function renderCourseHeader() {
@@ -1087,7 +1087,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     });
 
     el.start.addEventListener('click', async () => {
-      if (!state.course || !(state.count > 0) || (state.kind === 'mock' && poolSize() < (state.maxQ === null ? 30 : 10))) return;
+      if (!state.course || !(state.count > 0) || (state.kind === 'mock' && poolSize() < (state.maxQ <= 10 ? 10 : 30))) return;
       const id = String(state.course.id);
       const timed = isTimed();
       const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
