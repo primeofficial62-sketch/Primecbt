@@ -18,8 +18,13 @@ const connectPath = value => {
 async function authenticate(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return { error: json({ error: "Please sign in to manage files." }, 401) };
-  const url = env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co";
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  // Use only PRIME CBT's active authentication project. Never fall back to the
+  // retired project or an embedded public key when deployment configuration is absent.
+  const url = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+  const key = String(env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y");
+  if (url !== "https://ndwoatgzmrsvedvgbrpe.supabase.co" || !key) {
+    return { error: json({ error: "Account authentication is not configured for the active PRIME CBT project." }, 503) };
+  }
   const response = await fetch(url + "/auth/v1/user", {
     headers: { apikey: key, Authorization: "Bearer " + token },
     signal: AbortSignal.timeout(8000)

@@ -1,0 +1,32 @@
+name: PRIME CBT R2 User Files Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - src/handlers/r2-user-files.mjs
+      - tests/r2-user-files-auth.test.mjs
+      - tests/r2-materials.test.mjs
+      - .github/workflows/r2-user-files-auth.yml
+  push:
+    branches: [main]
+    paths:
+      - src/handlers/r2-user-files.mjs
+      - tests/r2-user-files-auth.test.mjs
+      - tests/r2-materials.test.mjs
+      - .github/workflows/r2-user-files-auth.yml
+
+permissions:
+  contents: read
+
+jobs:
+  r2-user-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run R2 upload, delivery and user-file security tests
+        run: node --test tests/r2-user-files-auth.test.mjs tests/r2-materials.test.mjs tests/materials-r2-path-safety.test.mjs tests/materials-r2-size-guard.test.mjs
