@@ -36,7 +36,10 @@ async function ensureDurableSession(env, row, user) {
   } catch (error) {
     if (!(error instanceof HttpError) || error.status !== 404) throw error;
     const remaining = Math.max(60, Math.floor((Date.parse(row.expires_at) - Date.now()) / 1000));
-    const started=await durableSession(env, row.id, "/session/start", { owner_id: user.id, attempt_id: row.id, duration_seconds: remaining, question_count: parse(row.snapshot_json, []).length });
+    await durableSession(env, row.id, "/session/start", {
+      owner_id: user.id, attempt_id: row.id, duration_seconds: remaining,
+      question_count: parse(row.snapshot_json, []).length
+    });
     const snapshot=parse(row.snapshot_json,[]), answers=parse(row.answers_json,{});
     for (let position=0; position<snapshot.length; position++) {
       const selected=answers[snapshot[position].id]?.selected_index;
@@ -45,6 +48,24 @@ async function ensureDurableSession(env, row, user) {
     if (Number(row.current_position)>0) await durableSession(env,row.id,"/session/navigate",{owner_id:user.id,attempt_id:row.id,current_position:Number(row.current_position)});
     return durableSession(env,row.id,"/session/get",{owner_id:user.id,attempt_id:row.id});
   }
+}
+function answersFromLive(snapshot, liveAnswers) {
+  const answers = {};
+  for (const [position, selected] of Object.entries(liveAnswers || {})) {
+    const question = snapshot[Number(position)];
+    if (question && Number.isInteger(Number(selected))) {
+      answers[question.id] = { selected_index:Number(selected), answered_at:new Date().toISOString() };
+    }
+  }
+  return answers;
+}
+async function mirrorLiveState(db, row, user, live) {
+  const snapshot=parse(row.snapshot_json,[]);
+  const answers=answersFromLive(snapshot,live?.session?.answers);
+  const position=Number(live?.session?.current_position||0);
+  await db.prepare("UPDATE practice_attempt_sessions SET answers_json=?1,current_position=?2 WHERE id=?3 AND auth_user_id=?4 AND status='in_progress'")
+    .bind(JSON.stringify(answers),position,row.id,user.id).run();
+  return answers;
 }
 
 async function studentAccess(db, user) {
@@ -134,7 +155,8 @@ async function startAttempt(request, env, user, body) {
     if(Date.parse(prior.expires_at)<=Date.now()) throw new HttpError(409,"This examination session has expired.");
     const snap=parse(prior.snapshot_json,[]);
     const live=await ensureDurableSession(env, prior, user);
-    return {ok:true,session_id:prior.id,started_at:prior.started_at,expires_at:prior.expires_at,questions:snap.map(publicQuestion),answers:parse(prior.answers_json,{}),live_session:live.session||null,lock_answers:Boolean(prior.lock_answers),resumed:true,plan_tier:access.tier};
+    const answers=await mirrorLiveState(db,prior,user,live);
+    return {ok:true,session_id:prior.id,started_at:prior.started_at,expires_at:prior.expires_at,questions:snap.map(publicQuestion),answers,live_session:live.session||null,lock_answers:Boolean(prior.lock_answers),resumed:true,plan_tier:access.tier};
   }
   let client;
   try{
@@ -195,7 +217,7 @@ async function saveAnswer(db,env,user,body){
 async function navigateAttempt(db,env,user,body) {
   const id=String(body.attempt_id||""), position=Number(body.current_position);
   if(!safeId(id)||!Number.isInteger(position)) throw new HttpError(400,"The examination position is invalid.");
-  const row=await db.prepare("SELECT id,snapshot_json,expires_at FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 AND status='in_progress' LIMIT 1").bind(id,user.id).first();
+  const row=await db.prepare("SELECT id,snapshot_json,answers_json,current_position,expires_at FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 AND status='in_progress' LIMIT 1").bind(id,user.id).first();
   if(!row) throw new HttpError(404,"Examination session not found.");
   const count=parse(row.snapshot_json,[]).length;
   if(position<0||position>=count) throw new HttpError(400,"The examination position is outside this session.");
@@ -209,7 +231,10 @@ async function submitAttempt(db,env,user,body){
   if(!safeId(id)) throw new HttpError(400,"A valid attempt ID is required.");
   const row=await db.prepare("SELECT * FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(id,user.id).first();
   if(!row) throw new HttpError(404,"Examination session not found.");
-  if(row.status==="submitted"&&row.result_id) return {ok:true,result_id:row.result_id,already_submitted:true};
+  if(row.status==="submitted"&&row.result_id) {
+    try { await durableSession(env,id,"/session/finalise",{owner_id:user.id,attempt_id:id,submission_key:id,result_persisted:true}); } catch (_) {}
+    return {ok:true,result_id:row.result_id,already_submitted:true};
+  }
   if(row.status!=="in_progress") throw new HttpError(409,"This examination session cannot be submitted.");
   await ensureDurableSession(env, row, user);
   const submissionKey=id;
