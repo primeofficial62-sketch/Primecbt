@@ -12,6 +12,7 @@ test('Connect is a top-level Community space, separate from Announcements', () =
   assert.match(html, /connect\.js\?v=/);
   assert.match(html, /connect\.js\?v=20270101-connect-d1-v1/);
   assert.match(html, /connect\.css\?v=/);
+  assert.ok(html.indexOf('prime-auth.js') < html.indexOf('connect.js'), 'Shared Auth must load before Connect.');
 });
 
 test('Connect client code parses and implements the people, group and DM views', () => {
