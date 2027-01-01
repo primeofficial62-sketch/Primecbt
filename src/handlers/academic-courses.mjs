@@ -79,12 +79,13 @@ export async function handleAcademicCourses(request, env) {
         id, code: String(row.course_code || ""), title: String(row.title || row.course_code || "Untitled course"),
         description: String(row.description || ""), status: String(row.status || "inactive"),
         count: questionCount, topic_count: topicCount, offering_levels: levelsForCourse(row),
-        unavailable: !active || questionCount === 0,
+        // Keep the launch action closed until the D1/Turso CBT session runner is live.
+        unavailable: true,
         availability_reason: !active
           ? "This course is awaiting academic review."
           : questionCount === 0
-            ? "The course is listed, but its verified question bank is not ready yet."
-            : ""
+            ? "The course is listed; its verified question bank is not ready yet."
+            : "Questions are available, but the D1/Turso CBT session runner is still being connected."
       };
     });
     return json({ ok: true, source: "d1+turso", count: courses.length, courses });
