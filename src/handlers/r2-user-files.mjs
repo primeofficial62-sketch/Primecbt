@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { canAccessConnectAttachment } from "./connect.mjs";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -32,16 +33,7 @@ async function authenticate(request, env) {
   if (!response.ok) return { error: json({ error: "Your session has expired. Please sign in again." }, 401) };
   return { user: await response.json(), token, url, key };
 }
-async function canAccess(auth, path) {
-  const response = await fetch(auth.url + "/rest/v1/rpc/connect_can_access_attachment", {
-    method: "POST",
-    headers: { apikey: auth.key, Authorization: "Bearer " + auth.token, "content-type": "application/json" },
-    body: JSON.stringify({ p_name: path }),
-    signal: AbortSignal.timeout(8000)
-  });
-  if (!response.ok) return false;
-  return (await response.json().catch(() => false)) === true;
-}
+const canAccess = (auth, path, env) => canAccessConnectAttachment(env.DB, auth.user.id, path);
 export async function handleR2UserFiles(request, env) {
   const url = new URL(request.url), path = url.pathname;
   const bucket = env.PDF_BUCKET;
@@ -103,7 +95,7 @@ export async function handleR2UserFiles(request, env) {
 
   if (request.method === "GET") {
     const key = connectPath(url.searchParams.get("path"));
-    if (!key || !(await canAccess(auth, key))) return new Response("Not found", { status: 404 });
+    if (!key || !(await canAccess(auth, key, env))) return new Response("Not found", { status: 404 });
     const expires = Math.floor(Date.now() / 1000) + 3600;
     const signature = hmac(secret, "read|" + key + "|" + expires);
     return json({ url: new URL("/api/connect-attachments?path=" + encodeURIComponent(key) + "&e=" + expires + "&s=" + signature, url.origin).toString() });
