@@ -208,7 +208,8 @@ async function loadCourses() {
       code: String(c.code || ''),
       description: String(c.description || ''),
       count: Number(c.count || 0),
-      unavailable: true
+      unavailable: c.unavailable === true,
+      availability_reason: String(c.availability_reason || '')
     }));
     $('dot').classList.add('on');
   } catch (error) {
@@ -217,7 +218,7 @@ async function loadCourses() {
     catalogueCourses = [];
     $('dot').classList.remove('on');
     render();
-    showHomeError(error && error.message ? error.message : 'Could not load the Turso course catalogue.');
+    showHomeError(error && error.message ? error.message : 'Could not load the D1 course catalogue.');
     return;
   }
   if (!selectedLevelView && selectedId()) {
