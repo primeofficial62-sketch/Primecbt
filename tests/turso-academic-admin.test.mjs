@@ -56,6 +56,8 @@ test('Academic Content Manager exposes the Turso academic record workflows',()=>
   assert.match(page,/turso_academic_publish_set/);
   assert.match(page,/turso_academic_r2_inventory/);
   assert.match(page,/Register as pending review/);
+  assert.match(page,/Verify R2 & approve material/);
+  assert.match(page,/turso_academic_save/);
 });
 
 test('Student academic course catalogue reads course identities and offerings from Turso',async()=>{
