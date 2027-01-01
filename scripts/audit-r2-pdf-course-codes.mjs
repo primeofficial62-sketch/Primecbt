@@ -26,7 +26,9 @@ async function listObjects() {
   return objects;
 }
 
-const codePattern = /\b[A-Z]{2,4}[-_ ]?\d{3}\b/g;
+const codePattern = /(?<![A-Z0-9])[A-Z]{2,4}[-_ ]?\d{3}(?![A-Z0-9.])/g;
+const nonCoursePrefixes = new Set(["OF","TO","IN","ON","FOR","AND","THE","WITH","FROM","ALL","MAY","BUT","NOT","HAS","CAN","WAS","ARE","HOW","WHO","WHY","USE","ONE","TWO","TEN","SIX","NEW","OLD","GET","SET","ANY","OUT","PER","DAY","JAN","FEB","MAR","APR","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]);
+const isCourseCode = value => !nonCoursePrefixes.has(String(value || "").toUpperCase().match(/^[A-Z]+/)?.[0] || "");
 const normalize = value => value.replace(/[-_ ]/g, "").toUpperCase();
 const objects = await listObjects();
 const unique = new Map();
@@ -58,6 +60,7 @@ for (const object of unique.values()) {
     const name = filename.toUpperCase();
     const matches = new Map();
     for (const match of name.matchAll(codePattern)) {
+      if (!isCourseCode(match[0])) continue;
       const code = match[0].replace(/[_ ]/g, "-");
       const key = normalize(code);
       const current = matches.get(key) || { code, filename_match: true, body_occurrences: 0, evidence: [] };
@@ -65,6 +68,7 @@ for (const object of unique.values()) {
       matches.set(key, current);
     }
     for (const match of text.matchAll(codePattern)) {
+      if (!isCourseCode(match[0])) continue;
       const code = match[0].replace(/[_ ]/g, "-");
       const key = normalize(code);
       const current = matches.get(key) || { code, filename_match: false, body_occurrences: 0, evidence: [] };
