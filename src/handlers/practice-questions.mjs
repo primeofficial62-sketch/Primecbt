@@ -101,7 +101,7 @@ async function getCourse(client, courseId, institutionSlug) {
 async function loadPublishedQuestions(client, courseId, mode, requestedLimit) {
   const types = mode === "mock" ? ["mock_exam","practice","past_questions"] : ["practice","quiz","revision","past_questions","mock_exam"];
   const placeholders = types.map(() => "?").join(",");
-  const sets = await client.execute({sql:"SELECT id FROM question_sets WHERE course_id=? AND status='published' AND set_type IN ("+placeholders+") ORDER BY created_at,id",args:[courseId,...types]});
+  const sets = await client.execute({sql:"SELECT qs.id FROM question_sets qs WHERE qs.course_id=? AND qs.status='published' AND qs.set_type IN ("+placeholders+") ORDER BY qs.created_at,qs.id",args:[courseId,...types]});
   if (!sets.rows.length) return [];
   const ids = sets.rows.map(x => String(x.id));
   const inList = ids.map(() => "?").join(",");
