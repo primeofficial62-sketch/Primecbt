@@ -50,7 +50,7 @@ test('My Courses, Practice and Materials desktop grids target actual rendered co
   const [courses, practice, materials, css] = await Promise.all([
     read('my-courses.html'), read('practice.html'), read('materials.html'), read('phase2-desktop-layout.css')
   ]);
-  assert.ok(courses.includes('id="courseList"') && courses.includes("el('article','course'"));
+  assert.ok(courses.includes('id="courseList"') && courses.includes("label.className='course'"));
   assert.ok(practice.includes('id="levelGrid"') && practice.includes('id="courses"') && practice.includes('id="topics"'));
   assert.ok(materials.includes('id="learnLevelGrid"') && materials.includes('id="learnCourseGrid"') && materials.includes('id="learnTopicGrid"'));
   for (const selector of ['[data-nav-parent="my-courses.html"] .list', '#levelGrid', '#courses.list', '#topics.list', '#learnLevelGrid', '#learnCourseGrid', '#learnTopicGrid']) {
