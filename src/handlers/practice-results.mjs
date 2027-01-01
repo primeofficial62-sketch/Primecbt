@@ -24,7 +24,7 @@ export async function handlePracticeResults(request,env){
   if(!result)return json({ok:true,result:null});
   const session=await db.prepare("SELECT snapshot_json,answers_json FROM practice_attempt_sessions WHERE result_id=?1 AND auth_user_id=?2 AND status='submitted' LIMIT 1").bind(id,user.id).first();
   if(!session)return json({ok:true,result:null});
-  const snapshot=parse(session.snapshot_json,[]),answers=parse(session.answers_json,{});
+  const snapshot=parse(session.snapshot_json,[]);\n  const savedAnswers=await db.prepare("SELECT question_id,selected_answer,correct_answer FROM permanent_exam_attempt_answers WHERE attempt_id=?1 ORDER BY question_position").bind(id).all();\n  const answerMap=new Map((savedAnswers.results||[]).map(a=>[String(a.question_id),a]));
   const course=await db.prepare("SELECT title FROM courses WHERE id=?1 LIMIT 1").bind(result.course_id).first();
   const items=snapshot.map((q,position)=>({
    position,question:String(q.question||""),options:Array.isArray(q.options)?q.options.map(o=>String(o.option_text||"")):[],
