@@ -18,7 +18,7 @@ const catalog=[
  {code:"ABG 311",title:"Applied Statistics and Animal Experimentation",department:"Animal Breeding and Genetics",evidence:["ABG 311 Summary and Past Questions PDF title page"]},
  {code:"ABG 321",title:"Principles of Animal Genetics and Breeding",department:"Animal Breeding and Genetics",evidence:["ABG 321 Revision Pack PDF title page"]},
  {code:"AEM 201",title:"Principles of Agricultural Economics",department:"Agricultural Economics and Farm Management",evidence:["AEM 201 lecture PPT","AEM 201 summary and past questions"]},
- {code:"AEM 301",title:"Introduction to Agricultural Extension and Rural Sociology",department:"Agricultural Extension and Rural Development",evidence:["AEM 301 summary and past questions"]},
+ {code:"AEM 301",title:"Production Economics",department:"Agricultural Economics and Farm Management",evidence:["Official FUNAAB AEM 301 course synopsis and 2019–2022 University Calendar; conflicting student-created AEM 301 extension pack remains unlinked for review"]},
  {code:"AGR 207",title:"Introduction to General Agriculture",department:null,aliases:["AGR 201"],evidence:["AGR 201 course summary and practice questions","AGR 207 PDF; canonical mapping retained from PRIME CBT course decisions"]},
  {code:"ANP 101",title:"Introductory Animal Physiology",department:"Animal Physiology",evidence:["ANP 101 Summary and CBT Practice Questions"]},
  {code:"ANP 102",title:"Animal Physiology: Digestion",department:"Animal Physiology",evidence:["ANP 102 Digestion notes"]},
