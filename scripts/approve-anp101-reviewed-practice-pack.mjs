@@ -22,7 +22,7 @@ try{
  const inst=await turso.execute("SELECT id FROM institutions WHERE slug='funaab'");
  if(inst.rows.length!==1)throw new Error("FUNAAB institution must exist exactly once.");
  const institutionId=String(inst.rows[0].id);
- const dc=await d1("SELECT id,institution_id,department_id,course_code,title,status,metadata_json FROM courses WHERE institution_id="+q(institutionId)+" AND course_code="+q(courseCode));
+ const dc=await d1("SELECT id,institution_id,department_id,course_code,title,description,status,metadata_json FROM courses WHERE institution_id="+q(institutionId)+" AND course_code="+q(courseCode));
  const tc=await turso.execute({sql:"SELECT id,institution_id,department_id,course_code,title,status,metadata_json FROM courses WHERE institution_id=? AND course_code=?",args:[institutionId,courseCode]});
  if(dc.length!==1||tc.rows.length!==1)throw new Error("ANP 101 course identity must exist exactly once in both D1 and Turso.");
  d1Course=dc[0];tursoCourse=tc.rows[0];
@@ -56,8 +56,9 @@ try{
  const stems=questions.map(x=>x.question.trim().toLowerCase());
  if(Number(set.question_count)!==30||questions.length!==30||invalid.length||new Set(stems).size!==30)throw new Error("ANP 101 academic review failed: expected 30 complete, unique, clean questions with four options, answer keys and explanations.");
  const approvedAt=new Date().toISOString();
- const courseMeta={...d1PriorMetadata,review_status:"approved",course_title_verified:true,department_verified:true,programme_verified:true,offering_level_verified:true,official_course_title:officialTitle,official_source_urls:[officialSynopsisUrl,officialDepartmentUrl,officialCollegeUrl],academic_reviewed_at:approvedAt,academic_review_note:"Course title, department, programme and level checked against FUNAAB official course and department pages."};
- const tursoCourseMeta={...tursoPriorMetadata,...courseMeta};
+ const approvalFields={review_status:"approved",course_title_verified:true,department_verified:true,programme_verified:true,offering_level_verified:true,official_course_title:officialTitle,official_source_urls:[officialSynopsisUrl,officialDepartmentUrl,officialCollegeUrl],academic_reviewed_at:approvedAt,academic_review_note:"Course title, department, programme and level checked against FUNAAB official course and department pages."};
+ const courseMeta={...d1PriorMetadata,...approvalFields};
+ const tursoCourseMeta={...tursoPriorMetadata,...approvalFields};
  const newSetMeta={...setMeta,review_required:false,review_status:"approved",reviewed_at:approvedAt,review_basis:"Question stems, four options, answer keys and explanations checked against the official ANP 101 course synopsis; not an official past paper.",official_past_paper:false,official_course_synopsis_url:officialSynopsisUrl};
  const newSourceMeta={...sourceMeta,review_required:false,review_status:"approved",reviewed_at:approvedAt,official_past_paper:false,official_course_synopsis_url:officialSynopsisUrl};
  const newDescription="Original ANP 101 practice questions aligned with FUNAAB's official Introductory Animal Physiology I course synopsis. This is not an official university past paper.";
