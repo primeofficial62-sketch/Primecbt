@@ -1,0 +1,27 @@
+name: PRIME CBT ANP 101 Common B Agric Offerings
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/reconcile-anp101-common-bagric-offerings.mjs
+      - .github/workflows/reconcile-anp101-common-bagric-offerings.yml
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: Reconcile required ANP 101 offerings for every B Agric programme
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/reconcile-anp101-common-bagric-offerings.mjs
