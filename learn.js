@@ -602,6 +602,9 @@ async function init(){
   session=x.data?.session||null;
   if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}
   user=session.user;learnResourcesAllowed=true;
+  // Load the R2 PDF catalogue independently of the academic course catalogue.
+  // A temporary course-list failure must not hide PDFs that are already in R2.
+  await loadGeneralPdfMaterials();
   // Premium lesson tools remain hidden until their entitlement API is migrated to D1.
   $('learnSummaryToolPanel').hidden=true;$('learnFlashcardToolPanel').hidden=true;
   ['learnListen','learnPause','learnStop'].forEach(id=>$(id).hidden=true);
@@ -617,7 +620,7 @@ async function init(){
     offering_levels:Array.isArray(course.offering_levels)?course.offering_levels.map(String):[]
   }));
   if(!courses.length)throw new Error('No courses are currently offered to your programme. Please contact support.');
-  renderLevels();await loadGeneralPdfMaterials();
+  renderLevels();
   const route=routeFromUrl();
   if(route.courseId){const c=courses.find(v=>String(v.id)===String(route.courseId));if(c)route.level=levelOf(c)||route.level;else route.courseId=null;}
   if(!history.state?.primeMaterialsRoute)seedLearnHistory(route);
