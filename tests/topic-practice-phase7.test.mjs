@@ -9,10 +9,13 @@ const [setup, exam, handler] = await Promise.all([
   readFile(new URL('../src/handlers/practice-questions.mjs', import.meta.url), 'utf8')
 ]);
 
-test('Topic Practice remains unavailable until topic-to-question mappings are connected to Turso', () => {
-  assert.match(setup, /This practice mode is being connected/);
-  assert.match(setup, /\['topic', 'weak', 'past'\]\.includes\(state\.kind\)/);
-  assert.doesNotMatch(setup, /get_topic_questions|db\.rpc\(|sb\.rpc\(/);
+test('Topic Practice loads exact published question IDs for the selected course and topic', () => {
+  assert.match(setup, /loadExactModeQuestions\(state\.kind\)/);
+  assert.match(setup, /query\.set\('topic_id', topicKeyParam\)/);
+  assert.match(setup, /state\.topicRows = ids\.map/);
+  assert.match(handler, /requestedMode==="topic"/);
+  assert.match(handler, /q\.course_id=\? AND q\.topic_id=\?/);
+  assert.doesNotMatch(setup, /db\.rpc\(|sb\.rpc\(/);
 });
 
 test('All active untimed Practice modes lock answers and timed/mock modes review after submission', () => {
