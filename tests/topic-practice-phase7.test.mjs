@@ -72,7 +72,7 @@ test('Subtopic Practice is constrained to the published parent topic, course and
 test('Topic Practice exposes published subtopics with available questions and refreshes the scoped pool',()=>{
   assert.match(setup,/id="subtopicSection"/);
   assert.match(setup,/id="subtopicSelect"/);
-  assert.match(setup,/item\.subtopics\.filter\(item => Number\(item\.question_count \|\| 0\) > 0\)/);
+  assert.match(setup,/topic\.subtopics\.filter\(item => Number\(item\.question_count \|\| 0\) > 0\)/);
   assert.match(setup,/activeSubtopicKey = el\.subtopicSelect\.value/);
   assert.match(setup,/if \(activeSubtopicKey\) query\.set\('subtopic_id', activeSubtopicKey\)/);
 });
