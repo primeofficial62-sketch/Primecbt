@@ -36,7 +36,13 @@ async function ensureDurableSession(env, row, user) {
   } catch (error) {
     if (!(error instanceof HttpError) || error.status !== 404) throw error;
     const remaining = Math.max(60, Math.floor((Date.parse(row.expires_at) - Date.now()) / 1000));
-    return durableSession(env, row.id, "/session/start", { owner_id: user.id, attempt_id: row.id, duration_seconds: remaining, question_count: parse(row.snapshot_json, []).length });
+    const started=await durableSession(env, row.id, "/session/start", { owner_id: user.id, attempt_id: row.id, duration_seconds: remaining, question_count: parse(row.snapshot_json, []).length });
+    const snapshot=parse(row.snapshot_json,[]), answers=parse(row.answers_json,{});
+    for (let position=0; position<snapshot.length; position++) {
+      const selected=answers[snapshot[position].id]?.selected_index;
+      if (Number.isInteger(selected)) await durableSession(env,row.id,"/session/answer",{owner_id:user.id,attempt_id:row.id,question_index:position,answer:selected});
+    }
+    return durableSession(env,row.id,"/session/get",{owner_id:user.id,attempt_id:row.id});
   }
 }
 
