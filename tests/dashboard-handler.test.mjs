@@ -33,6 +33,7 @@ test('Home dashboard data is owned by D1 and verified through the current Supaba
 test('Worker exposes the authenticated D1 dashboard endpoint', () => {
   assert.match(worker, /import \{ handleDashboard \} from "\.\/handlers\/dashboard\.mjs"/);
   assert.match(worker, /incomingUrl\.pathname === "\/api\/dashboard"/);
+  assert.doesNotMatch(worker, /ibuqvaqlkpcqqreybiec|sb_publishable_N2zd/);
 });
 
 test('Home uses shared Auth and Worker APIs instead of retired direct PostgREST tables', () => {
