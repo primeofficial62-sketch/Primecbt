@@ -24,6 +24,8 @@ test("academic topic lookups verify the course in D1 and load published topics f
   assert.match(handler, /FROM course_topics WHERE course_id=\? AND status='published'/);
   assert.match(handler, /questionCounts/);
   assert.match(handler, /topicCounts/);
+  assert.match(handler, /practice_ready: row\.status === "active" && questionCount > 0/);
+  assert.match(handler, /Practice and Mock Exams/);
 });
 
 test("Practice consumes the authenticated Worker course catalogue and does not query Supabase data tables", async () => {
