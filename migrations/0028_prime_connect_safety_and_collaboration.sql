@@ -1,4 +1,9 @@
 -- Remaining Connect safety and collaboration records, owned by D1.
+ALTER TABLE connect_message_reports ADD COLUMN group_id TEXT;
+ALTER TABLE connect_message_reports ADD COLUMN conversation_kind TEXT NOT NULL DEFAULT 'group' CHECK(conversation_kind IN ('group','dm'));
+ALTER TABLE connect_message_reports ADD COLUMN reported_content TEXT NOT NULL DEFAULT '';
+ALTER TABLE connect_message_reports ADD COLUMN reviewed_at TEXT;
+ALTER TABLE connect_message_reports ADD COLUMN resolution_note TEXT;
 CREATE TABLE IF NOT EXISTS connect_user_blocks (
  blocker_id TEXT NOT NULL REFERENCES student_profiles(auth_user_id) ON DELETE RESTRICT,
  blocked_id TEXT NOT NULL REFERENCES student_profiles(auth_user_id) ON DELETE RESTRICT,
