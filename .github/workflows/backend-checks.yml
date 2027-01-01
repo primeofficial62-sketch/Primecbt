@@ -39,6 +39,11 @@ jobs:
           node --check challenges-widget.js
           node --check src/handlers/admin.mjs
           node --test tests/daily-nudge.test.mjs tests/email.test.mjs tests/explain.test.mjs tests/study-tools.test.mjs tests/challenges.test.mjs tests/admin-adapter.test.mjs tests/payment-receipt.test.mjs
+      - name: Validate R2 course mapping and student PDF reader contracts
+        run: |
+          node --check scripts/audit-r2-pdf-course-codes.mjs
+          node --check scripts/map-r2-course-materials.mjs
+          node --test tests/map-r2-course-materials.test.mjs tests/materials-r2-catalog.test.mjs
       - name: Run Phase 8 Quick Revision and Formula Library regression tests
         run: node --test tests/quick-revision-formula-phase8.test.mjs
       - name: Run Phase 9 Smart Weakness Detector regression tests
