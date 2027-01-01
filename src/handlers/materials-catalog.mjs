@@ -39,7 +39,12 @@ export async function handleMaterialsCatalog(request, env) {
       "FROM material_registry WHERE status='pending_review' AND course_id IS NULL " +
       "ORDER BY title COLLATE NOCASE,id LIMIT 250"
     ).all();
-    const materials = (result.results || []).filter(row => safeCourseMaterialKey(row.storage_key)).map(row => {
+    const isStudentMaterial = row => {
+      const title = String(row.title || "");
+      const titleOnlyPast = /past[\\s_-]*questions?/i.test(title) && !/\\b(summary|lecture notes?|study material|revision|study guide)\\b/i.test(title);
+      return !titleOnlyPast && safeCourseMaterialKey(row.storage_key);
+    };
+    const materials = (result.results || []).filter(isStudentMaterial).map(row => {
       let candidates = [];
       try {
         const parsed = JSON.parse(row.course_code_candidates_json || "[]");
