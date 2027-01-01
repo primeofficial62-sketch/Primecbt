@@ -6,12 +6,16 @@ test("R2 material mapping requires strong course-code evidence and keeps ambiguo
   const script = await readFile(new URL("../scripts/map-r2-course-materials.mjs", import.meta.url), "utf8");
   assert.ok(script.includes("candidate.filename_match"));
   assert.ok(script.includes("Number(candidate.body_occurrences||0)>=2"));
-  assert.ok(script.includes("matches.length===1?matches[0]:null"));
+  assert.ok(script.includes("matches.length===1&&matches.length===evidenceCodes.length?matches[0]:null"));
   assert.ok(script.includes("course_code_candidates_json"));
   assert.ok(script.includes("status='pending_review'"));
   assert.ok(!script.includes("SET status="));
   assert.ok(!script.includes("DELETE FROM"));
   assert.ok(script.includes("R2_OBJECTS_MODIFIED:"));
+  assert.ok(script.includes("listR2Objects"));
+  assert.ok(script.includes("normalizeEtag(doc.etag)"));
+  assert.ok(script.includes("D1/Turso material ETag differs"));
+  assert.ok(script.includes("evidenceCodes"));
 });
 
 test("R2 material mapping preserves shared D1 and Turso course IDs", async () => {
