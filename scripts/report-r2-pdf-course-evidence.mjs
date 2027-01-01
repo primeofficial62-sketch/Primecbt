@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { mkdir, writeFile } from "node:fs/promises";
 const require=createRequire(import.meta.url);
 const pdfParse=require("pdf-parse");
 const accountId=process.env.CLOUDFLARE_ACCOUNT_ID,apiToken=process.env.CLOUDFLARE_API_TOKEN;
@@ -26,6 +27,9 @@ console.log("UNIQUE_PDF_CONTENTS:",unique.size);
 console.log("PARSED_PDFS:",parsed);
 console.log("SKIPPED_PDFS:",skipped);
 console.log("PDF_COURSE_EVIDENCE:",JSON.stringify(evidence));
+await mkdir("artifacts",{recursive:true});
+await writeFile("artifacts/r2-pdf-course-evidence.json",JSON.stringify({generated_at:new Date().toISOString(),object_count:objects.length,unique_pdf_contents:unique.size,parsed_pdfs:parsed,skipped_pdfs:skipped,evidence},null,2));
+console.log("EVIDENCE_ARTIFACT_WRITTEN: artifacts/r2-pdf-course-evidence.json");
 console.log("READ_ONLY_NO_DATA_WRITTEN: true");
 
 // Read-only evidence refresh for course catalogue review; no records are written.
