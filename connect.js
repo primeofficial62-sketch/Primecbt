@@ -121,11 +121,8 @@ async function toggleReaction(messageId,emoji,table){
  const result=existing?await db.from(table).delete().eq('id',existing.id):await db.from(table).insert({message_id:messageId,user_id:me.id,emoji});
  if(result.error)toast('Reaction could not be saved.');else loadMessages().catch(console.warn);
 }
-async function reportUser(userId,messageId,reportedContent){
- const reason=window.prompt('Why are you reporting this message or student?');if(!reason||reason.trim().length<3)return;
- const {error}=await db.from('connect_message_reports').insert({reporter_id:me.id,reported_user_id:userId,message_id:messageId||null,group_id:active?.kind==='group'?active.id:null,conversation_kind:active?.kind==='dm'?'dm':'group',reported_content:String(reportedContent||'').slice(0,4000)||null,reason:reason.trim()});
- toast(error?'Report could not be submitted.':'Report sent to PRIME CBT administrators.');
-}
+async function reportUser(userId,messageId,reportedContent){const reason=window.prompt('Why are you reporting this message or student?');if(!reason||reason.trim().length<3)return;try{await connectRequest('report_message',{reported_user_id:userId,message_id:messageId,conversation_kind:active?.kind==='dm'?'dm':'group',group_id:active?.kind==='group'?active.id:null,reported_content:String(reportedContent||'').slice(0,4000),reason:reason.trim()});toast('Report submitted for review.')}catch(error){toast(error.message||'Report could not be submitted.')}}
+
 async function messageAction(action,m,authorId){
  const table=active.kind==='group'?'connect_group_messages':'messages',own=authorId===me.id,admin=active.kind==='group'&&(isSuperAdmin||canManageActiveGroup);
  if(action==='reply'){replyTarget={id:m.id,author:own?'you':(m.author_name||'Student'),text:m.deleted_at?'Deleted message':(active.kind==='group'?m.body:m.content)};updateComposerPreviews();$('connectMessageInput').focus();return}
