@@ -8467,6 +8467,109 @@ const actions = {
   },
 
 
+  async turso_academic_records(req, res, b) {
+    const actor = await requireAuth(req); requireMain(actor);
+    const { createClient } = await import('@libsql/client/web');
+    const url=String(setting('TURSO_DATABASE_URL','')),token=String(setting('TURSO_AUTH_TOKEN',''));
+    if(!url.startsWith('libsql://')||!token)throw new HttpError(503,'Turso academic database is not configured.');
+    const tables={
+      institutions:'institutions',faculties:'faculties',departments:'departments',programmes:'programmes',
+      academic_levels:'academic_levels',courses:'courses',course_offerings:'course_offerings',
+      course_topics:'course_topics',topic_subtopics:'topic_subtopics',question_sets:'question_sets',
+      questions:'questions',question_options:'question_options',question_set_items:'question_set_items',
+      course_materials:'course_materials'
+    };
+    const table=tables[String(b.table||'')];if(!table)throw new HttpError(400,'Choose a supported academic record type.');
+    const client=createClient({url,authToken:token});
+    try{
+      const courseId=String(b.course_id||'').trim(),topicId=String(b.topic_id||'').trim(),questionId=String(b.question_id||'').trim(),setId=String(b.question_set_id||'').trim();
+      let sql='SELECT * FROM "'+table+'"',args=[];
+      if(table==='topic_subtopics'&&topicId){sql+=' WHERE topic_id=?';args=[topicId];}
+      else if(table==='topic_subtopics'&&courseId){sql+=' WHERE topic_id IN (SELECT id FROM course_topics WHERE course_id=?)';args=[courseId];}
+      else if(table==='question_options'&&questionId){sql+=' WHERE question_id=?';args=[questionId];}
+      else if(table==='question_set_items'&&setId){sql+=' WHERE question_set_id=?';args=[setId];}
+      else if(['courses','course_offerings','course_topics','question_sets','questions','course_materials'].includes(table)&&courseId){sql+=' WHERE course_id=?';args=[courseId];}
+      sql+=' ORDER BY '+(table==='academic_levels'?'sort_order':table==='course_topics'||table==='topic_subtopics'?'sort_order':table==='questions'?'created_at':table==='course_materials'?'created_at':'rowid')+' DESC LIMIT 250';
+      const result=await client.execute({sql,args});
+      return {ok:true,table,count:result.rows.length,records:result.rows.map(row=>Object.fromEntries(Object.entries(row)))};
+    }finally{try{await client.close()}catch(_){}}
+  },
+  async turso_academic_save(req, res, b) {
+    const actor=await requireAuth(req);requireMain(actor);
+    const {createClient}=await import('@libsql/client/web');
+    const url=String(setting('TURSO_DATABASE_URL','')),token=String(setting('TURSO_AUTH_TOKEN',''));
+    if(!url.startsWith('libsql://')||!token)throw new HttpError(503,'Turso academic database is not configured.');
+    const schemas={
+      institutions:['name','slug','country_code','status'],
+      faculties:['institution_id','name','slug'],
+      departments:['institution_id','faculty_id','name','slug'],
+      programmes:['institution_id','department_id','name','award','slug','status'],
+      academic_levels:['institution_id','level_code','level_name','sort_order'],
+      courses:['institution_id','department_id','course_code','title','description','credit_units','semester','status','metadata_json'],
+      course_offerings:['course_id','programme_id','academic_level_id','academic_session','semester','is_required'],
+      course_topics:['course_id','title','description','sort_order','status','metadata_json'],
+      topic_subtopics:['topic_id','title','description','sort_order','status'],
+      question_sets:['course_id','topic_id','set_type','title','description','question_count','duration_minutes','academic_level_id','academic_session','status','metadata_json'],
+      questions:['course_id','topic_id','subtopic_id','category_id','source_id','question_type','question_text','correct_answer','explanation','marks','status','metadata_json'],
+      question_options:['question_id','option_key','option_text','sort_order'],
+      course_materials:['course_id','title','storage_key','content_type','file_size_bytes','source_etag','course_code_candidates_json','status','duplicate_of_id','source_system']
+    };
+    const table=String(b.table||''),allowed=schemas[table];if(!allowed)throw new HttpError(400,'This academic record type cannot be edited here.');
+    const data=b.record&&typeof b.record==='object'&&!Array.isArray(b.record)?b.record:{};
+    const values={};for(const key of allowed)if(Object.prototype.hasOwnProperty.call(data,key))values[key]=data[key];
+    if(!Object.keys(values).length)throw new HttpError(400,'Enter at least one supported field.');
+    for(const key of ['name','slug','course_code','title','level_code','level_name','question_text','option_text','storage_key'])if(key in values&&typeof values[key]==='string'&&!values[key].trim())throw new HttpError(400,key.replace(/_/g,' ')+' cannot be blank.');
+    if('status'in values&&!['active','inactive','archived','draft','published','review','pending_review','mapped','duplicate','excluded'].includes(String(values.status)))throw new HttpError(400,'The selected status is invalid.');
+    if('metadata_json'in values){try{JSON.parse(String(values.metadata_json||'{}'));}catch(_){throw new HttpError(400,'Metadata must be valid JSON.');}}
+    if('course_code_candidates_json'in values){try{const v=JSON.parse(String(values.course_code_candidates_json||'[]'));if(!Array.isArray(v))throw 0;}catch(_){throw new HttpError(400,'Course-code candidates must be a JSON array.');}}
+    if(table==='academic_levels'&&!['100','200','300','400','500','600'].includes(String(values.level_code||'')))throw new HttpError(400,'Choose one of the six supported academic levels.');
+    if(table==='questions'&&values.subtopic_id){const topic=String(values.topic_id||'');if(!topic)throw new HttpError(400,'Choose the parent topic before assigning a subtopic.');}
+    const client=createClient({url,authToken:token}),id=String(b.id||data.id||crypto.randomUUID()).trim();
+    try{
+      const tx=await client.transaction('write');
+      try{
+        const existing=await tx.execute({sql:'SELECT id FROM "'+table+'" WHERE id=? LIMIT 1',args:[id]});
+        if(existing.rows.length){
+          const fields=Object.keys(values);const result=await tx.execute({sql:'UPDATE "'+table+'" SET '+fields.map(k=>'"'+k+'"=?').join(',')+(allowed.includes('updated_at')?',updated_at=datetime(\'now\')':'')+' WHERE id=?',args:[...fields.map(k=>values[k]),id]});
+          if(Number(result.rowsAffected||0)!==1)throw new HttpError(409,'The academic record changed. Refresh and try again.');
+        }else{
+          if(table==='question_set_items')throw new HttpError(400,'Question-set membership is managed through the question-set workflow.');
+          const fields=['id',...Object.keys(values)];await tx.execute({sql:'INSERT INTO "'+table+'" ('+fields.map(k=>'"'+k+'"').join(',')+') VALUES ('+fields.map(()=>'?').join(',')+')',args:[id,...Object.values(values)]});
+        }
+        await tx.execute({sql:'INSERT INTO academic_admin_audit(id,actor_email,record_type,record_id,operation,changes_json,created_at) VALUES(?,?,?,?,?,?,datetime(\'now\'))',args:[crypto.randomUUID(),String(actor.email||'').slice(0,254),table,id,existing.rows.length?'update':'create',JSON.stringify(values)]});
+        await tx.commit();
+      }catch(error){try{await tx.rollback()}catch(_){}throw error;}
+      return {ok:true,id,operation:'saved'};
+    }finally{try{await client.close()}catch(_){}}
+  },
+  async turso_academic_publish_set(req,res,b) {
+    const actor=await requireAuth(req);requireMain(actor);
+    const setId=String(b.question_set_id||'').trim();if(!setId)throw new HttpError(400,'Choose a question set.');
+    const {createClient}=await import('@libsql/client/web');
+    const url=String(setting('TURSO_DATABASE_URL','')),token=String(setting('TURSO_AUTH_TOKEN',''));
+    if(!url.startsWith('libsql://')||!token)throw new HttpError(503,'Turso academic database is not configured.');
+    const client=createClient({url,authToken:token});
+    try{
+      const set=await client.execute({sql:'SELECT id,course_id,topic_id,status FROM question_sets WHERE id=? LIMIT 1',args:[setId]});
+      if(!set.rows.length)throw new HttpError(404,'Question set not found.');
+      const courseId=String(set.rows[0].course_id);
+      const rows=await client.execute({sql:"SELECT q.id,q.question_type,q.correct_answer,q.topic_id,q.subtopic_id,COUNT(o.id) AS option_count,SUM(CASE WHEN o.option_key=q.correct_answer THEN 1 ELSE 0 END) AS matching_answer FROM question_set_items i JOIN questions q ON q.id=i.question_id LEFT JOIN question_options o ON o.question_id=q.id WHERE i.question_set_id=? AND q.course_id=? GROUP BY q.id",args:[setId,courseId]});
+      if(!rows.rows.length)throw new HttpError(409,'A question set must contain questions before publishing.');
+      for(const q of rows.rows){
+        if(!q.correct_answer||!String(q.correct_answer).trim())throw new HttpError(409,'Every question needs a verified correct answer before publishing.');
+        if(['multiple_choice','true_false'].includes(String(q.question_type))&&(Number(q.option_count)<2||Number(q.matching_answer)<1))throw new HttpError(409,'Every multiple-choice question needs at least two options and a matching answer key.');
+        if(q.subtopic_id){const sub=await client.execute({sql:'SELECT topic_id FROM topic_subtopics WHERE id=? LIMIT 1',args:[String(q.subtopic_id)]});if(!sub.rows.length||String(sub.rows[0].topic_id)!==String(q.topic_id||set.rows[0].topic_id||''))throw new HttpError(409,'A question has a subtopic that does not belong to its assigned topic.');}
+      }
+      const tx=await client.transaction('write');
+      try{
+        await tx.execute({sql:"UPDATE questions SET status='published',updated_at=datetime('now') WHERE id IN (SELECT question_id FROM question_set_items WHERE question_set_id=?) AND course_id=?",args:[setId,courseId]});
+        await tx.execute({sql:"UPDATE question_sets SET status='published',question_count=?,updated_at=datetime('now') WHERE id=?",args:[rows.rows.length,setId]});
+        await tx.execute({sql:'INSERT INTO academic_admin_audit(id,actor_email,record_type,record_id,operation,changes_json,created_at) VALUES(?,?,?,?,?, ?,datetime(\'now\'))',args:[crypto.randomUUID(),String(actor.email||'').slice(0,254),'question_sets',setId,'publish',JSON.stringify({question_count:rows.rows.length})]});
+        await tx.commit();
+      }catch(error){try{await tx.rollback()}catch(_){}throw error;}
+      return {ok:true,question_set_id:setId,published_questions:rows.rows.length};
+    }finally{try{await client.close()}catch(_){}}
+  },
   async turso_topic_mapping_catalog(req, res, b) {
     const actor = await requireAuth(req);
     requireMain(actor);
@@ -8556,7 +8659,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
       // Main-admin PIN entry/status/logout are D1-only. They must remain available
       // even when the retired Supabase database key is invalid or unavailable.
-      const d1PinActions = ['status','setup','login','logout','turso_topic_mapping_catalog','turso_topic_mapping_assign'];
+      const d1PinActions = ['status','setup','login','logout','turso_topic_mapping_catalog','turso_topic_mapping_assign','turso_academic_records','turso_academic_save','turso_academic_publish_set'];
       if (d1PinActions.includes(b.action)) {
         if (!workerEnv || !workerEnv.DB || typeof workerEnv.DB.prepare !== 'function') {
           throw new HttpError(503, 'Admin PIN service is temporarily unavailable (Cloudflare D1 binding missing).');
