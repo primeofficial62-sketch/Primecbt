@@ -4,22 +4,22 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
-test("student academic catalogue authenticates with the new Auth project and reads course identity from D1", async () => {
+test("student academic catalogue authenticates with the new Auth project and reads course identity from Turso", async () => {
   const handler = await read("../src/handlers/academic-courses.mjs");
-  assert.match(handler, /ndwoatgzmrsvedvgbrpe\.supabase\.co/);
+  assert.match(handler, /ndwoatgzmrsvedvgbrpe\\.supabase\\.co/);
   assert.match(handler, /sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y/);
-  assert.match(handler, /env\.DB\.prepare/);
-  assert.match(handler, /FROM courses c LEFT JOIN institutions i/);
-  assert.match(handler, /source: "d1\+turso"/);
-  assert.doesNotMatch(handler, /SUPABASE_URL \|\|/);
+  assert.match(handler, /@libsql\\/client\\/web/);
+  assert.match(handler, /FROM courses c JOIN institutions i/);
+  assert.match(handler, /source: "turso"/);
+  assert.doesNotMatch(handler, /env\\.DB\\.prepare/);
 });
 
-test("academic topic lookups verify the course in D1 and load published topics from Turso", async () => {
+test("academic topic lookups verify the course in Turso and load published topics", async () => {
   const handler = await read("../src/handlers/academic-courses.mjs");
-  assert.match(handler, /FROM courses WHERE id=\?/);
-  assert.match(handler, /FROM course_topics WHERE course_id=\? AND status='published'/);
-  assert.match(handler, /questionCounts/);
-  assert.match(handler, /topicCounts/);
+  assert.match(handler, /FROM courses c JOIN institutions i WHERE c\\.id=\\?/);
+  assert.match(handler, /FROM course_topics WHERE course_id=\\? AND status='published'/);
+  assert.match(handler, /question_set_items qi/);
+  assert.match(handler, /qs\\.status='published'/);
 });
 
 test("Practice consumes the authenticated Worker course catalogue and does not query Supabase data tables", async () => {
