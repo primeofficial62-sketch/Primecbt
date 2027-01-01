@@ -166,14 +166,27 @@ async function loadStudentCourseScope() {
 }
 async function fetchAcademicApi(path) {
   if (!academicAccessToken) throw new Error('Please sign in again to load academic content.');
-  const response = await fetch(path, {
-    method: 'GET',
-    headers: { authorization: 'Bearer ' + academicAccessToken, accept: 'application/json' },
-    cache: 'no-store'
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || 'The academic database could not be reached.');
-  return payload;
+  let lastError = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch(path, {
+        method: 'GET',
+        headers: { authorization: 'Bearer ' + academicAccessToken, accept: 'application/json' },
+        cache: 'no-store'
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (response.ok) return payload;
+      const error = new Error(payload.error || 'The academic database could not be reached.');
+      if (![408, 425, 429, 500, 502, 503, 504].includes(response.status) || attempt === 2) throw error;
+      lastError = error;
+    } catch (error) {
+      const transient = error instanceof TypeError || /failed to fetch|network|timeout|timed out/i.test(String(error && error.message || ''));
+      if (!transient || attempt === 2) throw error;
+      lastError = error;
+    }
+    await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 400 : 1000));
+  }
+  throw lastError || new Error('The academic database did not respond.');
 }
 async function loadCourses() {
   courseScopeError = false;
