@@ -131,3 +131,23 @@ test("Permanent D1 result and answer writes are committed as one batch before Du
   assert.ok(submit.indexOf("await db.batch(statements)") < submit.lastIndexOf('"/session/finalise"'));
   assert.match(submit, /ON CONFLICT\(auth_user_id,submission_key\) DO NOTHING/);
 });
+
+
+test("New examination sessions share the exact D1 start and expiry timestamps with the Durable Object", async () => {
+  const handler = await read("../src/handlers/practice-questions.mjs");
+  const index = await read("../src/index.mjs");
+  assert.match(handler, /started_at:startedAt, ends_at:expiresAt/);
+  assert.match(handler, /INSERT INTO practice_attempt_sessions[\s\S]*startedAt,expiresAt/);
+  assert.match(index, /incomingUrl\.pathname === "\/api\/practice-questions"\) return handlePracticeQuestions/);
+  assert.match(index, /incomingUrl\.pathname === "\/api\/practice-results"\) return handlePracticeResults/);
+});
+
+test("Durable Object is exported and bound as the SQLite-backed PRIME_CBT service", async () => {
+  const index = await read("../src/index.mjs");
+  const config = await read("../wrangler.jsonc");
+  const durableObject = await read("../src/durable-objects/prime-cbt.mjs");
+  assert.match(index, /export \{ PrimeCBT \} from "\.\/durable-objects\/prime-cbt\.mjs"/);
+  assert.match(config, /"name": "PRIME_CBT"[\s\S]*"class_name": "PrimeCBT"/);
+  assert.match(config, /"new_sqlite_classes": \[[\s\S]*"PrimeCBT"/);
+  assert.match(durableObject, /this\.ctx\.storage\.sql\.exec/);
+});
