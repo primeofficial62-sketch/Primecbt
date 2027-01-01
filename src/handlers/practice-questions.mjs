@@ -169,6 +169,9 @@ async function startAttempt(request, env, user, body) {
   if(!courseId||!safeId(attemptId)) throw new HttpError(400,"A valid course and attempt ID are required.");
   const mode=body.mode==="mock"?"mock":"practice";
   const access=await studentAccess(db,user);
+  const requestedIds=Array.isArray(body.question_ids)?[...new Set(body.question_ids.map(value=>String(value).trim()).filter(Boolean))]:[];
+  const sessionLimit=access.tier==="basic"&&!access.unlimited?10:500;
+  if(requestedIds.length>sessionLimit)throw new HttpError(403,access.tier==="basic"&&!access.unlimited?"Basic sessions are limited to 10 questions.":"A maximum of 500 questions can be loaded in one session.");
   const prior=await db.prepare("SELECT id,course_id,exam_mode,status,snapshot_json,answers_json,started_at,expires_at,result_id,lock_answers,current_position FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(attemptId,user.id).first();
   if(prior){
     if(prior.course_id!==courseId||prior.exam_mode!==mode) throw new HttpError(409,"This attempt ID is already assigned to another session.");
