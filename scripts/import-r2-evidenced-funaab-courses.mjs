@@ -35,7 +35,7 @@ const catalog=[
  {code:"ENT 211",title:"Entrepreneurship and Innovation",department:"Entrepreneurial Studies",evidence:["ENT 211 course outline and lecture notes"]},
  {code:"FRM 211",title:"Introduction to Forestry Resources Management",department:"Forestry and Wildlife Management",aliases:["AGR 209","FRM 201","FWM 211"],evidence:["Official FUNAAB University Calendar 2019–2022; R2 module PDFs retained as source evidence"]},
  {code:"FWM 203",title:"Principles of Conservation in Tropical Africa",department:"Forestry and Wildlife Management",aliases:["WEM 203"],evidence:["FWM 203 / WEM 203 lecture modules"]},
- {code:"FWM 312",title:"Herpetology: Amphibians",department:"Forestry and Wildlife Management",evidence:["Official FUNAAB Forestry and Wildlife Management course listing; R2 amphibians lecture material"]},
+ {code:"FWM 312",title:"Herpetology: Amphibians",department:"Forestry and Wildlife Management",evidence:["Official FUNAAB Forestry and Wildlife Management course listing: https://funaab.edu.ng/forestry-and-wildlife-management-courses/; R2 amphibians lecture material"]},
  {code:"GEO 101",title:"Geologic Features and Landforms",department:"Geology",evidence:["GEO 101 past questions and answers"]},
  {code:"GST 111",title:"Communication in English",department:null,evidence:["GST 111 communication guide and past questions"]},
  {code:"ICH 201",title:"Forensic Chemistry",department:"Chemistry",evidence:["ICH 201 Forensic Chemistry notes"]},
