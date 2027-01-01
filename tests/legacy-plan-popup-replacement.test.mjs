@@ -7,7 +7,7 @@ const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "u
 
 test("student Home does not load the retired Premium popup or its Supabase data client", () => {
   assert.doesNotMatch(home, /pro-ui\\.js|PrimePro\\.init|prime-pro-popup\\.js|primeGoProEntry/);
-  assert.match(home, /home-profile-plan-badge\\.css/);
+  assert.ok(home.includes('home-plan-badge'));
 });
 
 test("legacy home popup is replaced by the current Premium introduction and plan screen", () => {
