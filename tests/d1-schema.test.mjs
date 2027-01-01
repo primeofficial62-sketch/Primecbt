@@ -51,3 +51,12 @@ test('D1 and Turso have non-overlapping canonical ownership boundaries', () => {
   assert.ok(tursoOwnership.includes('D1 is authoritative for institutional directory rows'));
   assert.ok(tursoOwnership.includes("Do not switch live Practice"));
 });
+
+test('D1 base profile schema contains completion fields and historical migration is safe on production',async()=>{
+  const base=await readFile(new URL('../migrations/0001_prime_cbt_application_core.sql',import.meta.url),'utf8');
+  const completion=await readFile(new URL('../migrations/0026_student_profile_completion_fields.sql',import.meta.url),'utf8');
+  assert.match(base,/phone_number TEXT, avatar_url TEXT/);
+  assert.match(base,/semester TEXT/);
+  assert.match(completion,/SELECT 1;/);
+  assert.doesNotMatch(completion,/ALTER TABLE student_profiles ADD COLUMN/);
+});
