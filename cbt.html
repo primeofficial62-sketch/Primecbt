@@ -726,6 +726,17 @@ async function submit(auto) {
       return;
     }
   }
+  // Flush any answers retained locally during a network interruption before
+  // the server locks the Durable Object for submission.
+  if (S.pendingLocalAnswers.length) await syncPendingLocalAnswers();
+  if (S.pendingLocalAnswers.length) {
+    el.dlgErr.textContent = 'Some answers are still waiting to sync. Reconnect and try submitting again; none of your saved answers have been discarded.';
+    el.dlgErr.hidden = false;
+    el.dlgOk.disabled = false;
+    el.dlgOk.textContent = 'Try again';
+    S.retry = { auto:!!auto };
+    return;
+  }
   S.submitting = true; S.retry = null; el.dlgOk.disabled = true; el.dlgOk.textContent = 'Submitting…';
   if (auto && !el.dlg.open) { el.dlgBody.textContent = 'Saving your answers…'; el.dlgErr.hidden = true; el.dlg.showModal(); }
   const payload = S.qs.map((q, i) => ({ question_id:q.id, position:i, selected_index:S.answers[q.id] ?? null, flagged:S.flags.has(q.id) }));
