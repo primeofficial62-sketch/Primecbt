@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
-const [setup, exam, handler] = await Promise.all([
+const [setup, exam, handler, academic] = await Promise.all([
   readFile(new URL('../practice-setup.html', import.meta.url), 'utf8'),
   readFile(new URL('../cbt.html', import.meta.url), 'utf8'),
-  readFile(new URL('../src/handlers/practice-questions.mjs', import.meta.url), 'utf8')
+  readFile(new URL('../src/handlers/practice-questions.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../src/handlers/academic-courses.mjs', import.meta.url), 'utf8')
 ]);
 
 test('Topic Practice loads exact published question IDs for the selected course and topic', () => {
@@ -14,7 +15,11 @@ test('Topic Practice loads exact published question IDs for the selected course 
   assert.match(setup, /query\.set\('topic_id', topicKeyParam\)/);
   assert.match(setup, /state\.topicRows = ids\.map/);
   assert.match(handler, /requestedMode==="topic"/);
-  assert.match(handler, /q\.course_id=\? AND q\.topic_id=\?/);
+  assert.match(handler, /JOIN course_topics t ON t\.id=\? AND t\.course_id=q\.course_id AND t\.status='published'/);
+  assert.match(handler, /q\.topic_id=t\.id OR qs\.topic_id=t\.id/);
+  assert.match(academic, /COUNT\(DISTINCT CASE WHEN eq\.topic_id=t\.id OR eq\.set_topic_id=t\.id THEN eq\.id END\) AS question_count/);
+  assert.match(academic, /COUNT\(DISTINCT CASE WHEN eq\.topic_id=t\.id THEN eq\.id END\) AS focused_count/);
+  assert.match(academic, /question_count: Number\(topic\.question_count \|\| 0\), focused_count: Number\(topic\.focused_count \|\| 0\)/);
   assert.doesNotMatch(setup, /db\.rpc\(|sb\.rpc\(/);
 });
 
