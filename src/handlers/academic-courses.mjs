@@ -41,18 +41,29 @@ async function offeringLevelsByCourse(client, courseIds) {
   for (const row of result.rows) {
     const id = String(row.course_id);
     if (!levels.has(id)) levels.set(id, []);
-    const level = String(row.level_code || "");
-    if (/^[1-6]00$/.test(level) && !levels.get(id).includes(level)) levels.get(id).push(level);
+    const level = normalizeLevelCode(row.level_code);
+    if (level && !levels.get(id).includes(level)) levels.get(id).push(level);
   }
   return levels;
 }
+function normalizeLevelCode(value) {
+  const match = String(value || "").match(/(?:^|\D)([1-6])00(?:\s*(?:L|LEVEL))?(?:$|\D)/i);
+  return match ? String(Number(match[1]) * 100) : "";
+}
 function levelsForCourse(row) {
+  const levels = new Set();
   try {
     const meta = JSON.parse(row.metadata_json || "{}");
-    if (Array.isArray(meta.offering_levels)) return meta.offering_levels.map(String).filter(v => /^[1-6]00$/.test(v));
+    if (Array.isArray(meta.offering_levels)) {
+      for (const value of meta.offering_levels) {
+        const level = normalizeLevelCode(value);
+        if (level) levels.add(level);
+      }
+    }
   } catch (_) {}
-  const match = String(row.course_code || "").match(/([1-6])\d{2}$/);
-  return match ? [String(Number(match[1]) * 100)] : [];
+  const match = String(row.course_code || "").match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);
+  if (match) levels.add(String(Number(match[1]) * 100));
+  return [...levels];
 }
 export async function handleAcademicCourses(request, env) {
   let client;
@@ -70,7 +81,7 @@ export async function handleAcademicCourses(request, env) {
 
     if (courseId) {
       const courseResult = await client.execute({
-        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND c.status IN ('active','inactive') AND i.status='active' LIMIT 1",
+        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND c.status IN ('active','inactive') LIMIT 1",
         args: [courseId]
       });
       if (!courseResult.rows?.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
@@ -109,13 +120,14 @@ export async function handleAcademicCourses(request, env) {
     }
 
     const result = await client.execute({
-      sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.status IN ('active','inactive') AND i.status='active' ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
+      sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.status IN ('active','inactive') ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
       args: []
     });
     const allRows = result.rows.map(row => Object.fromEntries(Object.entries(row)));
     const courseIds = allRows.map(row => String(row.id));
     const eligible = await eligibleCourseIds(client, courseIds);
-    const offeringLevels = materialsScope ? await offeringLevelsByCourse(client, courseIds) : new Map();
+    // Both Practice and Materials use official course offerings for level grouping.
+    const offeringLevels = await offeringLevelsByCourse(client, courseIds);
     const [questionCounts, topicCounts] = await Promise.all([
       client.execute("SELECT q.course_id,COUNT(DISTINCT q.id) AS row_count FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.status='published' AND qs.status='published' GROUP BY q.course_id"),
       client.execute("SELECT course_id,COUNT(*) AS row_count FROM course_topics WHERE status='published' GROUP BY course_id")
@@ -131,7 +143,7 @@ export async function handleAcademicCourses(request, env) {
         title: String(row.title || row.course_code || "Untitled course"),
         description: String(row.description || ""), status: String(row.status || "inactive"),
         count: questionCount, topic_count: topicCount,
-        offering_levels: materialsScope ? (offeringLevels.get(id) || levelsForCourse(row)) : levelsForCourse(row),
+        offering_levels: [...new Set([...(offeringLevels.get(id) || []), ...levelsForCourse(row)])],
         // Course cards remain navigable; the course detail view shows readiness.
         // The CBT runner itself remains gated until the D1/Turso session flow is live.
         unavailable: false, practice_ready: row.status === "active" && questionCount > 0,
