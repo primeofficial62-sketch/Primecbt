@@ -1,3 +1,4 @@
+# Read-only inventory: downloads PDFs for text extraction; does not modify R2 or databases.
 name: PRIME CBT R2 PDF Course Code Inventory
 
 on:
