@@ -854,7 +854,7 @@
     render();
   }
 
-  [ctl.school.sel, ctl.college.sel, ctl.department.sel].forEach(makeDropdown);
+  [ctl.school.sel, ctl.college.sel, ctl.department.sel, ctl.programme.sel].forEach(makeDropdown);
 
   /* ---------- D1 academic directory ---------- */
   function refreshAll() { loadSchools().then(loadColleges).then(loadDepartments).then(loadLevels).then(loadProgrammes); }
