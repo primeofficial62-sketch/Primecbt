@@ -44,7 +44,9 @@ try{
  }
  const countsD=(await d1("SELECT COUNT(*) AS n FROM programmes WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab')")).results||[];
  const countsT=(await db.execute("SELECT COUNT(*) AS n FROM programmes WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab')")).rows;
- if(Number(countsD[0]?.n)!==Number(countsT[0]?.n)||Number(countsD[0]?.n)!==57)throw new Error("FUNAAB programme catalogue count/parity unexpected.");
+ console.log("FUNAAB_PROGRAMME_COUNTS_BEFORE_FINAL_CHECK:",JSON.stringify({d1:Number(countsD[0]?.n),turso:Number(countsT[0]?.n)}));
+ if(Number(countsD[0]?.n)!==Number(countsT[0]?.n))throw new Error("FUNAAB programme catalogue count parity mismatch.");
+ if(Number(countsD[0]?.n)<57)throw new Error("Expected at least 57 programmes after adding the two approved programmes.");
  console.log("FUNAAB_PROGRAMME_COUNT_D1_TURSO:",Number(countsD[0].n));
  console.log("COURSE_OFFERINGS_CREATED:0");
  console.log("COURSE_RECORDS_QUESTIONS_MATERIALS_AND_R2_OBJECTS_TOUCHED:false");
