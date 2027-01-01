@@ -94,9 +94,15 @@ for (const bucket of buckets) {
         const raw=String(parsed.text||"").replace(/\r/g,"");
         const q=questionCount(raw),a=answerCount(raw);
         const options=(raw.match(/\([A-D]\)\s*|^\s*[A-D][.)]\s+/gim)||[]).length;
+        const answerHeading=/(?:section\s+[a-z]\s*:\s*answer\s*key|answer\s*key|correct\s*answers?|^\s*001\.\s*answer\s*:)/im.exec(raw);
+        const answerText=answerHeading?raw.slice(answerHeading.index):"";
+        const answerNumbers=new Set([...answerText.matchAll(/^\s*(\d{1,3})\s*[.)]?\s*(?:answer\s*:\s*)?([A-D])\b/gim)].map(m=>Number(m[1])).filter(n=>n>=1&&n<=500));
+        const questionText=answerHeading?raw.slice(0,answerHeading.index):raw;
+        const questionLinesBeforeAnswerKey=questionCount(questionText);
+        const completeQuestionAnswerKey=questionLinesBeforeAnswerKey>=90&&answerNumbers.size>=90;
         const candidate=q>=5||/past questions?|objective questions?|question bank|multiple choice/i.test(raw.slice(0,12000));
         if(candidate)bucketCandidateCount++;
-        allReports.push({...baseRecord,pages:parsed.numpages||0,text_chars:raw.length,numbered_question_lines:q,option_markers:options,answer_entries_estimate:a,question_candidate:candidate,title:clean(key.split("/").pop()).slice(0,180)});
+        allReports.push({...baseRecord,pages:parsed.numpages||0,text_chars:raw.length,numbered_question_lines:q,question_lines_before_answer_key:questionLinesBeforeAnswerKey,option_markers:options,answer_entries_estimate:a,answer_key_heading_found:Boolean(answerHeading),answer_key_entries:answerNumbers.size,complete_question_answer_key:completeQuestionAnswerKey,question_candidate:candidate,title:clean(key.split("/").pop()).slice(0,180)});
       } catch(error) {
         pdfFailures++;
         allReports.push({...baseRecord,parse_error:String(error?.message||error).slice(0,180),question_candidate:false});
@@ -137,7 +143,7 @@ console.log("R2_BUCKET_SUMMARY:",JSON.stringify(bucketSummary));
 console.log("PDF_PARSE_FAILURES:",pdfFailures);
 console.log("STRUCTURED_FILE_PARSE_FAILURES:",structuredFailures);
 console.log("QUESTION_CANDIDATE_FILES:",candidates.length);
-console.log("QUESTION_CANDIDATES_SUMMARY:",JSON.stringify(candidates.map(x=>({bucket:x.bucket,key:x.key,extension:x.extension,pages:x.pages,numbered_question_lines:x.numbered_question_lines,answer_entries_estimate:x.answer_entries_estimate,structured_question_records:x.structured_question_records,question_insert_statements:x.question_insert_statements}))));
+console.log("QUESTION_CANDIDATES_SUMMARY:",JSON.stringify(candidates.map(x=>({bucket:x.bucket,key:x.key,extension:x.extension,pages:x.pages,numbered_question_lines:x.numbered_question_lines,question_lines_before_answer_key:x.question_lines_before_answer_key,answer_entries_estimate:x.answer_entries_estimate,answer_key_heading_found:x.answer_key_heading_found,answer_key_entries:x.answer_key_entries,complete_question_answer_key:x.complete_question_answer_key,structured_question_records:x.structured_question_records,question_insert_statements:x.question_insert_statements}))));
 console.log("EVIDENCE_REPORT: artifacts/r2-full-question-discovery.json");
 console.log("READ_ONLY_R2_INVENTORY: true");
 console.log("D1_TURSO_WRITES: 0");
