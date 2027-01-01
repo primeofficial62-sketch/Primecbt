@@ -90,9 +90,14 @@ export async function handleDashboard(request, env) {
         ...profile,
         institution: profile.institution_name || "",
         faculty: profile.faculty_name || "",
+        college: profile.faculty_name || "",
+        college_name: profile.faculty_name || "",
         department: profile.department_name || "",
+        department_name: profile.department_name || "",
         programme: profile.programme_name || "",
-        level: profile.academic_level_name || ""
+        level: profile.academic_level_name || "",
+        academic_level: profile.academic_level_name || "",
+        study_level: profile.academic_level_name || ""
       },
       academic: {
         courses: Number(courseCount?.total || 0),
