@@ -24,33 +24,15 @@ async function authenticate(request, env) {
   return user;
 }
 async function loadStudentProfile(db, user) {
+  // Academic profile is optional metadata; it must never control course visibility.
   const profile = await db.prepare(
-    "SELECT sp.institution_id,sp.programme_id,sp.academic_level_id,sp.profile_status,sp.deleted_at,al.name AS academic_level_name,al.sort_order AS academic_level_sort_order " +
-    "FROM student_profiles sp LEFT JOIN academic_levels al ON al.id=sp.academic_level_id WHERE sp.auth_user_id=?1 LIMIT 1"
-  ).bind(user.id).first();
-  if (!profile || profile.profile_status !== "active" || profile.deleted_at || !profile.institution_id) {
-    throw new HttpError(403, "Complete an active student profile before viewing course offerings.");
-  }
-  const match = String(profile.academic_level_name || "").match(/(100|200|300|400|500|600)/) ||
-    String(profile.academic_level_sort_order || "").match(/(100|200|300|400|500|600)/);
-  profile.level_code = match?.[1] || null;
-  if (!profile.level_code) throw new HttpError(403, "Complete your academic level before viewing course offerings.");
-  return profile;
+    "SELECT institution_id,programme_id FROM student_profiles WHERE auth_user_id=?1 LIMIT 1"
+  ).bind(user.id).first().catch(() => null);
+  return profile || { institution_id: null, programme_id: null, level_code: null };
 }
 async function eligibleCourseIds(client, courseIds, profile, allLevels = false) {
-  if (!courseIds.length) return new Set();
-  const placeholders = courseIds.map(() => "?").join(",");
-  const levelClause = allLevels ? "" : " AND al.level_code=?";
-  const args = [...courseIds];
-  if (!allLevels) args.push(String(profile.level_code));
-  args.push(String(profile.programme_id || ""));
-  const result = await client.execute({
-    sql: "SELECT DISTINCT co.course_id FROM course_offerings co JOIN academic_levels al ON al.id=co.academic_level_id " +
-      "WHERE co.course_id IN (" + placeholders + ")" + levelClause +
-      " AND (co.programme_id IS NULL OR co.programme_id=?)",
-    args
-  });
-  return new Set(result.rows.map(row => String(row.course_id)));
+  // Course visibility is independent of student profile completion and offering rows.
+  return new Set(courseIds.map(String));
 }
 async function offeringLevelsByCourse(client, courseIds, profile) {
   if (!courseIds.length) return new Map();
@@ -96,8 +78,8 @@ export async function handleAcademicCourses(request, env) {
 
     if (courseId) {
       const courseResult = await client.execute({
-        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND c.institution_id=? AND c.status IN ('active','inactive') AND i.status='active' LIMIT 1",
-        args: [courseId, profile.institution_id]
+        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND c.status IN ('active','inactive') AND i.status='active' LIMIT 1",
+        args: [courseId]
       });
       if (!courseResult.rows?.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
       const row = courseResult.rows[0];
@@ -135,8 +117,8 @@ export async function handleAcademicCourses(request, env) {
     }
 
     const result = await client.execute({
-      sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.institution_id=? AND c.status IN ('active','inactive') AND i.status='active' ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
-      args: [profile.institution_id]
+      sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.status IN ('active','inactive') AND i.status='active' ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
+      args: []
     });
     const allRows = result.rows.map(row => Object.fromEntries(Object.entries(row)));
     const courseIds = allRows.map(row => String(row.id));
