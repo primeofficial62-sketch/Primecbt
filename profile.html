@@ -219,7 +219,8 @@
         const courseCount = Number(data.academic && data.academic.courses || 0);
         $('courseCount').textContent = courseCount + (courseCount === 1 ? ' course' : ' courses');
         const plan = String(data.subscription && data.subscription.plan_code || 'basic').toLowerCase();
-        setProfilePlanBadge(plan === 'elite' || plan === 'pro' ? plan : 'basic');
+        if (plan === 'elite' || plan === 'pro') setProfilePlanBadge(plan);
+        else setProfilePlanBadge('basic');
         // Premium plan management is exposed after the dedicated D1 entitlement cutover.
         $('premiumTestShortcut').hidden = true;
         $('profileHeader').classList.remove('is-loading');
