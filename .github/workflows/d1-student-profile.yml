@@ -1,0 +1,43 @@
+name: D1 Student Profile Checks
+
+on:
+  pull_request:
+    paths:
+      - "account.html"
+      - "profile-setup.html"
+      - "profile.html"
+      - "src/handlers/student-profile.mjs"
+      - "src/handlers/dashboard.mjs"
+      - "migrations/0025_student_profile_completion_fields.sql"
+      - "tests/profile-d1-cutover.test.mjs"
+      - "tests/student-profile-d1.test.mjs"
+      - "tests/profile-section.test.mjs"
+      - "tests/profile-redesign.test.mjs"
+      - "tests/profile-plan-badge.test.mjs"
+      - "tests/premium-dedicated-page.test.mjs"
+      - "tests/premium-test-only-access.test.mjs"
+      - ".github/workflows/d1-student-profile.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  d1-student-profile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify D1 student profile, academic setup and profile UX
+        run: >-
+          node --test
+          tests/student-profile-d1.test.mjs
+          tests/profile-d1-cutover.test.mjs
+          tests/profile-section.test.mjs
+          tests/profile-redesign.test.mjs
+          tests/profile-plan-badge.test.mjs
+          tests/premium-dedicated-page.test.mjs
+          tests/premium-test-only-access.test.mjs
