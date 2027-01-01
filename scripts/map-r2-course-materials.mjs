@@ -5,6 +5,7 @@ const tursoUrl=process.env.TURSO_DATABASE_URL,tursoToken=process.env.TURSO_AUTH_
 if(!accountId||!apiToken||!databaseId||!tursoUrl||!tursoToken)throw new Error("Missing required D1/Turso credentials.");
 const report=JSON.parse(await readFile("artifacts/r2-course-code-evidence.json","utf8"));
 if(!Array.isArray(report.documents)||report.documents.length<50)throw new Error("Course-code evidence report is missing or incomplete.");
+const docs=report.documents.filter(doc=>doc.r2_key&&doc.etag&&Array.isArray(doc.candidates));
 const norm=value=>String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 const sqlValue=value=>value===null||value===undefined?"NULL":"'"+String(value).replace(/'/g,"''")+"'";
 const d1Url="https://api.cloudflare.com/client/v4/accounts/"+accountId+"/d1/database/"+databaseId+"/query";
