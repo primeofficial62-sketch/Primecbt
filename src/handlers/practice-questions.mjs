@@ -256,24 +256,43 @@ async function submitAttempt(db,env,user,body){
     return {ok:true,result_id:row.result_id,already_submitted:true};
   }
   if(row.status!=="in_progress") throw new HttpError(409,"This examination session cannot be submitted.");
-  await ensureDurableSession(env, row, user);
+  // Lock the live session first. This serialises submission against further
+  // student answer/navigation writes while still allowing an idempotent retry
+  // with the same submission key after a Worker interruption.
   const submissionKey=id;
-  const snapshot=parse(row.snapshot_json,[]),answers=parse(row.answers_json,{});
+  await ensureDurableSession(env, row, user);
+  await durableSession(env, id, "/session/lock-submission", {
+    owner_id:user.id, attempt_id:id, submission_key:submissionKey
+  });
+
+  // Durable Objects are authoritative for the last live answer state. Never
+  // score from the potentially stale D1 mirror captured before the lock.
+  const live=await durableSession(env, id, "/session/get", {
+    owner_id:user.id, attempt_id:id
+  });
+  const snapshot=parse(row.snapshot_json,[]);
+  const answers=answersFromLive(snapshot, live?.session?.answers || {});
+
+  // A legacy client may include answers in the submit request. Accept these
+  // only when they do not contradict an answer already committed to the
+  // locked live session; never let a stale client payload overwrite newer
+  // server-side answers.
   if(Array.isArray(body.answers)){
     for(const item of body.answers){
       const question=snapshot.find(q=>q.id===String(item.question_id||""));
       if(!question) throw new HttpError(400,"An answer does not belong to this examination.");
       const selected=item.selected_index===null||item.selected_index===undefined?null:Number(item.selected_index);
       if(selected!==null&&(!Number.isInteger(selected)||selected<0||selected>=question.options.length)) throw new HttpError(400,"An answer selection is invalid.");
-      if(selected===null) delete answers[question.id];
-      else { if(Number(row.lock_answers)===1 && answers[question.id] && Number(answers[question.id].selected_index)!==selected) throw new HttpError(409,"An answer is locked and cannot be changed."); answers[question.id]={selected_index:selected,answered_at:new Date().toISOString()}; }
+      const liveSelected=answers[question.id]?.selected_index;
+      if(Number.isInteger(liveSelected) && selected!==liveSelected) {
+        throw new HttpError(409,"The submitted answers differ from the latest saved examination state. Please retry.");
+      }
+      if(!Number.isInteger(liveSelected) && selected!==null) {
+        // Do not import client-only answers after the session has been locked.
+        throw new HttpError(409,"An answer was not saved to the live examination session. Please retry.");
+      }
     }
   }
-  for (let position=0; position<snapshot.length; position++) {
-    const selected=answers[snapshot[position].id]?.selected_index;
-    await durableSession(env, id, "/session/answer", { owner_id:user.id, attempt_id:id, question_index:position, answer:Number.isInteger(selected)?selected:null, final_submission:true });
-  }
-  await durableSession(env, id, "/session/lock-submission", { owner_id:user.id, attempt_id:id, submission_key:submissionKey });
   const now=new Date(),endedAt=now.toISOString(),duration=Math.max(1,Math.floor((now-Date.parse(row.started_at))/1000));
   let correct=0,answered=0;
   const scored=snapshot.map((q,index)=>{const selected=answers[q.id]?.selected_index;const has=Number.isInteger(selected);if(has)answered++;const ok=has&&selected===q.correct_index;if(ok)correct++;return {q,index,selected:has?selected:null,ok};});
