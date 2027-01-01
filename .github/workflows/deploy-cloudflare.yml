@@ -219,7 +219,7 @@ jobs:
               for path in [
                   "/prime-auth.js", "/prime-pro-popup.css", "/prime-pro-popup.js",
                   "/nav.css", "/community.css", "/practice.html", "/materials.html",
-                  "/community.html", "/profile.html", "/premium.html", "/admin/admin.html", "/pdf-reader.html",
+                  "/community.html", "/profile.html", "/premium.html", "/admin/admin.html", "/admin/topic-mapping.html", "/pdf-reader.html",
                   "/refer-a-friend.html", "/my-checkins.html", "/year-in-review.html",
                   "/year-in-review.js", "/year-review-prompt.js", "/year-review-admin.js", "/admin/year-review.html",
               ]:
@@ -228,11 +228,17 @@ jobs:
                   assert code == 200, "Missing asset: " + path
                   if path == "/admin/admin.html":
                       assert b"Student Awards" in body, "Admin Panel Year Review link is missing"
+                  if path == "/admin/topic-mapping.html":
+                      assert b"Topic Mapping" in body and b"turso_topic_mapping_assign" in body, "Admin Topic Mapping workspace is incomplete"
 
               for path in ["/signup?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]:
                   code, body = get(base, path)
                   print("REFERRAL_SIGNUP_ROUTE", code, path, len(body))
                   assert code == 200, "Referral signup route failed"
+
+              code, body = post(base, "/api/admin", {"action":"turso_topic_mapping_catalog"})
+              print("TOPIC_MAPPING_ADMIN_AUTH_GUARD", code)
+              assert code == 401, "Topic mapping admin API is not enforcing the main-admin session"
 
               code, body = get(base, "/api/referrals")
               print("REFERRAL_API_AUTH_GUARD", code)
