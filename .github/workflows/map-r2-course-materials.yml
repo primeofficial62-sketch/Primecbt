@@ -1,6 +1,12 @@
 name: PRIME CBT R2 Course Material Mapping
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - scripts/map-r2-course-materials.mjs
+      - .github/workflows/map-r2-course-materials.yml
   workflow_dispatch:
   workflow_run:
     workflows:
