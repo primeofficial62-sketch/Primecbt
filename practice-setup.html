@@ -775,131 +775,8 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
     let loadToken = 0;
     async function loadCounts() {
-      const token = ++loadToken;
-      if (state.kind === 'topic') {
-        const { data, error } = await db.rpc('get_topic_questions', { p_code: courseCodeOf(state.course) || '', p_topic_key: topicKeyParam });
-        if (error) throw error;
-        if (token !== loadToken) return false;
-        state.topicRows = data || [];
-        const n = (d) => state.topicRows.filter((r) => String(r.difficulty).toLowerCase() === d).length;
-        state.counts = { total: state.topicRows.length, easy: n('easy'), medium: n('medium'), hard: n('hard') };
-        return true;
-      }
-      const [total, ...byDiff] = await Promise.all([
-        countQuestions(null),
-        ...(state.qDiffCol ? DIFFICULTIES.map(countQuestions) : [0, 0, 0])
-      ]);
-      if (token !== loadToken) return false;
-      state.counts = { total, easy: byDiff[0] || 0, medium: byDiff[1] || 0, hard: byDiff[2] || 0 };
-      if (state.kind === 'weak') await loadWeak();
-      return token === loadToken;
-    }
-
-    const PAPER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>';
-    const ARROW_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
-
-    function formatSize(bytes) {
-      if (!bytes) return '';
-      const mb = bytes / 1048576;
-      return mb >= 1 ? mb.toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
-    }
-
-    async function renderPast(items) {
-      const courseGroup = await loadGroup();
-      const courseGroupIds = courseGroup.map((course) => String(course[C.courseId])).filter(Boolean);
-      el.pastList.replaceChildren(...items.map((m) => {
-        const url = String(m.file_url || '');
-        const isPdf = /\.pdf(\?|#|$)/i.test(url);
-        const ids = Array.isArray(m.question_ids) ? m.question_ids : [];
-        const card = document.createElement('div');
-        card.className = 'paper-card';
-
-        const icon = document.createElement('div');
-        icon.className = 'paper-icon';
-        icon.innerHTML = PAPER_ICON;
-
-        const body = document.createElement('div');
-        body.className = 'paper-body';
-        const title = document.createElement('div');
-        title.className = 'paper-title';
-        title.textContent = m.title || 'Past question paper';
-        const meta = document.createElement('div');
-        meta.className = 'paper-meta';
-        const bits = [];
-        if (Number(m.question_count) > 0) bits.push(m.question_count + ' CBT questions');
-        if (m.pages) bits.push(m.pages + (m.pages === 1 ? ' page' : ' pages'));
-        const size = formatSize(m.size_bytes);
-        if (size) bits.push(size);
-        meta.textContent = bits.join(' · ') || (isPdf ? 'PDF' : 'Past question paper');
-        body.append(title, meta);
-
-        const actions = document.createElement('div');
-        actions.className = 'paper-actions';
-        if (ids.length) {
-          const take = document.createElement('a');
-          take.className = 'paper-action primary';
-          take.textContent = 'Take CBT';
-          const params = new URLSearchParams({
-            courseId: String(state.course.id),
-            courseIds: courseGroupIds.join(','),
-            course: String(courseTitleOf(state.course) || ''),
-            level: String(practiceLevelParam || 0),
-            ids: ids.join(','),
-            count: String(ids.length),
-            difficulty: 'mixed',
-            mode: 'timed',
-            kind: 'timed',
-            randomize: 'true',
-            feedback: 'end',
-            source: 'Past Questions',
-            secsPerQ: '60',
-            s: Date.now().toString(36)
-          });
-          take.href = CONFIG.nextPage + '?' + params.toString();
-          actions.append(take);
-        } else {
-          const unavailable = document.createElement('span');
-          unavailable.className = 'paper-action disabled';
-          unavailable.textContent = 'CBT not available yet';
-          actions.append(unavailable);
-        }
-        if (url) {
-          const open = document.createElement('a');
-          open.className = 'paper-action secondary';
-          open.textContent = isPdf ? 'Open PDF' : 'Open paper';
-          open.href = isPdf
-            ? CONFIG.readerPage + '?id=' + encodeURIComponent(m.material_id) + '&file=' + encodeURIComponent(url)
-            : url;
-          if (!isPdf) { open.target = '_blank'; open.rel = 'noopener'; }
-          actions.append(open);
-        }
-
-        card.append(icon, body, actions);
-        return card;
-      }));
-      const questionTotal = items.reduce((sum, item) => sum + (Number(item.question_count) || 0), 0);
-      el.pastCount.textContent = items.length + (items.length === 1 ? ' paper' : ' papers') +
-        ' · ' + questionTotal.toLocaleString() + ' CBT questions';
-    }
-
-    const toQuick = () => {
-      const q = new URLSearchParams(location.search);
-      q.set('mode', 'Quick Practice');
-      location.search = q.toString();
-    };
-
-    async function refreshPast() {
-      const items = await loadPastMaterials();
-      lastRefreshOk = true;
-      setLive(settledStatus());
-      if (!items.length) {
-        showMessage('No past questions yet',
-          'Past questions for this course haven’t been added yet. This page updates automatically when they are.',
-          'Try Quick Practice', toQuick);
-        return;
-      }
-      await renderPast(items);
-      show('past');
+      state.counts = { total: Number(state.course && state.course.count || 0), easy: 0, medium: 0, hard: 0 };
+      return true;
     }
 
     const availableFor = (diff) => diff === 'mixed' ? state.counts.total : state.counts[diff] || 0;
@@ -1158,7 +1035,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         el.start.disabled = true;
         el.startLabel.textContent = 'Checking access…';
         try {
-          if (true) {
+          if (state.kind === 'weak') {
             showMessage('Weak Topics is not available',
               'This mode is not currently available for this account. Regular practice remains available with up to 10 questions per session.',
               'Back to practice', () => { location.href = 'practice.html'; });
