@@ -8,6 +8,8 @@ try{
   funaab_courses:"SELECT COUNT(*) AS n FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab')",
   active_funaab_courses:"SELECT COUNT(*) AS n FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND status='active'",
   course_offerings:"SELECT COUNT(*) AS n FROM course_offerings WHERE course_id IN (SELECT id FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab'))",
+  inactive_course_offerings:"SELECT COUNT(*) AS n FROM course_offerings co JOIN courses c ON c.id=co.course_id WHERE c.institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND c.status='inactive'",
+  programme_unrestricted_offerings:"SELECT COUNT(*) AS n FROM course_offerings co JOIN courses c ON c.id=co.course_id WHERE c.institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND co.programme_id IS NULL AND co.academic_session IS NULL AND co.semester IS NULL",
   anp101_bagric_offerings:"SELECT COUNT(DISTINCT co.programme_id) AS n FROM course_offerings co JOIN courses c ON c.id=co.course_id JOIN academic_levels al ON al.id=co.academic_level_id JOIN programmes p ON p.id=co.programme_id WHERE c.institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND c.course_code='ANP 101' AND al.level_code='100' AND p.award='B.Agric.'",
   inactive_funaab_courses:"SELECT COUNT(*) AS n FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND status='inactive'",
   course_materials:"SELECT COUNT(*) AS n FROM course_materials",
@@ -39,11 +41,13 @@ try{
   const expected=expectedSets[String(x.course_code)];
   return expected&&Number(x.question_count)===expected.count&&Number(x.actual_questions)===expected.count&&Number(x.actual_options)===expected.count*4&&String(x.status)===expected.status;
  });
- const ok=result.funaab_courses===35&&result.inactive_funaab_courses===34&&result.active_funaab_courses===1&&result.course_offerings===47&&result.anp101_bagric_offerings===13&&result.course_materials===139&&result.linked_materials===81&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
+ const offeringScopeOk=offeringScope.rows.length===13&&offeringScope.rows.every(x=>String(x.course_code)==="ANP 101"&&String(x.level_code)==="100"&&x.programme_id&&String(x.programme_name).length>0);
+ const ok=result.funaab_courses===35&&result.inactive_funaab_courses===34&&result.active_funaab_courses===1&&result.course_offerings===13&&result.inactive_course_offerings===0&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===78&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
+ console.log("OFFERING_SCOPE_AUDIT_PASSED:",offeringScopeOk);
  console.log("IMPORT_AUDIT_PASSED:",ok);
  console.log("COURSE_CATALOGUE_ACTIVE_VERIFIED: 1");
  console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW: 34");
- console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW: 58");
+ console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW:",result.course_materials-result.linked_materials);
  console.log("NO_STUDENT_AUTH_PAYMENT_DATA_TOUCHED: true");
  if(!ok)throw new Error("Turso import audit did not match expected counts.");
 }finally{await db.close();}
