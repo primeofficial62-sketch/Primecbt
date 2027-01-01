@@ -5,6 +5,7 @@ const db=createClient({url,authToken});
 try{
  const queries={
   institutions:"SELECT COUNT(*) AS n FROM institutions",
+  programmes:"SELECT COUNT(*) AS n FROM programmes WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab')",
   funaab_courses:"SELECT COUNT(*) AS n FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab')",
   active_funaab_courses:"SELECT COUNT(*) AS n FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND status='active'",
   course_offerings:"SELECT COUNT(*) AS n FROM course_offerings WHERE course_id IN (SELECT id FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab'))",
@@ -47,12 +48,23 @@ try{
   const expected=expectedSets[String(x.course_code)];
   return expected&&Number(x.question_count)===expected.count&&Number(x.actual_questions)===expected.count&&Number(x.actual_options)===expected.count*4&&String(x.status)===expected.status;
  });
- const offeringScopeOk=offeringScope.rows.length===13&&offeringScope.rows.every(x=>String(x.course_code)==="ANP 101"&&String(x.level_code)==="100"&&x.programme_id&&String(x.programme_name).length>0);
- const ok=result.funaab_courses===35&&result.inactive_funaab_courses===34&&result.active_funaab_courses===1&&result.course_offerings===13&&result.inactive_course_offerings===0&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===78&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
+ const expectedOfferingKeys=new Set([
+  ...["prg_funaab_agricultural-administration","prg_funaab_agricultural-economics-and-farm-management","prg_funaab_agricultural-extension-and-rural-development","prg_funaab_animal-breeding-and-genetics","prg_funaab_animal-nutrition","prg_funaab_animal-physiology","prg_funaab_animal-production-and-health","prg_funaab_pasture-and-range-management","prg_funaab_crop-protection","prg_funaab_horticulture","prg_funaab_plant-breeding-and-seed-technology","prg_funaab_plant-physiology-and-crop-production","prg_funaab_soil-science-and-land-management"].flatMap(p=>["ANP 101","ANP 102"].map(code=>code+"|"+p+"|100")),
+  "AEM 201|prg_funaab_agricultural-administration|200",
+  "AEM 201|prg_funaab_agricultural-economics-and-farm-management|200",
+  "AEM 301|prg_funaab_agricultural-administration|300",
+  "CHM 101|prg_funaab_agricultural-administration|100",
+  "CHM 102|prg_funaab_agricultural-administration|100"
+ ]);
+ const actualOfferingKeys=offeringScope.rows.map(x=>String(x.course_code)+"|"+String(x.programme_id)+"|"+String(x.level_code));
+ const offeringScopeOk=actualOfferingKeys.length===31&&new Set(actualOfferingKeys).size===31&&actualOfferingKeys.every(x=>expectedOfferingKeys.has(x))&&expectedOfferingKeys.size===31;
+ const ok=result.funaab_courses===35&&result.inactive_funaab_courses===34&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===31&&result.inactive_course_offerings===18&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===78&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
  console.log("OFFERING_SCOPE_AUDIT_PASSED:",offeringScopeOk);
  console.log("IMPORT_AUDIT_PASSED:",ok);
+ console.log("FUNAAB_PROGRAMMES_VERIFIED: 58");
  console.log("COURSE_CATALOGUE_ACTIVE_VERIFIED: 1");
  console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW: 34");
+ console.log("EVIDENCE_BACKED_PROGRAMME_OFFERINGS: 31");
  console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW:",result.course_materials-result.linked_materials);
  console.log("NO_STUDENT_AUTH_PAYMENT_DATA_TOUCHED: true");
  if(!ok)throw new Error("Turso import audit did not match expected counts.");
