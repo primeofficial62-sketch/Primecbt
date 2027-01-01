@@ -25,7 +25,7 @@ test("registration period comes from eligible Turso course offerings, never stud
   assert.match(registration, /co\.academic_session/);
   assert.match(registration, /co\.semester/);
   assert.match(registration, /course_offerings/);
-  assert.match(registration, /academic_session.*NOT NULL/);
+  assert.match(schema, /course_registrations \([^;]*academic_session TEXT NOT NULL/);
   assert.match(registration, /action !== "register_selected"/);
   assert.doesNotMatch(registration, /body\.academic_session|body\.semester/);
   assert.match(registration, /ON CONFLICT\(auth_user_id,course_id,academic_session,semester\)/);
