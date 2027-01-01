@@ -7,7 +7,7 @@ async function authenticate(request,env){
  if(!token)throw new HttpError(401,"Sign in to view this result.");
  const url=String(env.SUPABASE_AUTH_URL||AUTH_URL).replace(/\/$/,"");
  if(url!==AUTH_URL)throw new HttpError(503,"Authentication is not configured for the current PRIME CBT project.");
- const response=await fetch(url+"/auth/v1/user",{headers:{apikey:String(env.SUPABASE_AUTH_PUBLISHABLE_KEY||env.SUPABASE_PUBLISHABLE_KEY||AUTH_KEY),Authorization:"Bearer "+token},signal:AbortSignal.timeout(9000)});
+ const response=await fetch(url+"/auth/v1/user",{headers:{apikey:String(env.SUPABASE_AUTH_PUBLISHABLE_KEY||AUTH_KEY),Authorization:"Bearer "+token},signal:AbortSignal.timeout(9000)});
  const user=await response.json().catch(()=>null);
  if(!response.ok||!user?.id)throw new HttpError(401,"Your sign-in session could not be verified.");
  return user;
