@@ -45,8 +45,9 @@ test("Materials page displays R2 PDFs and clearly labels pending academic review
   const page=await read("materials.html");
   assert.match(learn,/fetch\('\/api\/materials'/);
   assert.match(learn,/review_status:String\(item\.review_status/);
-  assert.match(learn,/PDF resource · pending academic review/);
-  assert.match(learn,/Other PDF resources/);
+  assert.match(learn,/pending academic review/);
+  assert.match(page,/<h3>PDF materials<\/h3>/);
+  assert.match(learn,/const pdfs=\(result\.data\|\|\[\]\)\.filter\(isPdfMaterial\)/);
   assert.match(page,/id="learnGeneralPdfMaterials"/);
 });
 
