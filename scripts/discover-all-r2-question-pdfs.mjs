@@ -94,17 +94,19 @@ for (const bucket of buckets) {
         const raw=String(parsed.text||"").replace(/\r/g,"");
         const q=questionCount(raw),a=answerCount(raw);
         const options=(raw.match(/\([A-D]\)\s*|^\s*[A-D][.)]\s+/gim)||[]).length;
-        const answerHeadingMatches=[...raw.matchAll(/(?:section\s+[a-z]\s*:\s*answer\s*key|answer\s*key|correct\s*answers?|^\s*001\.\s*answer\s*:)/gim)];
+        const answerHeadingMatches=[...raw.matchAll(/(?:section\s+[a-z]\s*:\s*answer\s*key|answer\s*key|correct\s*answers?|answers?\s*(?:and|with)\s*(?:explanations?|solutions?))/gim)];
         const answerHeading=answerHeadingMatches.length?answerHeadingMatches[answerHeadingMatches.length-1]:null;
-        const answerText=answerHeading?raw.slice(answerHeading.index):"";
-        const answerNumberMatches=[...answerText.matchAll(/(?:^|\s)(\d{1,3})\s*[.)]?\s*(?:answer\s*:\s*)?([A-D])(?=\s|$)/gim)];
-        const answerNumbers=new Set(answerNumberMatches.map(m=>Number(m[1])).filter(n=>n>=1&&n<=500));
-        const questionText=answerHeading?raw.slice(0,answerHeading.index):raw;
+        const answerLinePattern=/^[ \t]*(\d{1,3})[.)]?[ \t]*(?:answer[ \t]*:[ \t]*)?([A-D])(?:[ \t]*[-–—:][ \t]*.*)?[ \t]*$/gim;
+        const answerLineMatches=[...raw.matchAll(answerLinePattern)];
+        const answerNumbers=new Set(answerLineMatches.map(m=>Number(m[1])).filter(n=>n>=1&&n<=500));
+        const answerStart=raw.search(/^[ \t]*0*1[.)]?[ \t]*(?:answer[ \t]*:[ \t]*)?[A-D][ \t]*[-–—:]/im);
+        const questionText=answerStart>=0?raw.slice(0,answerStart):(answerHeading?raw.slice(0,answerHeading.index):raw);
         const questionLinesBeforeAnswerKey=questionCount(questionText);
-        const completeQuestionAnswerKey=questionLinesBeforeAnswerKey>=90&&answerNumbers.size>=90;
+        const hasAnswerKey=Boolean(answerHeading)||answerNumbers.size>=10;
+        const completeQuestionAnswerKey=questionLinesBeforeAnswerKey>=20&&answerNumbers.size>=20&&answerNumbers.size>=questionLinesBeforeAnswerKey*0.9;
         const candidate=q>=5||/past questions?|objective questions?|question bank|multiple choice/i.test(raw.slice(0,12000));
         if(candidate)bucketCandidateCount++;
-        allReports.push({...baseRecord,pages:parsed.numpages||0,text_chars:raw.length,numbered_question_lines:q,question_lines_before_answer_key:questionLinesBeforeAnswerKey,option_markers:options,answer_entries_estimate:a,answer_key_heading_found:Boolean(answerHeading),answer_key_entries:answerNumbers.size,complete_question_answer_key:completeQuestionAnswerKey,question_candidate:candidate,title:clean(key.split("/").pop()).slice(0,180)});
+        allReports.push({...baseRecord,pages:parsed.numpages||0,text_chars:raw.length,numbered_question_lines:q,question_lines_before_answer_key:questionLinesBeforeAnswerKey,option_markers:options,answer_entries_estimate:a,answer_key_heading_found:hasAnswerKey,answer_key_entries:answerNumbers.size,complete_question_answer_key:completeQuestionAnswerKey,question_candidate:candidate,title:clean(key.split("/").pop()).slice(0,180)});
       } catch(error) {
         pdfFailures++;
         allReports.push({...baseRecord,parse_error:String(error?.message||error).slice(0,180),question_candidate:false});
