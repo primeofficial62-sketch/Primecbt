@@ -53,7 +53,7 @@ test("academic level lookup uses columns that exist in the D1 schema", () => {
 
 test("unauthenticated registration fails closed before touching D1", async () => {
   const response = await handleStudentCourseRegistration(new Request("https://prime-cbt.name.ng/api/student-course-registration"), {
-    DB: { prepare() { throw new Error("D1 should not be reached"); } }
+    DB: { prepare() { throw new Error("D1 should not be reached"); }, batch() { throw new Error("D1 should not be reached"); } }
   });
   assert.equal(response.status, 401);
   assert.match((await response.json()).error, /Sign in/);
