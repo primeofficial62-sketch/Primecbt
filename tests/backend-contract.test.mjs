@@ -551,22 +551,25 @@ test('PDF explanations use a shared refundable daily allowance while Premium byp
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
 
-test('Practice reads its course identity from D1 and academic content counts from authenticated Turso', async () => {
+test('Practice course identity, topics and published question counts come from authenticated Turso', async () => {
   assert.match(admin, /async function extractAndSaveMaterialTopics\(/);
   assert.match(admin, /await extractAndSaveMaterialTopics\(mat, course, text\)/);
   assert.match(admin, /Uploaded course PDF content:/);
   assert.match(adminHtml, /uploaded PDFs/);
   assert.ok(practiceHtml.includes('/api/academic-courses'));
-  assert.ok(practiceHtml.includes('D1 course catalogue'));
   assert.ok(!practiceHtml.includes('sb.from('));
   assert.ok(!practiceHtml.includes('sb.rpc('));
   assert.ok(workerEntry.includes('handleAcademicCourses'));
   assert.ok(workerEntry.includes('/api/academic-courses'));
+  assert.ok(workerEntry.includes('handlePracticeQuestions'));
+  assert.ok(workerEntry.includes('/api/practice-questions'));
   assert.ok(academicCoursesHandler.includes('@libsql/client/web'));
+  assert.ok(academicCoursesHandler.includes('FROM courses c JOIN institutions i'));
   assert.ok(academicCoursesHandler.includes("course_topics WHERE course_id=? AND status='published'"));
-  assert.ok(academicCoursesHandler.includes("FROM courses c LEFT JOIN institutions i"));
-  assert.ok(academicCoursesHandler.includes("FROM questions WHERE status='published' GROUP BY course_id"));
-  assert.ok(academicCoursesHandler.includes("FROM course_topics WHERE status='published' GROUP BY course_id"));
+  assert.ok(academicCoursesHandler.includes("JOIN question_set_items qi ON qi.question_id=q.id"));
+  assert.ok(academicCoursesHandler.includes("qs.status='published'"));
+  assert.ok(!academicCoursesHandler.includes('env.DB.prepare'));
+  assert.ok(!practiceHtml.includes('sb.from('));
 });
 
 test('admin question generation resumes persisted course jobs after a page reload', async () => {
