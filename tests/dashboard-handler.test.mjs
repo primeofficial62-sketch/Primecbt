@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [dashboard, worker, home, profile, nav] = await Promise.all([
+const [dashboard, worker, home, profile, nav, studentProfile, academicDirectory, referrals] = await Promise.all([
   readFile(new URL('../src/handlers/dashboard.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../src/index.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
@@ -43,4 +43,12 @@ test('Shared navigation never creates or reads a session for the retired Supabas
   assert.match(nav, /sb-ndwoatgzmrsvedvgbrpe-auth-token/);
   assert.match(nav, /window\.PrimeAuth && window\.PrimeAuth\.client/);
   assert.doesNotMatch(nav, /ibuqvaqlkpcqqreybiec|sb_publishable_N2zd|createClient\(/);
+});
+
+test('D1-backed profile, academic directory and referral APIs verify only the current Auth project', () => {
+  for (const source of [studentProfile, academicDirectory, referrals]) {
+    assert.match(source, /ndwoatgzmrsvedvgbrpe\.supabase\.co/);
+    assert.match(source, /SUPABASE_AUTH_URL \|\| AUTH_URL/);
+    assert.doesNotMatch(source, /env\.SUPABASE_URL|env\.SUPABASE_PUBLISHABLE_KEY|ibuqvaqlkpcqqreybiec/);
+  }
 });
