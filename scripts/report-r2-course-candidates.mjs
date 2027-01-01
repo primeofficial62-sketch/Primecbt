@@ -26,3 +26,5 @@ try{
  console.log("COURSE_CODE_TITLE_EVIDENCE:",JSON.stringify(report));
  console.log("COURSES_CREATED: 0 (awaiting title and department validation)");
 }finally{await client.close();}
+
+// Read-only rerun to refresh the R2 evidence catalogue before course creation.
