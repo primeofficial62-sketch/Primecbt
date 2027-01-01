@@ -86,9 +86,14 @@ try{
   const key=String(doc.r2_key);
   const d1Rows=await d1Query("SELECT id,course_id,status,source_etag FROM material_registry WHERE storage_key="+sqlValue(key)+" LIMIT 1");
   const tursoRows=await turso.execute({sql:"SELECT id,course_id,status,source_etag FROM course_materials WHERE storage_key=? LIMIT 1",args:[key]});
-  if(!d1Rows.length){missingD1++;continue;}
-  if(!tursoRows.rows.length){missingTurso++;continue;}
-  const d1Row=d1Rows[0],tursoRow=tursoRows[0];
+  const d1Row=d1Rows[0]||null;
+  const tursoRow=Array.isArray(tursoRows.rows)?(tursoRows.rows[0]||null):null;
+  if(!d1Row){missingD1++;continue;}
+  if(!tursoRow){
+   missingTurso++;
+   console.log("TURSO_MATERIAL_ROW_UNAVAILABLE:",JSON.stringify({storage_key:key,rows_array:Array.isArray(tursoRows.rows),rows_length:tursoRows.rows?.length,columns:tursoRows.columns||[]}));
+   continue;
+  }
   if(normalizeEtag(d1Row.source_etag)!==normalizeEtag(doc.etag)||normalizeEtag(tursoRow.source_etag)!==normalizeEtag(doc.etag)){
    throw new Error("D1/Turso material ETag differs from the current R2 object: "+key);
   }
