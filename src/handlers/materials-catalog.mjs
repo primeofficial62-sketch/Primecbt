@@ -35,9 +35,11 @@ export async function handleMaterialsCatalog(request, env) {
     const secret = String(env.ADMIN_SESSION_SECRET || "");
     if (!secret) throw new HttpError(503, "PDF access is temporarily unavailable.");
     const result = await env.DB.prepare(
-      "SELECT id,title,storage_key,content_type,size_bytes,course_code_candidates_json,created_at " +
-      "FROM material_registry WHERE status='pending_review' AND course_id IS NULL " +
-      "ORDER BY title COLLATE NOCASE,id LIMIT 250"
+      "SELECT m.id,m.title,m.storage_key,m.content_type,m.size_bytes,m.course_code_candidates_json,m.created_at," +
+      "c.course_code,c.title AS course_title " +
+      "FROM material_registry m LEFT JOIN courses c ON c.id=m.course_id " +
+      "WHERE m.status='pending_review' " +
+      "ORDER BY COALESCE(c.course_code,''),m.title COLLATE NOCASE,m.id LIMIT 250"
     ).all();
     const isStudentMaterial = row => {
       const title = String(row.title || "");
@@ -59,7 +61,8 @@ export async function handleMaterialsCatalog(request, env) {
         size_bytes: Number(row.size_bytes || 0),
         course_code_candidates: candidates,
         created_at: row.created_at || null,
-        course: null
+        course: String(row.course_code || ""),
+        course_title: String(row.course_title || "")
       };
     });
     return json({ ok: true, count: materials.length, materials });
