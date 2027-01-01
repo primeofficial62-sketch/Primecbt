@@ -99,3 +99,35 @@ test("Durable Object recovery preserves the original examination deadline", asyn
   assert.match(durableObject, /body\.ends_at/);
   assert.match(durableObject, /Original examination timestamps are invalid/);
 });
+
+
+test("Durable Object submission lock is idempotent for one key and rejects competing keys", async () => {
+  const durableObject = await read("../src/durable-objects/prime-cbt.mjs");
+  const lock = durableObject.slice(durableObject.indexOf("async lockSubmission"), durableObject.indexOf("async finalise"));
+  assert.match(lock, /session\.status === "submitted"/);
+  assert.match(lock, /session\.status === "submitting"/);
+  assert.match(lock, /session\.submission_key !== key/);
+  assert.match(lock, /throw new Error\("Session is locked\."/);
+  assert.match(lock, /status='submitting',submission_key=\?/);
+  assert.match(lock, /WHERE attempt_id=\? AND owner_id=\? AND status='active'/);
+});
+
+test("Expired and locked sessions reject student writes but preserve final submission", async () => {
+  const durableObject = await read("../src/durable-objects/prime-cbt.mjs");
+  const answer = durableObject.slice(durableObject.indexOf("async answer"), durableObject.indexOf("async navigate"));
+  const navigate = durableObject.slice(durableObject.indexOf("async navigate"), durableObject.indexOf("async lockSubmission"));
+  assert.match(answer, /session\.status !== "active" && !finalSync/);
+  assert.match(answer, /Date\.now\(\) >= Date\.parse\(session\.ends_at\)/);
+  assert.match(answer, /body\.final_submission !== true/);
+  assert.match(navigate, /session\.status !== "active"/);
+  assert.match(navigate, /Date\.now\(\) >= Date\.parse\(session\.ends_at\)/);
+});
+
+test("Permanent D1 result and answer writes are committed as one batch before Durable Object finalisation", async () => {
+  const handler = await read("../src/handlers/practice-questions.mjs");
+  const submit = handler.slice(handler.indexOf("async function submitAttempt"), handler.indexOf("export async function handlePracticeQuestions"));
+  assert.match(submit, /await db\.batch\(statements\)/);
+  assert.match(submit, /SELECT result_id,status FROM practice_attempt_sessions/);
+  assert.ok(submit.indexOf("await db.batch(statements)") < submit.lastIndexOf('"/session/finalise"'));
+  assert.match(submit, /ON CONFLICT\(auth_user_id,submission_key\) DO NOTHING/);
+});
