@@ -31,7 +31,7 @@ const catalog=[
  {code:"CHM 202",title:"Introductory Analytical Chemistry",department:"Chemistry",evidence:["Official FUNAAB CHM 202 synopsis and R2 Introductory Analytical Chemistry materials"]},
  {code:"CHM 211",title:"Basic Inorganic Chemistry I",department:"Chemistry",evidence:["Official FUNAAB CHM 211 synopsis; conflicting organic CHM 211/221 assignment materials remain pending review"]},
  {code:"CHM 213",title:"Analytical Chemistry I",department:"Chemistry",evidence:["CHM 213 course contents"]},
- {code:"CHM 231",title:"Chemical Physics",department:"Chemistry",evidence:["2026/2027 FUNAAB Department of Pure and Applied Chemistry CHM 231 lecture notes and tutorial questions"]},
+ {code:"CHM 231",title:"Basic Physical Chemistry I",department:"Chemistry",evidence:["Official FUNAAB CHM 231 course synopsis: https://funaab.edu.ng/chm-231-course-synopsis/; official CHM course synopsis also lists Basic Physical Chemistry I"]},
  {code:"ENT 211",title:"Entrepreneurship and Innovation",department:"Entrepreneurial Studies",evidence:["ENT 211 course outline and lecture notes"]},
  {code:"FRM 211",title:"Introduction to Forestry Resources Management",department:"Forestry and Wildlife Management",aliases:["AGR 209","FRM 201","FWM 211"],evidence:["Official FUNAAB University Calendar 2019–2022; R2 module PDFs retained as source evidence"]},
  {code:"FWM 203",title:"Principles of Conservation in Tropical Africa",department:"Forestry and Wildlife Management",aliases:["WEM 203"],evidence:["FWM 203 / WEM 203 lecture modules"]},
