@@ -635,36 +635,10 @@
   <div class="genchip" id="genChip" hidden><i class="write-caret" aria-hidden="true"></i><span class="t" id="genChipT" aria-live="polite"></span></div>
   <div class="toast" id="toast" role="status"></div>
 
-<button id="rvReqBtn" onclick="sendReviewRequest()">📣 Ask all users for a review</button>
-
-<script>
-async function sendReviewRequest() {
-  if (!confirm('Email ALL opted-in users asking for a review?')) return;
-  const key = prompt('Admin key:');
-  if (!key) return;
-  const subject = prompt('Email subject (leave empty for default):') || '';
-  const intro = prompt('Message (leave empty for default):') || '';
-  const btn = document.getElementById('rvReqBtn');
-  btn.disabled = true; btn.textContent = 'Sending...';
-  try {
-    const r = await fetch('https://ibuqvaqlkpcqqreybiec.supabase.co/rest/v1/rpc/admin_send_review_request', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
-        Authorization: 'Bearer sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV'
-      },
-      body: JSON.stringify({ p_key: key, p_subject: subject, p_intro: intro })
-    });
-    const d = await r.json();
-    alert(d.ok ? 'Sent! Emails are going out now.'
-      : d.error === 'wrong_key' ? 'Wrong admin key.'
-      : d.error === 'sent_recently' ? 'Already sent in the last 10 minutes.'
-      : 'Failed.');
-  } catch { alert('Network error.'); }
-  btn.disabled = false; btn.textContent = '📣 Ask all users for a review';
-}
-</script>
+<div class="admin-notice" role="status" style="margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px">
+  <strong>Mass review-request email temporarily unavailable.</strong>
+  <p class="muted" style="margin:6px 0 0">This action previously called the retired database directly. It will return after it is connected to the approved email service and D1-backed admin controls.</p>
+</div>
 
 <script>
 (function () {
