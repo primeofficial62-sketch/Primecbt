@@ -61,11 +61,6 @@
   <script>
     /* ====== Shared PRIME Auth client; do not create a page-specific client. ====== */
 
-    const T = { profiles: 'profiles' };
-
-    // If the photo is saved as a file path in Supabase Storage, this is the bucket it lives in.
-    const AVATAR_BUCKET = 'avatars';
-
     /* ================================================================ */
 
     const $ = (id) => document.getElementById(id);
@@ -76,7 +71,6 @@
     let sb = null;
     let uid = null;
     let authUser = null;
-    let channel = null;
     let refreshTimer = null;
     let primaryRole = 'student';
     let refreshInFlight = false;
@@ -91,10 +85,24 @@
 
     function clearStatus() { $('statusBanner').hidden = true; }
 
+    async function d1Api(path, options = {}) {
+      if (!window.PrimeAuth || !window.PrimeAuth.client) throw new Error('Your secure sign-in service is unavailable.');
+      const { data, error } = await window.PrimeAuth.client.auth.getSession();
+      const token = data && data.session && data.session.access_token;
+      if (error || !token) throw new Error('Your session has expired. Please sign in again.');
+      const response = await fetch(path, { ...options, headers: {
+        ...(options.headers || {}), authorization: 'Bearer ' + token,
+        ...(options.body ? { 'content-type': 'application/json' } : {})
+      }});
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'The request could not be completed.');
+      return result;
+    }
+
+
     /* ---------- Photo: works with a full link, an uploaded image, or a Storage file path ---------- */
     function pickAvatar(p, meta) {
-      const v = p.avatar_url || p.avatar || p.photo_url || p.image_url || p.profile_image || p.picture ||
-                meta.avatar_url || meta.avatar || meta.picture || '';
+      const v = p.avatar_url || meta.avatar_url || meta.avatar || meta.picture || '';
       if (!v) return '';
       const raw = String(v).trim();
       let url = raw;
@@ -120,17 +128,17 @@
       const node = $('studentTags');
       if (!node) return;
       const meta = (authUser && authUser.user_metadata) || {};
-      const institutionRaw = String(p.institution || p.institution_name || p.school || meta.institution || meta.institution_name || meta.school || '').trim();
+      const institutionRaw = String(p.institution_name || meta.institution || meta.institution_name || meta.school || '').trim();
       const institution = /federal university of agriculture(?:,?\s*abeokuta)?|\bfunaab\b/i.test(institutionRaw) ? 'FUNAAB' : institutionRaw;
-      const collegeRaw = String(p.college_acronym || p.college_code || p.college || p.college_name || p.faculty || meta.college_acronym || meta.college_code || meta.college || meta.college_name || meta.faculty || '').trim();
+      const collegeRaw = String(p.faculty_name || meta.college_acronym || meta.college_code || meta.college || meta.college_name || meta.faculty || '').trim();
       const collegeMatch = collegeRaw.match(/\(([A-Z][A-Z0-9&-]{1,11})\)/);
       const college = collegeMatch ? collegeMatch[1] : (/^college of environmental resources management$/i.test(collegeRaw) ? 'COLERM' : collegeRaw);
-      const departmentRaw = String(p.department || p.department_name || meta.department || meta.department_name || '').trim();
+      const departmentRaw = String(p.department_name || meta.department || meta.department_name || '').trim();
       const department = /^wildlife and ecotourism management$/i.test(departmentRaw) ? 'WEM' : departmentRaw;
-      const levelRaw = String(p.level || p.study_level || p.academic_level || meta.level || meta.study_level || meta.academic_level || '').trim();
+      const levelRaw = String(p.academic_level_name || meta.level || meta.study_level || meta.academic_level || '').trim();
       const level = levelRaw && /\blevel\b/i.test(levelRaw) ? levelRaw : (levelRaw ? levelRaw.replace(/\s*L$/i, '') + ' Level' : '');
       const isFunaab = /funaab|federal university of agriculture|abeokuta/i.test(institution);
-      const semester = String(p.semester || p.current_semester || meta.semester || meta.current_semester || (isFunaab ? 'First Semester' : '')).trim();
+      const semester = String(p.semester || meta.semester || meta.current_semester || '').trim();
       const values = [institution, college, department, level, semester].filter(Boolean);
       node.replaceChildren();
       values.forEach((value, index) => {
@@ -144,15 +152,14 @@
 
     function renderAcademicInfo(p) {
       const meta = (authUser && authUser.user_metadata) || {};
-      const university = p.institution || p.institution_name || p.school || meta.institution || meta.institution_name || meta.school || '';
-      const department = p.department || p.department_name || meta.department || meta.department_name || '';
-      const levelRaw = p.level || p.study_level || p.academic_level || meta.level || meta.study_level || meta.academic_level || '';
+      const university = p.institution_name || '';
+      const department = p.department_name || '';
+      const levelRaw = p.academic_level_name || '';
       const level = levelRaw ? (/\\blevel\\b/i.test(String(levelRaw)) ? String(levelRaw) : String(levelRaw).replace(/\\s*L$/i, '') + ' Level') : '';
       $('academicUniversity').textContent = university || 'University not added';
       $('academicDeptLevel').textContent = [department, level].filter(Boolean).join(' • ') || 'Department and level not added';
       $('academicEmpty').hidden = Boolean(university || department || level);
-      const verified = p.is_verified === true || p.student_verified === true || p.verified_student === true ||
-        p.verified === true || String(p.verification_status || p.student_verification_status || '').toLowerCase() === 'verified' ||
+      const verified = String(p.verification_status || '').toLowerCase() === 'verified' ||
         !!(authUser && authUser.app_metadata && authUser.app_metadata.student_verified === true);
       $('verifiedBadge').hidden = !verified;
     }
@@ -169,42 +176,10 @@
       badge.setAttribute('aria-label', 'Current plan: ' + label);
     }
 
-    // The subscription ledger is the source of truth for paid plan labels.
-    // Do not use pro_status() or plan_tier() here: tester access can expose
-    // preview entitlements without an actual Pro/Elite subscription.
+    // Subscription cutover is handled in the dedicated subscription phase; do not query application tables through Auth.
     async function refreshProfilePlanBadge() {
-      if (!sb || !uid) return;
       const badge = $('profilePlanBadge');
-      let tier = 'basic';
-      try {
-        const { data: launchAccess, error: launchError } = await sb.rpc('premium_access_status');
-        if (launchError) throw launchError;
-        if (!launchAccess || (launchAccess.launch_mode !== 'live' && launchAccess.is_test !== true)) {
-          if (badge) badge.hidden = true;
-          return;
-        }
-        const { data: subscription, error } = await sb.from('pro_subscriptions')
-          .select('plan_code,status,ends_at,created_at')
-          .eq('user_id', uid)
-          .eq('status', 'active')
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (error) throw error;
-        const current = subscription &&
-          (!subscription.ends_at || Date.parse(subscription.ends_at) > Date.now());
-        if (current) {
-          tier = subscription.plan_code === 'premium_3m' ? 'elite' : 'pro';
-        } else {
-          // Preserve explicitly granted Unlimited access as the Elite badge.
-          if (!launchError && launchAccess && launchAccess.is_unlimited === true) tier = 'elite';
-        }
-      } catch (error) {
-        if (badge) badge.hidden = true;
-        console.warn('[profile] current plan badge could not be refreshed:', error);
-        return;
-      }
-      setProfilePlanBadge(tier);
+      if (badge) badge.hidden = true;
     }
 
     function renderFromAuthOnly() {
@@ -222,61 +197,27 @@
       if (refreshInFlight) { refreshQueued = true; return; }
       refreshInFlight = true;
       try {
-        // getSession() already supplied the authenticated user during init.
-        // Avoid a second auth network round-trip on every profile refresh.
-        const { data: pData, error: profileError } = await sb.from(T.profiles)
-          .select('*')
-          .eq('id', uid).maybeSingle()
-          .abortSignal(AbortSignal.timeout(8000));
-        if (profileError) {
-          console.error('[profile] profile query failed:', profileError);
-          showStatus('Your profile details could not be loaded. Please retry.');
-          return;
-        }
-        const p = pData || {};
+        const result = await d1Api('/api/student-profile');
+        if (result.source !== 'd1' || !result.profile) throw new Error('The D1 student profile could not be verified.');
+        const p = result.profile;
         const meta = (authUser && authUser.user_metadata) || {};
-        const name = p.full_name || p.name || p.display_name || meta.full_name || meta.name ||
+        const name = p.display_name || meta.full_name || meta.name ||
           ((authUser && authUser.email) || '').split('@')[0] || 'Student';
-
-        // Paint the profile as soon as its own record arrives. Role status is
-        // supplementary and must never delay the visible profile.
-        $('roleChip').textContent = primaryRole.replace(/_/g, ' ');
+        $('roleChip').hidden = true;
         setAvatar(name, pickAvatar(p, meta));
         $('profileName').textContent = name;
         $('profileMeta').textContent = (authUser && authUser.email) || '';
-        refreshProfilePlanBadge();
         renderAcademicInfo(p);
-        try {
-          const savedCourses = await sb.from('student_department_courses').select('course_id').eq('user_id', uid);
-          if (savedCourses.error) throw savedCourses.error;
-          const uniqueCourseIds = new Set((savedCourses.data || []).map(row => row.course_id).filter(Boolean));
-          $('courseCount').textContent = uniqueCourseIds.size + (uniqueCourseIds.size === 1 ? ' course' : ' courses');
-        } catch (courseError) {
-          console.warn('[profile] saved course count unavailable:', courseError);
-          $('courseCount').textContent = 'View courses';
-        }
-
+        renderStudentTags(p);
+        $('courseCount').textContent = 'View courses';
         $('profileHeader').classList.remove('is-loading');
         clearStatus();
-
-        sb.rpc('role_system_access_status')
-          .then(({ data: roleData, error: roleError }) => {
-            if (!roleError && roleData && roleData.primary_role) {
-              primaryRole = String(roleData.primary_role).toLowerCase();
-              $('roleChip').textContent = primaryRole.replace(/_/g, ' ');
-              renderAcademicInfo(p);
-            }
-          })
-          .catch(roleErr => console.warn('[profile] role status unavailable:', roleErr));
       } catch (err) {
-        console.error('[profile] load failed:', err);
-        showStatus('Your profile could not be refreshed. Please try again.');
+        console.error('[profile] D1 profile load failed:', err);
+        showStatus((err && err.message) || 'Your profile could not be refreshed. Please try again.');
       } finally {
         refreshInFlight = false;
-        if (refreshQueued) {
-          refreshQueued = false;
-          scheduleRefresh();
-        }
+        if (refreshQueued) { refreshQueued = false; scheduleRefresh(); }
       }
     }
 
@@ -287,18 +228,8 @@
     }
 
     function subscribeRealtime() {
-      try {
-        channel = sb.channel('profile-' + uid)
-          .on('postgres_changes',
-            { event: '*', schema: 'public', table: T.profiles, filter: `id=eq.${uid}` }, scheduleRefresh)
-          .on('postgres_changes',
-            { event: '*', schema: 'public', table: 'pro_subscriptions', filter: `user_id=eq.${uid}` }, refreshProfilePlanBadge)
-          .subscribe((status, err) => {
-            if (status === 'CHANNEL_ERROR') console.error('[profile] realtime error:', err);
-          });
-      } catch (e) {
-        console.error('[profile] realtime failed to start:', e);
-      }
+      // D1 is the profile source of truth. Refresh on visibility/pageshow instead of
+      // subscribing to the retired application-data realtime channel.
     }
 
     async function init() {
@@ -317,28 +248,9 @@
         authUser = session.user;
         uid = authUser.id;
 
-        // Staff accounts have their own profile workspace and must never see the student profile layout.
-        const roleResult = await sb.rpc('role_system_access_status');
-        if (roleResult.error) throw roleResult.error;
-        primaryRole = String(roleResult.data?.primary_role || 'student').toLowerCase();
-        if (primaryRole !== 'student') {
-          window.location.replace('staff-profile.html');
-          return;
-        }
-
-        // Show Premium only when the server-side launch mode permits plan management.
-        const premiumGate = await sb.rpc('pro_status');
-        if (!premiumGate.error && premiumGate.data &&
-            premiumGate.data.can_manage === true &&
-            (premiumGate.data.premium_mode === 'live' ||
-             (premiumGate.data.premium_mode === 'test' &&
-              (premiumGate.data.is_tester === true || premiumGate.data.is_preview === true)))) {
-          $('premiumTestShortcut').hidden = false;
-        }
-
         renderFromAuthOnly();
+        $('premiumTestShortcut').hidden = true;
         await loadAll();
-        subscribeRealtime();
 
         $('signOutButton').addEventListener('click', async function () {
           this.disabled = true;
