@@ -1,5 +1,5 @@
 import { createClient } from "@libsql/client";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
 const accountId=process.env.CLOUDFLARE_ACCOUNT_ID,apiToken=process.env.CLOUDFLARE_API_TOKEN,databaseId=process.env.PRIME_CBT_D1_ID;
 const tursoUrl=process.env.TURSO_DATABASE_URL,tursoToken=process.env.TURSO_AUTH_TOKEN;
 if(!accountId||!apiToken||!databaseId||!tursoUrl||!tursoToken)throw new Error("Missing required D1/Turso credentials.");
@@ -157,6 +157,25 @@ try{
  console.log("TURSO_MATERIALS_TOTAL:",Number(tursoSummary.rows[0]?.total||0));
  console.log("DUPLICATE_COURSE_LINKS_CLEARED:",duplicateCourseLinksCleared);
  if(Number(d1Summary[0]?.mapped||0)!==Number(tursoSummary.rows[0]?.mapped||0))throw new Error("D1/Turso total mapped material counts do not match after reconciliation.");
+ const d1Unassigned=await d1Query("SELECT id,storage_key,status,course_code_candidates_json FROM material_registry WHERE status='pending_review' AND course_id IS NULL");
+ const docByKey=new Map(docs.map(doc=>[String(doc.r2_key),doc]));
+ const unassignedReport=d1Unassigned.map(row=>{
+  const doc=docByKey.get(String(row.storage_key))||{};
+  return {
+   material_id:String(row.id),
+   storage_key:String(row.storage_key),
+   filename:String(doc.filename||String(row.storage_key).split("/").pop()),
+   course_code_candidates:doc.candidates||[],
+   candidate_codes:(()=>{try{return JSON.parse(row.course_code_candidates_json||"[]");}catch(_){return [];}})(),
+   parsed:!doc.parse_error,
+   parse_error:doc.parse_error||null,
+   size_bytes:Number(doc.size_bytes||0)
+  };
+ });
+ await mkdir("artifacts",{recursive:true});
+ await writeFile("artifacts/r2-unassigned-material-review.json",JSON.stringify({generated_at:new Date().toISOString(),count:unassignedReport.length,materials:unassignedReport},null,2));
+ console.log("UNASSIGNED_REVIEW_ARTIFACT: artifacts/r2-unassigned-material-review.json");
+ console.log("UNASSIGNED_REVIEW_COUNT:",unassignedReport.length);
  console.log("D1_TURSO_MAPPING_PARITY_VERIFIED:",true);
  console.log("LINKS_BY_COURSE:",JSON.stringify(linkedByCode));
  console.log("MATERIAL_STATUS_UNCHANGED_PENDING_REVIEW:",true);
