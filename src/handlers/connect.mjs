@@ -80,6 +80,23 @@ export async function handleConnect(request,env){
    if(!existing)await db.prepare("INSERT INTO connect_group_members(group_id,user_id) VALUES(?,?)").bind(id,uid).run();
    return json({ok:true});
   }
+  if(action==="update_group"){
+   const id=String(body.group_id||"");if(!validId(id))throw new HttpError(400,"Invalid group.");
+   const member=await db.prepare("SELECT role FROM connect_group_members WHERE group_id=? AND user_id=?").bind(id,uid).first();if(!member||!["owner","admin","moderator"].includes(member.role))throw new HttpError(403,"Only group administrators can change these settings.");
+   const allowed=["name","description","visibility","cover_image_url","allow_member_invites","send_messages_mode","attachments_mode","polls_mode","allow_mentions_all","disappearing_seconds"];
+   const values={};for(const key of allowed)if(Object.prototype.hasOwnProperty.call(body,key))values[key]=body[key];
+   if(values.name!==undefined){values.name=String(values.name).trim();if(values.name.length<2||values.name.length>90)throw new HttpError(400,"Group name must be 2–90 characters.");}
+   if(values.visibility!==undefined&& !["public","private"].includes(values.visibility))throw new HttpError(400,"Invalid group visibility.");
+   if(values.send_messages_mode!==undefined&&!["all","admins"].includes(values.send_messages_mode))throw new HttpError(400,"Invalid message permission.");
+   if(values.attachments_mode!==undefined&&!["all","admins","none"].includes(values.attachments_mode))throw new HttpError(400,"Invalid attachment permission.");
+   if(values.polls_mode!==undefined&&!["all","admins","none"].includes(values.polls_mode))throw new HttpError(400,"Invalid poll permission.");
+   if(values.allow_member_invites!==undefined)values.allow_member_invites=values.allow_member_invites?1:0;
+   if(values.allow_mentions_all!==undefined)values.allow_mentions_all=values.allow_mentions_all?1:0;
+   if(values.disappearing_seconds!==undefined)values.disappearing_seconds=Math.max(0,Math.min(2592000,Number(values.disappearing_seconds)||0));
+   const keys=Object.keys(values);if(!keys.length)throw new HttpError(400,"No group settings were supplied.");
+   await db.prepare("UPDATE connect_groups SET "+keys.map(k=>k+"=?").join(",")+",updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(...keys.map(k=>values[k]),id).run();
+   const updated=await db.prepare("SELECT * FROM connect_groups WHERE id=?").bind(id).first();return json({data:updated});
+  }
   if(action==="leave_group"){
    const id=String(body.group_id||"");
    await db.prepare("DELETE FROM connect_group_members WHERE group_id=? AND user_id=? AND role<>'owner'").bind(id,uid).run();
