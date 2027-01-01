@@ -320,7 +320,7 @@ export async function handlePracticeQuestions(request,env){
       if(requestedMode==="topic"){
         const topicId=String(url.searchParams.get("topic_id")||"").trim();
         if(!topicId)throw new HttpError(400,"A topic ID is required.");
-        const ids=await client.execute({sql:"SELECT DISTINCT q.id FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.topic_id=? AND q.status='published' AND qs.status='published' ORDER BY q.id LIMIT 500",args:[courseId,topicId]});
+        const ids=await client.execute({sql:"SELECT DISTINCT q.id FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id JOIN course_topics t ON t.id=? AND t.course_id=q.course_id AND t.status='published' WHERE q.course_id=? AND (q.topic_id=t.id OR qs.topic_id=t.id) AND q.status='published' AND qs.status='published' ORDER BY q.id LIMIT 500",args:[topicId,courseId]});
         const questionIds=ids.rows.map(row=>String(row.id));
         return json({ok:true,mode:"topic",question_ids:questionIds,available_count:questionIds.length,limit,message:questionIds.length?"Reviewed questions for this topic are ready.":"No reviewed questions are mapped to this topic yet."});
       }
