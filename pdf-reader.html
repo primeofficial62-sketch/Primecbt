@@ -494,7 +494,7 @@
     }
     function cachedReaderToolsUserId() {
       try {
-        const session = JSON.parse(localStorage.getItem('sb-ibuqvaqlkpcqqreybiec-auth-token') || 'null');
+        const session = JSON.parse(localStorage.getItem('sb-ndwoatgzmrsvedvgbrpe-auth-token') || 'null');
         return session && session.user && typeof session.user.id === 'string' ? session.user.id : null;
       } catch { return null; }
     }
