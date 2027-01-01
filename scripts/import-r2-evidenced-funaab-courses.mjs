@@ -20,7 +20,7 @@ const catalog=[
  {code:"AEM 201",title:"Principles of Agricultural Economics",department:"Agricultural Economics and Farm Management",evidence:["AEM 201 lecture PPT","AEM 201 summary and past questions"]},
  {code:"AEM 301",title:"Production Economics",department:"Agricultural Economics and Farm Management",evidence:["Official FUNAAB AEM 301 course synopsis and 2019–2022 University Calendar; conflicting student-created AEM 301 extension pack remains unlinked for review"]},
  {code:"AGR 207",title:"Introduction to General Agriculture",department:null,aliases:["AGR 201"],evidence:["AGR 201 course summary and practice questions","AGR 207 PDF; canonical mapping retained from PRIME CBT course decisions"]},
- {code:"ANP 101",title:"Introductory Animal Physiology",department:"Animal Physiology",evidence:["ANP 101 Summary and CBT Practice Questions"]},
+ {code:"ANP 101",title:"Introductory Animal Physiology I",department:"Animal Physiology",evidence:["Official FUNAAB ANP 101 departmental synopsis; common B.Agric. 100-level course"]},
  {code:"ANP 102",title:"Introductory Animal Physiology II",department:"Animal Physiology",evidence:["Official FUNAAB ANP 102 course synopsis; R2 digestion notes are a topic resource"]},
  {code:"ANS 263",title:"Fundamentals of Pasture Production and Utilization",department:"Pasture and Range Management",evidence:["ANS 263 lecture note"]},
  {code:"BIO 101",title:"General Biology I",department:null,evidence:["BIO 101 course-title pages and lecture notes"]},
