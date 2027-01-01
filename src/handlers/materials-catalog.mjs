@@ -11,9 +11,9 @@ class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 async function authenticate(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) throw new HttpError(401, "Sign in to view course materials.");
-  const url = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\\/$/, "");
+  const url = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
   const publicKey = String(env.SUPABASE_AUTH_PUBLISHABLE_KEY || "");
   if (!publicKey) throw new HttpError(503, "Authentication verification is temporarily unavailable.");
   const response = await fetch(url + "/auth/v1/user", {
@@ -24,7 +24,7 @@ async function authenticate(request, env) {
   if (!response.ok || !user?.id) throw new HttpError(401, "Your session could not be verified. Please sign in again.");
   return user;
 }
-const safeCourseMaterialKey = value => /^course-materials\\/[A-Za-z0-9_-]+\\.pdf$/i.test(String(value || ""));
+const safeCourseMaterialKey = value => /^course-materials\/[A-Za-z0-9_-]+\.pdf$/i.test(String(value || ""));
 const signRead = (secret, key) => crypto.createHmac("sha256", secret).update("read|" + key).digest("hex");
 
 function toStudentMaterial(row, secret) {
@@ -32,7 +32,7 @@ function toStudentMaterial(row, secret) {
   if (!safeCourseMaterialKey(key)) return null;
   return {
     id: String(row.id),
-    title: String(row.title || "PDF learning resource").replace(/\\s+/g, " ").trim().slice(0, 180),
+    title: String(row.title || "PDF learning resource").replace(/\s+/g, " ").trim().slice(0, 180),
     course: String(row.course_code || ""),
     course_id: String(row.course_id || ""),
     course_title: String(row.course_title || ""),
