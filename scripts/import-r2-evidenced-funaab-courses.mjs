@@ -41,8 +41,8 @@ const catalog=[
  {code:"ICH 201",title:"Forensic Chemistry",department:"Chemistry",evidence:["ICH 201 Forensic Chemistry notes"]},
  {code:"ICH 241",title:"Colour Chemistry and Technology",department:"Chemistry",evidence:["ICH 241 lecture material"]},
  {code:"ICH 243",title:"Agrochemical Industries",department:"Chemistry",evidence:["ICH 243 lecture material"]},
- {code:"MTS 101",title:"Algebra and Trigonometry",department:"Mathematics",evidence:["MTS 101 past questions and answers"]},
- {code:"MTS 105",title:"Set Theory",department:"Mathematics",evidence:["MTS 100 / MTS 105 question and answer pack"]},
+ {code:"MTS 101",title:"Algebra",department:"Mathematics",evidence:["Official FUNAAB MTS 101 synopsis; 100-question R2 pack titled Algebra and Trigonometry remains draft for MTS 102 content review"]},
+ {code:"MTS 105",title:"Algebra and Trigonometry for Biological Sciences",department:"Mathematics",evidence:["Official FUNAAB MTS 105 synopsis; Set Theory is a topic in the course, not its official title"]},
  {code:"PRM 263",title:"Pasture Management",department:"Pasture and Range Management",evidence:["PRM 263 100 questions and answers"]},
  {code:"STS 201",title:"Introduction to Statistics",department:"Statistics",aliases:["STA 201"],evidence:["STS 201 course outline and merged lecture PDF; canonical mapping retained from PRIME CBT course decisions"]}
 ];
