@@ -107,9 +107,40 @@ async function rows(db, sql, values = []) {
 async function execute(db, sql, values = []) {
   return db.prepare(sql).bind(...values).run();
 }
+async function createD1Notifications(opts, db) {
+  const method = String((opts && opts.method) || 'GET').toUpperCase();
+  if (method !== 'POST') fail('D1 notifications only support POST from the Admin API.', 405);
+  const input = Array.isArray(opts.body) ? opts.body : [opts.body];
+  if (!input.length || input.length > 500) fail('Invalid D1 notification batch.');
+  const saved = [];
+  for (const raw of input) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('Expected a notification object.');
+    const recipient = String(raw.recipient_auth_user_id || raw.user_id || '').trim();
+    const title = String(raw.title || '').trim();
+    const body = String(raw.body || raw.message || '').trim();
+    const type = String(raw.notification_type || raw.type || 'system').trim();
+    if (!recipient || recipient.length > 200 || !title || title.length > 240 || body.length > 4000 || !/^[a-z0-9_-]{1,40}$/i.test(type)) {
+      fail('Notification recipient, title, body or type is invalid.');
+    }
+    const id = String(raw.id || crypto.randomUUID());
+    const readAt = raw.read_at || (raw.is_read ? new Date().toISOString() : null);
+    const metadata = Object.assign({}, raw.metadata_json && typeof raw.metadata_json === 'object' ? raw.metadata_json : {}, {
+      action_url: typeof raw.action_url === 'string' ? raw.action_url.slice(0, 500) : null,
+      send_email: false
+    });
+    await execute(db,
+      'INSERT INTO notifications (id, recipient_auth_user_id, notification_type, title, body, read_at, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [id, recipient, type, title, body, readAt, JSON.stringify(metadata)]
+    );
+    saved.push({ id, user_id: recipient, title, body, type, is_read: Boolean(readAt), send_email: false, action_url: metadata.action_url });
+  }
+  return response(saved, 201);
+}
+
 async function adminD1(path, opts, db) {
   if (!db || typeof db.prepare !== 'function') fail('Cloudflare D1 binding DB is unavailable.', 503);
   const url = new URL(path, 'https://d1.internal');
+  if (url.pathname === '/rest/v1/notifications') return createD1Notifications(opts || {}, db);
   const match = url.pathname.match(/^\/rest\/v1\/([a-z_]+)$/);
   if (!match || !Object.prototype.hasOwnProperty.call(TABLES, match[1])) return null;
   const table = match[1], storageTable = table === 'learning_progress' ? 'learning_lesson_progress' : table, columns = TABLES[table], method = String((opts && opts.method) || 'GET').toUpperCase();
