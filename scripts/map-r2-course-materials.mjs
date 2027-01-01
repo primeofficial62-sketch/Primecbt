@@ -180,6 +180,7 @@ const courseByCode=new Map();
    storage_key:String(row.storage_key),
    filename:String(doc.filename||String(row.storage_key).split("/").pop()),
    course_code_candidates:doc.candidates||[],
+   catalogue_matches:(doc.candidates||[]).map(candidate=>({code:String(candidate.code||""),filename_match:Boolean(candidate.filename_match),body_occurrences:Number(candidate.body_occurrences||0),courses:(courseByCode.get(norm(candidate.code))||[]).map(course=>({id:course.id,code:course.code}))})),
    candidate_codes:(()=>{try{return JSON.parse(row.course_code_candidates_json||"[]");}catch(_){return [];}})(),
    parsed:!doc.parse_error,
    parse_error:doc.parse_error||null,
