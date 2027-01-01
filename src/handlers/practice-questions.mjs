@@ -1,49 +1,190 @@
 import { createClient } from "@libsql/client/web";
 
+const AUTH_URL = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+const AUTH_KEY = "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
 });
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
+const safeId = value => /^[a-zA-Z0-9_-]{8,100}$/.test(String(value || ""));
 async function authenticate(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
   if (!token) throw new HttpError(401, "Sign in to access Practice.");
-  const url = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_AUTH_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
+  const url = String(env.SUPABASE_AUTH_URL || AUTH_URL).replace(/\\/$/, "");
+  if (url !== AUTH_URL) throw new HttpError(503, "Authentication is not configured for the current PRIME CBT project.");
+  const key = String(env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || AUTH_KEY);
   const response = await fetch(url + "/auth/v1/user", { headers: { apikey: key, Authorization: "Bearer " + token }, signal: AbortSignal.timeout(9000) });
   const user = await response.json().catch(() => null);
   if (!response.ok || !user?.id) throw new HttpError(401, "Your sign-in session could not be verified.");
   return user;
 }
-export async function handlePracticeQuestions(request, env) {
-  let client;
-  try {
-    if (request.method !== "GET") throw new HttpError(405, "Method not allowed.");
-    await authenticate(request, env);
-    const url = new URL(request.url);
-    const courseId = String(url.searchParams.get("course_id") || "").trim();
-    if (!courseId) throw new HttpError(400, "A course ID is required.");
-    const databaseUrl = String(env.TURSO_DATABASE_URL || "");
-    const authToken = String(env.TURSO_AUTH_TOKEN || "");
-    if (!databaseUrl.startsWith("libsql://") || !authToken) throw new HttpError(503, "The academic content database is not configured.");
-    client = createClient({ url: databaseUrl, authToken });
-    const course = await client.execute({
-      sql: "SELECT c.id,c.status FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND i.status='active' LIMIT 1",
-      args: [courseId]
+const parse = (value, fallback = {}) => { try { return JSON.parse(String(value || "")); } catch { return fallback; } };
+async function studentAccess(db, user) {
+  const profile = await db.prepare("SELECT sp.auth_user_id,sp.institution_id,sp.profile_status,sp.deleted_at,i.slug AS institution_slug FROM student_profiles sp LEFT JOIN institutions i ON i.id=sp.institution_id WHERE sp.auth_user_id=?1 LIMIT 1").bind(user.id).first();
+  if (!profile || profile.profile_status !== "active" || profile.deleted_at) throw new HttpError(403, "Complete an active student profile before starting Practice.");
+  const now = new Date().toISOString();
+  const subscription = await db.prepare("SELECT plan_code FROM subscriptions WHERE auth_user_id=?1 AND status='active' AND (starts_at IS NULL OR starts_at<=?2) AND (ends_at IS NULL OR ends_at>?2) ORDER BY COALESCE(ends_at,'9999-12-31T23:59:59.999Z') DESC,created_at DESC LIMIT 1").bind(user.id, now).first();
+  const unlimited = await db.prepare("SELECT user_id FROM premium_unlimited_users WHERE user_id=?1 OR (?2<>'' AND lower(email)=lower(?2)) LIMIT 1").bind(user.id, String(user.email || "")).first().catch(() => null);
+  const tier = ["basic","pro","elite"].includes(String(subscription?.plan_code || "").toLowerCase()) ? String(subscription.plan_code).toLowerCase() : "basic";
+  return { profile, tier, unlimited: Boolean(unlimited) };
+}
+function optionIndex(correct, options) {
+  const raw = String(correct ?? "").trim();
+  if (!raw) return -1;
+  const normalized = raw.toLowerCase().replace(/[.)：:]$/, "").trim();
+  let index = options.findIndex(o => String(o.option_key).toLowerCase() === normalized);
+  if (index < 0) index = options.findIndex(o => String(o.option_key).toLowerCase() === normalized.toUpperCase().toLowerCase());
+  if (index < 0) index = options.findIndex(o => String(o.option_text).trim().toLowerCase() === raw.toLowerCase());
+  if (index < 0 && /^[1-9]$/.test(raw)) index = Number(raw) - 1;
+  return index >= 0 && index < options.length ? index : -1;
+}
+async function getCourse(client, courseId, institutionSlug) {
+  const result = await client.execute({
+    sql: "SELECT c.id,c.course_code,c.title,c.status,i.slug AS institution_slug,i.status AS institution_status FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.id=? LIMIT 1",
+    args: [courseId]
+  });
+  const row = result.rows[0];
+  if (!row || row.institution_status !== "active") throw new HttpError(404, "This course is not available in the academic catalogue.");
+  if (!institutionSlug || String(row.institution_slug) !== String(institutionSlug)) throw new HttpError(403, "This course does not belong to your registered institution.");
+  if (row.status !== "active") throw new HttpError(409, "This course is awaiting academic review.");
+  return row;
+}
+async function loadPublishedQuestions(client, courseId, mode, requestedLimit) {
+  const types = mode === "mock" ? ["mock_exam","practice","past_questions"] : ["practice","quiz","revision","past_questions","mock_exam"];
+  const placeholders = types.map(() => "?").join(",");
+  const sets = await client.execute({sql:"SELECT id FROM question_sets WHERE course_id=? AND status='published' AND set_type IN ("+placeholders+") ORDER BY created_at,id",args:[courseId,...types]});
+  if (!sets.rows.length) return [];
+  const ids = sets.rows.map(x => String(x.id));
+  const inList = ids.map(() => "?").join(",");
+  const rows = await client.execute({
+    sql:"SELECT DISTINCT q.id,q.question_text,q.correct_answer,q.explanation,q.marks,q.metadata_json FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND qs.id IN ("+inList+") ORDER BY q.id",
+    args:[courseId,...ids]
+  });
+  const selected = rows.rows.slice(0, Math.max(1,Math.min(100,requestedLimit)));
+  const questions = [];
+  for (const row of selected) {
+    const optionRows = await client.execute({sql:"SELECT option_key,option_text FROM question_options WHERE question_id=? ORDER BY sort_order,option_key",args:[String(row.id)]});
+    const options = optionRows.rows.map(o=>({option_key:String(o.option_key),option_text:String(o.option_text)}));
+    const correctIndex = optionIndex(row.correct_answer,options);
+    if (options.length < 2 || correctIndex < 0) continue;
+    const metadata = parse(row.metadata_json,{});
+    questions.push({
+      id:String(row.id),question:String(row.question_text || ""),options,
+      correct_index:correctIndex,correct_answer:String(options[correctIndex].option_key),
+      explanation:String(row.explanation || ""),marks:Number(row.marks || 1),
+      image_url:typeof metadata.image_url==="string" ? metadata.image_url : null,
+      svg:typeof metadata.svg==="string" ? metadata.svg : null
     });
-    if (!course.rows.length) throw new HttpError(404, "This course is not in the academic catalogue.");
-    if (String(course.rows[0].status) !== "active") return json({ ok: true, ready: false, questions: [], message: "This course is awaiting academic review." });
-    const sets = await client.execute({
-      sql: "SELECT qs.id,qs.title,qs.set_type FROM question_sets qs WHERE qs.course_id=? AND qs.status='published' ORDER BY qs.created_at,qs.id",
-      args: [courseId]
-    });
-    if (!sets.rows.length) return json({ ok: true, ready: false, questions: [], message: "There are no reviewed and published question sets for this course yet." });
-    // Do not release questions until D1 exam-attempt transactions are connected.
-    return json({ ok: true, ready: false, questions: [], message: "The reviewed question bank is present; secure D1 exam-attempt handling is not yet enabled." });
-  } catch (error) {
-    const status = error instanceof HttpError ? error.status : 500;
-    if (status === 500) console.error("PRIME practice question lookup failed:", error?.message || String(error));
-    return json({ ok: false, error: error instanceof HttpError ? error.message : "Practice questions are temporarily unavailable." }, status);
-  } finally {
-    if (client) { try { await client.close(); } catch (_) {} }
   }
+  return questions;
+}
+function publicQuestion(q) {
+  return { id:q.id, question:q.question, options:q.options.map(o=>o.option_text), image_url:q.image_url || null, svg:q.svg || null };
+}
+async function startAttempt(request, env, user, body) {
+  const db=env.DB;
+  if(!db?.prepare) throw new HttpError(503,"The D1 examination service is unavailable.");
+  const courseId=String(body.course_id||"").trim(), attemptId=String(body.attempt_id||"");
+  if(!courseId||!safeId(attemptId)) throw new HttpError(400,"A valid course and attempt ID are required.");
+  const mode=body.mode==="mock"?"mock":"practice";
+  const access=await studentAccess(db,user);
+  const prior=await db.prepare("SELECT id,course_id,exam_mode,status,snapshot_json,answers_json,started_at,expires_at,result_id FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(attemptId,user.id).first();
+  if(prior){
+    if(prior.course_id!==courseId||prior.exam_mode!==mode) throw new HttpError(409,"This attempt ID is already assigned to another session.");
+    if(prior.status!=="in_progress") throw new HttpError(409,"This examination session has already ended.");
+    if(Date.parse(prior.expires_at)<=Date.now()) throw new HttpError(409,"This examination session has expired.");
+    const snap=parse(prior.snapshot_json,[]);
+    return {ok:true,session_id:prior.id,started_at:prior.started_at,expires_at:prior.expires_at,questions:snap.map(publicQuestion),answers:parse(prior.answers_json,{}),resumed:true,plan_tier:access.tier};
+  }
+  let client;
+  try{
+    const url=String(env.TURSO_DATABASE_URL||""),token=String(env.TURSO_AUTH_TOKEN||"");
+    if(!url.startsWith("libsql://")||!token) throw new HttpError(503,"The academic question bank is not configured.");
+    client=createClient({url,authToken:token});
+    const course=await getCourse(client,courseId,access.profile.institution_slug);
+    const requested=access.tier==="basic"&&!access.unlimited?10:Math.max(1,Math.min(100,Number(body.limit)||50));
+    const questions=await loadPublishedQuestions(client,courseId,mode,requested);
+    if(!questions.length) throw new HttpError(409,"There are no reviewed and published questions with verified answer keys for this course yet.");
+    const now=new Date(),startedAt=now.toISOString(),expiresAt=new Date(now.getTime()+3*60*60*1000).toISOString();
+    const snapshot=JSON.stringify(questions);
+    await db.prepare("INSERT INTO practice_attempt_sessions(id,auth_user_id,course_id,course_code,exam_mode,status,snapshot_json,answers_json,started_at,expires_at) VALUES(?1,?2,?3,?4,?5,'in_progress',?6,'{}',?7,?8)")
+      .bind(attemptId,user.id,courseId,String(course.course_code||""),mode,snapshot,startedAt,expiresAt).run();
+    return {ok:true,session_id:attemptId,started_at:startedAt,expires_at:expiresAt,questions:questions.map(publicQuestion),answers:{},plan_tier:access.tier};
+  }finally{if(client)try{await client.close()}catch{}}
+}
+async function answerAttempt(db,user,body){
+  const id=String(body.attempt_id||""),questionId=String(body.question_id||""),selected=Number(body.selected_index);
+  if(!safeId(id)||!questionId||!Number.isInteger(selected)||selected<0||selected>9) throw new HttpError(400,"The answer selection is invalid.");
+  const row=await db.prepare("SELECT snapshot_json,answers_json,status,expires_at FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(id,user.id).first();
+  if(!row) throw new HttpError(404,"Examination session not found.");
+  if(row.status!=="in_progress"||Date.parse(row.expires_at)<=Date.now()) throw new HttpError(409,"This examination session is no longer active.");
+  const snapshot=parse(row.snapshot_json,[]),question=snapshot.find(q=>q.id===questionId);
+  if(!question) throw new HttpError(404,"Question does not belong to this examination.");
+  if(selected>=question.options.length) throw new HttpError(400,"The selected option is invalid.");
+  const answers=parse(row.answers_json,{});
+  if(Object.prototype.hasOwnProperty.call(answers,questionId)) {
+    if(Number(answers[questionId].selected_index)!==selected) throw new HttpError(409,"This answer has already been locked.");
+  } else {
+    answers[questionId]={selected_index:selected,answered_at:new Date().toISOString()};
+    const update=await db.prepare("UPDATE practice_attempt_sessions SET answers_json=?1 WHERE id=?2 AND auth_user_id=?3 AND status='in_progress' AND json_extract(answers_json,?4) IS NULL")
+      .bind(JSON.stringify(answers),id,user.id,"$."+questionId).run();
+    if(Number(update.meta?.changes||0)!==1) throw new HttpError(409,"Your answer was updated elsewhere. Refresh to synchronise this session.");
+  }
+  return {ok:true,correct_index:question.correct_index,explanation:question.explanation||"",is_correct:selected===question.correct_index,locked:true};
+}
+async function submitAttempt(db,user,body){
+  const id=String(body.attempt_id||"");
+  if(!safeId(id)) throw new HttpError(400,"A valid attempt ID is required.");
+  const row=await db.prepare("SELECT * FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(id,user.id).first();
+  if(!row) throw new HttpError(404,"Examination session not found.");
+  if(row.status==="submitted"&&row.result_id) return {ok:true,result_id:row.result_id,already_submitted:true};
+  if(row.status!=="in_progress") throw new HttpError(409,"This examination session cannot be submitted.");
+  const snapshot=parse(row.snapshot_json,[]),answers=parse(row.answers_json,{});
+  const now=new Date(),endedAt=now.toISOString(),duration=Math.max(1,Math.floor((now-Date.parse(row.started_at))/1000));
+  let correct=0,answered=0;
+  const scored=snapshot.map((q,index)=>{const selected=answers[q.id]?.selected_index;const has=Number.isInteger(selected);if(has)answered++;const ok=has&&selected===q.correct_index;if(ok)correct++;return {q,index,selected:has?selected:null,ok};});
+  const resultId=crypto.randomUUID();
+  const statements=[
+    db.prepare("INSERT INTO permanent_exam_attempts(id,auth_user_id,course_id,course_code,exam_mode,status,started_at,ended_at,duration_seconds,question_count,answered_count,correct_count,score_percent,submission_key) VALUES(?1,?2,?3,?4,?5,'submitted',?6,?7,?8,?9,?10,?11,?12,?1) ON CONFLICT(auth_user_id,submission_key) DO NOTHING")
+      .bind(resultId,user.id,row.course_id,row.course_code,row.exam_mode,row.started_at,endedAt,duration,snapshot.length,answered,correct,snapshot.length?correct/snapshot.length*100:0),
+    ...scored.map(({q,index,selected,ok})=>db.prepare("INSERT OR IGNORE INTO permanent_exam_attempt_answers(id,attempt_id,question_id,question_position,selected_answer,correct_answer,is_correct,explanation) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)")
+      .bind(crypto.randomUUID(),resultId,q.id,index,selected===null?null:String(q.options[selected]?.option_key||selected),String(q.correct_answer||""),ok?1:0,String(q.explanation||""))),
+    db.prepare("UPDATE practice_attempt_sessions SET status='submitted',submitted_at=?1,result_id=?2 WHERE id=?3 AND auth_user_id=?4 AND status='in_progress'")
+      .bind(endedAt,resultId,id,user.id)
+  ];
+  await db.batch(statements);
+  const final=await db.prepare("SELECT result_id,status FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2").bind(id,user.id).first();
+  if(!final?.result_id) throw new HttpError(503,"Your answers could not be permanently recorded. Please retry submission.");
+  return {ok:true,result_id:final.result_id,score_percent:snapshot.length?correct/snapshot.length*100:0,correct_count:correct,answered_count:answered,question_count:snapshot.length};
+}
+export async function handlePracticeQuestions(request,env){
+  let client;
+  try{
+    const user=await authenticate(request,env);
+    if(request.method==="GET"){
+      const url=new URL(request.url),courseId=String(url.searchParams.get("course_id")||"").trim();
+      if(!courseId)throw new HttpError(400,"A course ID is required.");
+      if(!env.DB?.prepare)throw new HttpError(503,"The D1 examination service is unavailable.");
+      const access=await studentAccess(env.DB,user);
+      const dbUrl=String(env.TURSO_DATABASE_URL||""),authToken=String(env.TURSO_AUTH_TOKEN||"");
+      if(!dbUrl.startsWith("libsql://")||!authToken)throw new HttpError(503,"The academic question bank is not configured.");
+      client=createClient({url:dbUrl,authToken});
+      const course=await getCourse(client,courseId,access.profile.institution_slug);
+      const count=await client.execute({sql:"SELECT COUNT(DISTINCT q.id) AS n FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND q.correct_answer IS NOT NULL",args:[courseId]});
+      const available=Number(count.rows[0]?.n||0);
+      return json({ok:true,ready:available>0,questions:[],available_count:available,limit:access.tier==="basic"&&!access.unlimited?10:100,message:available?"Reviewed questions are ready. Start the session to load them securely.":"There are no reviewed and published questions for this course yet."});
+    }
+    if(request.method!=="POST")throw new HttpError(405,"Method not allowed.");
+    const body=await request.json().catch(()=>null);
+    if(!body||typeof body!=="object")throw new HttpError(400,"A valid request body is required.");
+    if(body.action==="start")return json(await startAttempt(request,env,user,body));
+    if(!env.DB?.prepare)throw new HttpError(503,"The D1 examination service is unavailable.");
+    if(body.action==="answer")return json(await answerAttempt(env.DB,user,body));
+    if(body.action==="submit")return json(await submitAttempt(env.DB,user,body));
+    throw new HttpError(400,"Unknown Practice action.");
+  }catch(error){
+    const status=error instanceof HttpError?error.status:500;
+    if(status===500)console.error("PRIME D1 Practice service failed:",error?.message||String(error));
+    return json({ok:false,error:error instanceof HttpError?error.message:"Practice is temporarily unavailable."},status);
+  }finally{if(client)try{await client.close()}catch{}}
 }
