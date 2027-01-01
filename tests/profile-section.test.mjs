@@ -69,7 +69,7 @@ test('profile shortcuts, profile rows and five-tab navigation remain actionable'
 
 test('student sign out only redirects after Supabase confirms success', () => {
   assert.match(profile, /const result = await sb\.auth\.signOut\(\)/);
-  assert.match(profile, /if \(error\) throw error/);
+  assert.match(profile, /if \(result\.error\) throw result\.error/);
   assert.match(profile, /Could not sign out\. Please try again\./);
 });
 
