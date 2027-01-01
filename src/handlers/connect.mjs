@@ -113,7 +113,8 @@ export async function handleConnect(request,env){
     const id=uuid();await db.prepare("INSERT INTO connect_group_messages(id,group_id,author_id,body,attachment_path,reply_to_id) VALUES(?,?,?,?,?,?)").bind(id,gid,uid,text,attachment||null,body.reply_to_id||null).run();
     return json({data:{id,group_id:gid,author_id:uid,body:text,attachment_path:attachment||null}},201);
    }
-   const rows=await db.prepare("SELECT id,group_id,author_id,body,attachment_path,reply_to_id,edited_at,created_at FROM connect_group_messages WHERE group_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100").bind(gid).all();
+   await db.prepare("INSERT INTO connect_group_message_reads(message_id,user_id) SELECT id,? FROM connect_group_messages WHERE group_id=? AND author_id<>? AND deleted_at IS NULL ON CONFLICT(message_id,user_id) DO NOTHING").bind(uid,gid,uid).run();
+   const rows=await db.prepare("SELECT m.id,m.group_id,m.author_id,m.body,m.attachment_path,m.reply_to_id,m.edited_at,m.created_at,(SELECT COUNT(*) FROM connect_group_message_reads r WHERE r.message_id=m.id) AS seen_count FROM connect_group_messages m WHERE m.group_id=? AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 100").bind(gid).all();
    return json({data:(rows.results||[]).reverse()});
   }
   if(action==="start_dm"){
@@ -146,8 +147,16 @@ export async function handleConnect(request,env){
     const id=uuid();await db.prepare("INSERT INTO connect_dm_messages(id,conversation_id,sender_id,body,attachment_path) VALUES(?,?,?,?,?)").bind(id,conversation.id,uid,text,attachment||null).run();
     return json({data:{id,conversation_id:conversation.id,sender_id:uid,body:text,attachment_path:attachment||null}},201);
    }
+   await db.prepare("UPDATE connect_dm_messages SET read_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL").bind(conversation.id,uid).run();
    const rows=await db.prepare("SELECT id,conversation_id,sender_id,body,attachment_path,read_at,created_at FROM connect_dm_messages WHERE conversation_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100").bind(conversation.id).all();
    return json({data:(rows.results||[]).reverse()});
+  }
+  if(action==="set_typing"||action==="list_typing"){
+   const kind=body.scope_type==="dm"?"dm":"group",scope=String(body.scope_id||"");if(!validId(scope))throw new HttpError(400,"Invalid conversation.");
+   if(kind==="group"&&!(await isMember(db,scope,uid)))throw new HttpError(403,"Group membership required.");
+   if(kind==="dm"){const [a,b]=[uid,String(body.other_user_id||"")].sort();const convo=await db.prepare("SELECT id FROM connect_dm_conversations WHERE user_a=? AND user_b=?").bind(a,b).first();if(!convo||convo.id!==scope)throw new HttpError(403,"Private conversation access denied.");}
+   if(action==="set_typing"){if(body.typing===false)await db.prepare("DELETE FROM connect_typing_presence WHERE scope_type=? AND scope_id=? AND user_id=?").bind(kind,scope,uid).run();else await db.prepare("INSERT INTO connect_typing_presence(scope_type,scope_id,user_id,expires_at) VALUES(?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now','+5 seconds')) ON CONFLICT(scope_type,scope_id,user_id) DO UPDATE SET expires_at=excluded.expires_at").bind(kind,scope,uid).run();return json({ok:true});}
+   const rows=await db.prepare("SELECT p.user_id,COALESCE(s.display_name,'Student') AS full_name FROM connect_typing_presence p LEFT JOIN student_profiles s ON s.auth_user_id=p.user_id WHERE p.scope_type=? AND p.scope_id=? AND p.user_id<>? AND p.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(kind,scope,uid).all();return json({data:rows.results||[]});
   }
   if(action==="directory"){
    const q=String(body.query||"").trim().slice(0,80);
