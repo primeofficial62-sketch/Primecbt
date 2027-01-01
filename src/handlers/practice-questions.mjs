@@ -35,9 +35,20 @@ async function ensureDurableSession(env, row, user) {
     return await durableSession(env, row.id, "/session/get", { owner_id: user.id, attempt_id: row.id });
   } catch (error) {
     if (!(error instanceof HttpError) || error.status !== 404) throw error;
-    const remaining = Math.max(60, Math.floor((Date.parse(row.expires_at) - Date.now()) / 1000));
+    // Recreate a lost Durable Object from the immutable D1 timestamps.
+    // Never calculate a fresh duration from "now": doing so would extend an
+    // examination after a restart or reconnect.
+    const startedAt = Date.parse(row.started_at);
+    const endsAt = Date.parse(row.expires_at);
+    const originalDuration = Math.floor((endsAt - startedAt) / 1000);
+    if (!Number.isFinite(startedAt) || !Number.isFinite(endsAt) || originalDuration < 1 || originalDuration > 86400) {
+      throw new HttpError(409, "The original examination timing is invalid and cannot be recovered safely.");
+    }
     await durableSession(env, row.id, "/session/start", {
-      owner_id: user.id, attempt_id: row.id, duration_seconds: remaining,
+      owner_id: user.id, attempt_id: row.id,
+      duration_seconds: originalDuration,
+      started_at: new Date(startedAt).toISOString(),
+      ends_at: new Date(endsAt).toISOString(),
       question_count: parse(row.snapshot_json, []).length
     });
     const snapshot=parse(row.snapshot_json,[]), answers=parse(row.answers_json,{});
