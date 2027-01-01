@@ -28,4 +28,6 @@ test("Practice consumes the authenticated Worker course catalogue and does not q
   assert.doesNotMatch(practice, /sb\.from\(/);
   assert.doesNotMatch(practice, /sb\.rpc\(/);
   assert.match(practice, /unavailable: c\.unavailable === true/);
+  assert.ok(practice.includes("courses-d1-v1"));
+  assert.ok(!practice.includes("courses-turso-v1"));
 });
