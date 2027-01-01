@@ -47,10 +47,10 @@ test("Student Materials loads the complete all-plan PDF catalogue while course-t
   const catalogMigration = await read("supabase/migrations/20261229090000_lock_premium_plan_surfaces_until_live.sql");
   assert.match(learn, /getCourseMaterialsCatalog\(ownerId\)/);
   assert.match(learn, /Show every course PDF to every authenticated student/);
-  assert.match(learn, /Include both current PRIME-CBT Worker\/R2 URLs and supported legacy Supabase URLs/);
+  assert.ok(learn.includes("fetch('/api/materials'"));
   assert.doesNotMatch(learn, /\.like\(['"]file_url['"]/);
   assert.match(learn, /isPdfMaterial\(m\)/);
-  assert.match(learn, /file_type,category,topic,created_at/);
+  assert.match(learn, /file_type:String\(item\.file_type/);
   assert.match(learn, /get_course_topics_catalog/);
   assert.match(learn, /courseTopicDisplayKey/);
   assert.match(learn, /async function loadGeneralPdfMaterials\(\)/);
