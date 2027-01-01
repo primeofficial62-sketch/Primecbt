@@ -10,7 +10,7 @@ test("Worker exposes owner-scoped weak, topic and published past-question IDs on
   assert.match(handler, /e\.auth_user_id=\?1 AND e\.course_id=\?2/);
   assert.match(handler, /a\.is_correct=0/);
   assert.match(handler, /requestedMode==="topic"/);
-  assert.match(handler, /q\.topic_id=\?/);
+  assert.match(handler, /q\.topic_id=t\.id OR qs\.topic_id=t\.id/);
   assert.match(handler, /requestedMode==="past"/);
   assert.match(handler, /set_type='past_questions' AND status='published'/);
   assert.match(handler, /question_ids:questionIds/);
