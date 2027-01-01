@@ -92,7 +92,7 @@ try {
   const courseResult = await client.execute(
     "SELECT c.id,c.course_code,c.status,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id"
   );
-  const eligibleCourses = courseResult.rows.filter(course => String(course.status) === "active" && String(course.institution_status) === "active");
+  const eligibleCourses = courseResult.rows.filter(course => String(course.institution_status) === "active");
   console.log("TURSO_COURSES_TOTAL:", courseResult.rows.length);
   console.log("TURSO_COURSE_STATUS_COUNTS:", JSON.stringify(Object.fromEntries([...new Set(courseResult.rows.map(row => String(row.status || "null")))].map(status => [status, courseResult.rows.filter(row => String(row.status || "null") === status).length]))));
   console.log("TURSO_INSTITUTION_STATUS_COUNTS:", JSON.stringify(Object.fromEntries([...new Set(courseResult.rows.map(row => String(row.institution_status || "null")))].map(status => [status, courseResult.rows.filter(row => String(row.institution_status || "null") === status).length]))));
