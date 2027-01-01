@@ -156,20 +156,16 @@ export class PrimeCBT {
 
   async get(ownerId, attemptId) {
     const session = this.read(ownerId, attemptId);
-    if (session.status === "active" && Date.now() >= Date.parse(session.ends_at)) {
-      this.ctx.storage.sql.exec(
-        "UPDATE exam_session SET status='expired',version=version+1,updated_at=? WHERE attempt_id=? AND owner_id=? AND status='active'",
-        now(), attemptId, ownerId
-      );
-      session.status = "expired";
-    }
-    return json({ ok: true, session });
+    // Keep the session submittable after the countdown reaches zero. The Worker
+    // rejects further student answers, then synchronises the final snapshot and
+    // locks submission before persisting the permanent D1 result.
+    return json({ ok: true, session, time_expired: Date.now() >= Date.parse(session.ends_at) });
   }
 
   async answer(ownerId, attemptId, body) {
     const session = this.read(ownerId, attemptId);
     if (session.status !== "active") throw new Error("Session is locked.");
-    if (Date.now() >= Date.parse(session.ends_at)) throw new Error("Session has ended.");
+    if (Date.now() >= Date.parse(session.ends_at) && body.final_submission !== true) throw new Error("Session has ended.");
     const index = safeInt(body.question_index, 0, session.question_count - 1, "Question index");
     if (typeof body.answer !== "string" && typeof body.answer !== "number" && body.answer !== null) {
       throw new Error("Answer must be a string, number or null.");
