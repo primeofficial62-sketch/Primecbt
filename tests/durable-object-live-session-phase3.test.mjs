@@ -139,7 +139,7 @@ test("expired sessions reject new answers and navigation but allow final answer 
   const instance = makeDO();
   const started = new Date(Date.now() - 120000).toISOString();
   const ends = new Date(Date.now() - 60000).toISOString();
-  await call(instance, "/session/start", start({ started_at: started, ends_at: ends }));
+  await call(instance, "/session/start", start({ duration_seconds: 60, started_at: started, ends_at: ends }));
   assert.equal((await call(instance, "/session/get", base())).body.time_expired, true);
   assert.equal((await call(instance, "/session/answer", base({ question_index: 0, answer: 1 }))).status, 409);
   assert.equal((await call(instance, "/session/navigate", base({ current_position: 1 }))).status, 409);
