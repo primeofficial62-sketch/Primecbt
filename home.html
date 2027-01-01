@@ -1147,8 +1147,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let identityBusy = false;
   async function fetchProfile(user) {
     try {
-      const result = await primeApi('/api/student-profile');
-      return result.profile || {};
+      const result = await getDashboardData();
+      return { ...(result.profile || {}), avatar_url: result.user && result.user.avatar_url || '' };
     } catch (error) {
       console.warn('[home] D1 profile data unavailable:', error);
       return {};
