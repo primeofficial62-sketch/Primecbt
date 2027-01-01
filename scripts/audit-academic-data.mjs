@@ -65,7 +65,7 @@ async function audit(label, query) {
       console.log(`rows.${table}:`, Number(result[0]?.row_count || 0));
     }
     console.log("D1_COMPLETE_TABLE_ROW_COUNTS:");
-    for (const table of rows.map(row => String(row.name))) {
+    for (const table of rows.map(row => String(row.name)).filter(name => name !== "d1_migrations")) {
       const result = await query(`SELECT COUNT(*) AS row_count FROM "${table.replace(/"/g, '""')}"`);
       console.log(`D1_TABLE.${table}:`, Number(result[0]?.row_count || 0));
     }
