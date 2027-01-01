@@ -8512,6 +8512,7 @@ const actions = {
       question_sets:['course_id','topic_id','set_type','title','description','question_count','duration_minutes','academic_level_id','academic_session','status','metadata_json'],
       questions:['course_id','topic_id','subtopic_id','category_id','source_id','question_type','question_text','correct_answer','explanation','marks','status','metadata_json'],
       question_options:['question_id','option_key','option_text','sort_order'],
+      question_set_items:['question_set_id','question_id','sort_order','marks'],
       course_materials:['course_id','title','storage_key','content_type','file_size_bytes','source_etag','course_code_candidates_json','status','duplicate_of_id','source_system']
     };
     const table=String(b.table||''),allowed=schemas[table];if(!allowed)throw new HttpError(400,'This academic record type cannot be edited here.');
@@ -8528,15 +8529,24 @@ const actions = {
     try{
       const tx=await client.transaction('write');
       try{
-        const existing=await tx.execute({sql:'SELECT id FROM "'+table+'" WHERE id=? LIMIT 1',args:[id]});
+        const isJoin=table==='question_set_items';
+        const existing=isJoin
+          ? await tx.execute({sql:'SELECT question_set_id FROM question_set_items WHERE question_set_id=? AND question_id=? LIMIT 1',args:[String(values.question_set_id||''),String(values.question_id||'')]})
+          : await tx.execute({sql:'SELECT id FROM "'+table+'" WHERE id=? LIMIT 1',args:[id]});
         if(existing.rows.length){
-          const fields=Object.keys(values);const result=await tx.execute({sql:'UPDATE "'+table+'" SET '+fields.map(k=>'"'+k+'"=?').join(',')+(allowed.includes('updated_at')?',updated_at=datetime(\'now\')':'')+' WHERE id=?',args:[...fields.map(k=>values[k]),id]});
-          if(Number(result.rowsAffected||0)!==1)throw new HttpError(409,'The academic record changed. Refresh and try again.');
+          const fields=Object.keys(values).filter(k=>!isJoin||!['question_set_id','question_id'].includes(k));
+          if(fields.length){
+            const where=isJoin?'question_set_id=? AND question_id=?':'id=?';
+            const whereArgs=isJoin?[String(values.question_set_id),String(values.question_id)]:[id];
+            const result=await tx.execute({sql:'UPDATE "'+table+'" SET '+fields.map(k=>'"'+k+'"=?').join(',')+' WHERE '+where,args:[...fields.map(k=>values[k]),...whereArgs]});
+            if(Number(result.rowsAffected||0)!==1)throw new HttpError(409,'The academic record changed. Refresh and try again.');
+          }
         }else{
-          if(table==='question_set_items')throw new HttpError(400,'Question-set membership is managed through the question-set workflow.');
-          const fields=['id',...Object.keys(values)];await tx.execute({sql:'INSERT INTO "'+table+'" ('+fields.map(k=>'"'+k+'"').join(',')+') VALUES ('+fields.map(()=>'?').join(',')+')',args:[id,...Object.values(values)]});
+          const fields=(isJoin?[]:['id']).concat(Object.keys(values));
+          await tx.execute({sql:'INSERT INTO "'+table+'" ('+fields.map(k=>'"'+k+'"').join(',')+') VALUES ('+fields.map(()=>'?').join(',')+')',args:[...(isJoin?[]:[id]),...Object.values(values)]});
         }
-        await tx.execute({sql:'INSERT INTO academic_admin_audit(id,actor_email,record_type,record_id,operation,changes_json,created_at) VALUES(?,?,?,?,?,?,datetime(\'now\'))',args:[crypto.randomUUID(),String(actor.email||'').slice(0,254),table,id,existing.rows.length?'update':'create',JSON.stringify(values)]});
+        const auditId=isJoin?String(values.question_set_id)+'|'+String(values.question_id):id;
+        await tx.execute({sql:'INSERT INTO academic_admin_audit(id,actor_email,record_type,record_id,operation,changes_json,created_at) VALUES(?,?,?,?,?,?,datetime(\\'now\\'))',args:[crypto.randomUUID(),String(actor.email||'').slice(0,254),table,auditId,existing.rows.length?'update':'create',JSON.stringify(values)]});
         await tx.commit();
       }catch(error){try{await tx.rollback()}catch(_){}throw error;}
       return {ok:true,id,operation:'saved'};
