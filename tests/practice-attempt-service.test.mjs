@@ -82,3 +82,18 @@ test("Submission locks the live session and reads authoritative Durable Object a
   assert.match(submit, /submissionKey=id/);
   assert.match(submit, /answersFromLive\(snapshot, live\?\.session\?\.answers/);
 });
+
+
+test("Durable Object recovery preserves the original examination deadline", async () => {
+  const handler = await read("../src/handlers/practice-questions.mjs");
+  const durableObject = await read("../src/durable-objects/prime-cbt.mjs");
+  const recovery = handler.slice(handler.indexOf("async function ensureDurableSession"), handler.indexOf("function answersFromLive"));
+  assert.match(recovery, /Date\.parse\(row\.started_at\)/);
+  assert.match(recovery, /Date\.parse\(row\.expires_at\)/);
+  assert.match(recovery, /started_at: new Date\(startedAt\)\.toISOString\(\)/);
+  assert.match(recovery, /ends_at: new Date\(endsAt\)\.toISOString\(\)/);
+  assert.doesNotMatch(recovery, /Math\.max\(60/);
+  assert.match(durableObject, /body\.started_at/);
+  assert.match(durableObject, /body\.ends_at/);
+  assert.match(durableObject, /Original examination timestamps are invalid/);
+});
