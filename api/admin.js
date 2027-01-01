@@ -8546,7 +8546,7 @@ const actions = {
           await tx.execute({sql:'INSERT INTO "'+table+'" ('+fields.map(k=>'"'+k+'"').join(',')+') VALUES ('+fields.map(()=>'?').join(',')+')',args:[...(isJoin?[]:[id]),...Object.values(values)]});
         }
         const auditId=isJoin?String(values.question_set_id)+'|'+String(values.question_id):id;
-        await tx.execute({sql:'INSERT INTO academic_admin_audit(id,actor_email,record_type,record_id,operation,changes_json,created_at) VALUES(?,?,?,?,?,?,datetime(\\'now\\'))',args:[crypto.randomUUID(),String(actor.email||'').slice(0,254),table,auditId,existing.rows.length?'update':'create',JSON.stringify(values)]});
+        await tx.execute({sql:'INSERT INTO academic_admin_audit(id,actor_email,record_type,record_id,operation,changes_json,created_at) VALUES(?,?,?,?,?,?,datetime(\'now\'))',args:[crypto.randomUUID(),String(actor.email||'').slice(0,254),table,auditId,existing.rows.length?'update':'create',JSON.stringify(values)]});
         await tx.commit();
       }catch(error){try{await tx.rollback()}catch(_){}throw error;}
       return {ok:true,id,operation:'saved'};
