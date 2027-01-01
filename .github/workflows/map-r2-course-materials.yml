@@ -2,18 +2,20 @@ name: PRIME CBT R2 Course Material Mapping
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - scripts/map-r2-course-materials.mjs
-      - .github/workflows/map-r2-course-materials.yml
+  workflow_run:
+    workflows:
+      - PRIME CBT R2 Material Registry Import
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   map:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
