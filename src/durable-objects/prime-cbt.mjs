@@ -164,7 +164,8 @@ export class PrimeCBT {
 
   async answer(ownerId, attemptId, body) {
     const session = this.read(ownerId, attemptId);
-    if (session.status !== "active") throw new Error("Session is locked.");
+    const finalSync = body.final_submission === true && (session.status === "active" || session.status === "submitting");
+    if (session.status !== "active" && !finalSync) throw new Error("Session is locked.");
     if (Date.now() >= Date.parse(session.ends_at) && body.final_submission !== true) throw new Error("Session has ended.");
     const index = safeInt(body.question_index, 0, session.question_count - 1, "Question index");
     if (typeof body.answer !== "string" && typeof body.answer !== "number" && body.answer !== null) {
@@ -175,7 +176,7 @@ export class PrimeCBT {
     else answers[String(index)] = body.answer;
     const stamp = now();
     this.ctx.storage.sql.exec(
-      "UPDATE exam_session SET answers_json=?,version=version+1,updated_at=? WHERE attempt_id=? AND owner_id=? AND status='active'",
+      "UPDATE exam_session SET answers_json=?,version=version+1,updated_at=? WHERE attempt_id=? AND owner_id=? AND status IN ('active','submitting')",
       JSON.stringify(answers), stamp, attemptId, ownerId
     );
     return json({ ok: true, saved: true, version: session.version + 1, server_time: stamp });
