@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 test('Community Phase 3 loads audience metadata and relies on RLS for institution isolation', async () => {
   const js = await read('community.js');
   assert.match(js, /audience_scope,school_id,source_tag,content_tags/);
-  assert.match(js, /from\('profiles'\)\.select\('school_id'\)/);
+  assert.match(js, /fetch\('\/api\/student-profile'/);
   assert.match(js, /item\.audience_scope==='global'/);
   assert.match(js, /Array\.isArray\(item\.content_tags\)/);
   assert.match(js, /selectedCategory/);
@@ -50,10 +50,10 @@ test('Community Phase 3 keeps the directory-backed school selector and versioned
   assert.match(html, /communityCategoryFilter/);
   assert.match(html, /communityTagFilter/);
   const setup = await read('profile-setup.html');
-  assert.match(setup, /school_id: getId\('school'\)/);
+  assert.match(setup, /institution_id: getId\('school'\)/);
   const account = await read('account.html');
   assert.match(account, /schoolSelect/);
-  assert.match(account, /school_id: existingSchoolId \|\| selectedSchool\.id/);
+  assert.match(account, /institution_id: state\.profile\.institution_id\|\|el\.schoolSelect\.value/);
   const categoryMigration = await read('supabase/migrations/20261217050454_community_category_slug_immutable.sql');
   assert.match(categoryMigration, /prevent_community_category_slug_change/);
 });
