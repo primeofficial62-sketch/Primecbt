@@ -38,7 +38,11 @@ export async function handleMaterialsCatalog(request,env){
       sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.course_code_candidates_json,m.created_at,m.course_id,c.course_code,c.title AS course_title FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.status='mapped' AND m.course_id IS NOT NULL "+(requestedId?"AND m.id=? ":"")+"ORDER BY COALESCE(c.course_code,''),m.title COLLATE NOCASE,m.id LIMIT 250",
       args:requestedId?[requestedId]:[]
     });
-    const materials=result.rows.filter(row=>safeCourseMaterialKey(row.storage_key)).map(row=>{
+    const materials=result.rows.filter(row=>safeCourseMaterialKey(row.storage_key)).filter(row=>{
+      const title=String(row.title||"");
+      const titleOnlyPast=/past[\\s_-]*questions?/i.test(title)&&!/(summary|lecture|notes?|handout|study guide|course outline|syllabus)/i.test(title);
+      return !titleOnlyPast;
+    }).map(row=>{
       let candidates=[];try{const parsed=JSON.parse(row.course_code_candidates_json||"[]");if(Array.isArray(parsed))candidates=parsed.filter(v=>typeof v==="string").slice(0,12);}catch(_){}
       const key=String(row.storage_key);
       return {
