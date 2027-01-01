@@ -212,6 +212,9 @@ async function adminD1(path, opts, db) {
       else if (upsert) sql += ' ON CONFLICT (' + conflict.join(',') + ') DO NOTHING';
       else sql += ' ON CONFLICT DO NOTHING';
       await execute(db, sql, keys.map(k => bindValue(row[k])));
+      if (table === 'connect_groups' && row.id && row.owner_id) {
+        await execute(db, "INSERT INTO connect_group_members(group_id,user_id,role) VALUES(?,?,'owner') ON CONFLICT(group_id,user_id) DO NOTHING", [row.id, row.owner_id]);
+      }
       const keyValues = conflict.map(k => row[k]);
       if (keyValues.every(v => v !== undefined)) {
         const found = await rows(db, 'SELECT * FROM ' + storageTable + ' WHERE ' + conflict.map(k => k + '=?').join(' AND ') + ' LIMIT 1', keyValues);
