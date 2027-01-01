@@ -751,41 +751,13 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       return payload;
     }
 
-async function rpcWithRetry(name, args, options) {
-  let lastError = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const response = await db.rpc(name, args, options);
-      const error = response && response.error;
-      const status = Number(error && error.status);
-      const message = String(error && (error.message || error.details || error.hint) || '').toLowerCase();
-      const transient = error && (status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status)
-        || error instanceof TypeError
-        || /failed to fetch|fetch failed|network error|network request failed|connection reset|connection refused|timed out|timeout|load failed/.test(message));
-      if (!error || !transient || attempt === 2) return response;
-      lastError = error;
-    } catch (error) {
-      lastError = error;
-      const status = Number(error && error.status);
-      const message = String(error && (error.message || error.details || error.hint) || '').toLowerCase();
-      const transient = status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status)
-        || error instanceof TypeError
-        || /failed to fetch|fetch failed|network error|network request failed|connection reset|connection refused|timed out|timeout|load failed/.test(message);
-      if (!transient || attempt === 2) throw error;
-    }
-    await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 400 : 1100));
-  }
-  return { data: null, error: lastError || new Error('The server did not respond.') };
-}
-    const { tables: T, cols: C } = CONFIG;
-
     /* ---------- Data helpers ---------- */
     const pick = (row, keys) => {
       for (const k of keys) if (row && row[k] != null && String(row[k]).trim() !== '') return row[k];
       return '';
     };
-    const courseTitleOf = (c) => pick(c, [C.courseTitle, 'title', 'name', 'course_name', 'course_title', 'subject']);
-    const courseCodeOf = (c) => pick(c, [C.courseCode, 'code', 'course_code']);
+    const courseTitleOf = (c) => pick(c, ['title', 'name', 'course_name', 'course_title', 'subject']);
+    const courseCodeOf = (c) => pick(c, ['code', 'course_code']);
     const uniq = (arr) => [...new Set(arr)];
 
     async function resolveCourse() {
@@ -795,47 +767,6 @@ async function rpcWithRetry(name, args, options) {
       if (!payload || payload.ok !== true || !payload.course) throw new Error('The selected course could not be loaded from Turso.');
       state.tursoTopics = Array.isArray(payload.topics) ? payload.topics : [];
       return payload.course;
-    }
-
-    // Courses that share one code are shown as a single course, so past questions of all of them belong together
-    async function loadGroup() {
-      if (state.group) return state.group;
-      let list = [state.course];
-      if (courseIdsParam.length > 1) {
-        const { data, error } = await db.from(T.courses).select('*').in(C.courseId, courseIdsParam);
-        if (!error && data && data.length) list = data;
-      }
-      state.group = list;
-      return list;
-    }
-
-    // Find which column actually exists (works with enum/text; errors mean "no such column")
-    async function detectColumn(table, candidates) {
-      let lastError = null;
-      for (const col of uniq(candidates)) {
-        const { error } = await db.from(table).select(col).limit(1);
-        if (!error) return col;
-        lastError = error;
-        const code = String(error.code || '');
-        const message = String(error.message || '').toLowerCase();
-        const missingColumn = code === '42703' || code === 'PGRST204' ||
-          (message.includes('column') && (message.includes('does not exist') || message.includes('schema cache') || message.includes('not found')));
-        if (!missingColumn) throw error;
-      }
-      if (lastError) throw lastError;
-      return null;
-    }
-
-    async function detectQuestionColumns() {
-      // The production questions schema uses course_id. Probe it first; do not
-      // mistake transient WebView/network failures for a missing database column.
-      state.qCourseCol = await detectColumn(T.questions, [C.questionCourse, 'course_id', 'courseId', 'course']);
-      if (!state.qCourseCol) throw new Error('Could not verify the questions.course_id column. Check the database connection and API response, then retry.');
-      // The live questions table has no difficulty/level column. Do not probe
-      // optional legacy names: a missing optional column must never block practice.
-      state.qDiffCol = null;
-      el.dSection.hidden = true;
-      state.difficulty = 'mixed';
     }
 
     async function countQuestions() {
@@ -862,38 +793,6 @@ async function rpcWithRetry(name, args, options) {
       state.counts = { total, easy: byDiff[0] || 0, medium: byDiff[1] || 0, hard: byDiff[2] || 0 };
       if (state.kind === 'weak') await loadWeak();
       return token === loadToken;
-    }
-
-    // Weak Topics come from completed CBT sessions. The RPC returns only the
-    // signed-in student's incorrect, answered, still-active questions.
-    async function loadWeak() {
-      state.weakIds = [];
-      const { data, error } = await db.rpc('get_weak_practice_question_ids', {
-        p_course_id: state.course[C.courseId],
-        p_limit: 500
-      });
-      if (error) throw error;
-      state.weakIds = uniq((Array.isArray(data) ? data : [])
-        .map((row) => row && row.question_id)
-        .filter(Boolean));
-    }
-
-    /* ---------- Past Questions: papers uploaded in Materials with Type "Past questions" ---------- */
-    const norm = (s) => String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, '');
-
-    // The RPC returns papers for this course group and the IDs of questions
-    // extracted from each paper. Answer keys remain protected on the server.
-    async function fetchPastMaterials() {
-      const group = await loadGroup();
-      const ids = uniq(group.map((c) => String(c[C.courseId] || '')).filter(Boolean));
-      if (!ids.length) return [];
-      const { data, error } = await db.rpc('get_past_question_papers', { p_course_ids: ids });
-      if (error) throw error;
-      return Array.isArray(data) ? data : [];
-    }
-
-    async function loadPastMaterials() {
-      return fetchPastMaterials();
     }
 
     const PAPER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>';
@@ -941,7 +840,7 @@ async function rpcWithRetry(name, args, options) {
           take.className = 'paper-action primary';
           take.textContent = 'Take CBT';
           const params = new URLSearchParams({
-            courseId: String(state.course[C.courseId]),
+            courseId: String(state.course.id),
             courseIds: courseGroupIds.join(','),
             course: String(courseTitleOf(state.course) || ''),
             level: String(practiceLevelParam || 0),
@@ -1204,39 +1103,7 @@ async function rpcWithRetry(name, args, options) {
       }
     }
 
-    /* ---------- Realtime (+ polling fallback) ---------- */
-    let channel = null;
-    let debounce = null;
-    const scheduleRefresh = () => { clearTimeout(debounce); debounce = setTimeout(refresh, 400); };
-
-    function subscribe() {
-      if (channel) db.removeChannel(channel);
-      const id = state.course[C.courseId];
-      let ch = db.channel('practice-setup-' + id);
-      if (state.kind === 'past') {
-        // new or removed past question papers show up without a reload
-        ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: T.materials }, scheduleRefresh);
-      } else {
-        ch = ch.on('postgres_changes',
-          { event: '*', schema: 'public', table: T.questions, filter: `${state.qCourseCol}=eq.${id}` },
-          scheduleRefresh);
-      }
-      channel = ch
-        .on('postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: T.courses, filter: `${C.courseId}=eq.${id}` },
-          (payload) => { state.course = { ...state.course, ...payload.new }; renderCourseHeader(); })
-        .on('postgres_changes',
-          { event: 'DELETE', schema: 'public', table: T.courses, filter: `${C.courseId}=eq.${id}` },
-          () => showMessage('Course removed', 'This course is no longer available.', 'Choose a course', () => { location.href = CONFIG.fallbackPage; }))
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') { realtimeOn = true; }
-          else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) { realtimeOn = false; }
-          setLive(settledStatus());
-        });
-    }
-
-    setInterval(() => { if (state.course && !realtimeOn && !document.hidden) refresh(); }, CONFIG.pollMs);
-
+    const scheduleRefresh = () => refresh();
     window.addEventListener('online', () => { setLive(settledStatus()); scheduleRefresh(); });
     window.addEventListener('offline', () => setLive('offline'));
     document.addEventListener('visibilitychange', () => { if (!document.hidden && state.course) scheduleRefresh(); });
@@ -1291,9 +1158,7 @@ async function rpcWithRetry(name, args, options) {
         el.start.disabled = true;
         el.startLabel.textContent = 'Checking access…';
         try {
-          const { data: premium, error: premiumError } = await rpcWithRetry('premium_access_status');
-          if (premiumError) throw premiumError;
-          if (premium?.feature_flags?.advanced_practice_modes !== true) {
+          if (true) {
             showMessage('Weak Topics is not available',
               'This mode is not currently available for this account. Regular practice remains available with up to 10 questions per session.',
               'Back to practice', () => { location.href = 'practice.html'; });
@@ -1310,7 +1175,7 @@ async function rpcWithRetry(name, args, options) {
         }
       }
 
-      const id = String(state.course[C.courseId]);
+      const id = String(state.course.id);
       const timed = isTimed();
       const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const out = new URLSearchParams({
