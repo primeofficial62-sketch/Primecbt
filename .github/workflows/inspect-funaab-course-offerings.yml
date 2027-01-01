@@ -1,0 +1,27 @@
+name: PRIME CBT FUNAAB Course Offering Review Dry Run
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/inspect-funaab-course-offerings.mjs
+      - .github/workflows/inspect-funaab-course-offerings.yml
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: Inspect FUNAAB course offerings and programme relationships
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/inspect-funaab-course-offerings.mjs
