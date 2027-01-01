@@ -4,9 +4,9 @@ const AUTH_URL="https://ndwoatgzmrsvedvgbrpe.supabase.co";
 const AUTH_KEY="sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
 class HttpError extends Error{constructor(status,message){super(message);this.status=status;}}
 async function authenticate(request,env){
- const token=(request.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+ const token=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim();
  if(!token)throw new HttpError(401,"Sign in to use Connect.");
- const url=String(env.SUPABASE_AUTH_URL||AUTH_URL).replace(/\\/$/,"");
+ const url=String(env.SUPABASE_AUTH_URL||AUTH_URL).replace(/\/$/,"");
  if(url!==AUTH_URL)throw new HttpError(503,"Authentication is not configured for the active PRIME CBT project.");
  const key=String(env.SUPABASE_AUTH_PUBLISHABLE_KEY||AUTH_KEY);
  const response=await fetch(url+"/auth/v1/user",{headers:{apikey:key,Authorization:"Bearer "+token},signal:AbortSignal.timeout(8000)});
@@ -45,8 +45,7 @@ export async function handleConnect(request,env){
   const action=String(body.action||"list_groups");
   const db=env.DB,uid=user.id;
   if(action==="connect_status"){
-   const admin=await db.prepare("SELECT 1 FROM admin_accounts WHERE auth_user_id=? AND status='active'").bind(uid).first();
-   return json({can_access:true,is_super_admin:!!admin});
+   return json({can_access:true,is_super_admin:false});
   }
   if(action==="list_dms"){
    const rows=await db.prepare(`SELECT c.id AS conversation_id,CASE WHEN c.user_a=? THEN c.user_b ELSE c.user_a END AS other_user_id,m.id,m.sender_id,m.body AS content,m.attachment_path AS attachment_url,m.created_at,m.read_at FROM connect_dm_conversations c JOIN connect_dm_messages m ON m.conversation_id=c.id AND m.id=(SELECT x.id FROM connect_dm_messages x WHERE x.conversation_id=c.id AND x.deleted_at IS NULL ORDER BY x.created_at DESC LIMIT 1) WHERE c.user_a=? OR c.user_b=? ORDER BY m.created_at DESC LIMIT 300`).bind(uid,uid,uid).all();
