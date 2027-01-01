@@ -10,7 +10,7 @@ test("cache records expire, are account-scoped and bounded",()=>{assert.ok(sourc
 test("Worker injects the cache helper into application pages",()=>{assert.ok(worker.includes("prime-local-storage.js?v=20261231-browser-cache-v1"));});
 test("practice uses local cache for public course data and waits for deferred helper",async()=>{
  const practice=await readFile(new URL("../practice.html",import.meta.url),"utf8");
- assert.ok(practice.includes("getLocalCachedValue('catalog', 'courses-turso-v1'"));
+ assert.ok(practice.includes("getLocalCachedValue('catalog', 'courses-d1-v1'"));
  assert.ok(practice.includes("fetchAcademicApi('/api/academic-courses'"));
  assert.ok(practice.includes("fetchAcademicApi('/api/academic-courses?course_id='"));
  assert.ok(!practice.includes('sb.from('));

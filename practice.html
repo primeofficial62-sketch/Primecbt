@@ -193,7 +193,7 @@ async function loadCourses() {
   const activeLevelAtStart = selectedLevel();
   try {
     await loadStudentCourseScope();
-    const payload = await getLocalCachedValue('catalog', 'courses-turso-v1', async () => {
+    const payload = await getLocalCachedValue('catalog', 'courses-d1-v1', async () => {
       const result = await fetchAcademicApi('/api/academic-courses');
       if (!result || result.ok !== true || !Array.isArray(result.courses)) {
         throw new Error('The academic database returned an invalid course catalogue.');
@@ -208,7 +208,8 @@ async function loadCourses() {
       code: String(c.code || ''),
       description: String(c.description || ''),
       count: Number(c.count || 0),
-      unavailable: true
+      unavailable: c.unavailable === true,
+      availability_reason: String(c.availability_reason || '')
     }));
     $('dot').classList.add('on');
   } catch (error) {
@@ -217,7 +218,7 @@ async function loadCourses() {
     catalogueCourses = [];
     $('dot').classList.remove('on');
     render();
-    showHomeError(error && error.message ? error.message : 'Could not load the Turso course catalogue.');
+    showHomeError(error && error.message ? error.message : 'Could not load the D1 course catalogue.');
     return;
   }
   if (!selectedLevelView && selectedId()) {
@@ -462,7 +463,7 @@ window.addEventListener('popstate', restorePracticeRoute);
 
 let rt; const refetch = () => {
   const cache = window.PrimeLocalStore;
-  if (cache && typeof cache.remove === 'function') cache.remove('catalog', 'courses-turso-v1').catch(() => {});
+  if (cache && typeof cache.remove === 'function') cache.remove('catalog', 'courses-d1-v1').catch(() => {});
   clearTimeout(rt);
   rt = setTimeout(loadCourses, 500);
 };
