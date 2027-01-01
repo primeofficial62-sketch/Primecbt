@@ -1,4 +1,5 @@
 import { createClient } from "@libsql/client";
+import { createHash } from "node:crypto";
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 const apiToken = process.env.CLOUDFLARE_API_TOKEN;
@@ -132,6 +133,29 @@ try {
     }
   }
   for (let i=0;i<statements.length;i+=80) await turso.batch(statements.slice(i,i+80), "write");
+
+  // The academic-level model is institution-scoped. Seed the six supported levels
+  // for every institution, not only the one institution represented in the D1 seed rows.
+  const allInstitutions = await turso.execute("SELECT id FROM institutions ORDER BY id");
+  const levelCodes = ["100","200","300","400","500","600"];
+  const levelStatements = [];
+  for (const institution of allInstitutions.rows) {
+    for (const code of levelCodes) {
+      const id = "level_" + createHash("sha256").update(String(institution.id) + "|" + code).digest("hex").slice(0,24);
+      levelStatements.push({
+        sql: "INSERT OR IGNORE INTO academic_levels (id,institution_id,level_code,level_name,sort_order) VALUES (?,?,?,?,?)",
+        args: [id, String(institution.id), code, code + " Level", Number(code)]
+      });
+    }
+  }
+  for (let i=0;i<levelStatements.length;i+=80) await turso.batch(levelStatements.slice(i,i+80), "write");
+  const levelCoverage = await turso.execute("SELECT COUNT(*) AS total, COUNT(DISTINCT institution_id) AS institutions, SUM(CASE WHEN level_code IN ('100','200','300','400','500','600') THEN 1 ELSE 0 END) AS supported FROM academic_levels");
+  const expectedLevelRows = allInstitutions.rows.length * 6;
+  if (Number(levelCoverage.rows[0].total) !== expectedLevelRows || Number(levelCoverage.rows[0].supported) !== expectedLevelRows) {
+    throw new Error("Institution academic-level coverage failed: expected " + expectedLevelRows + ", found " + Number(levelCoverage.rows[0].total));
+  }
+  console.log("ACADEMIC_LEVELS_SEEDED_FOR_INSTITUTIONS:", allInstitutions.rows.length);
+  console.log("ACADEMIC_LEVEL_ROWS_VERIFIED:", expectedLevelRows);
 
   for (const {spec, rows} of mapped) {
     const result = await turso.execute(`SELECT ${spec.columns.join(",")} FROM "${spec.target}"`);
