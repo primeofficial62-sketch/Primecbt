@@ -301,9 +301,21 @@ async function fetchQuestions() {
   S.qid = data.session_id;
   if (data.started_at) S.startedAt = Date.parse(data.started_at) || Date.now();
   if (data.expires_at) S.endAt = Date.parse(data.expires_at) || null;
-  Object.entries(data.answers || {}).forEach(([id, answer]) => {
-    if (answer && Number.isInteger(Number(answer.selected_index))) S.answers[id] = Number(answer.selected_index);
-  });
+  if (data.live_session) {
+    const live = data.live_session;
+    if (live.started_at) S.startedAt = Date.parse(live.started_at) || S.startedAt;
+    if (live.ends_at) S.endAt = Date.parse(live.ends_at) || S.endAt;
+    if (Number.isInteger(Number(live.current_position))) S.index = Math.max(0, Math.min(S.qs.length - 1, Number(live.current_position)));
+    S.answers = {};
+    Object.entries(live.answers || {}).forEach(([position, selected]) => {
+      const q = S.qs[Number(position)];
+      if (q && Number.isInteger(Number(selected))) S.answers[q.id] = Number(selected);
+    });
+  } else {
+    Object.entries(data.answers || {}).forEach(([id, answer]) => {
+      if (answer && Number.isInteger(Number(answer.selected_index))) S.answers[id] = Number(answer.selected_index);
+    });
+  }
   questionReadinessMessage = String(data.message || '');
   return Array.isArray(data.questions) ? data.questions.filter(valid) : [];
 }
@@ -573,7 +585,13 @@ async function choose(i) {
   render(false);
 }
 function toggleFlag() { const q = S.qs[S.index]; S.flags.has(q.id) ? S.flags.delete(q.id) : S.flags.add(q.id); save(); render(false); }
-function go(i) { if (i < 0 || i >= S.qs.length) return; S.index = i; save(); render(true); el.content.scrollTop = 0; }
+function go(i) {
+  if (i < 0 || i >= S.qs.length) return;
+  S.index = i; save(); render(true); el.content.scrollTop = 0;
+  if (S.qid) fetchAcademicApi('/api/practice-questions', {
+    method:'POST', body:JSON.stringify({ action:'navigate', attempt_id:S.qid, current_position:i })
+  }).catch(error => console.warn('[cbt] live navigation sync deferred:', error));
+}
 el.prev.addEventListener('click', () => go(S.index - 1));
 el.next.addEventListener('click', () => S.index < S.qs.length - 1 ? go(S.index + 1) : openSubmit());
 el.submitTop.addEventListener('click', openSubmit);
