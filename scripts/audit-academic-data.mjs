@@ -1,3 +1,4 @@
+// Read-only operational and academic inventory; includes current question publication counts.
 import { createClient } from "@libsql/client";
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
