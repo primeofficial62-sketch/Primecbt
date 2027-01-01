@@ -1,6 +1,5 @@
 // Extracts conservative, evidence-backed topic outlines from existing R2 PDFs.
 // All inserted records remain drafts; this module never publishes student-facing content.
-const { createClient } = require('@libsql/client/web');
 const crypto = require('crypto');
 
 function cleanLine(value) {
@@ -45,6 +44,7 @@ function extractOutline(text) {
 module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToken, offset = 0, limit = 3 }) {
   if (!bucket || typeof bucket.get !== 'function') throw new Error('Cloudflare R2 PDF storage is unavailable.');
   if (!String(tursoUrl || '').startsWith('libsql://') || !tursoToken) throw new Error('Turso academic database is not configured.');
+  const { createClient } = await import('@libsql/client/web');
   const client = createClient({ url: tursoUrl, authToken: tursoToken });
   const summary = { processed: 0, created_topics: 0, created_subtopics: 0, existing_skipped: 0, needs_ocr: 0, failed: [], next_offset: null, done: false };
   try {
