@@ -663,8 +663,8 @@
   const clearError = (key) => { const f = field(key); if (f) f.classList.remove('error'); };
   const setError = (key) => { const f = field(key); if (f) f.classList.add('error'); };
 
-  ctl.school.sel.addEventListener('change', () => { prefill.college = ''; prefill.department = ''; renderColleges(); clearError('school'); });
-  ctl.college.sel.addEventListener('change', () => { prefill.department = ''; renderDepartments(); clearError('college'); });
+  ctl.school.sel.addEventListener('change', async () => { prefill.college = ''; prefill.department = ''; await loadColleges(); await loadDepartments(); await loadLevels(); clearError('school'); });
+  ctl.college.sel.addEventListener('change', async () => { prefill.department = ''; await loadDepartments(); clearError('college'); });
   ctl.department.sel.addEventListener('change', () => clearError('department'));
   ctl.level.sel.addEventListener('change', () => clearError('level'));
   ctl.school.txt.addEventListener('input', () => clearError('school'));
