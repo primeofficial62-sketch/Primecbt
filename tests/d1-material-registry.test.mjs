@@ -19,7 +19,7 @@ test("D1 has a separate R2 metadata registry without storing PDF binaries", () =
 test("R2 registry import is additive and validates the source objects first", () => {
   assert.ok(script.includes("INSERT OR IGNORE INTO material_registry"));
   assert.ok(!script.includes("DELETE FROM"));
-  assert.ok(!/UPDATE\\s+material_registry/i.test(script));
+  assert.ok(!script.includes("UPDATE material_registry"));
   assert.ok(!script.includes("DROP TABLE"));
   assert.ok(script.includes("R2/Turso registry count mismatch"));
   assert.ok(script.includes("file_size_bytes"));
