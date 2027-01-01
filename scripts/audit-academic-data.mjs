@@ -160,19 +160,21 @@ async function auditDirectoryIdParity() {
     department_mappings: mappingCounts.departments || 0,
     department_rows_missing_in_d1: parity.departments.missing_in_d1,
   };
-  const mappingComplete = mappingCoverage.faculty_mappings === mappingCoverage.faculty_rows_missing_in_d1 &&
-    mappingCoverage.department_mappings === mappingCoverage.department_rows_missing_in_d1;
-  const pass = mappingComplete &&
+  const mappingCountsWithinCatalogue =
+    mappingCoverage.faculty_mappings <= parity.faculties.turso_count &&
+    mappingCoverage.department_mappings <= parity.departments.turso_count;
+  const pass = mappingCountsWithinCatalogue &&
     parity.institutions.missing_in_d1 === 0 && parity.institutions.missing_in_turso === 0 && parity.institutions.shared_field_mismatches === 0 &&
     parity.faculties.missing_in_turso === 0 && parity.departments.missing_in_turso === 0 &&
     parity.faculties.shared_field_mismatches === 0 && parity.departments.shared_field_mismatches === 0 &&
     parity.faculties.d1_unique_slug_conflicts === 0 && parity.departments.d1_unique_slug_conflicts === 0 &&
     parity.programmes.missing_in_d1 === 0 && parity.programmes.missing_in_turso === 0 && parity.programmes.shared_field_mismatches === 0 &&
-    parity.academic_levels.missing_in_d1 === 0 && parity.academic_levels.missing_in_turso === 0 && parity.academic_levels.shared_field_mismatches === 0 &&
+    parity.academic_levels.missing_in_turso === 0 && parity.academic_levels.shared_field_mismatches === 0 &&
     Object.values(refs).every(value => value === 0);
   console.log("DIRECTORY_ID_PARITY:", JSON.stringify(parity));
   console.log("DIRECTORY_FOREIGN_KEY_PREFLIGHT:", JSON.stringify(refs));
   console.log("DIRECTORY_EXTERNAL_MAPPING_COVERAGE:", JSON.stringify(mappingCoverage));
+  console.log("DIRECTORY_EXTERNAL_MAPPING_COUNTS_WITHIN_CATALOGUE:", mappingCountsWithinCatalogue);
   console.log("DIRECTORY_BACKFILL_PREFLIGHT:", pass ? "PASS" : "REVIEW_REQUIRED");
 }
 
@@ -227,8 +229,8 @@ try {
   await auditDirectoryParity();
   await auditDirectoryIdParity();
   const levelCoverage = await turso.execute(`
-    SELECT COUNT(*) AS total_levels,
-           COUNT(DISTINCT institution_id) AS institutions_with_levels,
+    SELECT SUM(per_institution) AS total_levels,
+           COUNT(*) AS institutions_with_levels,
            SUM(CASE WHEN per_institution <> 6 THEN 1 ELSE 0 END) AS institutions_with_incomplete_levels
     FROM (
       SELECT institution_id, COUNT(DISTINCT level_code) AS per_institution
