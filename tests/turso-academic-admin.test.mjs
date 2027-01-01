@@ -68,7 +68,8 @@ test('Student academic course catalogue reads course identities and offerings fr
   assert.match(academic,/client\.execute\(\{\s*sql: "SELECT c\.id,c\.institution_id,c\.course_code,c\.title/);
   assert.match(academic,/FROM courses c JOIN institutions i ON i\.id=c\.institution_id/);
   assert.doesNotMatch(academic,/env\.DB\.prepare\([\s\S]*?FROM courses c/);
-  assert.match(academic,/FROM course_offerings co JOIN academic_levels al/);
+  assert.match(academic,/Course visibility is independent of student profile completion/);
+  assert.match(academic,/return new Set\(courseIds\.map\(String\)\)/);
 });
 
 test('Academic directory and course records are mirrored into D1 for student profiles and selections',()=>{
