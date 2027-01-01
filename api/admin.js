@@ -1,6 +1,7 @@
 // PRIME-CBT admin API. Runtime configuration is supplied through Cloudflare Worker environment bindings.
 const { adminPinD1 } = require('./admin-pin-d1');
 const { adminD1 } = require('./admin-d1');
+const extractDraftTopics = require('./academic-topic-extraction');
 // Keep all secrets in Cloudflare Worker Secrets; never commit keys to this file.
 //   SUPABASE_URL                 e.g. https://ibuqvaqlkpcqqreybiec.supabase.co
 //   SUPABASE_SERVICE_ROLE_KEY    Supabase > Settings > API Keys > secret / service_role key
@@ -8467,6 +8468,13 @@ const actions = {
   },
 
 
+  async turso_academic_extract_draft_topics(req,res,b) {
+    const actor=await requireAuth(req);requireMain(actor);
+    const bucket=setting('PDF_BUCKET',null);
+    const tursoUrl=String(setting('TURSO_DATABASE_URL',''));
+    const tursoToken=String(setting('TURSO_AUTH_TOKEN',''));
+    return await extractDraftTopics({bucket,tursoUrl,tursoToken,offset:b.offset||0,limit:b.limit||3});
+  },
   async turso_academic_r2_inventory(req,res,b) {
     const actor=await requireAuth(req);requireMain(actor);
     const bucket=setting('PDF_BUCKET',null);
@@ -8747,7 +8755,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
       // Main-admin PIN entry/status/logout are D1-only. They must remain available
       // even when the retired Supabase database key is invalid or unavailable.
-      const d1PinActions = ['status','setup','login','logout','turso_topic_mapping_catalog','turso_topic_mapping_assign','turso_academic_records','turso_academic_save','turso_academic_publish_set','turso_academic_r2_inventory'];
+      const d1PinActions = ['status','setup','login','logout','turso_topic_mapping_catalog','turso_topic_mapping_assign','turso_academic_records','turso_academic_save','turso_academic_publish_set','turso_academic_r2_inventory','turso_academic_extract_draft_topics'];
       if (d1PinActions.includes(b.action)) {
         if (!workerEnv || !workerEnv.DB || typeof workerEnv.DB.prepare !== 'function') {
           throw new HttpError(503, 'Admin PIN service is temporarily unavailable (Cloudflare D1 binding missing).');
