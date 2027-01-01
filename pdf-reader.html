@@ -1960,11 +1960,10 @@
       if (Date.now() - lastCheck < 30000) return;
       lastCheck = Date.now();
       try {
-        const sb = await getSb();
-        const { data } = await sb.from('materials').select('title,category,file_url').eq('id', material.id).maybeSingle();
-        if (!data) { showState('This material was removed.', { back: true }); return; }
-        const fileChanged = data.file_url !== material.file_url;
-        material = { ...material, ...data };
+        const current = await fetchMaterial();
+        if (!current) { showState('This material was removed.', { back: true }); return; }
+        const fileChanged = current.file_url !== material.file_url;
+        material = { ...material, ...current };
         cacheRow(material);
         applyMeta();
         if (fileChanged) loadMaterial(true);
