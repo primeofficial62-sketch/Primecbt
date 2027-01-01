@@ -210,7 +210,7 @@ async function startAttempt(request, env, user, body) {
     const snapshot=JSON.stringify(questions);
     await db.prepare("INSERT INTO practice_attempt_sessions(id,auth_user_id,course_id,course_code,exam_mode,status,snapshot_json,answers_json,started_at,expires_at,lock_answers) VALUES(?1,?2,?3,?4,?5,'in_progress',?6,'{}',?7,?8,?9)")
       .bind(attemptId,user.id,courseId,String(course.course_code||""),mode,snapshot,startedAt,expiresAt,body.lock_answers===true?1:0).run();
-    const live=await durableSession(env, attemptId, "/session/start", { owner_id:user.id, attempt_id:attemptId, duration_seconds:durationSeconds, question_count:questions.length });
+    const live=await durableSession(env, attemptId, "/session/start", { owner_id:user.id, attempt_id:attemptId, duration_seconds:durationSeconds, started_at:startedAt, ends_at:expiresAt, question_count:questions.length });
     return {ok:true,session_id:attemptId,started_at:startedAt,expires_at:expiresAt,questions:questions.map(publicQuestion),answers:{},live_session:live.session||null,lock_answers:body.lock_answers===true,plan_tier:access.tier};
   }finally{if(client)try{await client.close()}catch{}}
 }
