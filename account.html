@@ -268,12 +268,13 @@
     options(el.schoolSelect,state.schools,'Choose your institution',p.institution_id);
   }
   function currentName(){const p=state.profile||{},u=state.user||{};return p.display_name||(u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||(u.email||'').split('@')[0]||'Student';}
+  function resolveAvatarUrl(value){const raw=String(value||'').trim();return /^https:\/\//i.test(raw)?raw:'';}
   function renderProfile(){
     const p=state.profile||{},u=state.user||{};
     el.name.classList.remove('sk');el.sub.classList.remove('sk');el.sub.style.marginTop='2px';
     el.name.textContent=currentName();
     el.sub.textContent=[p.institution_name,p.faculty_name,p.department_name,p.programme_name,p.academic_level_name].filter(Boolean).join(' · ')||'Complete your academic details';
-    const avatar=String(p.avatar_url||'').trim();
+    const avatar=resolveAvatarUrl(p.avatar_url);
     if(avatar){el.avatarImg.src=avatar;el.avatarImg.hidden=false;el.avatarInitials.hidden=true;}else{el.avatarImg.hidden=true;el.avatarInitials.hidden=false;el.avatarInitials.textContent=initials(currentName());}
     el.email.value=u.email||'';
     el.institution.value=p.institution_name||'';
