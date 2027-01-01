@@ -6,24 +6,21 @@ const profile = await readFile(new URL("../profile.html", import.meta.url), "utf
 const styles = await readFile(new URL("../assets/phase4-profile-inline-1.css", import.meta.url), "utf8");
 const homeStyles = await readFile(new URL("../assets/home-profile-plan-badge.css", import.meta.url), "utf8");
 
-test("profile plan badge stays hidden before LIVE and resolves paid tier only after launch", () => {
-  assert.match(profile, /id="profilePlanBadge" data-plan="basic"[^>]*hidden>Basic/);
-  assert.match(profile, /launchAccess\.launch_mode !== 'live'/);
-  assert.match(profile, /badge\.hidden = true/);
-  assert.match(profile, /from\('pro_subscriptions'\)/);
-  assert.match(profile, /\.eq\('status', 'active'\)/);
-  assert.match(profile, /subscription\.plan_code === 'premium_3m' \? 'elite' : 'pro'/);
-  assert.match(profile, /Date\.parse\(subscription\.ends_at\) > Date\.now\(\)/);
+test("profile plan badge reads the D1 subscription ledger and defaults to Basic", () => {
+  assert.match(profile, /api\('\/api\/dashboard'\)/);
+  assert.match(profile, /data\.subscription && data\.subscription\.plan_code/);
+  assert.match(profile, /setProfilePlanBadge\('basic'\)/);
+  assert.doesNotMatch(profile, /pro_subscriptions|premium_access_status|pro_status\(/);
 });
 
-test("profile plan badge does not mistake test preview access for a paid Pro plan", () => {
-  assert.match(profile, /Do not use pro_status\(\) or plan_tier\(\) here/);
-  assert.match(profile, /launchAccess\.is_unlimited === true/);
-  assert.match(profile, /table: 'pro_subscriptions'/);
+test("profile badge does not use user metadata or Supabase application RPCs for plan access", () => {
+  assert.match(profile, /\/api\/dashboard/);
+  assert.doesNotMatch(profile, /premium_access_status|pro_status\(|plan_tier\(|\.from\(/);
 });
 
-test("profile badge updates when a subscription record changes and has distinct Basic, Pro and Elite styles", () => {
-  assert.match(profile, /table: 'pro_subscriptions', filter: `user_id=eq\.\$\{uid\}`/);
+test("profile badge keeps Basic, Pro and Elite styles and refreshes from the D1 dashboard", () => {
+  assert.match(profile, /visibilitychange/);
+  assert.match(profile, /pageshow/);
   assert.match(styles, /\.profile-plan-badge\.is-basic/);
   assert.match(styles, /\.profile-plan-badge\.is-pro/);
   assert.match(styles, /\.profile-plan-badge\.is-elite/);
