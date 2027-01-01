@@ -207,6 +207,8 @@
     if (!href || href === here || /^(#|javascript:|https?:\/\/)/i.test(href)) return;
 
     // Paint the destination on pointer-down, before the browser begins navigation.
+    // Keep the outgoing document at full size while the browser changes pages.
+    document.documentElement.classList.add('pn-navigating');
     b.querySelectorAll('.pn-bottom a.pn-item, .pn-drawer a.pn-link').forEach((item) => {
       const selected = (item.getAttribute('href') || '').toLowerCase() === href;
       item.classList.toggle('is-active', selected);
