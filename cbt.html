@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#070D1C">
 <title>PRIME-CBT — Session</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preconnect" href="https://ibuqvaqlkpcqqreybiec.supabase.co" crossorigin>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
@@ -285,102 +285,6 @@ async function fetchQuestions() {
   return Array.isArray(payload.questions) ? payload.questions.filter(valid) : [];
 }
 const valid = (r) => Array.isArray(r.options) && r.options.length >= 2;
-
-// Normal question reads never contain correct_index or explanation. Answer feedback is fetched
-// separately only after submission; active sessions never expose correctness or explanations.
-async function fetchByIds(ids) {
-  const rows = [];
-  for (let i = 0; i < ids.length; i += 100) {
-    const { data, error } = await rpcWithRetry('get_practice_questions', {
-      p_ids: ids.slice(i, i + 100), p_course_ids: [S.course.id], p_difficulty: 'mixed', p_limit: 100
-    });
-    if (error) throw error;
-    rows.push(...(data || []));
-  }
-  const byId = new Map(rows.map(q => [q.id, q]));
-  return ids.map(id => byId.get(id)).filter(q => q && valid(q));
-}
-
-async function fetchQuestions(saved) {
-  // Resume saved questions when they still exist. If the saved IDs are stale,
-  // continue into a fresh course lookup instead of leaving the student with zero.
-  if (saved) {
-    const restored = await fetchByIds(saved.ids || []);
-    if (restored.length) return restored;
-    console.warn('[cbt] saved session had no retrievable questions; starting a fresh lookup');
-  }
-
-  // A retake is available only from a completed session owned by this signed-in student.
-  if (retakeId) {
-    const { data, error } = await rpcWithRetry('get_retake_questions', { p_session_id: retakeId });
-    if (error) throw error;
-    const items = (data && Array.isArray(data.items)) ? data.items : [];
-    const restored = items.map(it => ({
-      id: it.question_id, question: it.question, options: it.options,
-      correct_index: it.correct_index, explanation: it.explanation,
-      difficulty: it.difficulty, image_url: it.image_url, svg: it.svg
-    })).filter(valid);
-    if (restored.length) return restored;
-  }
-
-  if (idsParam.length) {
-    const list = await fetchByIds(idsParam.slice(0, wantCount));
-    if (list.length) return randomize ? shuffle(list) : list;
-    if (kind === 'topic') {
-      console.warn('[cbt] topic question IDs returned no active questions; refusing to mix in unrelated course questions');
-      return [];
-    }
-    console.warn('[cbt] requested question IDs returned no rows; falling back to course bank');
-  }
-
-  // Questions belong to the exact course selected in the course list.
-  // courseIds may contain legacy grouped catalogue entries; never mix their banks.
-  const cids = [S.course.id];
-  const limit = Math.min(500, wantCount);
-  const callFast = async diff => rpcWithRetry('get_fast_practice_questions', {
-    p_course_ids: cids, p_difficulty: diff, p_limit: limit
-  });
-  const callDirect = async diff => rpcWithRetry('get_practice_questions', {
-    p_ids: null, p_course_ids: cids, p_difficulty: diff, p_limit: limit
-  });
-
-  let fastResult = await callFast(difficulty);
-  let rows = (fastResult.data || []).filter(valid);
-  if (fastResult.error) console.warn('[cbt] optimized question lookup failed:', fastResult.error);
-
-  // Use the direct secure RPC when the optimized function errors or returns too few rows.
-  if (fastResult.error || rows.length < Math.min(wantCount, limit)) {
-    const directResult = await callDirect(difficulty);
-    if (directResult.error) { console.warn('[cbt] direct question lookup failed:', directResult.error); if (!rows.length) throw directResult.error; }
-    else {
-      const byId = new Map(rows.map(q => [String(q.id), q]));
-      (directResult.data || []).filter(valid).forEach(q => {
-        if (!byId.has(String(q.id))) byId.set(String(q.id), { ...q, seen_at: null });
-      });
-      rows = [...byId.values()];
-    }
-  }
-
-  // A remembered difficulty can be unavailable for a course. Never show an empty
-  // session when the course has valid questions in another difficulty.
-  if (!rows.length && difficulty !== 'mixed') {
-    const mixedFast = await callFast('mixed');
-    rows = (mixedFast.data || []).filter(valid);
-    if (mixedFast.error || !rows.length) {
-      const mixedDirect = await callDirect('mixed');
-      if (mixedDirect.error) throw mixedDirect.error;
-      rows = (mixedDirect.data || []).filter(valid).map(q => ({ ...q, seen_at: null }));
-    }
-  }
-  const fresh = rows.filter(r => !r.seen_at);
-  const seen = rows.filter(r => !!r.seen_at);
-  let picked = (randomize ? shuffle(fresh) : fresh).slice(0, wantCount);
-  if (picked.length < wantCount) {
-    seen.sort((a, b) => Date.parse(a.seen_at) - Date.parse(b.seen_at));
-    picked = picked.concat(seen.slice(0, wantCount - picked.length));
-  }
-  return randomize ? shuffle(picked) : picked;
-}
 
 async function restorePracticeFeedback() {
   // Retake payloads already contain the answer key for this student's own completed session.
