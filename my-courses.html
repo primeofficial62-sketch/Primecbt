@@ -24,7 +24,7 @@ header{display:flex;align-items:center;gap:13px;margin:8px 0 20px}.back{width:42
 <div class="toolbar"><span id="count" class="count">Loading courses…</span><button id="save" class="save" type="button" disabled>Save selections</button></div>
 <div id="courseList" class="list"><div class="empty">Loading your courses…</div></div>
 </main>
-<script src="prime-auth.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="/prime-auth.js?v=20270101-d1-course-selection"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);let user=null,selected=new Set(),initial=new Set(),courses=[];
