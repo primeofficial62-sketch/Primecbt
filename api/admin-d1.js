@@ -21,6 +21,8 @@ const TABLES = Object.freeze({
   learning_bookmarks: ['user_id','lesson_id','note','created_at'],
   student_department_courses: ['id','auth_user_id','department_course_id','created_at'],
   material_topics: ['id','material_id','course_id','topic_key','title','description','sort_order','status','source_type','created_at','updated_at'],
+  connect_groups: ['id','name','description','course','visibility','cover_image_url','owner_id','is_active','allow_member_invites','send_messages_mode','attachments_mode','polls_mode','allow_mentions_all','disappearing_seconds','sort_order','created_at','updated_at'],
+  connect_message_reports: ['id','reporter_id','reported_user_id','message_id','reason','status','created_at','group_id','conversation_kind','reported_content','reviewed_at','resolution_note'],
   admin_storage_usage_history: ['id','database_name','measured_bytes','measurement_source','measured_at','metadata_json']
 });
 const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'] });
@@ -30,7 +32,7 @@ const CONFLICT_KEYS = Object.freeze({
   admin_subadmin_invites: ['id'], admin_subadmin_activity: ['id'],
   app_flags: ['key'], premium_unlimited_users: ['user_id'], premium_subscription_audit: ['id'],
   course_syllabus_topics: ['id'], department_courses: ['id'], learning_topics: ['id'], learning_lessons: ['id'],
-  learning_question_drafts: ['id'], learning_progress: ['user_id','lesson_id'], learning_bookmarks: ['user_id','lesson_id'], student_department_courses: ['id'], material_topics: ['id'], admin_storage_usage_history: ['id']
+  learning_question_drafts: ['id'], learning_progress: ['user_id','lesson_id'], learning_bookmarks: ['user_id','lesson_id'], student_department_courses: ['id'], material_topics: ['id'], connect_groups: ['id'], connect_message_reports: ['id'], admin_storage_usage_history: ['id']
 });
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 function fail(message, status = 400) { const e = new Error(message); e.status = status; throw e; }
