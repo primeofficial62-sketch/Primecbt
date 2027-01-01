@@ -24,7 +24,7 @@ async function authenticate(request, env) {
 }
 async function profileFor(db, user) {
   const profile = await db.prepare(
-    "SELECT institution_id,programme_id,academic_level_id,profile_status,deleted_at FROM student_profiles WHERE auth_user_id=?1 LIMIT 1"
+    "SELECT institution_id,department_id,programme_id,academic_level_id,profile_status,deleted_at FROM student_profiles WHERE auth_user_id=?1 LIMIT 1"
   ).bind(user.id).first();
   if (!profile || profile.profile_status !== "active" || profile.deleted_at || !profile.institution_id || !profile.academic_level_id) {
     throw new HttpError(403, "Complete your active academic profile before selecting courses.");
