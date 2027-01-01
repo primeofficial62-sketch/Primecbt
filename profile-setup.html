@@ -411,6 +411,12 @@
           <span class="field-error" role="alert">Please choose or enter your department</span>
         </div>
 
+        <div class="field" data-field="programme">
+          <span class="field-label">Programme <span class="opt">(if listed)</span></span>
+          <select id="programmeSelect" name="programme"><option value="">Choose your programme</option></select>
+          <span class="field-error" role="alert">Please choose your programme</span>
+        </div>
+
         <label class="field" data-field="whatsapp">
           <span class="field-label">WhatsApp number</span>
           <input type="tel" id="whatsapp" name="whatsapp" inputmode="tel" placeholder="e.g. 08012345678" autocomplete="tel">
@@ -498,7 +504,7 @@
 
   let finishing = false;
   let currentUser = null;
-  let schools = [], colleges = [], departments = [], levels = [];
+  let schools = [], colleges = [], departments = [], levels = [], programmes = [];
   // Where to go after setup: same-site .html page saved by auth.html (sessionStorage 'auth_next'), else home.html
   function nextUrl() {
     let n = '';
@@ -511,7 +517,7 @@
     try { sessionStorage.removeItem('auth_next'); } catch (e) {}
     window.location.replace(url);
   }
-  const prefill = { fullname: '', school: '', college: '', department: '', whatsapp: '', level: '', semester: '', matric: '' };
+  const prefill = { fullname: '', school: '', college: '', department: '', programme: '', whatsapp: '', level: '', semester: '', matric: '' };
 
   /* ---------- Helpers ---------- */
   function showToast(message, type = 'success') {
@@ -522,10 +528,8 @@
     setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 2800);
   }
 
-  const needsSetup = (user) =>
-    typeof window.needsProfileSetup === 'function'
-      ? window.needsProfileSetup(user)
-      : !(user && user.user_metadata && user.user_metadata.profile_completed);
+  const isProfileComplete = (p) => !!(p && p.institution_id && p.faculty_id && p.department_id &&
+    p.academic_level_id && p.display_name && p.phone_number);
 
   const nameOf = (r) => String(r.name || r.title || r.label || '').trim();
   const sortRows = (rows) => rows
@@ -538,8 +542,9 @@
     const list = names[table] || table;
     const query = new URLSearchParams({ list });
     const institutionId = getId('school') || '';
-    if (['faculties', 'departments', 'academic_levels'].includes(list)) query.set('institution_id', institutionId);
+    if (['faculties', 'departments', 'academic_levels', 'programmes'].includes(list)) query.set('institution_id', institutionId);
     if (table === 'departments') query.set('faculty_id', getId('college') || '');
+    if (table === 'programmes') query.set('department_id', getId('department') || '');
     try {
       const result = await api('/api/academic-directory?' + query.toString());
       return sortRows((result.items || []).map((row) => ({
@@ -575,6 +580,7 @@
     school: { sel: $('schoolSelect'), txt: $('schoolText') },
     college: { sel: $('collegeSelect'), txt: $('collegeText') },
     department: { sel: $('departmentSelect'), txt: $('departmentText') },
+    programme: { sel: $('programmeSelect'), txt: null },
     level: { sel: $('levelSelect'), txt: null }
   };
 
@@ -641,11 +647,19 @@
       }
       const relevant = departments.filter((d) => String(d.college_id) === String(collegeId));
       renderChoice('department', relevant, getValue('department') || prefill.department);
+      renderProgrammes();
       return;
     }
     // Typed-in school/college: let them type the department too
     sel.disabled = false;
     renderChoice('department', [], getValue('department') || prefill.department);
+    renderProgrammes();
+  }
+
+  function renderProgrammes() {
+    const wanted = getValue('programme') || prefill.programme;
+    const relevant = programmes.filter((p) => String(p.department_id) === String(getId('department')));
+    renderChoice('programme', relevant, wanted);
   }
 
   function renderLevels() {
@@ -659,26 +673,33 @@
   async function loadColleges() { colleges = await fetchList('colleges'); renderColleges(); }
   async function loadDepartments() { departments = await fetchList('departments'); renderDepartments(); }
   async function loadLevels() { levels = await fetchList('levels'); renderLevels(); }
+  async function loadProgrammes() { programmes = await fetchList('programmes'); renderProgrammes(); }
 
   const field = (key) => form.querySelector(`[data-field="${key}"]`);
   const clearError = (key) => { const f = field(key); if (f) f.classList.remove('error'); };
   const setError = (key) => { const f = field(key); if (f) f.classList.add('error'); };
 
   ctl.school.sel.addEventListener('change', async () => {
-    prefill.college = ''; prefill.department = '';
+    prefill.college = ''; prefill.department = ''; prefill.programme = '';
     ctl.college.sel.selectedIndex = 0;
     ctl.department.sel.selectedIndex = 0;
     colleges = await fetchList('colleges');
     departments = await fetchList('departments');
     levels = await fetchList('levels');
-    renderColleges(); renderLevels(); clearError('school');
+    programmes = [];
+    renderColleges(); renderLevels(); renderProgrammes(); clearError('school');
   });
   ctl.college.sel.addEventListener('change', async () => {
     prefill.department = '';
     departments = await fetchList('departments');
     renderDepartments(); clearError('college');
   });
-  ctl.department.sel.addEventListener('change', () => clearError('department'));
+  ctl.department.sel.addEventListener('change', async () => {
+    prefill.programme = '';
+    programmes = await fetchList('programmes');
+    renderProgrammes(); clearError('department');
+  });
+  ctl.programme.sel.addEventListener('change', () => clearError('programme'));
   ctl.level.sel.addEventListener('change', () => clearError('level'));
   ctl.school.txt.addEventListener('input', () => clearError('school'));
   ctl.college.txt.addEventListener('input', () => clearError('college'));
@@ -833,50 +854,63 @@
     render();
   }
 
-  [ctl.school.sel, ctl.college.sel, ctl.department.sel].forEach(makeDropdown);
+  [ctl.school.sel, ctl.college.sel, ctl.department.sel, ctl.programme.sel].forEach(makeDropdown);
 
   /* ---------- D1 academic directory ---------- */
-  function refreshAll() { loadSchools().then(loadColleges).then(loadDepartments).then(loadLevels); }
+  function refreshAll() { loadSchools().then(loadColleges).then(loadDepartments).then(loadLevels).then(loadProgrammes); }
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
   window.addEventListener('online', () => { showToast('Back online', 'success'); refreshAll(); });
   window.addEventListener('offline', () => showToast('You are offline', 'info'));
 
   /* ---------- Session ---------- */
-  window.PrimeAuth.waitForInitialSession().then(({ session }) => {
+  window.PrimeAuth.waitForInitialSession().then(async ({ session }) => {
     if (!session) { window.location.replace('auth.html?mode=login'); return; }
-    if (!needsSetup(session.user)) { window.location.replace('home.html'); return; }
-
     document.documentElement.classList.remove('checking');
     currentUser = session.user;
-
     const meta = session.user.user_metadata || {};
-    const name = String(meta.full_name || meta.name || '').trim();
-    prefill.fullname = name;
-    prefill.school = meta.school || '';
-    prefill.college = meta.college || '';
-    prefill.department = meta.department || '';
-    prefill.whatsapp = meta.whatsapp || '';
-    prefill.level = meta.level || '';
-    prefill.semester = meta.semester || '';
-    prefill.matric = meta.matric || '';
+    try {
+      const saved = await api('/api/student-profile');
+      const p = saved.profile || {};
+      if (isProfileComplete(p)) { window.location.replace('home.html'); return; }
+      prefill.fullname = p.display_name || meta.full_name || meta.name || '';
+      prefill.school = p.institution_name || '';
+      prefill.college = p.faculty_name || '';
+      prefill.department = p.department_name || '';
+      prefill.programme = p.programme_name || '';
+      prefill.whatsapp = p.phone_number || '';
+      prefill.level = p.academic_level_name || '';
+      prefill.semester = p.semester || '';
+      prefill.matric = p.matriculation_number || '';
 
-    $('fullname').value = name;
-    $('whatsapp').value = prefill.whatsapp;
-    $('matric').value = prefill.matric;
-    $('semesterSelect').value = prefill.semester;
-    if (name) $('welcomeText').textContent = 'Welcome, ' + name.split(/\s+/)[0] + '! Just a few details to get you started.';
-
-    // Lists load after we know what to pre-select
-    refreshAll();
+      $('fullname').value = prefill.fullname;
+      $('whatsapp').value = prefill.whatsapp;
+      $('matric').value = prefill.matric;
+      $('semesterSelect').value = prefill.semester;
+      if (prefill.fullname) $('welcomeText').textContent = 'Welcome, ' + prefill.fullname.split(/\s+/)[0] + '! Just a few details to get you started.';
+      refreshAll();
+    } catch (error) {
+      console.error('[profile-setup] could not read D1 profile', error);
+      showToast('Your profile could not be loaded. Check your connection and try again.', 'error');
+    }
+  }).catch((error) => {
+    console.error('[profile-setup] session initialization failed', error);
+    document.documentElement.classList.remove('checking');
+    showToast('Could not verify your sign-in session. Please refresh.', 'error');
   });
 
-  // React to sign-out or profile completion from another tab/device
-  sb.auth.onAuthStateChange((event, session) => {
+  // React to sign-out or profile completion from another tab/device.
+  sb.auth.onAuthStateChange(async (event, session) => {
     if (finishing || event === 'INITIAL_SESSION') return;
     if (event === 'SIGNED_OUT' || !session) { window.location.replace('auth.html?mode=login'); return; }
-    if (!needsSetup(session.user)) window.location.replace('home.html');
+    try {
+      const saved = await api('/api/student-profile');
+      if (isProfileComplete(saved.profile)) window.location.replace('home.html');
+    } catch (error) {
+      console.warn('[profile-setup] could not verify D1 completion after auth change', error);
+    }
   });
+
 
   /* ---------- Save ---------- */
   form.addEventListener('submit', async (e) => {
@@ -887,17 +921,19 @@
     const school = getValue('school');
     const college = getValue('college');
     const department = getValue('department');
+    const programme = getValue('programme');
     const whatsapp = normalizeWhatsapp($('whatsapp').value);
     const level = getValue('level');
     const semester = $('semesterSelect').value;
 
-    ['fullname', 'school', 'college', 'department', 'whatsapp', 'level', 'semester'].forEach(clearError);
+    ['fullname', 'school', 'college', 'department', 'programme', 'whatsapp', 'level', 'semester'].forEach(clearError);
     let firstBad = null;
     const check = (key, ok) => { if (!ok) { setError(key); firstBad = firstBad || key; } };
     check('fullname', !!fullname);
     check('school', !!school);
     check('college', !!college);
     check('department', !!department);
+    if (programmes.length) check('programme', !!programme);
     check('whatsapp', !!whatsapp);
     check('level', !!level);
     check('semester', !!semester);
@@ -928,7 +964,8 @@
     try {
       await api('/api/student-profile', { method: 'PATCH', body: JSON.stringify({
         institution_id: getId('school'), faculty_id: getId('college'),
-        department_id: getId('department'), academic_level_id: getId('level'),
+        department_id: getId('department'), programme_id: getId('programme'), academic_level_id: getId('level'),
+        semester,
         matriculation_number: $('matric').value.trim() || null,
         display_name: fullname, phone_number: whatsapp
       }) });
@@ -942,16 +979,6 @@
     const { error } = await sb.auth.updateUser({
       data: {
         full_name: fullname,
-        school,
-        school_id: getId('school'),
-        college,
-        college_id: getId('college'),
-        department,
-        department_id: getId('department'),
-        whatsapp,
-        level,
-        semester,
-        matric: $('matric').value.trim(),
         profile_completed: true
       }
     });
