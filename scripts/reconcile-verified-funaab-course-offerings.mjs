@@ -53,7 +53,7 @@ try{
   if(!allowed.includes(String(a.title))||!allowed.includes(String(b.title)))throw new Error(spec.code+" unexpected title; refusing overwrite.");
   courseMap.set(spec.code,{id:String(b.id),spec});
   for(const programmeId of spec.programmes){
-   const pr=(await db.execute({sql:"SELECT id,name,department_id,status FROM programmes WHERE id=? AND institution_id=?",{args:[programmeId,inst[0].id]})).rows;
+   const pr=(await db.execute({sql:"SELECT id,name,department_id,status FROM programmes WHERE id=? AND institution_id=?",args:[programmeId,inst[0].id]})).rows;
    if(pr.length!==1||String(pr[0].status)!=="active")throw new Error("Programme missing/inactive: "+programmeId);
   }
  }
