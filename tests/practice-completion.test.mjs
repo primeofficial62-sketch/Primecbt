@@ -37,8 +37,8 @@ test('CBT keeps answer correctness protected until the student selects an answer
   assert.match(exam, /saved answer feedback could not be restored/);
 });
 
-test('topic, quick and weak practice use immediate feedback while timed exams and retakes remain review-only', () => {
-  assert.match(exam, /const instant = !retakeId && mode === 'practice' && \['quick', 'topic', 'weak'\]\.includes\(kind\)/);
+test('all untimed Practice modes use immediate feedback; Mock Exams, timed exams and retakes remain review-only', () => {
+  assert.match(exam, /const instant = !retakeId && mode === 'practice' && kind !== 'mock'/);
   assert.match(exam, /mode === 'timed'/);
   assert.match(exam, /!retakeId/);
 });
