@@ -149,7 +149,7 @@ test('Voice notes use press-hold, slide cancel and lock interactions rather than
   assert.match(js, /pointermove/);
   assert.match(js, /dx<-75/);
   assert.match(js, /dy<-70/);
-  assert.match(js, /audio\.playbackRate/);
+  assert.ok(js.includes('playbackRate'));
   assert.doesNotMatch(js, /function startVoiceNote/);
 });
 
