@@ -44,7 +44,7 @@ const catalog=[
  {code:"MTS 101",title:"Algebra",department:"Mathematics",evidence:["Official FUNAAB MTS 101 synopsis; 100-question R2 pack titled Algebra and Trigonometry remains draft for MTS 102 content review"]},
  {code:"MTS 105",title:"Algebra and Trigonometry for Biological Sciences",department:"Mathematics",evidence:["Official FUNAAB MTS 105 synopsis; Set Theory is a topic in the course, not its official title"]},
  {code:"PRM 263",title:"Pasture Management",department:"Pasture and Range Management",evidence:["PRM 263 100 questions and answers"]},
- {code:"STS 201",title:"Introduction to Statistics",department:"Statistics",aliases:["STA 201"],evidence:["STS 201 course outline and merged lecture PDF; canonical mapping retained from PRIME CBT course decisions"]}
+ {code:"STS 201",title:"Applied Statistics for Non-Majors",department:"Statistics",aliases:["STA 201","Statistics for Agricultural and Biological Sciences"],evidence:["Official FUNAAB STS 201 course synopsis; University Calendar 2019–2022 also labels the non-major course Statistics for Agricultural and Biological Sciences"]}
 ];
 
 const normalize=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
