@@ -1,0 +1,42 @@
+name: PRIME CBT R2 Read-only Registry Reconciliation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/audit-r2-material-registry.mjs
+      - .github/workflows/audit-r2-material-registry.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prime-cbt-r2-readonly-registry-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: Compare every course PDF in R2 against D1 and Turso (read-only)
+        env:
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PRIME_CBT_D1_ID: 05d9fd38-018b-49a8-b58c-4667b656ad29
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/audit-r2-material-registry.mjs
+      - name: Upload reconciliation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: r2-material-registry-reconciliation
+          path: artifacts/r2-material-registry-reconciliation.json
+          if-no-files-found: error
+          retention-days: 30
