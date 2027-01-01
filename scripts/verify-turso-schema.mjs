@@ -7,11 +7,11 @@ const authToken=process.env.TURSO_AUTH_TOKEN;
 if(!url?.startsWith("libsql://")||!authToken) throw new Error("Turso credentials are missing or invalid.");
 
 const migrationDir=path.resolve("turso/migrations");
-const files=(await readdir(migrationDir)).filter(x=>/^\\d+.*\\.sql$/.test(x)).sort();
+const files=(await readdir(migrationDir)).filter(x=>/^\d+.*\.sql$/.test(x)).sort();
 if(!files.length) throw new Error("No Turso migrations were found.");
-const sql= (await Promise.all(files.map(x=>readFile(path.join(migrationDir,x),"utf8")))).join("\\n");
-const expectedTables=[...sql.matchAll(/CREATE\\s+TABLE\\s+IF\\s+NOT\\s+EXISTS\\s+([A-Za-z_][A-Za-z0-9_]*)/gi)].map(x=>x[1]);
-const expectedIndexes=[...sql.matchAll(/CREATE\\s+(?:UNIQUE\\s+)?INDEX\\s+IF\\s+NOT\\s+EXISTS\\s+([A-Za-z_][A-Za-z0-9_]*)/gi)].map(x=>x[1]);
+const sql= (await Promise.all(files.map(x=>readFile(path.join(migrationDir,x),"utf8")))).join("\n");
+const expectedTables=[...sql.matchAll(/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)/gi)].map(x=>x[1]);
+const expectedIndexes=[...sql.matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX\s+IF\s+NOT\s+EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)/gi)].map(x=>x[1]);
 const unique=a=>[...new Set(a)];
 const db=createClient({url,authToken});
 let failed=false;
