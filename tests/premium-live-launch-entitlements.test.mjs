@@ -33,8 +33,10 @@ test('Premium LIVE lets every account view and buy plans without turning Basic i
 });
 
 test('D1 enforces Basic ten-question sessions and permits paid tiers up to 500 questions', () => {
-  assert.match(practiceSetup, /state\.maxQ = 10/);
+  assert.match(practiceSetup, /state\.maxQ = Math\.max\(1, Number\(payload\.limit\) \|\| 10\)/);
+  assert.match(practiceSetup, /Pro\/Elite limit: up to 500\/session/);
   assert.match(practiceHandler, /access\.tier===\"basic\"&&!access\.unlimited\?10/);
-  assert.match(practiceHandler, /Math\.min\(500,Number\(body\.limit\)\)/);
+  assert.match(practiceHandler, /Math\.min\(500,Number\(body\.limit\)\|\|50\)/);
+  assert.match(practiceHandler, /requestedIds\.length>sessionLimit/);
   assert.match(practiceHandler, /FROM subscriptions WHERE auth_user_id=/);
 });
