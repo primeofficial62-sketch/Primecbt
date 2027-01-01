@@ -795,7 +795,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       return payload;
     }
     function startPastPaper(paper) {
-      const ids = Array.isArray(paper.question_ids) ? paper.question_ids : [];
+      const ids = (Array.isArray(paper.question_ids) ? paper.question_ids : []).slice(0, capQ());
       if (!ids.length) return;
       const out = new URLSearchParams({
         course: String(state.course.id), courseId: String(state.course.id),
@@ -807,6 +807,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     }
     async function refreshPast() {
       const payload = await fetchAcademicApi('/api/practice-questions?course_id=' + encodeURIComponent(state.course.id) + '&mode=past');
+      state.maxQ = Math.max(1, Number(payload.limit) || 10);
       const papers = Array.isArray(payload.papers) ? payload.papers : [];
       el.pastList.replaceChildren();
       el.pastCount.textContent = papers.length ? papers.length + ' published paper' + (papers.length === 1 ? '' : 's') : 'No published papers';
@@ -872,7 +873,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         const next = ['medium', 'easy', 'hard'].find((d) => availableFor(d) > 0);
         state.difficulty = next || 'mixed';
       }
-      if (state.kind === 'mock') { state.count = Math.min(state.maxQ === null ? 30 : 10, poolSize()); return; }
+      if (state.kind === 'mock') { state.count = Math.min(state.maxQ <= 10 ? 10 : 30, poolSize()); return; }
       if (state.kind === 'generic') {
         const available = Math.max(0, Math.min(poolSize(), capQ()));
         if (!Number.isFinite(Number(state.count)) || Number(state.count) < 1) state.count = Math.min(10, available) || null;
