@@ -48,12 +48,10 @@ test("student Profile exposes Premium only through a hidden server-gated tester 
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
   assert.doesNotMatch(profile, /My Plan|PrimePro\.init/);
   assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
-  assert.match(profile, /premiumGate\.data\.can_manage === true/);
-  assert.match(profile, /premiumGate\.data\.premium_mode === 'live'/);
-  assert.match(profile, /premiumGate\.data\.premium_mode === 'test'/);
-  assert.match(profile, /premiumGate\.data\.is_tester === true/);
-  assert.match(profile, /profilePlanBadge[^>]*hidden/);
-  assert.match(profile, /launchAccess\.launch_mode !== 'live'/);
+  assert.ok(profile.includes("api('/api/dashboard')"));
+  assert.match(profile, /premiumTestShortcut'\)\.hidden = true/);
+  assert.doesNotMatch(profile, /premiumGate|premium_access_status|pro_status\(/);
+  assert.match(profile, /setProfilePlanBadge\('basic'\)/);
   assert.match(profile, /href="practice-history\.html"/);
 });
 
@@ -117,8 +115,8 @@ test("student accounts cannot open the Premium page directly", () => {
 test("student Profile Premium shortcut appears only when server confirms plan management is enabled", () => {
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
   assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
-  assert.match(profile, /premiumGate\.data\.can_manage === true/);
-  assert.match(profile, /premiumGate\.data\.premium_mode === 'live'/);
+  assert.ok(profile.includes("api('/api/dashboard')"));
+  assert.doesNotMatch(profile, /premiumGate|premium_access_status|pro_status\(/);
   assert.match(profile, /href="practice-history\.html"/);
   assert.match(profile, /My Year in Review/);
 });
