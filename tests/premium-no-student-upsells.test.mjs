@@ -32,11 +32,11 @@ test("exhausted AI quota keeps a free reset card without exposing Premium plans"
   assert.doesNotMatch(quota, /premium\.html/);
 });
 
-test("restricted feature messages direct students back to ordinary learning", () => {
+test("restricted Weak Topics access is explained without unsolicited Premium upsells", () => {
   const setup = studentFiles.find(([path]) => path === "practice-setup.html")[1];
-  const cbt = studentFiles.find(([path]) => path === "cbt.html")[1];
-  assert.match(setup, /This practice mode is being connected/);
-  assert.match(setup, /Back to Practice/);
-  assert.match(cbt, /This practice mode is not available/);
-  assert.match(cbt, /Back to practice/);
+  const handler = studentFiles.find(([path]) => path === "src/index.mjs")[1];
+  assert.match(setup, /Weak Topics/);
+  assert.match(setup, /Try Quick Practice/);
+  assert.match(handler, /practice-questions/);
+  assert.doesNotMatch(setup, /Upgrade to|View Plans|premium\.html|db\.rpc\(/);
 });
