@@ -28,12 +28,15 @@ const catalog=[
  {code:"BUA 103",title:"Introduction to Computing",department:null,evidence:["BUA 103 study-session PDF title page"]},
  {code:"CHM 101",title:"Introductory Physical Chemistry",department:"Chemistry",evidence:["Official FUNAAB CHM 101 synopsis and lecture note; R2 General Physical Chemistry pack is a title variant"]},
  {code:"CHM 102",title:"Introductory Organic Chemistry",department:"Chemistry",evidence:["Official FUNAAB CHM 102 synopsis; R2 Organic Chemistry notes are a shortened title"]},
+ {code:"CHM 104",title:"Introductory Inorganic Chemistry",department:null,evidence:["Official FUNAAB CHM course synopsis: https://funaab.edu.ng/chm-course-synopsis/; official CHM 104 course synopsis: https://funaab.edu.ng/chm-104-course-synopsis/"]},
  {code:"CHM 202",title:"Introductory Analytical Chemistry",department:"Chemistry",evidence:["Official FUNAAB CHM 202 synopsis and R2 Introductory Analytical Chemistry materials"]},
  {code:"CHM 211",title:"Basic Inorganic Chemistry I",department:"Chemistry",evidence:["Official FUNAAB CHM 211 synopsis; conflicting organic CHM 211/221 assignment materials remain pending review"]},
  {code:"CHM 213",title:"Analytical Chemistry I",department:"Chemistry",evidence:["CHM 213 course contents"]},
  {code:"CHM 231",title:"Basic Physical Chemistry I",department:"Chemistry",evidence:["Official FUNAAB CHM 231 course synopsis: https://funaab.edu.ng/chm-231-course-synopsis/; official CHM course synopsis also lists Basic Physical Chemistry I"]},
+ {code:"FIS 201",title:"Introduction to Fisheries Management",department:null,evidence:["Official FUNAAB FIS 201 course synopsis: https://funaab.edu.ng/fis-201-course-synopsis/; official FUNAAB Fisheries courseware"]},
  {code:"ENT 211",title:"Entrepreneurship and Innovation",department:"Entrepreneurial Studies",evidence:["ENT 211 course outline and lecture notes"]},
  {code:"FRM 211",title:"Introduction to Forestry Resources Management",department:"Forestry and Wildlife Management",aliases:["AGR 209","FRM 201","FWM 211"],evidence:["Official FUNAAB University Calendar 2019–2022; R2 module PDFs retained as source evidence"]},
+ {code:"FWM 201",title:"Introduction to Forest and Wildlife Resources Management",department:null,evidence:["Official FUNAAB FWM course synopsis: https://funaab.edu.ng/fwm-course-synopsis/; official FUNAAB Forestry and Wildlife Management course listing: https://funaab.edu.ng/forestry-and-wildlife-management-courses/"]},
  {code:"FWM 203",title:"Principles of Conservation in Tropical Africa",department:"Forestry and Wildlife Management",aliases:["WEM 203"],evidence:["FWM 203 / WEM 203 lecture modules"]},
  {code:"FWM 312",title:"Herpetology: Amphibians",department:"Forestry and Wildlife Management",evidence:["Official FUNAAB Forestry and Wildlife Management course listing: https://funaab.edu.ng/forestry-and-wildlife-management-courses/; R2 amphibians lecture material"]},
  {code:"GEO 101",title:"Geologic Features and Landforms",department:"Geology",evidence:["GEO 101 past questions and answers"]},
@@ -44,7 +47,9 @@ const catalog=[
  {code:"MTS 101",title:"Algebra",department:"Mathematics",evidence:["Official FUNAAB MTS 101 synopsis; 100-question R2 pack titled Algebra and Trigonometry remains draft for MTS 102 content review"]},
  {code:"MTS 105",title:"Algebra and Trigonometry for Biological Sciences",department:"Mathematics",evidence:["Official FUNAAB MTS 105 synopsis; Set Theory is a topic in the course, not its official title"]},
  {code:"PRM 263",title:"Pasture Management",department:"Pasture and Range Management",evidence:["PRM 263 100 questions and answers"]},
- {code:"STS 201",title:"Applied Statistics for Non-Majors",department:"Statistics",aliases:["STA 201","Statistics for Agricultural and Biological Sciences"],evidence:["Official FUNAAB STS 201 course synopsis: https://funaab.edu.ng/agricultural-administration-course-sysnopsis/; University Calendar 2019–2022 also labels the non-major course Statistics for Agricultural and Biological Sciences"]}
+ {code:"STS 201",title:"Applied Statistics for Non-Majors",department:"Statistics",aliases:["STA 201","Statistics for Agricultural and Biological Sciences"],evidence:["Official FUNAAB STS 201 course synopsis: https://funaab.edu.ng/agricultural-administration-course-sysnopsis/; University Calendar 2019–2022 also labels the non-major course Statistics for Agricultural and Biological Sciences"]},
+ {code:"WMA 201",title:"Introductory Meteorology",department:null,evidence:["Official FUNAAB Water Resources Management and Agrometeorology course listing: https://funaab.edu.ng/water-resources-management-a-agrometerology-courses/; official WMA 201 course synopsis: https://funaab.edu.ng/wma-201-course-synopsis/"]},
+ {code:"WMA 202",title:"Introductory Climatology and Biogeography",department:null,evidence:["Official FUNAAB Water Resources Management and Agrometeorology course listing: https://funaab.edu.ng/water-resources-management-a-agrometerology-courses/; official WMA course synopsis: https://funaab.edu.ng/wma-course-synopsis/"]}
 ];
 
 const normalize=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -104,15 +109,15 @@ try{
   const aliases=course.aliases||[];
   const metadata={
    review_status:"pending_review",
-   source:"r2_pdf_evidence",
+   source:"verified_funaab_catalogue_and_r2_material_evidence",
    source_evidence:course.evidence,
    aliases,
    department_candidate:course.department||null,
    department_mapping_status:course.department?(departmentId?"matched":"pending_review"):"not_assigned",
    offering_levels:levelCode?[levelCode]:[],
-   note:"Course identity imported from R2 PDF evidence as inactive pending review. Practice remains locked until verified questions and the D1/Turso CBT runner are ready."
+   note:"Course identity matched to official FUNAAB catalogue evidence and PRIME CBT material evidence. Imported inactive pending academic placement and programme-offering review; Practice remains locked until verified questions and the D1/Turso CBT runner are ready."
   };
-  const description="Course identity extracted from PRIME CBT R2 PDF materials; academic details are pending review.";
+  const description="Course identity matched to official FUNAAB catalogue evidence and PRIME CBT material evidence; academic placement and programme offering remain pending review.";
   planned.push({ ...course,id,institutionId,departmentId,levelCode,levelId,metadata,description,d1Action:d1Prior?"existing":"insert",tursoAction:tursoPrior?"existing":"insert" });
  }
 
