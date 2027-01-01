@@ -28,12 +28,22 @@ export async function handlePracticeResults(request,env){
   const savedAnswers=await db.prepare("SELECT question_id,selected_answer,correct_answer FROM permanent_exam_attempt_answers WHERE attempt_id=?1 ORDER BY question_position").bind(id).all();
   const answerMap=new Map((savedAnswers.results||[]).map(a=>[String(a.question_id),a]));
   const course=await db.prepare("SELECT title FROM courses WHERE id=?1 LIMIT 1").bind(result.course_id).first();
-  const items=snapshot.map((q,position)=>({
-   position,question:String(q.question||""),options:Array.isArray(q.options)?q.options.map(o=>String(o.option_text||"")):[],
-   correct_index:Number.isInteger(q.correct_index)?q.correct_index:null,
-   selected_index:Number.isInteger(answers[q.id]?.selected_index)?answers[q.id].selected_index:null,
-   explanation:String(q.explanation||""),topic:String(q.topic||""),image_url:q.image_url||null
-  }));
+  const items=snapshot.map((q,position)=>{
+   const options=Array.isArray(q.options)?q.options:[];
+   const saved=answerMap.get(q.id);
+   let selectedIndex=null;
+   if(saved&&saved.selected_answer!==null){
+    const selectedKey=String(saved.selected_answer);
+    const found=options.findIndex(o=>String(o.option_key)===selectedKey);
+    selectedIndex=found>=0?found:(/^\\d+$/.test(selectedKey)?Number(selectedKey):null);
+   }
+   return {
+    position,question:String(q.question||""),options:options.map(o=>String(o.option_text||"")),
+    correct_index:Number.isInteger(q.correct_index)?q.correct_index:null,
+    selected_index:selectedIndex,
+    explanation:String(q.explanation||""),topic:String(q.topic||""),image_url:q.image_url||null
+   };
+  });
   return json({ok:true,result:{
    course_id:String(result.course_id),course_code:String(result.course_code||""),course_title:String(course?.title||result.course_code||""),
    mode:String(result.exam_mode||"practice"),duration_seconds:Number(result.duration_seconds||0),
