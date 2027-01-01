@@ -69,8 +69,11 @@ async function mirrorLiveState(db, row, user, live) {
 }
 
 async function studentAccess(db, user) {
-  const profile = await db.prepare("SELECT sp.auth_user_id,sp.institution_id,sp.profile_status,sp.deleted_at,i.slug AS institution_slug FROM student_profiles sp LEFT JOIN institutions i ON i.id=sp.institution_id WHERE sp.auth_user_id=?1 LIMIT 1").bind(user.id).first();
+  const profile = await db.prepare("SELECT sp.auth_user_id,sp.institution_id,sp.programme_id,sp.department_id,sp.academic_level_id,sp.profile_status,sp.deleted_at,i.slug AS institution_slug,al.name AS academic_level_name,al.sort_order AS academic_level_sort_order FROM student_profiles sp LEFT JOIN institutions i ON i.id=sp.institution_id LEFT JOIN academic_levels al ON al.id=sp.academic_level_id WHERE sp.auth_user_id=?1 LIMIT 1").bind(user.id).first();
   if (!profile || profile.profile_status !== "active" || profile.deleted_at) throw new HttpError(403, "Complete an active student profile before starting Practice.");
+  const levelMatch = String(profile.academic_level_name || "").match(/(100|200|300|400|500|600)/) || String(profile.academic_level_sort_order || "").match(/(100|200|300|400|500|600)/);
+  profile.level_code = levelMatch?.[1] || null;
+  if (!profile.institution_id || !profile.level_code) throw new HttpError(403, "Complete your institution and academic level before starting Practice.");
   const now = new Date().toISOString();
   const subscription = await db.prepare("SELECT plan_code FROM subscriptions WHERE auth_user_id=?1 AND status='active' AND (starts_at IS NULL OR starts_at<=?2) AND (ends_at IS NULL OR ends_at>?2) ORDER BY COALESCE(ends_at,'9999-12-31T23:59:59.999Z') DESC,created_at DESC LIMIT 1").bind(user.id, now).first();
   const unlimited = await db.prepare("SELECT user_id FROM premium_unlimited_users WHERE user_id=?1 OR (?2<>'' AND lower(email)=lower(?2)) LIMIT 1").bind(user.id, String(user.email || "")).first().catch(() => null);
@@ -87,15 +90,21 @@ function optionIndex(correct, options) {
   if (index < 0 && /^[1-9]$/.test(raw)) index = Number(raw) - 1;
   return index >= 0 && index < options.length ? index : -1;
 }
-async function getCourse(client, courseId, institutionSlug) {
+async function getCourse(client, courseId, profile) {
   const result = await client.execute({
-    sql: "SELECT c.id,c.course_code,c.title,c.status,i.slug AS institution_slug,i.status AS institution_status FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.id=? LIMIT 1",
+    sql: "SELECT c.id,c.course_code,c.title,c.status,c.institution_id,i.slug AS institution_slug,i.status AS institution_status FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.id=? LIMIT 1",
     args: [courseId]
   });
   const row = result.rows[0];
   if (!row || row.institution_status !== "active") throw new HttpError(404, "This course is not available in the academic catalogue.");
-  if (!institutionSlug || String(row.institution_slug) !== String(institutionSlug)) throw new HttpError(403, "This course does not belong to your registered institution.");
+  if (!profile?.institution_id || String(row.institution_id) !== String(profile.institution_id)) throw new HttpError(403, "This course does not belong to your registered institution.");
   if (row.status !== "active") throw new HttpError(409, "This course is awaiting academic review.");
+  if (!profile.level_code) throw new HttpError(403, "Complete your academic level before starting Practice.");
+  const offering = await client.execute({
+    sql: "SELECT co.id FROM course_offerings co JOIN academic_levels al ON al.id=co.academic_level_id WHERE co.course_id=? AND al.level_code=? AND (co.programme_id IS NULL OR co.programme_id=?) LIMIT 1",
+    args: [courseId, String(profile.level_code), String(profile.programme_id || "")]
+  });
+  if (!offering.rows.length) throw new HttpError(403, "This course is not offered to your registered programme and academic level.");
   return row;
 }
 async function loadPublishedQuestions(client, courseId, mode, requestedLimit, requestedQuestionIds = []) {
@@ -175,7 +184,7 @@ async function startAttempt(request, env, user, body) {
     const url=String(env.TURSO_DATABASE_URL||""),token=String(env.TURSO_AUTH_TOKEN||"");
     if(!url.startsWith("libsql://")||!token) throw new HttpError(503,"The academic question bank is not configured.");
     client=createClient({url,authToken:token});
-    const course=await getCourse(client,courseId,access.profile.institution_slug);
+    const course=await getCourse(client,courseId,access.profile);
     const requested=access.tier==="basic"&&!access.unlimited?10:Math.max(1,Math.min(500,Number(body.limit)||50));
     const questions=await loadPublishedQuestions(client,courseId,mode,requested,body.question_ids);
     if(!questions.length) throw new HttpError(409,"There are no reviewed and published questions with verified answer keys for this course yet.");
@@ -293,7 +302,7 @@ export async function handlePracticeQuestions(request,env){
       const dbUrl=String(env.TURSO_DATABASE_URL||""),authToken=String(env.TURSO_AUTH_TOKEN||"");
       if(!dbUrl.startsWith("libsql://")||!authToken)throw new HttpError(503,"The academic question bank is not configured.");
       client=createClient({url:dbUrl,authToken});
-      const course=await getCourse(client,courseId,access.profile.institution_slug);
+      const course=await getCourse(client,courseId,access.profile);
       const count=await client.execute({sql:"SELECT COUNT(DISTINCT q.id) AS n FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND q.correct_answer IS NOT NULL",args:[courseId]});
       const available=Number(count.rows[0]?.n||0);
       return json({ok:true,ready:available>0,questions:[],available_count:available,limit:access.tier==="basic"&&!access.unlimited?10:500,message:available?"Reviewed questions are ready. Start the session to load them securely.":"There are no reviewed and published questions for this course yet."});
