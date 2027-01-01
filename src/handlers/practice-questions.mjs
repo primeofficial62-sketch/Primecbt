@@ -303,9 +303,37 @@ export async function handlePracticeQuestions(request,env){
       if(!dbUrl.startsWith("libsql://")||!authToken)throw new HttpError(503,"The academic question bank is not configured.");
       client=createClient({url:dbUrl,authToken});
       const course=await getCourse(client,courseId,access.profile);
+      const requestedMode=String(url.searchParams.get("mode")||"").toLowerCase();
+      const limit=access.tier==="basic"&&!access.unlimited?10:500;
+      if(requestedMode==="weak"){
+        if(access.tier==="basic"&&!access.unlimited)throw new HttpError(403,"Weak Topics requires an active Pro or Elite plan.");
+        const missed=await env.DB.prepare("SELECT DISTINCT a.question_id FROM permanent_exam_attempt_answers a JOIN permanent_exam_attempts e ON e.id=a.attempt_id WHERE e.auth_user_id=?1 AND e.course_id=?2 AND e.status='submitted' AND a.is_correct=0 ORDER BY a.question_id LIMIT 500").bind(user.id,courseId).all();
+        const candidateIds=(missed.results||[]).map(row=>String(row.question_id)).filter(Boolean);
+        if(!candidateIds.length)return json({ok:true,mode:"weak",question_ids:[],available_count:0,limit,message:"No missed questions are recorded for this course yet."});
+        const ids=await client.execute({sql:"SELECT DISTINCT q.id FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND q.id IN ("+candidateIds.map(()=>"?").join(",")+") ORDER BY q.id",args:[courseId,...candidateIds]});
+        const questionIds=ids.rows.map(row=>String(row.id));
+        return json({ok:true,mode:"weak",question_ids:questionIds,available_count:questionIds.length,limit,message:questionIds.length?"Your missed questions are ready to practise.":"There are no reviewed missed questions for this course yet."});
+      }
+      if(requestedMode==="topic"){
+        const topicId=String(url.searchParams.get("topic_id")||"").trim();
+        if(!topicId)throw new HttpError(400,"A topic ID is required.");
+        const ids=await client.execute({sql:"SELECT DISTINCT q.id FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.topic_id=? AND q.status='published' AND qs.status='published' ORDER BY q.id LIMIT 500",args:[courseId,topicId]});
+        const questionIds=ids.rows.map(row=>String(row.id));
+        return json({ok:true,mode:"topic",question_ids:questionIds,available_count:questionIds.length,limit,message:questionIds.length?"Reviewed questions for this topic are ready.":"No reviewed questions are mapped to this topic yet."});
+      }
+      if(requestedMode==="past"){
+        const sets=await client.execute({sql:"SELECT id,title,question_count,metadata_json FROM question_sets WHERE course_id=? AND set_type='past_questions' AND status='published' ORDER BY created_at DESC,id",args:[courseId]});
+        const papers=[];
+        for(const set of sets.rows){
+          const ids=await client.execute({sql:"SELECT q.id FROM question_set_items qi JOIN questions q ON q.id=qi.question_id WHERE qi.question_set_id=? AND q.course_id=? AND q.status='published' ORDER BY qi.sort_order,q.id LIMIT 500",args:[String(set.id),courseId]});
+          const questionIds=ids.rows.map(row=>String(row.id));
+          if(questionIds.length)papers.push({id:String(set.id),title:String(set.title||"Past questions"),question_count:questionIds.length,question_ids:questionIds});
+        }
+        return json({ok:true,mode:"past",papers,available_count:papers.reduce((n,p)=>n+p.question_count,0),limit,message:papers.length?"Published past-question papers are ready.":"There are no reviewed and published past-question papers for this course yet."});
+      }
       const count=await client.execute({sql:"SELECT COUNT(DISTINCT q.id) AS n FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND q.correct_answer IS NOT NULL",args:[courseId]});
       const available=Number(count.rows[0]?.n||0);
-      return json({ok:true,ready:available>0,questions:[],available_count:available,limit:access.tier==="basic"&&!access.unlimited?10:500,message:available?"Reviewed questions are ready. Start the session to load them securely.":"There are no reviewed and published questions for this course yet."});
+      return json({ok:true,ready:available>0,questions:[],available_count:available,limit,message:available?"Reviewed questions are ready. Start the session to load them securely.":"There are no reviewed and published questions for this course yet."});
     }
     if(request.method!=="POST")throw new HttpError(405,"Method not allowed.");
     const body=await request.json().catch(()=>null);
