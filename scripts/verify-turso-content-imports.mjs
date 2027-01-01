@@ -31,7 +31,13 @@ try{
 
  console.log("FUNAAB_COURSE_CATALOGUE_DETAIL:",JSON.stringify(courses.rows.map(x=>Object.fromEntries(Object.entries(x)))));
  const offeringScope=await db.execute("SELECT c.course_code,c.title,c.status,co.id AS offering_id,co.programme_id,p.name AS programme_name,al.level_code,co.academic_session,co.semester FROM course_offerings co JOIN courses c ON c.id=co.course_id LEFT JOIN programmes p ON p.id=co.programme_id LEFT JOIN academic_levels al ON al.id=co.academic_level_id WHERE c.institution_id=(SELECT id FROM institutions WHERE slug='funaab') ORDER BY c.course_code,al.level_code,p.name");
+
  console.log("FUNAAB_COURSE_OFFERING_SCOPE_DETAIL:",JSON.stringify(offeringScope.rows.map(x=>Object.fromEntries(Object.entries(x)))));
+ const programmes=await db.execute("SELECT p.id,p.name,p.award,p.slug,d.name AS department_name,f.name AS faculty_name FROM programmes p LEFT JOIN departments d ON d.id=p.department_id LEFT JOIN faculties f ON f.id=d.faculty_id WHERE p.institution_id=(SELECT id FROM institutions WHERE slug='funaab') ORDER BY f.name,d.name,p.name");
+ console.log("FUNAAB_PROGRAMME_CATALOGUE_DETAIL:",JSON.stringify(programmes.rows.map(x=>Object.fromEntries(Object.entries(x)))));
+ const departments=await db.execute("SELECT d.id,d.name,d.slug,f.name AS faculty_name FROM departments d LEFT JOIN faculties f ON f.id=d.faculty_id WHERE d.institution_id=(SELECT id FROM institutions WHERE slug='funaab') ORDER BY f.name,d.name");
+ console.log("FUNAAB_DEPARTMENT_CATALOGUE_DETAIL:",JSON.stringify(departments.rows.map(x=>Object.fromEntries(Object.entries(x)))));
+
 
  const sets=await db.execute("SELECT c.course_code,s.title,s.question_count,s.status,COUNT(DISTINCT q.id) AS actual_questions,COUNT(o.id) AS actual_options FROM question_sets s JOIN courses c ON c.id=s.course_id LEFT JOIN question_set_items i ON i.question_set_id=s.id LEFT JOIN questions q ON q.id=i.question_id LEFT JOIN question_options o ON o.question_id=q.id GROUP BY s.id ORDER BY c.course_code");
  console.log("TURSO_IMPORT_COUNTS:",JSON.stringify(result));
