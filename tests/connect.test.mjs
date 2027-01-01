@@ -289,3 +289,17 @@ test('New profile photos are uploaded to R2 and rendered through the Worker avat
   assert.match(profile, /blob:.*test\(raw\)/);
   assert.match(home, /blob:.*test\(v\)/);
 });
+
+
+test('Connect uses shared PRIME Auth and D1 Worker endpoints without creating a Supabase data client', () => {
+  const client = read('connect.js');
+  const worker = read('src/index.mjs');
+  const handler = read('src/handlers/connect.mjs');
+  assert.ok(client.includes('window.PrimeAuth?.client'));
+  assert.ok(client.includes("fetch('/api/connect'"));
+  assert.ok(!client.includes('ibuqvaqlkpcqqreybiec.supabase.co'));
+  assert.ok(worker.includes('incomingUrl.pathname === "/api/connect"'));
+  assert.ok(handler.includes('INSERT INTO connect_dm_conversations'));
+  assert.ok(handler.includes('connect_group_members'));
+  assert.ok(handler.includes('connect_user_blocks'));
+});
