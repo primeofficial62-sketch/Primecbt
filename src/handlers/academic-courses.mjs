@@ -37,15 +37,39 @@ async function loadStudentProfile(db, user) {
   if (!profile.level_code) throw new HttpError(403, "Complete your academic level before viewing course offerings.");
   return profile;
 }
-async function eligibleCourseIds(client, courseIds, profile) {
+async function eligibleCourseIds(client, courseIds, profile, allLevels = false) {
   if (!courseIds.length) return new Set();
   const placeholders = courseIds.map(() => "?").join(",");
+  const levelClause = allLevels ? "" : " AND al.level_code=?";
+  const args = [...courseIds];
+  if (!allLevels) args.push(String(profile.level_code));
+  args.push(String(profile.programme_id || ""));
   const result = await client.execute({
     sql: "SELECT DISTINCT co.course_id FROM course_offerings co JOIN academic_levels al ON al.id=co.academic_level_id " +
-      "WHERE co.course_id IN (" + placeholders + ") AND al.level_code=? AND (co.programme_id IS NULL OR co.programme_id=?)",
-    args: [...courseIds, String(profile.level_code), String(profile.programme_id || "")]
+      "WHERE co.course_id IN (" + placeholders + ")" + levelClause +
+      " AND (co.programme_id IS NULL OR co.programme_id=?)",
+    args
   });
   return new Set(result.rows.map(row => String(row.course_id)));
+}
+async function offeringLevelsByCourse(client, courseIds, profile) {
+  if (!courseIds.length) return new Map();
+  const placeholders = courseIds.map(() => "?").join(",");
+  const result = await client.execute({
+    sql: "SELECT DISTINCT co.course_id,al.level_code FROM course_offerings co " +
+      "JOIN academic_levels al ON al.id=co.academic_level_id " +
+      "WHERE co.course_id IN (" + placeholders + ") AND (co.programme_id IS NULL OR co.programme_id=?) " +
+      "ORDER BY al.sort_order",
+    args: [...courseIds, String(profile.programme_id || "")]
+  });
+  const levels = new Map();
+  for (const row of result.rows) {
+    const id = String(row.course_id);
+    if (!levels.has(id)) levels.set(id, []);
+    const level = String(row.level_code || "");
+    if (/^[1-6]00$/.test(level) && !levels.get(id).includes(level)) levels.get(id).push(level);
+  }
+  return levels;
 }
 function levelsForCourse(row) {
   try {
@@ -68,6 +92,7 @@ export async function handleAcademicCourses(request, env) {
     client = createClient({ url: databaseUrl, authToken });
     const url = new URL(request.url);
     const courseId = String(url.searchParams.get("course_id") || "").trim();
+    const materialsScope = url.searchParams.get("scope") === "materials";
 
     if (courseId) {
       const courseResult = await client.execute({
@@ -76,7 +101,7 @@ export async function handleAcademicCourses(request, env) {
       });
       if (!courseResult.rows?.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
       const row = courseResult.rows[0];
-      const eligible = await eligibleCourseIds(client, [courseId], profile);
+      const eligible = await eligibleCourseIds(client, [courseId], profile, materialsScope);
       if (!eligible.has(courseId)) throw new HttpError(403, "This course is not offered to your registered programme and academic level.");
       const [questionCount, topics, subtopics] = await Promise.all([
         client.execute({
@@ -114,7 +139,9 @@ export async function handleAcademicCourses(request, env) {
       args: [profile.institution_id]
     });
     const allRows = result.rows.map(row => Object.fromEntries(Object.entries(row)));
-    const eligible = await eligibleCourseIds(client, allRows.map(row => String(row.id)), profile);
+    const courseIds = allRows.map(row => String(row.id));
+    const eligible = await eligibleCourseIds(client, courseIds, profile, materialsScope);
+    const offeringLevels = materialsScope ? await offeringLevelsByCourse(client, courseIds, profile) : new Map();
     const [questionCounts, topicCounts] = await Promise.all([
       client.execute("SELECT q.course_id,COUNT(DISTINCT q.id) AS row_count FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.status='published' AND qs.status='published' GROUP BY q.course_id"),
       client.execute("SELECT course_id,COUNT(*) AS row_count FROM course_topics WHERE status='published' GROUP BY course_id")
@@ -129,7 +156,8 @@ export async function handleAcademicCourses(request, env) {
         id, code: String(row.course_code || ""),
         title: String(row.title || row.course_code || "Untitled course"),
         description: String(row.description || ""), status: String(row.status || "inactive"),
-        count: questionCount, topic_count: topicCount, offering_levels: levelsForCourse(row),
+        count: questionCount, topic_count: topicCount,
+        offering_levels: materialsScope ? (offeringLevels.get(id) || levelsForCourse(row)) : levelsForCourse(row),
         // Course cards remain navigable; the course detail view shows readiness.
         // The CBT runner itself remains gated until the D1/Turso session flow is live.
         unavailable: false, practice_ready: row.status === "active" && questionCount > 0,
