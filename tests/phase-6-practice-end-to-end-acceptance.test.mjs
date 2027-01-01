@@ -32,10 +32,14 @@ test('Setup authenticates with shared Auth and reads course/topic metadata from 
   assert.doesNotMatch(setup, /db\.from\(|db\.rpc\(|sb\.from\(|sb\.rpc\(/);
 });
 
-test('Unsupported Topic, Weak and Past modes fail closed instead of querying the retired database', () => {
-  assert.match(setup, /This practice mode is being connected/);
-  assert.match(setup, /Back to Practice/);
-  assert.doesNotMatch(setup, /get_topic_questions|get_weak_practice_question_ids|get_past_question_papers/);
+test('Topic, Weak and Past modes use authenticated D1/Turso Worker services', () => {
+  assert.match(setup, /loadExactModeQuestions/);
+  assert.match(setup, /refreshPast/);
+  assert.match(setup, /startPastPaper/);
+  assert.match(setup, /query\.set\('topic_id', topicKeyParam\)/);
+  assert.match(handler, /permanent_exam_attempt_answers/);
+  assert.match(handler, /set_type='past_questions' AND status='published'/);
+  assert.doesNotMatch(setup, /db\.rpc\(|sb\.rpc\(/);
 });
 
 test('CBT creates, answers and submits sessions through the Worker API', () => {
