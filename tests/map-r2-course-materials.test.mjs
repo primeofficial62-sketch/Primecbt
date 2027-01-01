@@ -23,6 +23,12 @@ test("R2 material mapping requires strong course-code evidence and keeps ambiguo
   assert.ok(script.includes("unresolvedFilenameAssignment"));
 });
 
+test("R2 remapping runs after evidence-backed FUNAAB course catalogue imports", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/map-r2-course-materials.yml", import.meta.url), "utf8");
+  assert.ok(workflow.includes("PRIME CBT Evidence-backed FUNAAB Course Import"));
+  assert.ok(workflow.includes("workflow_run"));
+});
+
 test("R2 material mapping preserves shared D1 and Turso course IDs", async () => {
   const script = await readFile(new URL("../scripts/map-r2-course-materials.mjs", import.meta.url), "utf8");
   assert.ok(script.includes("D1/Turso course identity mismatch"));
