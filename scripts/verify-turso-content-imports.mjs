@@ -24,6 +24,9 @@ try{
  };
  const result={};
  for(const [key,sql] of Object.entries(queries)){const r=await db.execute(sql);result[key]=Number(r.rows[0].n);}
+
+ const courses=await db.execute("SELECT c.course_code,c.title,c.status,c.department_id,c.metadata_json,COUNT(DISTINCT co.id) AS offering_count,GROUP_CONCAT(DISTINCT al.level_code) AS offering_levels FROM courses c LEFT JOIN course_offerings co ON co.course_id=c.id LEFT JOIN academic_levels al ON al.id=co.academic_level_id WHERE c.institution_id=(SELECT id FROM institutions WHERE slug='funaab') GROUP BY c.id ORDER BY c.course_code");
+ console.log("FUNAAB_COURSE_CATALOGUE_DETAIL:",JSON.stringify(courses.rows.map(x=>Object.fromEntries(Object.entries(x)))));
  const sets=await db.execute("SELECT c.course_code,s.title,s.question_count,s.status,COUNT(DISTINCT q.id) AS actual_questions,COUNT(o.id) AS actual_options FROM question_sets s JOIN courses c ON c.id=s.course_id LEFT JOIN question_set_items i ON i.question_set_id=s.id LEFT JOIN questions q ON q.id=i.question_id LEFT JOIN question_options o ON o.question_id=q.id GROUP BY s.id ORDER BY c.course_code");
  console.log("TURSO_IMPORT_COUNTS:",JSON.stringify(result));
  console.log("QUESTION_SET_AUDIT:",JSON.stringify(sets.rows.map(x=>Object.fromEntries(Object.entries(x)))));
