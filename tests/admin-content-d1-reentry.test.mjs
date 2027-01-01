@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 
 const api = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
 const adapter = await readFile(new URL('../api/admin-d1.js', import.meta.url), 'utf8');
