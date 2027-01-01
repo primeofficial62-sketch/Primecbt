@@ -248,6 +248,16 @@ test('New profile photos are uploaded to R2 and rendered through the Worker avat
 });
 
 
+test('Connect admin panel reads and updates group and moderation records through D1', () => {
+  const adapter=read('api/admin-d1.js'),adminApi=read('api/admin.js'),migration=read('migrations/0027_prime_connect_d1_core.sql'),extra=read('migrations/0028_prime_connect_safety_and_collaboration.sql');
+  assert.ok(adapter.includes('connect_groups:'));
+  assert.ok(adapter.includes('connect_message_reports:'));
+  assert.ok(adminApi.includes('connect_groups: { cols:'));
+  assert.ok(adminApi.includes('connect_message_reports: { cols:'));
+  assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS connect_groups'));
+  assert.ok(extra.includes('ALTER TABLE connect_message_reports ADD COLUMN resolution_note'));
+});
+
 test('Connect uses shared PRIME Auth and D1 Worker endpoints without creating a Supabase data client', () => {
   const client = read('connect.js');
   const worker = read('src/index.mjs');
