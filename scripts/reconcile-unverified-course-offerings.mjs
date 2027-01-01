@@ -1,0 +1,31 @@
+import {createClient} from "@libsql/client";
+const url=process.env.TURSO_DATABASE_URL,authToken=process.env.TURSO_AUTH_TOKEN;
+if(!url||!authToken)throw new Error("Missing Turso credentials.");
+if(!url.startsWith("libsql://"))throw new Error("TURSO_DATABASE_URL must use libsql://.");
+const db=createClient({url,authToken});
+try{
+ const courses=await db.execute("SELECT COUNT(*) AS total,SUM(CASE WHEN status='inactive' THEN 1 ELSE 0 END) AS inactive,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab')");
+ const stats=courses.rows[0];
+ if(Number(stats.total)!==35||Number(stats.inactive)!==34||Number(stats.active)!==1)throw new Error("FUNAAB course status preflight changed; refusing offering cleanup.");
+ const anp=await db.execute("SELECT c.id,c.status,COUNT(co.id) AS offerings,COUNT(DISTINCT co.programme_id) AS programmes,COUNT(DISTINCT CASE WHEN p.award='B.Agric.' THEN co.programme_id END) AS bagric_programmes,COUNT(DISTINCT al.level_code) AS levels,MIN(al.level_code) AS min_level,MAX(al.level_code) AS max_level FROM courses c LEFT JOIN course_offerings co ON co.course_id=c.id LEFT JOIN programmes p ON p.id=co.programme_id LEFT JOIN academic_levels al ON al.id=co.academic_level_id WHERE c.institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND c.course_code='ANP 101' GROUP BY c.id");
+ if(anp.rows.length!==1||String(anp.rows[0].status)!=="active"||Number(anp.rows[0].offerings)!==13||Number(anp.rows[0].programmes)!==13||Number(anp.rows[0].bagric_programmes)!==13||Number(anp.rows[0].levels)!==1||String(anp.rows[0].min_level)!=="100"||String(anp.rows[0].max_level)!=="100")throw new Error("Verified ANP 101 programme-specific offerings do not match the approved 13 B.Agric 100-level scope.");
+ const inactiveOfferings=await db.execute("SELECT c.course_code,COUNT(co.id) AS n,SUM(CASE WHEN co.programme_id IS NULL AND co.academic_session IS NULL AND co.semester IS NULL THEN 1 ELSE 0 END) AS generic_count,SUM(CASE WHEN co.programme_id IS NOT NULL THEN 1 ELSE 0 END) AS programme_scoped FROM courses c LEFT JOIN course_offerings co ON co.course_id=c.id WHERE c.institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND c.status='inactive' GROUP BY c.id ORDER BY c.course_code");
+ if(inactiveOfferings.rows.length!==34)throw new Error("Expected one audit row for each of 34 inactive courses.");
+ const bad=inactiveOfferings.rows.filter(x=>Number(x.n)!==1||Number(x.generic_count)!==1||Number(x.programme_scoped)!==0);
+ if(bad.length)throw new Error("Inactive course offering scopes are not the exact generic rows expected: "+JSON.stringify(bad));
+ const generic=await db.execute("SELECT COUNT(*) AS n FROM course_offerings co JOIN courses c ON c.id=co.course_id WHERE c.institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND c.status='inactive' AND co.programme_id IS NULL AND co.academic_session IS NULL AND co.semester IS NULL");
+ if(Number(generic.rows[0].n)!==34)throw new Error("Expected exactly 34 generic offerings to remove.");
+ const del=await db.execute("DELETE FROM course_offerings WHERE course_id IN (SELECT id FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND status='inactive') AND programme_id IS NULL AND academic_session IS NULL AND semester IS NULL");
+ if(Number(del.rowsAffected)!==34)throw new Error("Expected to delete exactly 34 generic offerings; got "+del.rowsAffected);
+ const after=await db.execute("SELECT COUNT(*) AS total FROM course_offerings WHERE course_id IN (SELECT id FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab'))");
+ const inactiveAfter=await db.execute("SELECT COUNT(*) AS n FROM course_offerings co JOIN courses c ON c.id=co.course_id WHERE c.institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND c.status='inactive'");
+ const anpAfter=await db.execute("SELECT COUNT(*) AS n FROM course_offerings co JOIN courses c ON c.id=co.course_id WHERE c.institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND c.course_code='ANP 101' AND co.programme_id IS NOT NULL");
+ const coursesAfter=await db.execute("SELECT COUNT(*) AS total,SUM(CASE WHEN status='inactive' THEN 1 ELSE 0 END) AS inactive,SUM(CASE WHEN status='active' THEN 1 ELSE 0 END) AS active FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab')");
+ if(Number(after.rows[0].total)!==13||Number(inactiveAfter.rows[0].n)!==0||Number(anpAfter.rows[0].n)!==13||Number(coursesAfter.rows[0].total)!==35||Number(coursesAfter.rows[0].inactive)!==34||Number(coursesAfter.rows[0].active)!==1)throw new Error("Post-cleanup offering scope verification failed.");
+ console.log("GENERIC_OFFERINGS_REMOVED:",Number(del.rowsAffected));
+ console.log("FUNAAB_COURSE_OFFERINGS_REMAINING:",Number(after.rows[0].total));
+ console.log("ANP101_VERIFIED_BAGRIC_100L_OFFERINGS_PRESERVED:",Number(anpAfter.rows[0].n));
+ console.log("INACTIVE_UNVERIFIED_COURSE_OFFERINGS_REMAINING:",Number(inactiveAfter.rows[0].n));
+ console.log("FUNAAB_COURSE_RECORDS_UNCHANGED:",JSON.stringify(coursesAfter.rows[0]));
+ console.log("COURSE_MATERIALS_QUESTIONS_AND_R2_OBJECTS_TOUCHED:false");
+}finally{await db.close();}
