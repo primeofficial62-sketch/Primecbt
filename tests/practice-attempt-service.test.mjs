@@ -74,7 +74,9 @@ test("Submission locks the live session and reads authoritative Durable Object a
   const liveRead = submit.indexOf('"/session/get"');
   const liveMapping = submit.indexOf("answersFromLive(snapshot, live?.session?.answers");
   const permanentWrite = submit.indexOf("INSERT INTO permanent_exam_attempts");
-  const finalise = submit.indexOf('"/session/finalise"');
+  // The first finalise call is the idempotent retry path for a result that is already persisted.
+  // Assert the finalise call in the first-time submission path, after its permanent D1 write.
+  const finalise = submit.lastIndexOf('"/session/finalise"');
   assert.ok(lock >= 0 && liveRead > lock, "live session must be locked before its final snapshot is read");
   assert.ok(liveMapping > liveRead, "the final answer map must come from the locked Durable Object snapshot");
   assert.ok(permanentWrite > liveMapping, "permanent scoring must happen after live answer reconciliation");
