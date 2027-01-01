@@ -13,7 +13,11 @@ async function listBuckets() {
   const response = await fetch(bucketListUrl, { headers: authHeaders });
   const payload = await response.json();
   if (!response.ok || payload.success !== true) throw new Error("R2 bucket listing failed: " + JSON.stringify(payload.errors || []));
-  return payload.result || [];
+  const result = payload.result;
+  if (Array.isArray(result)) return result;
+  if (Array.isArray(result?.buckets)) return result.buckets;
+  if (Array.isArray(result?.items)) return result.items;
+  throw new Error("Unexpected R2 bucket-list response shape: " + JSON.stringify({ resultType: typeof result, resultKeys: result && typeof result === "object" ? Object.keys(result) : [], errors: payload.errors || [] }));
 }
 async function listObjects(bucketName) {
   const endpoint = accountBase + "/r2/buckets/" + encodeURIComponent(bucketName) + "/objects";
