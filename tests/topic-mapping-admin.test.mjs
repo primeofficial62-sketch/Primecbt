@@ -16,7 +16,7 @@ test('topic mapping admin actions require the main admin session and Turso', () 
 test('topic mapping validates same-course published topics and eligible question sets', () => {
   assert.match(admin, /WHERE id=\? AND course_id=\? AND status IN \('published','draft'\)/);
   assert.match(admin, /WHERE id=\? AND course_id=\? AND status='published'/);
-  assert.match(admin, /COALESCE\(topic_id,''\)=COALESCE\(\?,' '\)/);
+  assert.ok(admin.includes("COALESCE(topic_id,'')=COALESCE(?,'')"));
   assert.match(admin, /topic_mapping_audit/);
 });
 
