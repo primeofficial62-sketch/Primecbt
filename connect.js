@@ -32,10 +32,11 @@ async function loadDiscoverGroups(){
  state.textContent=rows.length?'':'You have joined all available public groups.';state.hidden=!!rows.length;
 }
 
+function groupRow(g,groupMeta={}){const b=document.createElement('button');b.type='button';b.className='connect-list-row';const avatar=imageNode(g.cover_image_url,'connect-group-avatar',g.name);b.append(avatar);const copy=document.createElement('span');copy.className='connect-list-copy';const top=document.createElement('span');top.className='connect-list-titleline';const title=document.createElement('strong');title.className='connect-list-title';title.textContent=g.name;top.append(title);const preview=document.createElement('span');preview.className='connect-list-preview';preview.textContent=groupMeta.latest?((groupMeta.latest.author_id===me.id?'You: ':'')+(groupMeta.latest.body||'[Attachment]')):(g.description||'Open group conversation');const meta=document.createElement('span');meta.className='connect-list-meta';const official=document.createElement('span');official.className='connect-official';official.textContent=g.name==='PRIME CBT Community'?'OFFICIAL GROUP':'';meta.append(official);copy.append(top,preview,meta);b.append(copy);if(groupMeta.unread){const badge=document.createElement('span');badge.className='connect-unread';badge.textContent=String(groupMeta.unread);b.append(badge)}if(groupMeta.latest){const time=document.createElement('time');time.className='connect-list-time';time.textContent=stamp(groupMeta.latest.created_at);b.append(time)}b.addEventListener('click',()=>openGroup(g));return b}
 async function loadGroups(q=''){
  const state=$('connectGroupsState');state.textContent='Loading groups…';state.hidden=false;
  const result=await connectRequest('list_groups');const rows=result.data||[];groups=rows.filter(g=>(g.member_role||g.owner_id===me.id)&&(!q||[g.name,g.description,g.course].join(' ').toLowerCase().includes(q.toLowerCase())));
- const list=$('connectGroupsList');list.replaceChildren(...groups.map(g=>groupRow(g)));
+ const list=$('connectGroupsList');list.replaceChildren(...groups.map(g=>groupRow(g,{latest:g.latest_body?{body:g.latest_body,author_id:g.latest_author_id,created_at:g.latest_created_at}:null,unread:Number(g.unread_count||0)})));
  const count=$('connectGroupsCount');if(count)count.textContent=groups.length?String(groups.length)+' groups':'';
  state.textContent=groups.length?'':'No groups are available yet.';state.hidden=!!groups.length;
 }
