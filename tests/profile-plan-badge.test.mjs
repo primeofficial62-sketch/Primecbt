@@ -28,15 +28,13 @@ test("profile badge keeps Basic, Pro and Elite styles and refreshes from the D1 
 
 const home = await readFile(new URL("../home.html", import.meta.url), "utf8");
 
-test("home profile icon hides all plan badges until Premium is LIVE", () => {
+test("home profile icon reads plan tier from the D1 dashboard and refreshes safely", () => {
   assert.match(home, /home-profile-plan-badge\.css\?v=20261228-plan-badge-1/);
   assert.match(homeStyles, /\.home-plan-badge/);
   assert.match(home, /className = 'home-plan-badge'/);
-  assert.match(home, /function clear\(\)/);
-  assert.match(home, /access\.launch_mode !== 'live'/);
-  assert.match(home, /clear\(\);/);
-  assert.match(home, /table:'pro_subscriptions'/);
-  assert.match(home, /sub\.plan_code === 'premium_3m' \? 'elite' : 'pro'/);
-  assert.match(home, /table:'pro_subscriptions',filter:'user_id=eq\.' \+ currentUid/);
+  assert.match(home, /fetch\('\/api\/dashboard'/);
+  assert.match(home, /payload\.subscription && payload\.subscription\.plan_code/);
+  assert.match(home, /client\.auth\.onAuthStateChange/);
+  assert.doesNotMatch(home, /pro_subscriptions|premium_access_status|pro_status\(/);
   assert.match(homeStyles, /overflow:visible!important/);
 });
