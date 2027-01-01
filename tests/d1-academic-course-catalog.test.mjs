@@ -21,7 +21,7 @@ test("student academic catalogue authenticates with the new Auth project and rea
 
 test("academic topic lookups verify the course in D1 and load published topics from Turso", async () => {
   const handler = await read("../src/handlers/academic-courses.mjs");
-  assert.match(handler, /FROM course_topics WHERE course_id=\? AND status='published'/);
+  assert.match(handler, /FROM course_topics t LEFT JOIN eligible_questions eq[\s\S]*?t\.status='published'/);
   assert.match(handler, /questionCounts/);
   assert.match(handler, /topicCounts/);
   assert.match(handler, /practice_ready: row\.status === "active" && questionCount > 0/);
