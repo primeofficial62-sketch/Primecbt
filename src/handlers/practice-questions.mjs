@@ -153,8 +153,8 @@ async function startAttempt(request, env, user, body) {
   }finally{if(client)try{await client.close()}catch{}}
 }
 async function answerAttempt(db,env,user,body){
-  const id=String(body.attempt_id||""),questionId=String(body.question_id||""),selected=Number(body.selected_index);
-  if(!safeId(id)||!questionId||!Number.isInteger(selected)||selected<0||selected>9) throw new HttpError(400,"The answer selection is invalid.");
+  const id=String(body.attempt_id||""),questionId=String(body.question_id||""),selected=body.selected_index===null?null:Number(body.selected_index);
+  if(!safeId(id)||!questionId||(selected!==null&&(!Number.isInteger(selected)||selected<0||selected>9))) throw new HttpError(400,"The answer selection is invalid.");
   const row=await db.prepare("SELECT snapshot_json,answers_json,status,expires_at,lock_answers FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(id,user.id).first();
   if(!row) throw new HttpError(404,"Examination session not found.");
   if(row.status!=="in_progress"||Date.parse(row.expires_at)<=Date.now()) throw new HttpError(409,"This examination session is no longer active.");
@@ -181,7 +181,7 @@ async function saveAnswer(db,env,user,body){
   if(!row) throw new HttpError(404,"Examination session not found.");
   if(row.status!=="in_progress"||Date.parse(row.expires_at)<=Date.now()) throw new HttpError(409,"This examination session is no longer active.");
   const snapshot=parse(row.snapshot_json,[]),position=snapshot.findIndex(q=>q.id===questionId);
-  if(position<0||selected>=snapshot[position].options.length) throw new HttpError(400,"The selected answer is invalid.");
+  if(position<0||(selected!==null&&selected>=snapshot[position].options.length)) throw new HttpError(400,"The selected answer is invalid.");
   const answers=parse(row.answers_json,{});
   if(Number(row.lock_answers)===1&&answers[questionId]&&Number(answers[questionId].selected_index)!==selected) throw new HttpError(409,"This answer has already been locked.");
   answers[questionId]={selected_index:selected,answered_at:new Date().toISOString()};
