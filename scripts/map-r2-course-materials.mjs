@@ -1,3 +1,4 @@
+// Evidence-backed reconciliation only: it writes course IDs/candidate codes, never approval status or R2 object bytes.
 import { createClient } from "@libsql/client";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 const accountId=process.env.CLOUDFLARE_ACCOUNT_ID,apiToken=process.env.CLOUDFLARE_API_TOKEN,databaseId=process.env.PRIME_CBT_D1_ID;
