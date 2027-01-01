@@ -26,24 +26,29 @@
       }catch(e){status.textContent=e.message||'Please try again.';btn.disabled=false;}
     });
   }
-  function savedAccessToken(){
-    try{
-      var key='sb-ibuqvaqlkpcqqreybiec-auth-token';
-      var saved=JSON.parse(localStorage.getItem(key)||'null');
-      var session=saved&&(saved.currentSession||saved);
-      return session&&session.access_token||'';
-    }catch(e){return '';}
+  function loadScript(src){
+    return new Promise(function(resolve,reject){
+      var script=document.createElement('script');
+      script.src=src;script.async=false;
+      script.onload=resolve;
+      script.onerror=function(){reject(new Error('Shared account service could not be loaded.'));};
+      document.head.appendChild(script);
+    });
+  }
+  async function ensureSharedAuth(){
+    if(window.PrimeAuth&&window.PrimeAuth.client)return window.PrimeAuth;
+    if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+    if(!window.PrimeAuth)await loadScript('/prime-auth.js?v=20270101-navigation-auth-fix-v1');
+    return window.PrimeAuth||null;
   }
   async function init(){
     var token='';
-    var auth=window.PrimeAuth;
-    if(auth&&auth.client){
+    try{
+      var auth=await ensureSharedAuth();
+      if(!auth||!auth.client)return;
       var ready=await auth.waitForInitialSession(),session=ready&&ready.session;
       token=session&&session.access_token||'';
-    }
-    if(!token)token=savedAccessToken();
-    if(!token)return;
-    try{
+      if(!token)return;
       var response=await fetch('/api/check-ins',{headers:{authorization:'Bearer '+token},cache:'no-store'});
       var data=await response.json();if(response.ok)showCard(data,token);
     }catch(e){console.warn('[PRIME check-in] Could not load today status.',e&&e.message||e);}
