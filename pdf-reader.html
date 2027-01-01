@@ -1050,24 +1050,15 @@
       return sbPromise;
     }
 
-    /* ================= Material lookup (cached for instant opens) ================= */
-    const COLS = 'id,title,category,course,file_url,file_type,pages,size_bytes';
-    const COLS_SAFE = 'id,title,category,file_url,file_type,pages,size_bytes';   // used if the "course" column is missing
-
-    async function queryMaterial(sb, cols) {
-      if (matId) return sb.from('materials').select(cols).eq('id', matId).maybeSingle();
-      return sb.from('materials').select(cols).eq('file_url', fileParam).maybeSingle();
-    }
+    /* ================= Material lookup through the PRIME Worker ================= */
 
     async function fetchMaterial() {
       if (!matId && !fileParam) return undefined;
-      // R2/Turso catalogue IDs are resolved through the PRIME Worker. Supabase
-      // is the Auth provider only; it does not own application material rows.
-      if (matId && /^r2_[a-f0-9]{32}$/i.test(matId)) {
-        const sb = await getSb();
-        const sessionResult = await sb.auth.getSession();
-        const accessToken = sessionResult?.data?.session?.access_token;
-        if (!accessToken) throw new Error('Sign in to open this material.');
+      const sb = await getSb();
+      const sessionResult = await sb.auth.getSession();
+      const accessToken = sessionResult?.data?.session?.access_token;
+      if (!accessToken) throw new Error('Sign in to open this material.');
+      if (matId) {
         const response = await fetch('/api/materials?id=' + encodeURIComponent(matId), {
           method: 'GET',
           headers: { Authorization: 'Bearer ' + accessToken },
@@ -1078,24 +1069,13 @@
         if (!response.ok || !payload.material) throw new Error(payload.error || 'This material is not available.');
         return payload.material;
       }
-      const sb = await getSb();
-      let res = await queryMaterial(sb, COLS);
-      if (res.error) res = await queryMaterial(sb, COLS_SAFE);
-      if (res.error) throw res.error;
-      return res.data;
+      // Direct URLs are accepted only when they are already signed by the PRIME Worker.
+      if (fileParam.startsWith('/api/material-pdf/')) {
+        return { id: null, title: titleFromUrl(fileParam), file_url: fileParam, file_type: 'application/pdf' };
+      }
+      throw new Error('This PDF link is not a current PRIME CBT material. Open it from the Materials catalogue.');
     }
 
-    function cacheRow(row) {
-      const k = cacheKey();
-      if (k && row && row.file_url) storeSet(k, row);
-    }
-    function readCached() {
-      const k = cacheKey();
-      const c = k ? storeGet(k, null) : null;
-      return c && c.file_url ? c : null;
-    }
-
-    /* quiet = true: only refresh the details (title, course...), never reload the PDF */
     async function revalidate(token, quiet) {
       try {
         const row = await fetchMaterial();
@@ -1980,11 +1960,10 @@
       if (Date.now() - lastCheck < 30000) return;
       lastCheck = Date.now();
       try {
-        const sb = await getSb();
-        const { data } = await sb.from('materials').select('title,category,file_url').eq('id', material.id).maybeSingle();
-        if (!data) { showState('This material was removed.', { back: true }); return; }
-        const fileChanged = data.file_url !== material.file_url;
-        material = { ...material, ...data };
+        const current = await fetchMaterial();
+        if (!current) { showState('This material was removed.', { back: true }); return; }
+        const fileChanged = current.file_url !== material.file_url;
+        material = { ...material, ...current };
         cacheRow(material);
         applyMeta();
         if (fileChanged) loadMaterial(true);
