@@ -51,7 +51,7 @@ test("PDF page context preserves visual text rows for clearer AI explanations", 
   assert.match(html, /if \(text.length >= 60\) return \{ text: text.slice\(0, 12000\) \}/);
 });
 
-test("Materials catalogue reads authenticated D1 R2 records and provides a retry state", async () => {
+test("Materials catalogue reads authenticated Turso R2 records and provides a retry state", async () => {
   const learn = await read("learn.js");
   const materials = await read("materials.html");
   const handler = await read("src/handlers/materials-catalog.mjs");
@@ -61,7 +61,9 @@ test("Materials catalogue reads authenticated D1 R2 records and provides a retry
   assert.match(learn, /Could not load this course’s PDFs/);
   assert.match(learn, /retry\.addEventListener\('click',\(\)=>loadCoursePdfMaterials\(\)\)/);
   assert.match(learn, /Could not load PDF resources/);
-  assert.match(handler, /status='pending_review'/);
+  assert.match(handler, /m\.status='mapped'/);
+  assert.match(handler, /TURSO_DATABASE_URL/);
+  assert.match(handler, /FROM course_materials m LEFT JOIN courses c/);
   assert.match(materials, /learn\.js\?v=20270101-d1-r2-materials/);
 });
 
