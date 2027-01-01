@@ -8,6 +8,9 @@ test("R2 question-pack importer only imports complete validated packs as drafts"
   assert.ok(script.includes('code:"ANP 101",expected:30'));
   assert.ok(script.includes("questions.size!==pack.expected||answers.size!==pack.expected"));
   assert.ok(script.includes("Object.keys(q.options).length!==4"));
+  assert.ok(script.includes("raw.replace(/\\s*ANSWER\\s+KEY\\s*&\\s*EXPLANATIONS.*$/i,\"\" )") || script.includes("ANSWER\\s+KEY\\s*&\\s*EXPLANATIONS"));
+  assert.ok(script.includes("Animal physiology ANSWER KEY & EXPLANATIONS"));
+  assert.ok(script.includes("expectedLastOption!==\"Animal physiology\""));
   assert.ok(script.includes("'review'"));
   assert.ok(script.includes("'draft'"));
   assert.ok(script.includes("official_past_paper:false"));
