@@ -7,7 +7,14 @@ const [dashboard, worker, home, profile, nav, studentProfile, academicDirectory,
   readFile(new URL('../src/index.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
   readFile(new URL('../profile.html', import.meta.url), 'utf8'),
-  readFile(new URL('../nav.js', import.meta.url), 'utf8')
+  readFile(new URL('../nav.js', import.meta.url), 'utf8'),
+  readFile(new URL('../src/handlers/student-profile.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../src/handlers/academic-directory.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../src/handlers/referrals.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../src/handlers/academic-courses.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../src/handlers/materials-catalog.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../src/handlers/practice-questions.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../src/handlers/practice-results.mjs', import.meta.url), 'utf8')
 ]);
 
 test('Home dashboard data is owned by D1 and verified through the current Supabase Auth project', () => {
