@@ -10,7 +10,7 @@ const clean=s=>String(s||"").replace(/\s+/g," ").trim();
 const hash=s=>createHash("sha256").update(s).digest("hex").slice(0,24);
 const packs=[
  {code:"AGX 211",expected:100,match:["%AGX 211%","%AGX211%","%AGX_211%"],publisher:"PRESIDO",title:"AGX 211 — Introduction to Human Resource Management (100 practice questions)",description:"Original past-question-style practice questions prepared from the supplied AGX 211 note. Not an official university past paper."},
- {code:"ANP 101",expected:30,match:["%ANP 101%","%ANP101%","%ANP_101%"],publisher:"MR JOGGERS",title:"ANP 101 — Introductory Animal Physiology (30 CBT practice questions)",description:"Practice questions from the supplied ANP 101 CBT PDF. Requires academic review before publication."}
+ {code:"ANP 101",expected:30,match:["%30Q CBT%","%MR JOGGERS%"],publisher:"MR JOGGERS",title:"ANP 101 — Introductory Animal Physiology (30 CBT practice questions)",description:"Practice questions from the supplied ANP 101 CBT PDF. Requires academic review before publication."}
 ];
 function parseQuestionSection(text,expected){
  const questions=new Map();let current=null,currentOption=null;
@@ -47,7 +47,7 @@ try{
   const likeParts=pack.match.map(()=>"(title LIKE ? OR storage_key LIKE ?)").join(" OR ");
   const args=pack.match.flatMap(pattern=>[pattern,pattern]);
   const material=await db.execute({sql:"SELECT id,title,storage_key,source_etag,status,course_id FROM course_materials WHERE status='pending_review' AND ("+likeParts+") ORDER BY title LIMIT 2",args});
-  if(material.rows.length!==1)throw new Error("Expected exactly one pending R2 PDF for "+pack.code+"; found "+material.rows.length);
+  if(material.rows.length!==1)throw new Error("Expected exactly one pending R2 PDF for "+pack.code+"; found "+material.rows.length+": "+JSON.stringify(material.rows.map(row=>({title:row.title,storage_key:row.storage_key}))));
   const sourceMaterial=material.rows[0];
   if(sourceMaterial.course_id&&String(sourceMaterial.course_id)!==courseId)throw new Error("Source PDF is linked to a different course for "+pack.code);
   const response=await fetch(base+"/"+encodeURIComponent(String(sourceMaterial.storage_key)),{headers:{Authorization:"Bearer "+apiToken},signal:AbortSignal.timeout(120000)});
