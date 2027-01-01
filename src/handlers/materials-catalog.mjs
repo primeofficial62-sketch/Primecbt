@@ -9,9 +9,9 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 
 async function authenticate(request, env) {
-  const token=(request.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+  const token=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim();
   if(!token)throw new HttpError(401,"Sign in to view course materials.");
-  const url=String(env.SUPABASE_AUTH_URL||"https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\\/$/,"");
+  const url=String(env.SUPABASE_AUTH_URL||"https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/,"");
   if(url!=="https://ndwoatgzmrsvedvgbrpe.supabase.co")throw new HttpError(503,"Authentication is not configured for the current PRIME CBT project.");
   const publicKey=env.SUPABASE_AUTH_PUBLISHABLE_KEY||"sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   const response=await fetch(url+"/auth/v1/user",{headers:{apikey:publicKey,Authorization:"Bearer "+token},signal:AbortSignal.timeout(9000)});
@@ -19,8 +19,8 @@ async function authenticate(request, env) {
   if(!response.ok||!user?.id)throw new HttpError(401,"Your session could not be verified. Please sign in again.");
   return user;
 }
-const safeCourseMaterialKey=value=>/^course-materials\\/[A-Za-z0-9_-]+\\.pdf$/i.test(String(value||""));
-const titleOnlyPast=title=>/past[\\s_-]*questions?/i.test(String(title||""));
+const safeCourseMaterialKey=value=>/^course-materials\/[A-Za-z0-9_-]+\.pdf$/i.test(String(value||""));
+const titleOnlyPast=title=>/past[\s_-]*questions?/i.test(String(title||""));
 const signRead=(secret,key)=>crypto.createHmac("sha256",secret).update("read|"+key).digest("hex");
 
 export async function handleMaterialsCatalog(request,env){
@@ -54,7 +54,7 @@ export async function handleMaterialsCatalog(request,env){
     const materials=available.map(({row,key,object})=>{
       let candidates=[];try{const parsed=JSON.parse(row.course_code_candidates_json||"[]");if(Array.isArray(parsed))candidates=parsed.filter(v=>typeof v==="string").slice(0,12);}catch(_){}
       return {
-        id:String(row.id),title:String(row.title||"PDF learning resource").replace(/\\s+/g," ").trim().slice(0,180),
+        id:String(row.id),title:String(row.title||"PDF learning resource").replace(/\s+/g," ").trim().slice(0,180),
         file_url:"/api/material-pdf/"+encodeURIComponent(key)+"?s="+signRead(secret,key),
         file_type:String(row.content_type||"application/pdf"),size_bytes:Number(object.size??row.file_size_bytes??0),
         course_code_candidates:candidates,created_at:row.created_at||null,
