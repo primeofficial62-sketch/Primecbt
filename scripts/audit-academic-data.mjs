@@ -226,7 +226,22 @@ try {
   });
   await auditDirectoryParity();
   await auditDirectoryIdParity();
-  console.log("\nAUDIT_MODE: READ_ONLY");
+  const levelCoverage = await turso.execute(`
+    SELECT COUNT(*) AS total_levels,
+           COUNT(DISTINCT institution_id) AS institutions_with_levels,
+           SUM(CASE WHEN per_institution <> 6 THEN 1 ELSE 0 END) AS institutions_with_incomplete_levels
+    FROM (
+      SELECT institution_id, COUNT(DISTINCT level_code) AS per_institution
+      FROM academic_levels
+      GROUP BY institution_id
+    )
+  `);
+  const courseStatuses = await turso.execute("SELECT status,COUNT(*) AS row_count FROM courses GROUP BY status ORDER BY status");
+  const offeringCount = await turso.execute("SELECT COUNT(*) AS row_count FROM course_offerings");
+  console.log("TURSO_ACADEMIC_LEVEL_COVERAGE:", JSON.stringify(levelCoverage.rows.map(row => Object.fromEntries(Object.entries(row)))));
+  console.log("TURSO_COURSE_STATUS_COUNTS:", JSON.stringify(courseStatuses.rows.map(row => Object.fromEntries(Object.entries(row)))));
+  console.log("TURSO_COURSE_OFFERINGS_TOTAL:", Number(offeringCount.rows[0]?.row_count || 0));
+  console.log("\\nAUDIT_MODE: READ_ONLY");
   console.log("No INSERT, UPDATE, DELETE, schema changes, student rows, or record contents were requested.");
 } finally {
   await turso.close();
