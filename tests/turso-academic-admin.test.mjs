@@ -7,14 +7,14 @@ const page=await readFile(new URL('../admin/academic-content.html',import.meta.u
 const migration=await readFile(new URL('../turso/migrations/0004_academic_admin_audit.sql',import.meta.url),'utf8');
 
 test('Turso academic records are restricted to the main administrator session',()=>{
-  for(const action of ['turso_academic_records','turso_academic_save','turso_academic_publish_set']){
+  for(const action of ['turso_academic_records','turso_academic_save','turso_academic_publish_set','turso_academic_r2_inventory']){
     const start=admin.indexOf('async '+action+'(');
     assert.notEqual(start,-1,action+' action exists');
     const block=admin.slice(start,start+900);
     assert.match(block,/requireAuth\(req\)/);
     assert.match(block,/requireMain\(actor\)/);
   }
-  assert.match(admin,/turso_academic_records','turso_academic_save','turso_academic_publish_set/);
+  assert.match(admin,/turso_academic_records','turso_academic_save','turso_academic_publish_set','turso_academic_r2_inventory/);
 });
 
 test('Turso academic editor uses an allowlist and parameterized record values',()=>{
@@ -23,6 +23,7 @@ test('Turso academic editor uses an allowlist and parameterized record values',(
   assert.match(admin,/topic_subtopics:\['topic_id','title','description','sort_order','status'\]/);
   assert.match(admin,/question_set_items:\['question_set_id','question_id','sort_order','marks'\]/);
   assert.match(admin,/INSERT INTO academic_admin_audit/);
+  assert.match(admin,/bucket\.list\(\{prefix:'course-materials\//);
   assert.match(admin,/client\.transaction\('write'\)/);
 });
 
@@ -53,6 +54,8 @@ test('Academic Content Manager exposes the Turso academic record workflows',()=>
   assert.match(page,/turso_academic_records/);
   assert.match(page,/turso_academic_save/);
   assert.match(page,/turso_academic_publish_set/);
+  assert.match(page,/turso_academic_r2_inventory/);
+  assert.match(page,/Register as pending review/);
 });
 
 test('Student academic course catalogue reads course identities and offerings from Turso',async()=>{
