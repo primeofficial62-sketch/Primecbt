@@ -12,8 +12,9 @@ test("practice uses local cache for public course data and waits for deferred he
  const practice=await readFile(new URL("../practice.html",import.meta.url),"utf8");
  assert.ok(practice.includes("getLocalCachedValue('catalog', 'courses'"));
  assert.ok(practice.includes("fetchAcademicApi('/api/academic-courses'"));
- assert.ok(practice.includes("getLocalCachedValue('topics'"));
- assert.ok(practice.includes("entitlements stay live"));
+ assert.ok(practice.includes("fetchAcademicApi('/api/academic-courses?course_id='"));
+ assert.doesNotMatch(practice, /sb\\.from\\(/);
+ assert.doesNotMatch(practice, /sb\\.rpc\\(/);
  assert.ok(practice.includes("addEventListener('DOMContentLoaded', loadCourses"));
 });
 
