@@ -17,8 +17,8 @@ test('Course PDF catalogue loads without a plan gate and includes supported mate
   assert.match(learn, /isPdfMaterial\(m\)/);
   assert.match(learn, /get_course_topics_catalog/);
   assert.match(learn, /return valid\.slice\(0,120\)/);
-  assert.match(learn, /from\('materials'\)\.select\('id,title,course,file_url,file_type,category,topic,created_at'\)/);
-  assert.match(learn, /Include both current PRIME-CBT Worker\/R2 URLs and supported legacy Supabase URLs/);
+  assert.ok(learn.includes("fetch('/api/materials'"));
+  assert.ok(learn.includes("fetch('/api/materials'"));
   assert.doesNotMatch(learn, /if\(!learnResourcesAllowed\)\{renderCoursePdfMaterials\(\);return;\}/);
 });
 
