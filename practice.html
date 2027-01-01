@@ -72,36 +72,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script src="/prime-auth.js?v=20261231-fresh-supabase-auth"></script>
 <script>
-const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-const sb = (window.PrimeAuth && window.PrimeAuth.client) || window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const sb = window.PrimeAuth && window.PrimeAuth.client;
 
-async function rpcWithRetry(name, args, options) {
-  let lastError = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const response = await sb.rpc(name, args, options);
-      const error = response && response.error;
-      const status = Number(error && error.status);
-      const message = String(error && (error.message || error.details || error.hint) || '').toLowerCase();
-      const transient = error && (status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status)
-        || error instanceof TypeError
-        || /failed to fetch|fetch failed|network error|network request failed|connection reset|connection refused|timed out|timeout|load failed/.test(message));
-      if (!error || !transient || attempt === 2) return response;
-      lastError = error;
-    } catch (error) {
-      lastError = error;
-      const status = Number(error && error.status);
-      const message = String(error && (error.message || error.details || error.hint) || '').toLowerCase();
-      const transient = status === 0 || [408, 425, 429, 500, 502, 503, 504].includes(status)
-        || error instanceof TypeError
-        || /failed to fetch|fetch failed|network error|network request failed|connection reset|connection refused|timed out|timeout|load failed/.test(message);
-      if (!transient || attempt === 2) throw error;
-    }
-    await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 400 : 1100));
-  }
-  return { data: null, error: lastError || new Error('The server did not respond.') };
-}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc = encodeURIComponent;
@@ -177,7 +149,7 @@ async function loadStudentCourseScope() {
   const session = authData && authData.session;
   currentUser = session && session.user;
   academicAccessToken = session && session.access_token || '';
-  if (authError || !currentUser || !academicAccessToken) throw new Error('Please sign in again to load your practice courses.');
+  if (!sb || authError || !currentUser || !academicAccessToken) throw new Error('Please sign in again to load your practice courses.');
   const metadata = currentUser.user_metadata || {};
   studentLevel = parseStudentLevel(metadata.level || metadata.study_level);
   savedCourseKeys = new Set();
@@ -225,10 +197,12 @@ async function loadCourses() {
       count: Number(c.count || 0),
       unavailable: true
     }));
+    $('dot').classList.add('on');
   } catch (error) {
     loaded = true;
     courses = [];
     catalogueCourses = [];
+    $('dot').classList.remove('on');
     render();
     showHomeError(error && error.message ? error.message : 'Could not load the Turso course catalogue.');
     return;
@@ -382,7 +356,7 @@ function render() {
     $('courses').innerHTML = list.map(c => {
       const head = c.members && c.members.length > 1 ? c.code : [c.code, c.description].filter(Boolean).join(' — ');
       if (c.unavailable) return '<div class="card" aria-disabled="true" style="opacity:.68"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
-        '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + '0 questions · Not available for practice yet</span></div></div>';
+        '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + esc(c.count ? plural(c.count, 'question') : '0 questions') + ' · ' + esc(c.availability_reason || 'Not available for practice yet') + '</span></div></div>';
       return '<a class="card" href="#course=' + enc(c.id) + '"><div class="ico">' + BOOK + '</div><div class="bd"><b>' + esc(c.title) +
         '</b><span>' + esc(head && head !== c.title ? head + ' · ' : '') + (c.count != null ? plural(c.count, 'question') : 'Questions') + '</span></div>' + ARROW + '</a>';
     }).join('');
@@ -480,7 +454,6 @@ let rt; const refetch = () => {
   rt = setTimeout(loadCourses, 500);
 };
 window.addEventListener('focus', refetch);
-$('dot').classList.add('on');
 // Deferred shared cache scripts are ready before DOMContentLoaded.
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadCourses, { once: true });
 else loadCourses();
