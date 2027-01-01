@@ -49,3 +49,14 @@ test('Phase 7 inline CBT and setup scripts remain syntactically valid', () => {
     }
   }
 });
+
+test('Worker CBT session creation accepts exact mapped question IDs and fails closed on missing or out-of-course IDs', async () => {
+  const handler = await readFile(new URL('../src/handlers/practice-questions.mjs', import.meta.url), 'utf8');
+  const exam = await readFile(new URL('../cbt.html', import.meta.url), 'utf8');
+  assert.match(handler, /loadPublishedQuestions\(client, courseId, mode, requestedLimit, requestedQuestionIds = \[\]\)/);
+  assert.match(handler, /q\.id IN \(/);
+  assert.match(handler, /requested\.some\(id => !eligibleById\.has\(id\)\)/);
+  assert.match(handler, /requested\.map\(id => eligibleById\.get\(id\)\)/);
+  assert.match(handler, /loadPublishedQuestions\(client,courseId,mode,requested,body\.question_ids\)/);
+  assert.match(exam, /if \(idsParam\.length\) body\.question_ids = idsParam/);
+});
