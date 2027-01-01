@@ -11,7 +11,7 @@ test("Worker injects the cache helper into application pages",()=>{assert.ok(wor
 test("practice uses local cache for public course data and waits for deferred helper",async()=>{
  const practice=await readFile(new URL("../practice.html",import.meta.url),"utf8");
  assert.ok(practice.includes("getLocalCachedValue('catalog', 'courses'"));
- assert.ok(practice.includes("getLocalCachedValue('question-bank', 'question-counts'"));
+ assert.ok(practice.includes("fetchAcademicApi('/api/academic-courses'"));
  assert.ok(practice.includes("getLocalCachedValue('topics'"));
  assert.ok(practice.includes("entitlements stay live"));
  assert.ok(practice.includes("addEventListener('DOMContentLoaded', loadCourses"));
