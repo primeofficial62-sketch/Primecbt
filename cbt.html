@@ -183,6 +183,8 @@ const topicParam = (P.get('topic') || '').trim();
 const courseIds = (P.get('courseIds') || '').split(',').map(s => s.trim()).filter(Boolean);
 const idsParam = (P.get('ids') || '').split(',').map(s => s.trim()).filter(Boolean);   // exact question list (topic / weak practice)
 const topicName = (P.get('topicName') || '').trim();
+const topicKey = (P.get('topicKey') || '').trim();
+const subtopicKey = (P.get('subtopicKey') || '').trim();
 const kind = P.get('kind') || '';
 let wantCount = Math.max(1, parseInt(P.get('count'), 10) || 10);
 const difficulty = ['easy','medium','hard','mixed'].includes(P.get('difficulty')) ? P.get('difficulty') : 'mixed';
@@ -255,6 +257,8 @@ async function rpcWithRetry(name, args = {}) {
     body.action = 'start'; body.course_id = S.course.id;
     body.mode = kind === 'mock' ? 'mock' : 'practice';
     body.limit = Math.min(500, Math.max(1, Number(wantCount) || 10)); body.lock_answers = instant; body.duration_seconds = mode === 'timed' ? totalSecs() : 10800; if (idsParam.length) body.question_ids = idsParam;
+    if (topicKey) body.topic_id = topicKey;
+    if (subtopicKey) body.subtopic_id = subtopicKey;
   } else if (name === 'check_practice_answer_feedback') {
     body.action = 'answer'; body.question_id = args.p_question_id; body.selected_index = args.p_selected_index;
   } else if (name === 'submit_practice_session_once') {
