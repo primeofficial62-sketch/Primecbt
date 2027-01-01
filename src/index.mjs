@@ -3,6 +3,7 @@ import createAssistantHandler from "../api/assistant.js";
 import createLessonImageHandler from "../api/lesson-image.js";
 import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleTursoHealth } from "./handlers/turso-health.mjs";
+import { handleAcademicCourses } from "./handlers/academic-courses.mjs";
 import { handleD1Health } from "./handlers/d1-health.mjs";
 import { reserveAiUsage, finishAiUsageReservation as finishAiUsageReservationD1, settleAiUsageResponse } from "./handlers/ai-usage.mjs";
 import { handleEmail } from "./handlers/email.mjs";
@@ -328,6 +329,7 @@ export default {
     if (incomingUrl.pathname === "/api/referrals") return handleReferrals(request, env);
     if (incomingUrl.pathname === "/api/student-profile") return handleStudentProfile(request, env);
     if (incomingUrl.pathname === "/api/materials") return handleMaterialsCatalog(request, env);
+    if (incomingUrl.pathname === "/api/academic-courses") return handleAcademicCourses(request, env);
     if (incomingUrl.pathname === "/api/check-ins") return handleCheckins(request, env);
     if (incomingUrl.pathname === "/api/year-in-review") return handleYearReview(request, env);
     if (incomingUrl.pathname === "/api/year-review-admin") return handleYearReviewAdmin(request, env, ctx);
