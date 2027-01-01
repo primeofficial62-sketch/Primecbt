@@ -105,58 +105,43 @@ test('Connect group invitation, moderation and notifications are integrated with
   assert.match(notify,/public\.notifications/);
 });
 
-test('Connect group invite links survive the tab switch and login redirect', () => {
-  const js = read('connect.js');
-  assert.match(js,/params\.set\('tab','connect'\)/);
-  assert.match(js,/location\.search\)\)/);
-  assert.match(js,/connect_accept_group_invite/);
+test('Connect group invitations use D1 token actions and survive login redirects', () => {
+  const js=read('connect.js'),handler=read('src/handlers/connect.mjs');
+  assert.ok(js.includes("get('invite')"));
+  assert.ok(js.includes("connectRequest('preview_invite'"));
+  assert.ok(js.includes("connectRequest('accept_invite'"));
+  assert.ok(handler.includes('token_hash'));
 });
-
-test('Connect chat has in-conversation search and WhatsApp-style group unread previews', () => {
-  const html = read('community.html');
-  const js = read('connect.js');
+test('Connect chat search and unread/read receipts use D1-backed conversation data', () => {
+  const html=read('community.html'),js=read('connect.js'),handler=read('src/handlers/connect.mjs'),migration=read('migrations/0027_prime_connect_d1_core.sql');
   assert.ok(html.includes('id="connectChatSearchToggle"'));
   assert.ok(html.includes('id="connectChatSearchInput"'));
-  assert.match(js,/function filterChatMessages/);
-  assert.match(js,/connect_group_message_reads/);
-  assert.match(js,/groupMeta\.unread/);
-  assert.match(js,/You: /);
+  assert.ok(js.includes('function filterChatMessages'));
+  assert.ok(js.includes('seen_count'));
+  assert.ok(handler.includes('connect_group_message_reads'));
+  assert.ok(migration.includes('connect_group_message_reads'));
+  assert.ok(js.includes('You: '));
 });
-
-test('Group member names and avatars are exposed only to members and group administrators', () => {
-  const migration = read('supabase/migrations/20261217194000_prime_connect_group_member_profile_scope.sql');
-  const js = read('connect.js');
-  assert.match(migration,/connect_is_group_member\(p_group_id\) or public\.connect_is_group_admin\(p_group_id\)/);
-  assert.match(migration,/revoke all on function public\.connect_group_member_profiles\(uuid\) from public,anon/);
-  assert.match(js,/connect_group_member_profiles/);
+test('Group member profiles are exposed through membership-scoped D1 queries', () => {
+  const handler=read('src/handlers/connect.mjs'),migration=read('migrations/0027_prime_connect_d1_core.sql'),js=read('connect.js');
+  assert.ok(handler.includes('action==="list_group_members"'));
+  assert.ok(handler.includes('isMember(db,gid,uid)'));
+  assert.ok(migration.includes('connect_group_members_user_idx'));
+  assert.ok(js.includes("connectRequest('list_group_members'"));
 });
-
 test('Community header shows the approved PRIME CBT identity and has no plus button', () => {
   const html = read('community.html');
   assert.match(html, /community-brand-copy[\s\S]*?<h1>PRIME CBT<\/h1>[\s\S]*?<p>Student community<\/p>/);
   assert.doesNotMatch(html, /connectDirectoryOpen|>＋</);
   assert.match(html, /prime-cbt-app-icon\.svg/);
 });
-test('Connect Super Admin is server-enforced and can manage groups across the directory', () => {
-  const migration = read('supabase/migrations/20261218160000_prime_connect_super_admin_group_management.sql');
-  assert.match(migration, /auth\.users/);
-  assert.match(migration, /imodumicheal519@gmail\.com/);
-  assert.match(migration, /connect_add_group_members/);
-  assert.match(migration, /connect_public_invite_preview/);
-  assert.match(migration, /connect_is_group_admin/);
-  const js = read('connect.js');
-  assert.match(js, /isSuperAdmin/);
-  assert.match(js, /connectRequest\\('add_group_members'/);
-  assert.match(js, /confirm\('Join /);
-});
-test('Connect invite URLs have server-rendered group previews', () => {
-  const worker = read('src/index.mjs');
-  const js = read('connect.js');
-  assert.match(worker, /community-invite/);
-  assert.match(worker, /og:title/);
-  assert.match(worker, /og:description/);
-  assert.match(worker, /connect_public_invite_preview/);
-  assert.match(js, /community-invite\//);
+test('Connect administrator capabilities are checked against D1 admin roles', () => {
+  const handler=read('src/handlers/connect.mjs'),js=read('connect.js');
+  assert.ok(handler.includes('admin_accounts'));
+  assert.ok(handler.includes('admin_roles'));
+  assert.ok(handler.includes('r.role_key IN'));
+  assert.ok(js.includes('isSuperAdmin'));
+  assert.ok(js.includes("connectRequest('add_group_members'"));
 });
 test('Voice notes use press-hold, slide cancel and lock interactions rather than tap-to-record', () => {
   const js = read('connect.js');
@@ -168,17 +153,13 @@ test('Voice notes use press-hold, slide cancel and lock interactions rather than
   assert.doesNotMatch(js, /function startVoiceNote/);
 });
 
-test('Super Admin identity is explicitly registered and member invite permissions are enforced', () => {
-  const registry = read('supabase/migrations/20261218163000_prime_connect_super_admin_account_registry.sql');
-  const inviteSettings = read('supabase/migrations/20261218162000_prime_connect_member_invite_settings.sql');
-  assert.match(registry,/connect_super_admins/);
-  assert.match(registry,/imodumicheal519@gmail\.com/);
-  assert.match(registry,/revoke all on public\.connect_super_admins from anon,authenticated/);
-  assert.match(inviteSettings,/allow_member_invites/);
-  assert.match(inviteSettings,/connect_is_group_member/);
+test('Connect super-admin and member-invite policy is D1-owned', () => {
+  const handler=read('src/handlers/connect.mjs'),migration=read('migrations/0027_prime_connect_d1_core.sql');
+  assert.ok(handler.includes('admin_accounts'));
+  assert.ok(handler.includes('create_invite'));
+  assert.ok(handler.includes('allow_member_invites'));
+  assert.ok(migration.includes('allow_member_invites'));
 });
-
-
 test('Connect advanced controls that have migrated are backed by D1 tables and Worker actions', () => {
   const js = read('connect.js');
   const handler = read('src/handlers/connect.mjs');
@@ -211,16 +192,13 @@ test('Phase 10 moderation centre preserves report evidence and records moderator
   assert.match(migration, /connect_message_reports_reviewed_idx/);
 });
 
-test('Large group member lists are loaded through a bounded authenticated page RPC', () => {
-  const source = read('connect.js');
-  const migration = read('supabase/migrations/20261218200000_prime_community_tech_category_and_member_pagination.sql');
-  assert.match(source, /connect_group_member_profiles_page/);
-  assert.match(source, /p_limit:60,p_offset:groupMembersOffset/);
-  assert.match(source, /Load more members/);
-  assert.ok(migration.includes('greatest(1,least(coalesce(p_limit,60),100))'));
-  assert.ok(migration.includes('connect_is_group_member(p_group_id)'));
+test('Large Connect group member lists use bounded authenticated D1 pagination', () => {
+  const source=read('connect.js'),handler=read('src/handlers/connect.mjs');
+  assert.ok(source.includes("connectRequest('list_group_members'"));
+  assert.ok(source.includes('Load more members'));
+  assert.ok(handler.includes('Math.min(100,Number(body.limit)||60)'));
+  assert.ok(handler.includes('LIMIT ? OFFSET ?'));
 });
-
 test('Connect keeps voice notes, attachment uploads, reports and browser back navigation wired', () => {
   const source = read('connect.js');
   assert.match(source, /new MediaRecorder/);
