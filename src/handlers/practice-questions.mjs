@@ -355,6 +355,8 @@ export async function handlePracticeQuestions(request,env){
         const topicId=String(url.searchParams.get("topic_id")||"").trim();
         const subtopicId=String(url.searchParams.get("subtopic_id")||"").trim();
         if(!topicId)throw new HttpError(400,"A topic ID is required.");
+        const publishedTopic=await client.execute({sql:"SELECT id FROM course_topics WHERE id=? AND course_id=? AND status='published' LIMIT 1",args:[topicId,courseId]});
+        if(!publishedTopic.rows.length)throw new HttpError(404,"The selected topic is not published in this course.");
         if(subtopicId){
           const sub=await client.execute({sql:"SELECT s.id FROM topic_subtopics s JOIN course_topics t ON t.id=s.topic_id WHERE s.id=? AND s.topic_id=? AND s.status='published' AND t.course_id=? AND t.status='published' LIMIT 1",args:[subtopicId,topicId,courseId]});
           if(!sub.rows.length)throw new HttpError(404,"The selected subtopic is not published in this course.");
