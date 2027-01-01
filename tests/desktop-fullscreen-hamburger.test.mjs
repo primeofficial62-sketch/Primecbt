@@ -9,13 +9,13 @@ test('Full-screen CBT, results, PDF Reader and Premium have desktop hamburger on
   for (const page of pages) {
     assert.match(page, /data-bottom-nav="off"/);
     assert.match(page, /nav\.css\?v=20261225-uniform-nav-v1/);
-    assert.match(page, /nav\.js\?v=20261225-uniform-nav-v1/);
+    assert.match(page, /nav\.js\?v=20270101-navigation-auth-fix-v3/);
   }
 });
 
 test('Practice History, Leaderboard and Notifications use the shared responsive navigation', () => {
   for (const page of standardSections) {
     assert.match(page, /nav\.css\?v=20261225-uniform-nav-v1/);
-    assert.match(page, /nav\.js\?v=20261225-uniform-nav-v1/);
+    assert.match(page, /nav\.js\?v=20270101-navigation-auth-fix-v3/);
   }
 });

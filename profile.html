@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#070D1C">
   <title>PRIME-CBT — Profile</title>
   <link rel="icon" type="image/png" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
 <link rel="apple-touch-icon" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap"></noscript>
   <link rel="stylesheet" href="responsive.css?v=20261215-deep-navy">
-  <link rel="stylesheet" href="nav.css?v=20261227-profile-desktop-hamburger-fix">
+  <link rel="stylesheet" href="nav.css?v=20270101-navigation-auth-fix-v3">
 <link rel="stylesheet" href="/assets/phase4-profile-inline-1.css?v=20261228-active-plan-badge">
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 
@@ -59,14 +59,17 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/prime-auth.js?v=20270101-navigation-auth-fix-v1"></script>
   <script>
-    /* ====== Shared PRIME Auth client; do not create a page-specific client. ====== */
-
-    const T = { profiles: 'profiles' };
-
-    // If the photo is saved as a file path in Supabase Storage, this is the bucket it lives in.
-    const AVATAR_BUCKET = 'avatars';
-
-    /* ================================================================ */
+    // Shared Supabase Auth client; student profile and subscription records are owned by D1.
+    const api = async (path) => {
+      const result = await sb.auth.getSession();
+      if (result.error) throw result.error;
+      const token = result.data && result.data.session && result.data.session.access_token;
+      if (!token) throw new Error('Your session has expired. Please sign in again.');
+      const response = await fetch(path, { headers: { authorization: 'Bearer ' + token }, credentials: 'same-origin', cache: 'no-store' });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'The profile service is temporarily unavailable.');
+      return payload;
+    }
 
     const $ = (id) => document.getElementById(id);
     const fmt = (n) => Number(n || 0).toLocaleString();
@@ -169,42 +172,16 @@
       badge.setAttribute('aria-label', 'Current plan: ' + label);
     }
 
-    // The subscription ledger is the source of truth for paid plan labels.
-    // Do not use pro_status() or plan_tier() here: tester access can expose
-    // preview entitlements without an actual Pro/Elite subscription.
+    // The D1 subscription ledger is the source of truth for paid plan labels.
     async function refreshProfilePlanBadge() {
       if (!sb || !uid) return;
-      const badge = $('profilePlanBadge');
-      let tier = 'basic';
       try {
-        const { data: launchAccess, error: launchError } = await sb.rpc('premium_access_status');
-        if (launchError) throw launchError;
-        if (!launchAccess || (launchAccess.launch_mode !== 'live' && launchAccess.is_test !== true)) {
-          if (badge) badge.hidden = true;
-          return;
-        }
-        const { data: subscription, error } = await sb.from('pro_subscriptions')
-          .select('plan_code,status,ends_at,created_at')
-          .eq('user_id', uid)
-          .eq('status', 'active')
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (error) throw error;
-        const current = subscription &&
-          (!subscription.ends_at || Date.parse(subscription.ends_at) > Date.now());
-        if (current) {
-          tier = subscription.plan_code === 'premium_3m' ? 'elite' : 'pro';
-        } else {
-          // Preserve explicitly granted Unlimited access as the Elite badge.
-          if (!launchError && launchAccess && launchAccess.is_unlimited === true) tier = 'elite';
-        }
+        const data = await api('/api/dashboard');
+        setProfilePlanBadge(String(data.subscription && data.subscription.plan_code || 'basic').toLowerCase());
       } catch (error) {
-        if (badge) badge.hidden = true;
-        console.warn('[profile] current plan badge could not be refreshed:', error);
-        return;
+        console.warn('[profile] D1 plan status unavailable:', error);
+        setProfilePlanBadge('basic');
       }
-      setProfilePlanBadge(tier);
     }
 
     function renderFromAuthOnly() {
@@ -222,61 +199,29 @@
       if (refreshInFlight) { refreshQueued = true; return; }
       refreshInFlight = true;
       try {
-        // getSession() already supplied the authenticated user during init.
-        // Avoid a second auth network round-trip on every profile refresh.
-        const { data: pData, error: profileError } = await sb.from(T.profiles)
-          .select('*')
-          .eq('id', uid).maybeSingle()
-          .abortSignal(AbortSignal.timeout(8000));
-        if (profileError) {
-          console.error('[profile] profile query failed:', profileError);
-          showStatus('Your profile details could not be loaded. Please retry.');
-          return;
-        }
-        const p = pData || {};
+        const data = await api('/api/dashboard');
+        const p = { ...(data.profile || {}), avatar_url: data.user && data.user.avatar_url || '' };
         const meta = (authUser && authUser.user_metadata) || {};
-        const name = p.full_name || p.name || p.display_name || meta.full_name || meta.name ||
+        const name = p.display_name || data.user && data.user.display_name || meta.full_name || meta.name ||
           ((authUser && authUser.email) || '').split('@')[0] || 'Student';
-
-        // Paint the profile as soon as its own record arrives. Role status is
-        // supplementary and must never delay the visible profile.
+        primaryRole = String(data.role && data.role.primary_role || 'student').toLowerCase();
         $('roleChip').textContent = primaryRole.replace(/_/g, ' ');
         setAvatar(name, pickAvatar(p, meta));
         $('profileName').textContent = name;
         $('profileMeta').textContent = (authUser && authUser.email) || '';
-        refreshProfilePlanBadge();
+        renderStudentTags(p);
         renderAcademicInfo(p);
-        try {
-          const savedCourses = await sb.from('student_department_courses').select('course_id').eq('user_id', uid);
-          if (savedCourses.error) throw savedCourses.error;
-          const uniqueCourseIds = new Set((savedCourses.data || []).map(row => row.course_id).filter(Boolean));
-          $('courseCount').textContent = uniqueCourseIds.size + (uniqueCourseIds.size === 1 ? ' course' : ' courses');
-        } catch (courseError) {
-          console.warn('[profile] saved course count unavailable:', courseError);
-          $('courseCount').textContent = 'View courses';
-        }
-
+        const count = Number(data.academic && data.academic.courses) || 0;
+        $('courseCount').textContent = count + (count === 1 ? ' course' : ' courses');
+        setProfilePlanBadge(String(data.subscription && data.subscription.plan_code || 'basic').toLowerCase());
         $('profileHeader').classList.remove('is-loading');
         clearStatus();
-
-        sb.rpc('role_system_access_status')
-          .then(({ data: roleData, error: roleError }) => {
-            if (!roleError && roleData && roleData.primary_role) {
-              primaryRole = String(roleData.primary_role).toLowerCase();
-              $('roleChip').textContent = primaryRole.replace(/_/g, ' ');
-              renderAcademicInfo(p);
-            }
-          })
-          .catch(roleErr => console.warn('[profile] role status unavailable:', roleErr));
       } catch (err) {
-        console.error('[profile] load failed:', err);
-        showStatus('Your profile could not be refreshed. Please try again.');
+        console.error('[profile] D1 dashboard refresh failed:', err);
+        showStatus('Your profile details could not be loaded. Please retry.');
       } finally {
         refreshInFlight = false;
-        if (refreshQueued) {
-          refreshQueued = false;
-          scheduleRefresh();
-        }
+        if (refreshQueued) { refreshQueued = false; scheduleRefresh(); }
       }
     }
 
@@ -286,66 +231,32 @@
       refreshTimer = setTimeout(loadAll, 150);
     }
 
-    function subscribeRealtime() {
-      try {
-        channel = sb.channel('profile-' + uid)
-          .on('postgres_changes',
-            { event: '*', schema: 'public', table: T.profiles, filter: `id=eq.${uid}` }, scheduleRefresh)
-          .on('postgres_changes',
-            { event: '*', schema: 'public', table: 'pro_subscriptions', filter: `user_id=eq.${uid}` }, refreshProfilePlanBadge)
-          .subscribe((status, err) => {
-            if (status === 'CHANNEL_ERROR') console.error('[profile] realtime error:', err);
-          });
-      } catch (e) {
-        console.error('[profile] realtime failed to start:', e);
-      }
-    }
+    // D1-backed profile data is refreshed on page visibility; no Postgres realtime table channel.
+    function subscribeRealtime() {}
 
     async function init() {
-      // 1. Config and library checks, so a bad setup shows a clear message instead of a dead page
+      if (!window.PrimeAuth || !window.PrimeAuth.client) {
+        showStatus('The shared account service did not load. Please reload.');
+        return;
+      }
       try {
-        // Every student page must share the single PRIME Auth client and storage key.
-        if (!window.PrimeAuth || !window.PrimeAuth.client) {
-          showStatus('Your secure sign-in service is still loading. Please refresh the page.');
-          return;
-        }
         sb = window.PrimeAuth.client;
         const initial = await window.PrimeAuth.waitForInitialSession();
-        const session = initial && initial.session;
-        if (!session || !session.user) { window.location.replace('/login.html?mode=login'); return; }
-
-        authUser = session.user;
+        if (!initial || !initial.session) { window.location.replace('auth.html?mode=login'); return; }
+        authUser = initial.session.user;
         uid = authUser.id;
-
-        // Staff accounts have their own profile workspace and must never see the student profile layout.
-        const roleResult = await sb.rpc('role_system_access_status');
-        if (roleResult.error) throw roleResult.error;
-        primaryRole = String(roleResult.data?.primary_role || 'student').toLowerCase();
-        if (primaryRole !== 'student') {
-          window.location.replace('staff-profile.html');
-          return;
-        }
-
-        // Show Premium only when the server-side launch mode permits plan management.
-        const premiumGate = await sb.rpc('pro_status');
-        if (!premiumGate.error && premiumGate.data &&
-            premiumGate.data.can_manage === true &&
-            (premiumGate.data.premium_mode === 'live' ||
-             (premiumGate.data.premium_mode === 'test' &&
-              (premiumGate.data.is_tester === true || premiumGate.data.is_preview === true)))) {
-          $('premiumTestShortcut').hidden = false;
-        }
+        const initialDashboard = await api('/api/dashboard');
+        primaryRole = String(initialDashboard.role && initialDashboard.role.primary_role || 'student').toLowerCase();
+        if (primaryRole !== 'student') { window.location.replace('staff-profile.html'); return; }
 
         renderFromAuthOnly();
         await loadAll();
-        subscribeRealtime();
 
         $('signOutButton').addEventListener('click', async function () {
           this.disabled = true;
           try {
-            if (!sb) throw new Error('The account service is unavailable. Please refresh and try again.');
-            const { error } = await sb.auth.signOut();
-            if (error) throw error;
+            const result = await sb.auth.signOut();
+            if (result.error) throw result.error;
             window.location.replace('auth.html?mode=login');
           } catch (error) {
             console.error('[profile] sign out failed:', error);
@@ -353,9 +264,8 @@
             showStatus((error && error.message) || 'Could not sign out. Please try again.');
           }
         });
-
         sb.auth.onAuthStateChange((event) => {
-          if (event === 'SIGNED_OUT') window.location.href = 'auth.html';
+          if (event === 'SIGNED_OUT') window.location.replace('auth.html?mode=login');
           if (event === 'USER_UPDATED') loadAll();
         });
       } catch (e) {
@@ -376,6 +286,7 @@
 
       init();
     });
+  
   </script>
   
 <nav class="pn-bottom" aria-label="Main navigation">

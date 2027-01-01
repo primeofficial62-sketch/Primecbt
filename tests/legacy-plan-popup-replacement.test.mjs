@@ -5,10 +5,9 @@ import test from "node:test";
 const home = readFileSync(new URL("../home.html", import.meta.url), "utf8");
 const popup = readFileSync(new URL("../prime-pro-popup.js", import.meta.url), "utf8");
 
-test("student Home loads the Premium UI for the daily Basic welcome popup without the legacy private popup bridge", () => {
-  assert.match(home, /\/pro-ui\.js\?v=20261229-basic-daily-popup-v1/);
-  assert.match(home, /PrimePro\.init\(supabaseClient\)/);
-  assert.doesNotMatch(home, /\/prime-pro-popup\.js|primeGoProEntry/);
+test("student Home does not load the retired Premium popup or its Supabase data client", () => {
+  assert.ok(!home.includes('pro-ui.js') && !home.includes('PrimePro.init') && !home.includes('prime-pro-popup.js') && !home.includes('primeGoProEntry'));
+  assert.ok(home.includes('home-plan-badge'));
 });
 
 test("legacy home popup is replaced by the current Premium introduction and plan screen", () => {

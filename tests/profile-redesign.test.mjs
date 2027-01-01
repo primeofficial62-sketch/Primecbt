@@ -9,7 +9,7 @@ test('student profile matches the approved compact profile layout and preserves 
  for(const token of ['PRIME CBT','academic-eyebrow','academicUniversity','academicDeptLevel','courseCount','My Learning','Progress and history','Personal information','Notifications','Privacy and security','Help and support','About PRIME CBT','signOutButton','pn-bottom','Verified student']) assert.ok(html.includes(token),`missing ${token}`);
  assert.match(source,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(source,/height:116px!important;min-height:116px!important;max-height:116px!important/);
- assert.match(html,/student_department_courses/);
+ assert.ok(html.includes("api('/api/dashboard')"));
  assert.match(html,/verifiedBadge/);
  assert.match(html,/href="practice-history\.html"/);
  assert.match(html,/href="my-courses\.html"/);

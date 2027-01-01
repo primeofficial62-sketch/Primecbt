@@ -31,7 +31,7 @@ test('the shared desktop drawer exposes the same core student destinations every
     "['home.html', 'Home']",
     "['practice.html', 'Practice']",
     "['my-courses.html', 'My Courses']",
-    "['materials.html', 'Learn']",
+    "['materials.html', 'Materials']",
     "['community.html', 'Community']",
     "['my-study-plan.html', 'Study Plan']",
     "['profile.html', 'Profile']"
@@ -84,13 +84,13 @@ test('My Courses and Study Plan retain the mobile bottom navigation', async () =
 });
 
 
-test('the canonical desktop drawer has every destination in the approved order and calls Materials Learn', async () => {
+test('the canonical desktop drawer has every destination in the approved order and calls Materials', async () => {
   const shared = await readFile(new URL('../nav.js', import.meta.url), 'utf8');
   const ordered = [
     "['home.html', 'Home']",
     "['practice.html', 'Practice']",
     "['my-courses.html', 'My Courses']",
-    "['materials.html', 'Learn']",
+    "['materials.html', 'Materials']",
     "['community.html', 'Community']",
     "['my-study-plan.html', 'Study Plan']",
     "['profile.html', 'Profile']"
@@ -103,7 +103,7 @@ test('the canonical desktop drawer has every destination in the approved order a
   }
   assert.ok(shared.includes('Support &amp; Review'));
   assert.ok(shared.includes('Log out'));
-  assert.ok(shared.includes("['materials.html', 'Learn', I.materials]"));
+  assert.ok(shared.includes("['materials.html', 'Materials', I.materials]"));
 });
 
 test('the desktop hamburger uses one fixed viewport position and never replaces page back controls', async () => {
@@ -119,6 +119,6 @@ test('the desktop hamburger uses one fixed viewport position and never replaces 
 test('profile uses the standard desktop hamburger instead of bottom-only navigation mode', async () => {
   const profile = await readFile(new URL('../profile.html', import.meta.url), 'utf8');
   assert.doesNotMatch(profile.match(/<body\\b[^>]*>/i)?.[0] || '', /data-nav="bottom-only"/);
-  assert.ok(profile.includes('nav.js?v=20261227-profile-desktop-hamburger-fix'));
-  assert.ok(profile.includes('nav.css?v=20261227-profile-desktop-hamburger-fix'));
+  assert.ok(profile.includes('nav.js?v=20270101-navigation-auth-fix-v3'));
+  assert.ok(profile.includes('nav.css?v=20270101-navigation-auth-fix-v3'));
 });

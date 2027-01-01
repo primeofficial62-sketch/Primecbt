@@ -32,7 +32,7 @@ test('student profile renders the compact academic summary and routes staff else
   assert.match(profile, /function renderAcademicInfo\(p\)/);
   assert.match(profile, /primaryRole !== 'student'/);
   assert.match(profile, /staff-profile\.html/);
-  assert.match(profile, /student_department_courses/);
+  assert.match(profile, /data\.academic && data\.academic\.courses/);
   assert.doesNotMatch(profile, /id="profileStats"/);
 });
 
@@ -68,8 +68,8 @@ test('profile shortcuts, profile rows and five-tab navigation remain actionable'
 });
 
 test('student sign out only redirects after Supabase confirms success', () => {
-  assert.match(profile, /const \{ error \} = await sb\.auth\.signOut\(\)/);
-  assert.match(profile, /if \(error\) throw error/);
+  assert.match(profile, /const result = await sb\.auth\.signOut\(\)/);
+  assert.match(profile, /if \(result\.error\) throw result\.error/);
   assert.match(profile, /Could not sign out\. Please try again\./);
 });
 
