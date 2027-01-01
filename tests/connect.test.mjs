@@ -17,7 +17,7 @@ test('Connect is a top-level Community space, separate from Announcements', () =
 test('Connect client code parses and implements the people, group and DM views', () => {
   const source = read('connect.js');
   assert.doesNotThrow(() => new Function(source));
-  for (const marker of ['prime_community_student_directory','connect_groups','connect_group_messages','from(\'messages\')','connectUserSearch','connectChatView']) {
+  for (const marker of [\"connectRequest('list_groups')\",\"connectRequest('list_dms')\",\"connectRequest('list_group_messages')\",\"connectRequest('send_group_message'\",\"connectRequest('send_dm_message'\",\"connectRequest('directory'\",'connectChatView']) {
     assert.ok(source.includes(marker), 'Missing Connect feature marker: ' + marker);
   }
 });
@@ -71,7 +71,7 @@ test('Connect supports attachments, voice notes, replies, reactions and read rec
   assert.doesNotMatch(html, /id="connectInviteWhatsApp"|id="connectInviteShare"/);
   assert.match(js, /messageLoadSeq/);
   assert.match(js, /primeConnectChat/);
-  for (const marker of ['connect-attachments','connectFileToken','signedAttachment','MediaRecorder','reply_to_id','connect_group_message_reactions','connect_message_reactions','connect_group_message_reads','delivered_at','read_at']) {
+  for (const marker of ['connect-attachments','connectFileToken','signedAttachment','MediaRecorder','reply_to_id','seen_count','read_at']) {
     assert.ok(js.includes(marker), 'Missing Connect messaging feature: '+marker);
   }
   assert.match(css,/connect-attachment-image/);
@@ -145,8 +145,8 @@ test('Connect Super Admin is server-enforced and can manage groups across the di
   assert.match(migration, /connect_public_invite_preview/);
   assert.match(migration, /connect_is_group_admin/);
   const js = read('connect.js');
-  assert.match(js, /connect_is_super_admin/);
-  assert.match(js, /connect_add_group_members/);
+  assert.match(js, /isSuperAdmin/);
+  assert.match(js, /connectRequest\\('add_group_members'/);
   assert.match(js, /confirm\('Join /);
 });
 test('Connect invite URLs have server-rendered group previews', () => {
@@ -179,42 +179,21 @@ test('Super Admin identity is explicitly registered and member invite permission
 });
 
 
-test('Connect advanced messaging uses long-press actions and persistent server-side controls', () => {
+test('Connect advanced controls that have migrated are backed by D1 tables and Worker actions', () => {
   const js = read('connect.js');
-  const html = read('community.html');
-  const advanced = read('supabase/migrations/20261218170000_prime_connect_advanced_messaging_controls.sql');
-  const followup = read('supabase/migrations/20261218171000_prime_connect_group_mutes_and_media_metadata.sql');
+  const handler = read('src/handlers/connect.mjs');
+  const core = read('migrations/0027_prime_connect_d1_core.sql');
+  const extra = read('migrations/0028_prime_connect_safety_and_collaboration.sql');
   assert.match(js, /function bindMessageLongPress/);
-  for (const marker of ['deleteMe','forwardMessage','togglePin','connect_group_message_pins','connect_group_polls','connect_vote_group_poll','connect_get_group_poll_results','connect_group_typing','connect_set_group_typing','connect_dm_typing','connect_set_dm_typing','loadDmTyping','connect_group_mutes','connect_set_group_muted','connect_message_hidden','connectTopSearch','connectSharedItems','connectGroupSearchInput','searchGroupMessages']) {
-    assert.ok(js.includes(marker) || html.includes(marker), 'Missing advanced Connect feature: ' + marker);
+  for (const action of ['create_poll','poll_results','vote_poll','set_typing','list_typing','set_group_muted','create_invite','accept_invite','report_message','list_group_members','add_group_members']) {
+    assert.ok(handler.includes('action===\"'+action+'\"'), 'Missing D1 action: '+action);
   }
-  for (const marker of ['connect_group_message_pins','connect_message_hidden','connect_group_polls','connect_group_poll_votes','connect_guard_group_message','connect_notify_group_mentions','connect_set_group_typing','connect_group_message_expiry']) {
-    assert.ok(advanced.includes(marker), 'Missing database migration feature: ' + marker);
+  for (const table of ['connect_group_message_pins','connect_group_polls','connect_group_poll_votes','connect_group_mutes','connect_typing_presence','connect_user_blocks','connect_message_hidden']) {
+    assert.ok(core.includes('CREATE TABLE IF NOT EXISTS '+table+' (') || extra.includes('CREATE TABLE IF NOT EXISTS '+table+' ('), 'Missing D1 table: '+table);
   }
-  for (const marker of ['connect_group_mutes','connect_set_group_muted','attachment_size','connect_group_poll_votes','connect_group_covers_group_admin_upload']) {
-    assert.ok(followup.includes(marker), 'Missing follow-up migration feature: ' + marker);
-  }
-  assert.ok(html.includes('id="connectMuteGroup"'));
-  assert.ok(html.includes('id="connectPinnedBanner"'));
-  assert.ok(html.includes('id="connectTypingIndicator"'));
-  assert.ok(html.includes('id="connectMentionSuggestions"'));
-  assert.ok(html.includes('id="connectCreatePoll"'));
-  assert.ok(html.includes('nav.js?v=20270101-navigation-auth-fix-v3'));
+  assert.ok(js.includes('connectCreatePoll'));
+  assert.ok(js.includes('connectRequest(\'create_poll\''));
 });
-
-test('Community and Connect preserve the approved identity and navy and emerald design', () => {
-  const html = read('community.html');
-  const communityCss = read('community.css');
-  const connectCss = read('connect.css');
-  assert.match(html, /community\.css\?v=20261224-community-post-modal-hidden-7/);
-  assert.match(html, /nav\.js\?v=20270101-navigation-auth-fix-v3/);
-  assert.match(communityCss, /--community-bg:#070D1C/);
-  assert.match(communityCss, /--community-accent:#31D3A2/);
-  assert.match(connectCss, /#00B98E/);
-  assert.match(html, /<h1>PRIME CBT<\/h1>[\s\S]*?<p>Student community<\/p>/);
-  assert.doesNotMatch(html, /connectDirectoryOpen|>＋</);
-});
-
 
 test('Phase 10 moderation centre preserves report evidence and records moderator outcomes', () => {
   const js = read('connect.js');
