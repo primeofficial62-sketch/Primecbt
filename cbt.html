@@ -208,7 +208,7 @@ const secsPerQ = parseInt(P.get('secsPerQ'), 10) || CONFIG.defaultSecsPerQ;
 const qMode = !retakeId ? ((window.PrimeQuota && PrimeQuota.modeFor(kind)) || ({ '': 'general', general: 'general', practice: 'general', generic: 'general', quick: 'quick', topic: 'topic', timed: 'timed', mock: 'mock', past: 'past', weak: 'weak' }[String(kind || '').toLowerCase()] || 'general')) : null;
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 
-const S = { attemptId:null, qid:null, qp:null, user:null, course:null, qs:[], answers:{}, flags:new Set(), index:0, endAt:null, startedAt:Date.now(), submitting:false, checking:false, done:false, resultId:null, retry:null };
+const S = { attemptId:null, qid:null, qp:null, user:null, course:null, qs:[], answers:{}, flags:new Set(), index:0, endAt:null, startedAt:Date.now(), submitting:false, checking:false, done:false, resultId:null, retry:null, liveRecovered:false, liveAnswerIds:new Set(), pendingLocalAnswers:[] };
 let paletteOpen = false;
 
 let tT; const toast = (m) => { el.toast.textContent = m; el.toast.hidden = false; clearTimeout(tT); tT = setTimeout(() => { el.toast.hidden = true; }, 3500); };
@@ -302,8 +302,10 @@ async function fetchQuestions() {
   const questionList = Array.isArray(data.questions) ? data.questions.filter(valid) : [];
   if (data.started_at) S.startedAt = Date.parse(data.started_at) || Date.now();
   if (data.expires_at) S.endAt = Date.parse(data.expires_at) || null;
+  S.liveRecovered = Boolean(data.live_session);
   if (data.live_session) {
     const live = data.live_session;
+    S.liveAnswerIds = new Set(Object.keys(live.answers || {}));
     if (live.started_at) S.startedAt = Date.parse(live.started_at) || S.startedAt;
     if (live.ends_at) S.endAt = Date.parse(live.ends_at) || S.endAt;
     if (Number.isInteger(Number(live.current_position))) S.index = Math.max(0, Math.min(questionList.length - 1, Number(live.current_position)));
@@ -313,6 +315,7 @@ async function fetchQuestions() {
       if (q && Number.isInteger(Number(selected))) S.answers[q.id] = Number(selected);
     });
   } else {
+    S.liveAnswerIds = new Set();
     Object.entries(data.answers || {}).forEach(([id, answer]) => {
       if (answer && Number.isInteger(Number(answer.selected_index))) S.answers[id] = Number(answer.selected_index);
     });
@@ -322,6 +325,21 @@ async function fetchQuestions() {
 }
 const valid = (r) => Array.isArray(r.options) && r.options.length >= 2;
 
+async function syncPendingLocalAnswers() {
+  if (!S.qid || !S.pendingLocalAnswers.length) return;
+  const pending = S.pendingLocalAnswers.splice(0);
+  for (const questionId of pending) {
+    try {
+      await fetchAcademicApi('/api/practice-questions', {
+        method:'POST',
+        body:JSON.stringify({ action:'save_answer', attempt_id:S.qid, question_id:questionId, selected_index:S.answers[questionId] ?? null })
+      });
+    } catch (error) {
+      S.pendingLocalAnswers.push(questionId);
+      console.warn('[cbt] local answer sync remains pending:', error);
+    }
+  }
+}
 async function restorePracticeFeedback() {
   // Retake payloads already contain the answer key for this student's own completed session.
   // Do not request feedback again: retakes are intentionally not new quota sessions.
@@ -754,11 +772,19 @@ async function init() {
     if (qMode === 'topic' && !S.qid && !(await ensureSession())) return;
     if (saved) {
       const ids = new Set(S.qs.map(q => q.id));
-      Object.keys(saved.answers || {}).forEach(k => { if (ids.has(k)) S.answers[k] = saved.answers[k]; });
+      Object.keys(saved.answers || {}).forEach(k => {
+        if (!ids.has(k)) return;
+        if (!S.liveRecovered || !S.answers.hasOwnProperty(k)) {
+          S.answers[k] = saved.answers[k];
+          if (S.liveRecovered && !S.liveAnswerIds.has(String(S.qs.find(q => q.id===k)?.id ?? ''))) S.pendingLocalAnswers.push(k);
+        }
+      });
       (saved.flags || []).forEach(k => { if (ids.has(k)) S.flags.add(k); });
-      S.index = Math.min(Math.max(0, saved.index || 0), S.qs.length - 1);
-      S.startedAt = saved.startedAt || Date.now();
-      S.endAt = saved.endAt ? Math.min(saved.endAt, S.endAt || (S.startedAt + totalSecs() * 1000)) : S.endAt;   // a resumed test never gets extra time
+      if (!S.liveRecovered) {
+        S.index = Math.min(Math.max(0, saved.index || 0), S.qs.length - 1);
+        S.startedAt = saved.startedAt || Date.now();
+        S.endAt = saved.endAt ? Math.min(saved.endAt, S.endAt || (S.startedAt + totalSecs() * 1000)) : S.endAt;
+      }
       toast('Resumed your session');
     }
     if (S.resultId) {
@@ -770,6 +796,7 @@ async function init() {
     if (saved && !S.resultId && qMode && !S.qid) await ensureSession();
     if (instant && Object.keys(S.answers).length && S.qid) await restorePracticeFeedback();
     renderHeader(); startTimer(); render(false); save();
+    if (S.pendingLocalAnswers.length) syncPendingLocalAnswers();
   } catch (err) {
     console.error('[cbt] init failed:', err); el.sub.textContent = 'Connection problem';
     showMessage('Couldn’t load your questions', (err && err.message ? err.message + ' ' : '') + 'Check your connection and try again.', 'Retry', () => location.reload());
