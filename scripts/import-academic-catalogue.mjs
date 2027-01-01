@@ -152,3 +152,5 @@ try {
 } finally {
   await turso.close();
 }
+
+// Re-runnable additive import; this comment change triggers a fresh source-to-Turso parity pass.
