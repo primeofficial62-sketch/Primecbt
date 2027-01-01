@@ -589,11 +589,15 @@ async function initialiseAuth(){
  // Paint the last successful feed immediately; refresh it in the background.
  const hasCachedFeed=readFeedCache();
  if(!hasCachedFeed)showFeedSkeleton();
- const profileTask=db.from('profiles').select('school_id').eq('id',session.user.id).maybeSingle().then(profileResult=>{
-  if(profileResult.error)console.warn('[community] institution lookup failed',profileResult.error.message);
-  mySchoolId=profileResult.data?.school_id||null;
-  if(!mySchoolId)copy.school.emptyDescription='Your account is not linked to an institution yet. Global updates will still appear here; select your institution in your profile to receive school-specific posts.';
- }).catch(error=>console.warn('[community] institution lookup failed',error));
+ const profileTask=(async()=>{
+   const token=String(session?.access_token||'');
+   if(!token)throw new Error('Your sign-in session is unavailable.');
+   const response=await fetch('/api/student-profile',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+   const profileResult=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(profileResult.error||'Could not load your student profile.');
+   mySchoolId=profileResult.profile?.institution_id||null;
+   if(!mySchoolId)copy.school.emptyDescription='Your account is not linked to an institution yet. Global updates will still appear here; select your institution in your profile to receive school-specific posts.';
+  })().catch(error=>console.warn('[community] D1 institution lookup failed',error));
  const categoriesTask=loadCommunityCategories().catch(error=>console.warn('[community categories initial load]',error));
  const feedTask=loadFeed().catch(error=>{console.error('[community feed initial load]',error);$('feedLoading').hidden=true;if(!hasCachedFeed){$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community updates could not load';$('emptyDescription').textContent='Please check your connection and try again.';}});
  const savedTask=loadSavedItems().catch(e=>console.warn('[community saved initial load]',e));
