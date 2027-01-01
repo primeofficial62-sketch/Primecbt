@@ -153,7 +153,8 @@ try{
  const tursoMap=new Map(tursoAfter.rows.map(x=>[normalize(x.course_code),x]));
  for(const c of planned){
   const a=d1Map.get(normalize(c.code)),b=tursoMap.get(normalize(c.code));
-  if(!a||!b||String(a.id)!==c.id||String(b.id)!==c.id||String(a.title)!==c.title||String(b.title)!==c.title||String(a.status)!=="inactive"||String(b.status)!=="inactive")throw new Error("Post-import D1/Turso verification failed for "+c.code);
+  const expectedStatus=c.code==="ANP 101"?"active":"inactive";
+  if(!a||!b||String(a.id)!==c.id||String(b.id)!==c.id||String(a.title)!==c.title||String(b.title)!==c.title||String(a.status)!==expectedStatus||String(b.status)!==expectedStatus)throw new Error("Post-import D1/Turso verification failed for "+c.code);
  }
  const d1Total=d1After.length;
  const tursoTotal=tursoAfter.rows.length;
@@ -166,7 +167,8 @@ try{
  console.log("TURSO_COURSE_OFFERINGS_CREATED:",offeringStatements.length);
  console.log("TURSO_FUNAAB_COURSE_OFFERINGS_TOTAL:",Number(offerings.rows[0].n));
  console.log("D1_TURSO_COURSE_IDS_MATCH:",true);
- console.log("ALL_IMPORTED_COURSES_INACTIVE_PENDING_REVIEW:",planned.length);
+ console.log("INACTIVE_COURSES_PENDING_REVIEW:",planned.filter(c=>c.code!=="ANP 101").length);
+ console.log("VERIFIED_ANP101_ACTIVE_COURSE_PRESERVED:",true);
  console.log("STUDENT_SELECTIONS_ENROLLMENTS_PAYMENTS_ENTITLEMENTS_TOUCHED:",false);
  console.log("R2_OBJECTS_MODIFIED:",false);
  console.log("QUESTIONS_IMPORTED:",0);
