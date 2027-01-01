@@ -86,7 +86,35 @@ try {
   }));
   for(let i=0;i<statements.length;i+=80) await client.batch(statements.slice(i,i+80),"write");
 
-  const verified = await client.execute("SELECT id,storage_key,file_size_bytes,source_etag FROM course_materials");
+  // Automatically map only unambiguous exact course-code matches. Filename
+  // guesses that do not resolve to exactly one active Turso course stay pending
+  // for admin review; duplicate objects are never promoted.
+  const courseResult = await client.execute(
+    "SELECT c.id,c.course_code FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.status='active' AND i.status='active'"
+  );
+  const normalizeCode = value => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const coursesByCode = new Map();
+  for (const course of courseResult.rows) {
+    const code = normalizeCode(course.course_code);
+    if (!code) continue;
+    const matches = coursesByCode.get(code) || [];
+    matches.push(String(course.id));
+    coursesByCode.set(code, matches);
+  }
+  let automaticallyMapped = 0;
+  for (const row of rows) {
+    if (row.status !== "pending_review") continue;
+    const candidates = JSON.parse(row.course_code_candidates_json || "[]");
+    const matches = [...new Set(candidates.flatMap(code => coursesByCode.get(normalizeCode(code)) || []))];
+    if (matches.length !== 1) continue;
+    const mapped = await client.execute({
+      sql: "UPDATE course_materials SET course_id=?,status='mapped',updated_at=datetime('now') WHERE id=? AND course_id IS NULL AND status='pending_review'",
+      args: [matches[0], row.id]
+    });
+    automaticallyMapped += Number(mapped.rowsAffected || 0);
+  }
+
+  const verified = await client.execute("SELECT id,storage_key,file_size_bytes,source_etag,status,course_id FROM course_materials");
   const verifiedByKey = new Map(verified.rows.map(row=>[String(row.storage_key),row]));
   for(const row of rows) {
     const saved = verifiedByKey.get(row.storage_key);
@@ -109,7 +137,7 @@ try {
   console.log(`R2_MATERIALS_VERIFIED: ${rows.length}`);
   console.log(`UNIQUE_CONTENTS_BY_ETAG: ${new Set(rows.map(x=>x.source_etag).filter(Boolean)).size}`);
   console.log(`DUPLICATE_OBJECT_ROWS_PRESERVED: ${duplicateCount}`);
-  console.log(`TURSO_COURSE_MATERIALS_TOTAL: ${verified.rows.length}`);
+  console.log(`TURSO_COURSE_MATERIALS_TOTAL: ${verified.rows.length}`);\n  console.log(`MATERIALS_AUTO_MAPPED_BY_EXACT_COURSE_CODE: ${automaticallyMapped}`);\n  console.log(`MATERIALS_REMAINING_FOR_ADMIN_REVIEW: ${verified.rows.filter(row=>String(row.status)==="pending_review").length}`);
   console.log("ALL_IMPORTED_MATERIALS_STATUS: pending_review_or_duplicate");
   console.log("COURSE_CODE_CANDIDATES:",JSON.stringify([...codeCounts.entries()].sort((a,b)=>a[0].localeCompare(b[0]))));
   console.log("PDF_BYTES_STAY_IN_R2: true");
