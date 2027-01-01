@@ -115,8 +115,8 @@ async function startAttempt(request, env, user, body) {
     if(prior.status!=="in_progress") throw new HttpError(409,"This examination session has already ended.");
     if(Date.parse(prior.expires_at)<=Date.now()) throw new HttpError(409,"This examination session has expired.");
     const snap=parse(prior.snapshot_json,[]);
-    await ensureDurableSession(env, prior, user);
-    return {ok:true,session_id:prior.id,started_at:prior.started_at,expires_at:prior.expires_at,questions:snap.map(publicQuestion),answers:parse(prior.answers_json,{}),lock_answers:Boolean(prior.lock_answers),resumed:true,plan_tier:access.tier};
+    const live=await ensureDurableSession(env, prior, user);
+    return {ok:true,session_id:prior.id,started_at:prior.started_at,expires_at:prior.expires_at,questions:snap.map(publicQuestion),answers:parse(prior.answers_json,{}),live_session:live.session||null,lock_answers:Boolean(prior.lock_answers),resumed:true,plan_tier:access.tier};
   }
   let client;
   try{
@@ -131,8 +131,8 @@ async function startAttempt(request, env, user, body) {
     const snapshot=JSON.stringify(questions);
     await db.prepare("INSERT INTO practice_attempt_sessions(id,auth_user_id,course_id,course_code,exam_mode,status,snapshot_json,answers_json,started_at,expires_at,lock_answers) VALUES(?1,?2,?3,?4,?5,'in_progress',?6,'{}',?7,?8,?9)")
       .bind(attemptId,user.id,courseId,String(course.course_code||""),mode,snapshot,startedAt,expiresAt,body.lock_answers===true?1:0).run();
-    await durableSession(env, attemptId, "/session/start", { owner_id:user.id, attempt_id:attemptId, duration_seconds:10800, question_count:questions.length });
-    return {ok:true,session_id:attemptId,started_at:startedAt,expires_at:expiresAt,questions:questions.map(publicQuestion),answers:{},lock_answers:body.lock_answers===true,plan_tier:access.tier};
+    const live=await durableSession(env, attemptId, "/session/start", { owner_id:user.id, attempt_id:attemptId, duration_seconds:duration, question_count:questions.length });
+    return {ok:true,session_id:attemptId,started_at:startedAt,expires_at:expiresAt,questions:questions.map(publicQuestion),answers:{},live_session:live.session||null,lock_answers:body.lock_answers===true,plan_tier:access.tier};
   }finally{if(client)try{await client.close()}catch{}}
 }
 async function answerAttempt(db,env,user,body){
@@ -156,6 +156,16 @@ async function answerAttempt(db,env,user,body){
   }
   await durableSession(env, id, "/session/answer", { owner_id:user.id, attempt_id:id, question_index:snapshot.findIndex(q=>q.id===questionId), answer:selected });
   return {ok:true,correct_index:question.correct_index,explanation:question.explanation||"",is_correct:selected===question.correct_index,locked:true};
+}
+async function navigateAttempt(db,env,user,body) {
+  const id=String(body.attempt_id||""), position=Number(body.current_position);
+  if(!safeId(id)||!Number.isInteger(position)) throw new HttpError(400,"The examination position is invalid.");
+  const row=await db.prepare("SELECT id,snapshot_json,expires_at FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 AND status='in_progress' LIMIT 1").bind(id,user.id).first();
+  if(!row) throw new HttpError(404,"Examination session not found.");
+  const count=parse(row.snapshot_json,[]).length;
+  if(position<0||position>=count) throw new HttpError(400,"The examination position is outside this session.");
+  await ensureDurableSession(env,row,user);
+  return durableSession(env,id,"/session/navigate",{owner_id:user.id,attempt_id:id,current_position:position});
 }
 async function submitAttempt(db,env,user,body){
   const id=String(body.attempt_id||"");
@@ -224,6 +234,7 @@ export async function handlePracticeQuestions(request,env){
     if(body.action==="start")return json(await startAttempt(request,env,user,body));
     if(!env.DB?.prepare)throw new HttpError(503,"The D1 examination service is unavailable.");
     if(body.action==="answer")return json(await answerAttempt(env.DB,env,user,body));
+    if(body.action==="navigate")return json(await navigateAttempt(env.DB,env,user,body));
     if(body.action==="submit")return json(await submitAttempt(env.DB,env,user,body));
     throw new HttpError(400,"Unknown Practice action.");
   }catch(error){
