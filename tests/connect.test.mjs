@@ -256,6 +256,15 @@ test('Connect admin panel reads and updates group and moderation records through
   assert.ok(extra.includes('ALTER TABLE connect_message_reports ADD COLUMN resolution_note'));
 });
 
+test('Connect D1 supports group unread previews, message notifications and admin ownership', () => {
+  const handler=read('src/handlers/connect.mjs'),adapter=read('api/admin-d1.js'),migration=read('migrations/0027_prime_connect_d1_core.sql');
+  assert.ok(handler.includes('latest_body'));
+  assert.ok(handler.includes('unread_count'));
+  assert.ok(handler.includes('INSERT INTO notifications'));
+  assert.ok(adapter.includes("INSERT INTO connect_group_members(group_id,user_id,role) VALUES(?,?,'owner')"));
+  assert.ok(migration.includes('owner_id TEXT NOT NULL REFERENCES student_profiles(auth_user_id)'));
+});
+
 test('Connect uses shared PRIME Auth and D1 Worker endpoints without creating a Supabase data client', () => {
   const client = read('connect.js');
   const worker = read('src/index.mjs');
