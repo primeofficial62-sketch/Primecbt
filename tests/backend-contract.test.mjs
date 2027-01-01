@@ -565,7 +565,7 @@ test('Practice course identity comes from D1 and published topics and question c
   assert.ok(workerEntry.includes('/api/practice-questions'));
   assert.ok(academicCoursesHandler.includes('@libsql/client/web'));
   assert.ok(academicCoursesHandler.includes('FROM courses c LEFT JOIN institutions i'));
-  assert.ok(academicCoursesHandler.includes("course_topics WHERE course_id=? AND status='published'"));
+  assert.ok(academicCoursesHandler.includes("FROM course_topics t LEFT JOIN eligible_questions eq"));
   assert.ok(academicCoursesHandler.includes("JOIN question_set_items qi ON qi.question_id=q.id"));
   assert.ok(academicCoursesHandler.includes("qs.status='published'"));
   assert.ok(academicCoursesHandler.includes('env.DB.prepare'));
