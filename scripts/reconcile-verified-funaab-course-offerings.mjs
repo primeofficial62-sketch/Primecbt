@@ -85,7 +85,7 @@ try{
  const d1Aem=(await d1("SELECT title,status FROM courses WHERE course_code='AEM 301' AND institution_id=(SELECT id FROM institutions WHERE slug='funaab')")).results||[];
  const tAem=(await db.execute({sql:"SELECT title,status FROM courses WHERE institution_id=? AND course_code='AEM 301'",args:[inst[0].id]})).rows;
  if(d1Aem.length!==1||tAem.length!==1||String(d1Aem[0].title)!=="Principles of Production Economics"||String(tAem[0].title)!=="Principles of Production Economics")throw new Error("AEM 301 title parity verification failed.");
- const totals=await db.execute("SELECT COUNT(*) AS total,SUM(CASE WHEN c.status='inactive' THEN 1 ELSE 0 END) AS inactive FROM course_offerings co JOIN courses c ON c.id=co.course_id WHERE c.institution_id=?",{args:[inst[0].id]});
+ const totals=await db.execute({sql:"SELECT COUNT(*) AS total,SUM(CASE WHEN c.status='inactive' THEN 1 ELSE 0 END) AS inactive FROM course_offerings co JOIN courses c ON c.id=co.course_id WHERE c.institution_id=?",args:[inst[0].id]});
  console.log("FUNAAB_TOTAL_VERIFIED_OFFERINGS:",Number(totals.rows[0].total));
  console.log("INACTIVE_COURSE_OFFERINGS:",Number(totals.rows[0].inactive));
  console.log("COURSE_STATUS_UNCHANGED:true");
