@@ -1,0 +1,27 @@
+name: PRIME CBT ANP 101 Academic Review Dry Run
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/inspect-anp101-imported-questions.mjs
+      - .github/workflows/inspect-anp101-imported-questions.yml
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: Inspect ANP 101 imported question content without writes
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/inspect-anp101-imported-questions.mjs
