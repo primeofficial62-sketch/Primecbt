@@ -68,16 +68,16 @@ test('PRIME Connect operational records are owned by D1, with membership and mes
   for (const table of ['connect_groups','connect_group_members','connect_group_messages','connect_group_message_reads','connect_group_message_reactions','connect_dm_conversations','connect_dm_messages','connect_dm_message_reactions','connect_typing_presence','connect_message_reports','connect_group_invites']) {
     assert.ok(connectMigration.includes('CREATE TABLE IF NOT EXISTS ' + table + ' ('), 'missing Connect table: ' + table);
   }
-  assert.match(connectMigration, /REFERENCES student_profiles\\(auth_user_id\\)/);
+  assert.ok(connectMigration.includes('REFERENCES student_profiles(auth_user_id)'));
   assert.match(connectMigration, /connect_group_members_user_idx/);
   assert.match(connectMigration, /connect_group_messages_group_idx/);
   assert.match(connectMigration, /connect_dm_messages_conversation_idx/);
   assert.doesNotMatch(connectMigration, /DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE/i);
   const handler = await readFile(new URL('../src/handlers/connect.mjs', import.meta.url), 'utf8');
-  assert.match(handler, /auth\\/v1\\/user/);
-  assert.match(handler, /env\\.DB/);
-  assert.match(handler, /canAccessConnectAttachment/);
-  assert.doesNotMatch(handler, /rest\\/v1\\/rpc/);
+  assert.ok(handler.includes('auth/v1/user'));
+  assert.ok(handler.includes('env.DB'));
+  assert.ok(handler.includes('canAccessConnectAttachment'));
+  assert.ok(!handler.includes('/rest/v1/rpc/'));
   for (const table of ['connect_user_blocks','connect_message_hidden','connect_message_reactions','connect_group_message_pins','connect_group_polls','connect_group_poll_votes','connect_group_mutes','connect_presence_settings']) {
     assert.ok(connectSafetyMigration.includes('CREATE TABLE IF NOT EXISTS ' + table + ' ('), 'missing Connect safety table: ' + table);
   }
