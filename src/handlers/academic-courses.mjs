@@ -94,7 +94,7 @@ export async function handleAcademicCourses(request, env) {
         count: Number(questionCount.rows[0]?.question_count || 0),
         availability_reason: row.status !== "active" ? "This course is awaiting academic review." :
           Number(questionCount.rows[0]?.question_count || 0) === 0 ? "The course is listed; its reviewed question bank is not ready yet." :
-          "The reviewed question bank is available; the CBT session runner is being connected."
+          "The reviewed question bank is available for Practice and Mock Exams."
       }, course_id: String(row.id), topics: topics.rows.map(topic => ({
         id: String(topic.id), topic: String(topic.topic || ""), description: String(topic.description || ""),
         topic_key: String(topic.id), question_count: 0, focused_count: 0, source: "turso"
@@ -126,7 +126,7 @@ export async function handleAcademicCourses(request, env) {
         count: questionCount, topic_count: topicCount, offering_levels: levelsForCourse(row),
         // Course cards remain navigable; the course detail view shows readiness.
         // The CBT runner itself remains gated until the D1/Turso session flow is live.
-        unavailable: false, practice_ready: false,
+        unavailable: false, practice_ready: row.status === "active" && questionCount > 0,
         availability_reason: row.status !== "active" ? "This course is awaiting academic review." :
           questionCount === 0 ? "The course is listed; its reviewed question bank is not ready yet." :
           "The reviewed question bank is available; the CBT session runner is being connected."
