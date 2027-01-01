@@ -2,18 +2,20 @@ name: PRIME CBT R2 Course Material Mapping
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - scripts/map-r2-course-materials.mjs
-      - .github/workflows/map-r2-course-materials.yml
+  workflow_run:
+    workflows:
+      - PRIME CBT R2 D1 Registry Synchronization
+    types:
+      - completed
+    branches:
+      - main
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   map:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -22,13 +24,11 @@ jobs:
         with:
           node-version: "20"
       - run: npm install --no-audit --no-fund
-      - name: Download verified R2 course-code evidence report
-        uses: actions/download-artifact@v4
-        with:
-          name: r2-course-code-evidence
-          run-id: 53109793177
-          github-token: ${{ github.token }}
-          path: artifacts
+      - name: Generate fresh full-document R2 course-code evidence
+        env:
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/audit-r2-pdf-course-codes.mjs
       - name: Link high-confidence R2 PDFs to D1 and Turso courses
         env:
           CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
