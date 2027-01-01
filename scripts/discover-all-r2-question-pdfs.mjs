@@ -99,7 +99,7 @@ for (const bucket of buckets) {
         const answerLinePattern=/^[ \t]*(\d{1,3})[.)]?[ \t]*(?:answer[ \t]*:[ \t]*)?([A-D])(?:[ \t]*[-–—:][ \t]*.*)?[ \t]*$/gim;
         const answerLineMatches=[...raw.matchAll(answerLinePattern)];
         const answerNumbers=new Set(answerLineMatches.map(m=>Number(m[1])).filter(n=>n>=1&&n<=500));
-        const answerStart=raw.search(/^[ \t]*0*1[.)]?[ \t]*(?:answer[ \t]*:[ \t]*)?[A-D][ \t]*[-–—:]/im);
+        const answerStart=raw.search(/^[ \\t]*0*1[.)]?[ \\t]*(?:answer[ \\t]*:[ \\t]*)?[A-D](?:[ \\t]*[-–—:][ \\t]*.*)?[ \\t]*$/im);
         const questionText=answerStart>=0?raw.slice(0,answerStart):(answerHeading?raw.slice(0,answerHeading.index):raw);
         const questionLinesBeforeAnswerKey=questionCount(questionText);
         const hasAnswerKey=Boolean(answerHeading)||answerNumbers.size>=10;
