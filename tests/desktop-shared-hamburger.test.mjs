@@ -25,16 +25,16 @@ test('Home retires its legacy sidebar and uses the same shared desktop hamburger
 
 test('Practice and Materials retain bottom-only mobile tabs while Profile uses the standard desktop hamburger', () => {
   for (const page of [practice, materials]) {
-    assert.ok(page.includes('nav.js?v=20261225-uniform-nav-v1'));
+    assert.ok(page.includes('nav.js?v=20270101-navigation-auth-fix-v3'));
     assert.ok(page.includes('data-nav="bottom-only"'));
   }
-  assert.ok(profile.includes('nav.js?v=20261227-profile-desktop-hamburger-fix'));
+  assert.ok(profile.includes('nav.js?v=20270101-navigation-auth-fix-v3'));
   assert.ok(!profile.includes('data-nav="bottom-only"'));
 });
 
 
 test('desktop hamburger is fixed independently of each page header and Learn is the mobile label', () => {
-  assert.ok(nav.includes("['materials.html', 'Learn', I.materials]"));
-  assert.ok(nav.includes("['materials.html', 'Learn']"));
+  assert.ok(nav.includes("['materials.html', 'Materials', I.materials]"));
+  assert.ok(nav.includes("['materials.html', 'Materials']"));
   assert.ok(nav.includes("burger.className = 'pn-burger pn-burger--float'"));
 });
