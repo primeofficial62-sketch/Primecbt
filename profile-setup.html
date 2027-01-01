@@ -528,10 +528,8 @@
     setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 300); }, 2800);
   }
 
-  const needsSetup = (user) =>
-    typeof window.needsProfileSetup === 'function'
-      ? window.needsProfileSetup(user)
-      : !(user && user.user_metadata && user.user_metadata.profile_completed);
+  const isProfileComplete = (p) => !!(p && p.institution_id && p.faculty_id && p.department_id &&
+    p.academic_level_id && p.display_name && p.phone_number);
 
   const nameOf = (r) => String(r.name || r.title || r.label || '').trim();
   const sortRows = (rows) => rows
@@ -866,41 +864,53 @@
   window.addEventListener('offline', () => showToast('You are offline', 'info'));
 
   /* ---------- Session ---------- */
-  window.PrimeAuth.waitForInitialSession().then(({ session }) => {
+  window.PrimeAuth.waitForInitialSession().then(async ({ session }) => {
     if (!session) { window.location.replace('auth.html?mode=login'); return; }
-    if (!needsSetup(session.user)) { window.location.replace('home.html'); return; }
-
     document.documentElement.classList.remove('checking');
     currentUser = session.user;
-
     const meta = session.user.user_metadata || {};
-    const name = String(meta.full_name || meta.name || '').trim();
-    prefill.fullname = name;
-    prefill.school = meta.school || '';
-    prefill.college = meta.college || '';
-    prefill.department = meta.department || '';
-    prefill.programme = meta.programme || '';
-    prefill.whatsapp = meta.whatsapp || '';
-    prefill.level = meta.level || '';
-    prefill.semester = meta.semester || '';
-    prefill.matric = meta.matric || '';
+    try {
+      const saved = await api('/api/student-profile');
+      const p = saved.profile || {};
+      if (isProfileComplete(p)) { window.location.replace('home.html'); return; }
+      prefill.fullname = p.display_name || meta.full_name || meta.name || '';
+      prefill.school = p.institution_name || '';
+      prefill.college = p.faculty_name || '';
+      prefill.department = p.department_name || '';
+      prefill.programme = p.programme_name || '';
+      prefill.whatsapp = p.phone_number || '';
+      prefill.level = p.academic_level_name || '';
+      prefill.semester = p.semester || '';
+      prefill.matric = p.matriculation_number || '';
 
-    $('fullname').value = name;
-    $('whatsapp').value = prefill.whatsapp;
-    $('matric').value = prefill.matric;
-    $('semesterSelect').value = prefill.semester;
-    if (name) $('welcomeText').textContent = 'Welcome, ' + name.split(/\s+/)[0] + '! Just a few details to get you started.';
-
-    // Lists load after we know what to pre-select
-    refreshAll();
+      $('fullname').value = prefill.fullname;
+      $('whatsapp').value = prefill.whatsapp;
+      $('matric').value = prefill.matric;
+      $('semesterSelect').value = prefill.semester;
+      if (prefill.fullname) $('welcomeText').textContent = 'Welcome, ' + prefill.fullname.split(/\s+/)[0] + '! Just a few details to get you started.';
+      refreshAll();
+    } catch (error) {
+      console.error('[profile-setup] could not read D1 profile', error);
+      showToast('Your profile could not be loaded. Check your connection and try again.', 'error');
+    }
+  }).catch((error) => {
+    console.error('[profile-setup] session initialization failed', error);
+    document.documentElement.classList.remove('checking');
+    showToast('Could not verify your sign-in session. Please refresh.', 'error');
   });
 
-  // React to sign-out or profile completion from another tab/device
-  sb.auth.onAuthStateChange((event, session) => {
+  // React to sign-out or profile completion from another tab/device.
+  sb.auth.onAuthStateChange(async (event, session) => {
     if (finishing || event === 'INITIAL_SESSION') return;
     if (event === 'SIGNED_OUT' || !session) { window.location.replace('auth.html?mode=login'); return; }
-    if (!needsSetup(session.user)) window.location.replace('home.html');
+    try {
+      const saved = await api('/api/student-profile');
+      if (isProfileComplete(saved.profile)) window.location.replace('home.html');
+    } catch (error) {
+      console.warn('[profile-setup] could not verify D1 completion after auth change', error);
+    }
   });
+
 
   /* ---------- Save ---------- */
   form.addEventListener('submit', async (e) => {
@@ -969,18 +979,6 @@
     const { error } = await sb.auth.updateUser({
       data: {
         full_name: fullname,
-        school,
-        school_id: getId('school'),
-        college,
-        college_id: getId('college'),
-        department,
-        department_id: getId('department'),
-        programme,
-        programme_id: getId('programme'),
-        whatsapp,
-        level,
-        semester,
-        matric: $('matric').value.trim(),
         profile_completed: true
       }
     });
