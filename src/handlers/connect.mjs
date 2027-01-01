@@ -122,6 +122,11 @@ export async function handleConnect(request,env){
    await db.prepare("INSERT INTO connect_dm_conversations(id,user_a,user_b) VALUES(?,?,?) ON CONFLICT(user_a,user_b) DO NOTHING").bind(uuid(),a,b).run();
    const conversation=await db.prepare("SELECT id FROM connect_dm_conversations WHERE user_a=? AND user_b=?").bind(a,b).first();return json({data:conversation});
   }
+  if(action==="report_message"){
+   const messageId=String(body.message_id||"");const reported=String(body.reported_user_id||"");const reason=String(body.reason||"").trim();if(!validId(messageId)||!validId(reported)||reported===uid||reason.length<3)throw new HttpError(400,"A message, student and reason are required.");
+   const kind=body.conversation_kind==="dm"?"dm":"group";const id=uuid();await db.prepare("INSERT INTO connect_message_reports(id,reporter_id,reported_user_id,message_id,reason,group_id,conversation_kind,reported_content) VALUES(?,?,?,?,?,?,?,?)").bind(id,uid,reported,messageId,reason.slice(0,1000),validId(body.group_id)?body.group_id:null,kind,String(body.reported_content||"").slice(0,4000)).run();
+   return json({ok:true,report_id:id},201);
+  }
   if(action==="can_message_user"){
    const other=String(body.other_user_id||"");if(!validId(other)||other===uid)throw new HttpError(400,"Invalid conversation participant.");
    const blocked=await db.prepare("SELECT 1 FROM connect_user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(uid,other,other,uid).first();
