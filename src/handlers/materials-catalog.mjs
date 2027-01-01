@@ -62,7 +62,7 @@ export async function handleMaterialsCatalog(request, env) {
         course: null
       };
     });
-    return json({ ok: true, student_id: user.id, count: materials.length, materials });
+    return json({ ok: true, count: materials.length, materials });
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500;
     if (status === 500) console.error("PRIME materials catalogue error:", error?.message || String(error));
