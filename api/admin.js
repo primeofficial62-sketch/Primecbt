@@ -8568,6 +8568,28 @@ const actions = {
         await tx.execute({sql:'INSERT INTO academic_admin_audit(id,actor_email,record_type,record_id,operation,changes_json,created_at) VALUES(?,?,?,?,?,?,datetime(\'now\'))',args:[crypto.randomUUID(),String(actor.email||'').slice(0,254),table,auditId,existing.rows.length?'update':'create',JSON.stringify(values)]});
         await tx.commit();
       }catch(error){try{await tx.rollback()}catch(_){}throw error;}
+      const directoryMirror={
+        institutions:{select:'id,name,slug,status',sql:"INSERT INTO institutions(id,name,slug,status) VALUES(?1,?2,?3,?4) ON CONFLICT(id) DO UPDATE SET name=excluded.name,slug=excluded.slug,status=excluded.status"},
+        faculties:{select:'id,institution_id,name,slug',sql:"INSERT INTO faculties(id,institution_id,name,slug) VALUES(?1,?2,?3,?4) ON CONFLICT(id) DO UPDATE SET institution_id=excluded.institution_id,name=excluded.name,slug=excluded.slug"},
+        departments:{select:'id,institution_id,faculty_id,name,slug',sql:"INSERT INTO departments(id,institution_id,faculty_id,name,slug) VALUES(?1,?2,?3,?4,?5) ON CONFLICT(id) DO UPDATE SET institution_id=excluded.institution_id,faculty_id=excluded.faculty_id,name=excluded.name,slug=excluded.slug"},
+        programmes:{select:'id,institution_id,department_id,name,award,slug,status',sql:"INSERT INTO programmes(id,institution_id,department_id,name,award,slug,status) VALUES(?1,?2,?3,?4,?5,?6,?7) ON CONFLICT(id) DO UPDATE SET institution_id=excluded.institution_id,department_id=excluded.department_id,name=excluded.name,award=excluded.award,slug=excluded.slug,status=excluded.status"},
+        academic_levels:{select:'id,institution_id,level_name,sort_order',sql:"INSERT INTO academic_levels(id,institution_id,name,sort_order) VALUES(?1,?2,?3,?4) ON CONFLICT(id) DO UPDATE SET institution_id=excluded.institution_id,name=excluded.name,sort_order=excluded.sort_order"},
+        courses:{select:'id,institution_id,department_id,course_code,title,description,credit_units,status,metadata_json',sql:"INSERT INTO courses(id,institution_id,department_id,course_code,title,description,credit_units,status,metadata_json) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9) ON CONFLICT(id) DO UPDATE SET institution_id=excluded.institution_id,department_id=excluded.department_id,course_code=excluded.course_code,title=excluded.title,description=excluded.description,credit_units=excluded.credit_units,status=excluded.status,metadata_json=excluded.metadata_json"}
+      };
+      if(directoryMirror[table]){
+        const d1=req.workerEnv&&req.workerEnv.DB;
+        if(!d1||typeof d1.prepare!=='function')throw new HttpError(503,'Turso was saved, but the D1 academic-directory mirror is unavailable. Retry this same save to complete synchronization.');
+        const mirror=directoryMirror[table],rowResult=await client.execute({sql:'SELECT '+mirror.select+' FROM "'+table+'" WHERE id=? LIMIT 1',args:[id]});
+        if(!rowResult.rows.length)throw new HttpError(500,'The saved academic record could not be reloaded for D1 synchronization.');
+        const row=rowResult.rows[0],vals=table==='institutions'?[row.id,row.name,row.slug,row.status]:
+          table==='faculties'?[row.id,row.institution_id,row.name,row.slug]:
+          table==='departments'?[row.id,row.institution_id,row.faculty_id,row.name,row.slug]:
+          table==='programmes'?[row.id,row.institution_id,row.department_id,row.name,row.award,row.slug,row.status]:
+          table==='academic_levels'?[row.id,row.institution_id,row.level_name,row.sort_order]:
+          [row.id,row.institution_id,row.department_id,row.course_code,row.title,row.description,row.credit_units,row.status,row.metadata_json];
+        try{await d1.prepare(mirror.sql).bind(...vals).run();}
+        catch(error){throw new HttpError(409,'Turso saved this record, but D1 could not synchronize it. Retry the same save; no duplicate record will be created. '+String(error&&error.message||error).slice(0,180));}
+      }
       return {ok:true,id,operation:'saved'};
     }finally{try{await client.close()}catch(_){}}
   },
