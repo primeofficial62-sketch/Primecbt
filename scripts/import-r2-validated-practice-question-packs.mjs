@@ -9,8 +9,8 @@ const base="https://api.cloudflare.com/client/v4/accounts/"+accountId+"/r2/bucke
 const clean=s=>String(s||"").replace(/\s+/g," ").trim();
 const hash=s=>createHash("sha256").update(s).digest("hex").slice(0,24);
 const packs=[
- {code:"AGX 211",expected:100,match:["%AGX211%","%AGX_211%"],publisher:"PRESIDO",title:"AGX 211 — Introduction to Human Resource Management (100 practice questions)",description:"Original past-question-style practice questions prepared from the supplied AGX 211 note. Not an official university past paper."},
- {code:"ANP 101",expected:30,match:["%ANP101%","%ANP_101%"],publisher:"MR JOGGERS",title:"ANP 101 — Introductory Animal Physiology (30 CBT practice questions)",description:"Practice questions from the supplied ANP 101 CBT PDF. Requires academic review before publication."}
+ {code:"AGX 211",expected:100,match:["%AGX 211%","%AGX211%","%AGX_211%"],publisher:"PRESIDO",title:"AGX 211 — Introduction to Human Resource Management (100 practice questions)",description:"Original past-question-style practice questions prepared from the supplied AGX 211 note. Not an official university past paper."},
+ {code:"ANP 101",expected:30,match:["%ANP 101%","%ANP101%","%ANP_101%"],publisher:"MR JOGGERS",title:"ANP 101 — Introductory Animal Physiology (30 CBT practice questions)",description:"Practice questions from the supplied ANP 101 CBT PDF. Requires academic review before publication."}
 ];
 function parseQuestionSection(text,expected){
  const questions=new Map();let current=null,currentOption=null;
