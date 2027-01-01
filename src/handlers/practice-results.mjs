@@ -3,9 +3,9 @@ const AUTH_KEY="sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 class HttpError extends Error{constructor(status,message){super(message);this.status=status;}}
 async function authenticate(request,env){
- const token=(request.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+ const token=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim();
  if(!token)throw new HttpError(401,"Sign in to view this result.");
- const url=String(env.SUPABASE_AUTH_URL||AUTH_URL).replace(/\\/$/,"");
+ const url=String(env.SUPABASE_AUTH_URL||AUTH_URL).replace(/\/$/,"");
  if(url!==AUTH_URL)throw new HttpError(503,"Authentication is not configured for the current PRIME CBT project.");
  const response=await fetch(url+"/auth/v1/user",{headers:{apikey:String(env.SUPABASE_AUTH_PUBLISHABLE_KEY||env.SUPABASE_PUBLISHABLE_KEY||AUTH_KEY),Authorization:"Bearer "+token},signal:AbortSignal.timeout(9000)});
  const user=await response.json().catch(()=>null);
