@@ -115,6 +115,16 @@ try{
   if(String(d1Row.status)!==String(tursoRow.status))throw new Error("D1/Turso material review status mismatch for "+key);
   if(String(d1Row.status)!=="pending_review")continue;
   if(String(d1Row.course_id||"")!==String(tursoRow.course_id||""))throw new Error("D1/Turso material course mapping mismatch for "+key);
+  // This student-created pack labels itself AEM 301 but its subject is Agricultural Extension.
+  // FUNAAB's official AEM 301 is Production Economics; preserve the PDF as pending review and unlinked.
+  if(key==="1796826068008-864c017bd4d01005f40cf041-AEM_301_Summary_Past_Questions_PRESIDO.pdf"){
+   const evidenceJson=JSON.stringify(evidenceCodes);
+   await d1Write("UPDATE material_registry SET course_id=NULL,course_code_candidates_json="+sqlValue(evidenceJson)+",updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id="+sqlValue(d1Row.id)+" AND status='pending_review'");
+   await turso.execute({sql:"UPDATE course_materials SET course_id=NULL,course_code_candidates_json=?,updated_at=datetime('now') WHERE id=? AND status='pending_review'",args:[evidenceJson,String(tursoRow.id)]});
+   ambiguous++;
+   console.log("MANUAL_REVIEW_UNLINKED_MATERIAL:",key);
+   continue;
+  }
   if(d1Row.course_id&&chosen&&String(d1Row.course_id)!==chosen.id)throw new Error("D1 material already links to a different course: "+key);
   if(tursoRow.course_id&&chosen&&String(tursoRow.course_id)!==chosen.id)throw new Error("Turso material already links to a different course: "+key);
   const evidenceJson=JSON.stringify(evidenceCodes);
