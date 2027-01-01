@@ -84,8 +84,8 @@ export async function handleAcademicCourses(request, env) {
           args: [courseId]
         }),
         client.execute({
-          sql: "SELECT id,title AS topic,description,sort_order FROM course_topics WHERE course_id=? AND status='published' ORDER BY sort_order,title",
-          args: [courseId]
+          sql: "WITH eligible_questions AS (SELECT DISTINCT q.id,q.course_id,q.topic_id,qs.topic_id AS set_topic_id FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published') SELECT t.id,t.title AS topic,t.description,t.sort_order,COUNT(DISTINCT CASE WHEN eq.topic_id=t.id OR eq.set_topic_id=t.id THEN eq.id END) AS question_count,COUNT(DISTINCT CASE WHEN eq.topic_id=t.id THEN eq.id END) AS focused_count FROM course_topics t LEFT JOIN eligible_questions eq ON eq.course_id=t.course_id AND (eq.topic_id=t.id OR eq.set_topic_id=t.id) WHERE t.course_id=? AND t.status='published' GROUP BY t.id,t.title,t.description,t.sort_order ORDER BY t.sort_order,t.title",
+          args: [courseId, courseId]
         })
       ]);
       return json({ ok: true, source: "d1+turso", course: {
@@ -97,7 +97,7 @@ export async function handleAcademicCourses(request, env) {
           "The reviewed question bank is available for Practice and Mock Exams."
       }, course_id: String(row.id), topics: topics.rows.map(topic => ({
         id: String(topic.id), topic: String(topic.topic || ""), description: String(topic.description || ""),
-        topic_key: String(topic.id), question_count: 0, focused_count: 0, source: "turso"
+        topic_key: String(topic.id), question_count: Number(topic.question_count || 0), focused_count: Number(topic.focused_count || 0), source: "turso"
       })) });
     }
 
