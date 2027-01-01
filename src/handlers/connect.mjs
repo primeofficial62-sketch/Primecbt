@@ -114,7 +114,7 @@ export async function handleConnect(request,env){
     return json({data:{id,group_id:gid,author_id:uid,body:text,attachment_path:attachment||null}},201);
    }
    await db.prepare("INSERT INTO connect_group_message_reads(message_id,user_id) SELECT id,? FROM connect_group_messages WHERE group_id=? AND author_id<>? AND deleted_at IS NULL ON CONFLICT(message_id,user_id) DO NOTHING").bind(uid,gid,uid).run();
-   const rows=await db.prepare("SELECT m.id,m.group_id,m.author_id,m.body,m.attachment_path,m.reply_to_id,m.edited_at,m.created_at,(SELECT COUNT(*) FROM connect_group_message_reads r WHERE r.message_id=m.id) AS seen_count FROM connect_group_messages m WHERE m.group_id=? AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 100").bind(gid).all();
+   const rows=await db.prepare("SELECT m.id,m.group_id,m.author_id,m.body,m.attachment_path,m.reply_to_id,m.poll_id,m.edited_at,m.created_at,(SELECT COUNT(*) FROM connect_group_message_reads r WHERE r.message_id=m.id) AS seen_count,p.question AS poll_question,p.options_json AS poll_options_json,p.multiple_allowed AS poll_multiple_allowed,p.anonymous AS poll_anonymous,p.closes_at AS poll_closes_at FROM connect_group_messages m LEFT JOIN connect_group_polls p ON p.id=m.poll_id WHERE m.group_id=? AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 100").bind(gid).all();
    return json({data:(rows.results||[]).reverse()});
   }
   if(action==="start_dm"){
@@ -122,6 +122,18 @@ export async function handleConnect(request,env){
    const [a,b]=[uid,other].sort();const blocked=await db.prepare("SELECT 1 FROM connect_user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(uid,other,other,uid).first();if(blocked)throw new HttpError(403,"Private messaging is unavailable between these accounts.");
    await db.prepare("INSERT INTO connect_dm_conversations(id,user_a,user_b) VALUES(?,?,?) ON CONFLICT(user_a,user_b) DO NOTHING").bind(uuid(),a,b).run();
    const conversation=await db.prepare("SELECT id FROM connect_dm_conversations WHERE user_a=? AND user_b=?").bind(a,b).first();return json({data:conversation});
+  }
+  if(action==="create_poll"){
+   const gid=String(body.group_id||"");if(!validId(gid)||!(await isMember(db,gid,uid)))throw new HttpError(403,"Join this group to create a poll.");
+   const membership=await db.prepare("SELECT role FROM connect_group_members WHERE group_id=? AND user_id=?").bind(gid,uid).first();const settings=await db.prepare("SELECT polls_mode FROM connect_groups WHERE id=? AND is_active=1").bind(gid).first();const elevated=["owner","admin","moderator"].includes(membership.role);if(settings?.polls_mode==="none"||(settings?.polls_mode==="admins"&&!elevated))throw new HttpError(403,"Only group administrators can create polls.");
+   const question=String(body.question||"").trim(),options=Array.isArray(body.options)?body.options.map(x=>String(x).trim()).filter(Boolean):[];if(question.length<3||question.length>500||options.length<2||options.length>10||options.some(x=>x.length>160))throw new HttpError(400,"Poll needs a question and 2–10 valid options.");
+   const id=uuid(),closes=body.closes_at?new Date(body.closes_at):null;if(closes&&(!Number.isFinite(closes.getTime())||closes<=new Date()))throw new HttpError(400,"Poll closing time must be in the future.");
+   await db.batch([db.prepare("INSERT INTO connect_group_polls(id,group_id,created_by,question,options_json,multiple_allowed,anonymous,closes_at) VALUES(?,?,?,?,?,?,?,?)").bind(id,gid,uid,question,JSON.stringify(options),body.multiple_allowed?1:0,body.anonymous?1:0,closes?.toISOString()||null),db.prepare("INSERT INTO connect_group_messages(id,group_id,author_id,body,poll_id) VALUES(?,?,?,?,?)").bind(uuid(),gid,uid,"[Poll] "+question,id)]);return json({data:{id,question,options}},201);
+  }
+  if(action==="vote_poll"){
+   const pollId=String(body.poll_id||"");const poll=await db.prepare("SELECT p.*,m.group_id FROM connect_group_polls p JOIN connect_group_messages m ON m.poll_id=p.id WHERE p.id=? LIMIT 1").bind(pollId).first();if(!poll||!(await isMember(db,poll.group_id,uid)))throw new HttpError(404,"Poll unavailable.");if(poll.closes_at&&new Date(poll.closes_at)<=new Date())throw new HttpError(403,"This poll is closed.");
+   const options=JSON.parse(poll.options_json),chosen=Array.isArray(body.option_indices)?[...new Set(body.option_indices.map(Number))]:[];if(!chosen.length||chosen.some(x=>!Number.isInteger(x)||x<0||x>=options.length)||(!poll.multiple_allowed&&chosen.length!==1))throw new HttpError(400,"Choose valid poll options.");
+   await db.prepare("DELETE FROM connect_group_poll_votes WHERE poll_id=? AND user_id=?").bind(pollId,uid).run();await db.batch(chosen.map(index=>db.prepare("INSERT INTO connect_group_poll_votes(poll_id,user_id,option_index) VALUES(?,?,?)").bind(pollId,uid,index)));return json({ok:true});
   }
   if(action==="report_message"){
    const messageId=String(body.message_id||"");const reported=String(body.reported_user_id||"");const reason=String(body.reason||"").trim();if(!validId(messageId)||!validId(reported)||reported===uid||reason.length<3)throw new HttpError(400,"A message, student and reason are required.");
