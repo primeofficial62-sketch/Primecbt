@@ -35,7 +35,7 @@ const specs=[
  {code:"CHM 102",title:"Introductory Organic Chemistry",department:"dep_funaab_chemistry",level:"100",programmes:["prg_funaab_agricultural-administration"],source:sources.agriculturalAdministration,scope:"Listed in the 100-level Agricultural Administration course synopsis."}
 ];
 try{
- const inst=(await db.execute("SELECT id FROM institutions WHERE slug=?", {args:[institution]})).rows;
+ const inst=(await db.execute({sql:"SELECT id FROM institutions WHERE slug=?",args:[institution]})).rows;
  if(inst.length!==1)throw new Error("FUNAAB institution missing.");
  const levelRows=(await db.execute("SELECT id,level_code FROM academic_levels WHERE institution_id=? AND level_code IN ('100','200','300')",{args:[inst[0].id]})).rows;
  const levels=new Map(levelRows.map(x=>[String(x.level_code),String(x.id)]));
