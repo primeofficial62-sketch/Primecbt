@@ -13,10 +13,13 @@ try{
  const published=await db.execute({sql:"SELECT COUNT(*) AS n FROM question_sets WHERE course_id=? AND set_type='practice' AND status='published'",args:[String(course.rows[0].id)]});
  if(Number(published.rows[0]?.n)!==1)throw new Error("ANP 101 must have exactly one published practice set before programme offering expansion.");
  const levelId=String(level.rows[0].id),courseId=String(course.rows[0].id);
- const statements=programmes.rows.map(p=>({sql:"INSERT OR IGNORE INTO course_offerings (id,course_id,programme_id,academic_level_id,academic_session,semester,is_required) VALUES (?,?,?,?,NULL,NULL,1)",args:["off_funaab_anp101_"+String(p.slug)+"_100",courseId,String(p.id),levelId]}));
- await db.batch(statements,"write");
- const verify=await db.execute({sql:"SELECT co.programme_id,p.slug,p.award,al.level_code,co.is_required FROM course_offerings co JOIN programmes p ON p.id=co.programme_id JOIN academic_levels al ON al.id=co.academic_level_id WHERE co.course_id=? AND al.level_code='100' ORDER BY p.slug",args:[courseId]});
- const correct=verify.rows.length===13&&verify.rows.every(r=>String(r.award)==="B.Agric."&&String(r.level_code)==="100"&&Number(r.is_required)===1);
+ const existing=await db.execute({sql:"SELECT DISTINCT programme_id FROM course_offerings WHERE course_id=? AND academic_level_id=? AND programme_id IS NOT NULL",args:[courseId,levelId]});
+ const existingIds=new Set(existing.rows.map(r=>String(r.programme_id)));
+ const missing=programmes.rows.filter(p=>!existingIds.has(String(p.id)));
+ const statements=missing.map(p=>({sql:"INSERT INTO course_offerings (id,course_id,programme_id,academic_level_id,academic_session,semester,is_required) VALUES (?,?,?,?,NULL,NULL,1)",args:["off_funaab_anp101_"+String(p.slug)+"_100",courseId,String(p.id),levelId]}));
+ if(statements.length)await db.batch(statements,"write");
+ const verify=await db.execute({sql:"SELECT co.programme_id,p.slug,p.award,al.level_code,co.is_required,COUNT(*) OVER (PARTITION BY co.programme_id) AS duplicate_count FROM course_offerings co JOIN programmes p ON p.id=co.programme_id JOIN academic_levels al ON al.id=co.academic_level_id WHERE co.course_id=? AND al.level_code='100' ORDER BY p.slug",args:[courseId]});
+ const correct=verify.rows.length===13&&new Set(verify.rows.map(r=>String(r.programme_id))).size===13&&verify.rows.every(r=>String(r.award)==="B.Agric."&&String(r.level_code)==="100"&&Number(r.is_required)===1&&Number(r.duplicate_count)===1);
  if(!correct)throw new Error("ANP 101 B.Agric. offering verification failed.");
  console.log("ANP101_COMMON_COURSE_SCOPE: all 13 active B.Agric. programmes");
  console.log("ANP101_100_LEVEL_REQUIRED_OFFERINGS:",verify.rows.length);
