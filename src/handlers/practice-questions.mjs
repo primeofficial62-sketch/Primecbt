@@ -127,7 +127,7 @@ async function startAttempt(request, env, user, body) {
     const requested=access.tier==="basic"&&!access.unlimited?10:Math.max(1,Math.min(100,Number(body.limit)||50));
     const questions=await loadPublishedQuestions(client,courseId,mode,requested);
     if(!questions.length) throw new HttpError(409,"There are no reviewed and published questions with verified answer keys for this course yet.");
-    const now=new Date(),startedAt=now.toISOString(),expiresAt=new Date(now.getTime()+3*60*60*1000).toISOString();
+    const now=new Date(),startedAt=now.toISOString(),durationSeconds=Math.max(60,Math.min(10800,Number(body.duration_seconds)||10800)),expiresAt=new Date(now.getTime()+durationSeconds*1000).toISOString();
     const snapshot=JSON.stringify(questions);
     await db.prepare("INSERT INTO practice_attempt_sessions(id,auth_user_id,course_id,course_code,exam_mode,status,snapshot_json,answers_json,started_at,expires_at,lock_answers) VALUES(?1,?2,?3,?4,?5,'in_progress',?6,'{}',?7,?8,?9)")
       .bind(attemptId,user.id,courseId,String(course.course_code||""),mode,snapshot,startedAt,expiresAt,body.lock_answers===true?1:0).run();
