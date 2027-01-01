@@ -12,7 +12,7 @@ async function authenticate(request, env) {
   if (!token) throw new HttpError(401, "Sign in to view your dashboard.");
   const url = String(env.SUPABASE_AUTH_URL || AUTH_URL).replace(/\/$/, "");
   if (url !== AUTH_URL) throw new HttpError(503, "Authentication is not configured for the current PRIME CBT project.");
-  const key = String(env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || AUTH_KEY);
+  const key = String(env.SUPABASE_AUTH_PUBLISHABLE_KEY || AUTH_KEY);
   const response = await fetch(url + "/auth/v1/user", {
     headers: { apikey: key, Authorization: "Bearer " + token },
     signal: AbortSignal.timeout(9000)
