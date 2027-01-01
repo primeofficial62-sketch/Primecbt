@@ -105,6 +105,37 @@ try {
   console.log("MTS105_D1_TURSO_TITLE_PARITY: verified");
   console.log("MTS105_COURSE_STATUS: inactive (unchanged)");
   console.log("MTS105_QUESTION_CONTENT_AND_MATERIALS: unchanged");
+
+  // The R2 filename "ANP 102 Digestion notes" describes one topic, not the official course title.
+  const d1Anp102 = (await d1("SELECT id,course_code,title,status FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code='ANP 102'")).results || [];
+  const tursoAnp102 = (await db.execute("SELECT id,course_code,title,status FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code='ANP 102'")).rows;
+  if (d1Anp102.length !== 1 || tursoAnp102.length !== 1) throw new Error("Expected exactly one ANP 102 row in D1 and Turso.");
+  const anp102a = d1Anp102[0], anp102b = tursoAnp102[0];
+  const anp102Official = "Introductory Animal Physiology II";
+  const anp102Legacy = "Animal Physiology: Digestion";
+  if (String(anp102a.id) !== String(anp102b.id)) throw new Error("D1/Turso ANP 102 IDs differ.");
+  if (![anp102Legacy, anp102Official].includes(String(anp102a.title)) ||
+      ![anp102Legacy, anp102Official].includes(String(anp102b.title))) throw new Error("ANP 102 title is neither the expected legacy nor official value.");
+  if (String(anp102a.status) !== "inactive" || String(anp102b.status) !== "inactive") throw new Error("ANP 102 is not inactive in both stores.");
+  const anp102Note = "Official FUNAAB ANP 102 synopsis identifies the course as Introductory Animal Physiology II. Digestion is one component of the broader course, not the course title. Keep inactive pending programme/offering and learning-content verification.";
+  const anp102Source = "https://funaab.edu.ng/anp-102-course-synopsis/";
+  await d1("UPDATE courses SET title="+lit(anp102Official)+",metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.official_title_source',"+lit(anp102Source)+",'$.official_course_title_verified',json('true'),'$.course_identity_review',"+lit(anp102Note)+"),updated_at=datetime('now') WHERE id="+lit(String(anp102a.id))+" AND course_code='ANP 102' AND title="+lit(anp102Legacy)+" AND status='inactive'");
+  await db.execute({
+    sql: "UPDATE courses SET title=?,metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.official_title_source',?,'$.official_course_title_verified',json('true'),'$.course_identity_review',?),updated_at=datetime('now') WHERE id=? AND course_code='ANP 102' AND title=? AND status='inactive'",
+    args: [anp102Official, anp102Source, anp102Note, String(anp102b.id), anp102Legacy]
+  });
+  const d1Anp102After = (await d1("SELECT id,course_code,title,status FROM courses WHERE id="+lit(String(anp102a.id)))).results || [];
+  const tursoAnp102After = (await db.execute({sql:"SELECT id,course_code,title,status FROM courses WHERE id=?",args:[String(anp102b.id)]})).rows;
+  if (d1Anp102After.length !== 1 || tursoAnp102After.length !== 1 ||
+      String(d1Anp102After[0].title) !== anp102Official || String(tursoAnp102After[0].title) !== anp102Official ||
+      String(d1Anp102After[0].status) !== "inactive" || String(tursoAnp102After[0].status) !== "inactive") {
+    throw new Error("Post-update ANP 102 D1/Turso verification failed.");
+  }
+  console.log("ANP102_OFFICIAL_TITLE: " + anp102Official);
+  console.log("ANP102_OFFICIAL_SOURCE: " + anp102Source);
+  console.log("ANP102_D1_TURSO_TITLE_PARITY: verified");
+  console.log("ANP102_COURSE_STATUS: inactive (unchanged)");
+  console.log("ANP102_QUESTION_CONTENT_AND_MATERIALS: unchanged");
 } finally {
   await db.close();
 }
