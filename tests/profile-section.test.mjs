@@ -13,7 +13,7 @@ const profile = profileHtml + '\n' + profileCss;
 test('account profile renderer does not reference removed password UI', () => {
   assert.doesNotMatch(account, /el\.pwUser/);
   assert.match(account, /function resolveAvatarUrl\(value\)/);
-  assert.match(account, /resolveAvatarUrl\(p\.avatar_url \|\| p\.avatar\)/);
+  assert.match(account, /resolveAvatarUrl\(p\.avatar_url\s*\|\|\s*p\.avatar\)/);
 });
 
 test('profile page has one balanced app wrapper and shared navigation only', () => {
@@ -68,8 +68,8 @@ test('profile shortcuts, profile rows and five-tab navigation remain actionable'
 });
 
 test('student sign out only redirects after Supabase confirms success', () => {
-  assert.match(profile, /const \{ error \} = await sb\.auth\.signOut\(\)/);
-  assert.match(profile, /if \(error\) throw error/);
+  assert.match(profile, /const result = await sb\.auth\.signOut\(\)/);
+  assert.match(profile, /if \(result\.error\) throw result\.error/);
   assert.match(profile, /Could not sign out\. Please try again\./);
 });
 
