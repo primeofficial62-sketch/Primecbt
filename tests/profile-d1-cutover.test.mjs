@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [profile, account, setup, migration, handler, dashboard] = await Promise.all([
+const [profile, account, setup, migration, schema, handler, dashboard] = await Promise.all([
   read('../profile.html'), read('../account.html'), read('../profile-setup.html'),
   read('../migrations/0026_student_profile_completion_fields.sql'),
+  read('../migrations/0001_prime_cbt_application_core.sql'),
   read('../src/handlers/student-profile.mjs'), read('../src/handlers/dashboard.mjs')
 ]);
 
@@ -36,8 +37,9 @@ test('profile setup writes institution, faculty, department, programme, level an
 });
 
 test('profile completion migration adds only the two missing student profile fields', () => {
-  assert.match(migration, /ALTER TABLE student_profiles ADD COLUMN semester TEXT/);
+  assert.match(schema, /semester TEXT/);
   assert.match(migration, /ALTER TABLE student_profiles ADD COLUMN avatar_url TEXT/);
+  assert.doesNotMatch(migration, /ADD COLUMN semester/);
   assert.doesNotMatch(migration, /DROP|DELETE|TRUNCATE/i);
 });
 
