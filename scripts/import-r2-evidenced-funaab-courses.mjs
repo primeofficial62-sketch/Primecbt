@@ -5,6 +5,11 @@ if(!url||!url.startsWith("libsql://")||!authToken)throw new Error("Missing Turso
 const db=createClient({url,authToken});
 const institutionSlug="funaab";
 const catalog=[
+ {code:"AGX 211",title:"Introduction to Human Resource Management",department:null,evidence:["PRESIDO AGX 211 100 Questions and Answers PDF title page"]},
+ {code:"COS 201",title:"Python Programming",department:null,aliases:["CSC 201"],evidence:["COS 201 CBT Practice Questions by SUNNYWISE","COS 201 Python Programming Assignment","COS 201 lecture PDF"]},
+ {code:"GST 101",title:"Use of English and Communication Skills",department:null,evidence:["GST 101 PRESIDO Past Questions Answers PDF title page"]},
+ {code:"PHY 103",title:"General Physics I: Mechanics and Thermal Physics",department:null,evidence:["PRESIDO PHY 103 / PHY 105 General Physics I past questions PDF title page"]},
+ {code:"PHY 105",title:"General Physics I: Mechanics and Thermal Physics",department:null,evidence:["PRESIDO PHY 103 / PHY 105 General Physics I past questions PDF title page"]},
  {code:"ABG 321",title:"Principles of Animal Genetics and Breeding",department:"Animal Breeding and Genetics",evidence:["ABG 321 Revision Pack"]},
  {code:"AEM 201",title:"Principles of Agricultural Economics",department:"Agricultural Economics and Farm Management",evidence:["AEM 201 lecture PPT","AEM 201 summary and past questions"]},
  {code:"AEM 301",title:"Introduction to Agricultural Extension and Rural Sociology",department:"Agricultural Extension and Rural Development",evidence:["AEM 301 summary and past questions"]},
