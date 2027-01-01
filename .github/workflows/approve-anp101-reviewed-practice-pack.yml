@@ -1,0 +1,32 @@
+name: PRIME CBT Publish Reviewed ANP 101 Practice Bank
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/approve-anp101-reviewed-practice-pack.mjs
+      - .github/workflows/approve-anp101-reviewed-practice-pack.yml
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: Validate publication script
+        run: node --check scripts/approve-anp101-reviewed-practice-pack.mjs
+      - name: Publish only the verified ANP 101 practice set
+        env:
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PRIME_CBT_D1_ID: ${{ secrets.PRIME_CBT_D1_ID }}
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/approve-anp101-reviewed-practice-pack.mjs
