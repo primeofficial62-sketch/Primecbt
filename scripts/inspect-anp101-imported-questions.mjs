@@ -11,7 +11,7 @@ try{
  const map=new Map();
  for(const r of rows.rows){const id=String(r.id);if(!map.has(id))map.set(id,{id,question:String(r.question_text||""),correct_answer:String(r.correct_answer||""),explanation:String(r.explanation||""),status:String(r.status||""),options:[]});if(r.option_key!==null)map.get(id).options.push({key:String(r.option_key),text:String(r.option_text||"")});}
  const questions=[...map.values()];
- const missing=questions.filter(q=>!q.question.trim()||q.options.length!==4||!q.options.some(o=>o.key===q.correct_answer)||q.options.some(o=>!o.text.trim()));
+ const missing=questions.filter(q=>!q.question.trim()||q.options.length!==4||!q.options.some(o=>o.key===q.correct_answer)||q.options.some(o=>!o.text.trim()||/ANSWER KEY|EXPLANATIONS|PRESIDO|Page\\s+\\d/i.test(o.text)));
  const duplicateStems=questions.map(q=>q.question.trim().toLowerCase()).filter((v,i,a)=>a.indexOf(v)!==i);
  console.log("ANP101_COURSE:",JSON.stringify(course.rows[0]));
  console.log("ANP101_SETS:",JSON.stringify(sets.rows));
