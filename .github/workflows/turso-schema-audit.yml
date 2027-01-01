@@ -1,0 +1,29 @@
+name: PRIME CBT Turso Schema and Integrity Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/verify-turso-schema.mjs"
+      - "turso/migrations/**"
+      - ".github/workflows/turso-schema-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  turso-schema-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Verify Turso tables, indexes, relationships and content integrity (read-only)
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/verify-turso-schema.mjs
