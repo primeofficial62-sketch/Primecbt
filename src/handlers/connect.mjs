@@ -178,6 +178,15 @@ export async function handleConnect(request,env){
    const rows=await db.prepare("SELECT id,conversation_id,sender_id,body,attachment_path,read_at,created_at FROM connect_dm_messages WHERE conversation_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100").bind(conversation.id).all();
    return json({data:(rows.results||[]).reverse()});
   }
+  if(action==="get_presence_settings"||action==="set_presence_visibility"){
+   if(action==="set_presence_visibility"){await db.prepare("INSERT INTO connect_presence_settings(user_id,show_online) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET show_online=excluded.show_online,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(uid,body.show_online===false?0:1).run();return json({ok:true});}const row=await db.prepare("SELECT show_online FROM connect_presence_settings WHERE user_id=?").bind(uid).first();return json({show_online:row?!!row.show_online:true});
+  }
+  if(action==="set_group_muted"){
+   const gid=String(body.group_id||"");if(!(await isMember(db,gid,uid)))throw new HttpError(403,"Group membership required.");if(body.muted===false)await db.prepare("DELETE FROM connect_group_mutes WHERE group_id=? AND user_id=?").bind(gid,uid).run();else await db.prepare("INSERT INTO connect_group_mutes(group_id,user_id) VALUES(?,?) ON CONFLICT(group_id,user_id) DO NOTHING").bind(gid,uid).run();return json({ok:true});
+  }
+  if(action==="get_group_muted"){
+   const gid=String(body.group_id||"");if(!(await isMember(db,gid,uid)))throw new HttpError(403,"Group membership required.");const row=await db.prepare("SELECT 1 FROM connect_group_mutes WHERE group_id=? AND user_id=?").bind(gid,uid).first();return json({muted:!!row});
+  }
   if(action==="set_typing"||action==="list_typing"){
    const kind=body.scope_type==="dm"?"dm":"group",scope=String(body.scope_id||"");if(!validId(scope))throw new HttpError(400,"Invalid conversation.");
    if(kind==="group"&&!(await isMember(db,scope,uid)))throw new HttpError(403,"Group membership required.");
