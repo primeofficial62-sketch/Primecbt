@@ -1,0 +1,32 @@
+name: PRIME CBT Full R2 Question PDF Discovery
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/discover-all-r2-question-pdfs.mjs
+      - .github/workflows/discover-all-r2-question-pdfs.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prime-cbt-full-r2-question-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: Inventory every PDF in the R2 bucket and identify question banks
+        env:
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/discover-all-r2-question-pdfs.mjs
