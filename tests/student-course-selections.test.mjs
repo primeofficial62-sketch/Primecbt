@@ -3,11 +3,15 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const handler = await readFile(new URL("../src/handlers/student-course-selections.mjs", import.meta.url), "utf8");
+const sharedAuth = await readFile(new URL("../prime-auth.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../src/index.mjs", import.meta.url), "utf8");
 const page = await readFile(new URL("../my-courses.html", import.meta.url), "utf8");
 
 test("student course selections authenticate with current Auth and store selections in D1", () => {
   assert.match(handler, /ndwoatgzmrsvedvgbrpe\.supabase\.co/);
+  const handlerKey = handler.match(/const AUTH_KEY = "([^"]+)"/)?.[1];
+  const sharedKey = sharedAuth.match(/var SUPABASE_KEY = '([^']+)'/)?.[1];
+  assert.equal(handlerKey, sharedKey, "Worker API must use the same current project publishable key as the shared browser Auth client");
   assert.match(handler, /student_course_selections/);
   assert.match(handler, /env\.DB\.batch\(statements\)/);
   assert.match(handler, /status='active'/);
