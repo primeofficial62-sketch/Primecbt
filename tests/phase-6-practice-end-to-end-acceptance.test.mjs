@@ -105,5 +105,6 @@ test('Basic Mock Exams are ten questions and transient CBT API failures are retr
   assert.match(exam, /attempt === 2/);
   assert.match(exam, /rpcWithRetry\('start_practice_session'/);
   assert.match(exam, /rpcWithRetry\('submit_practice_session_once'/);
-  assert.match(practice, /async function rpcWithRetry\(/);
+  assert.match(practice, /async function fetchAcademicApi\(/);
+  assert.match(practice, /attempt === 2/);
 });
