@@ -17,6 +17,9 @@ test("R2 material mapping requires strong course-code evidence and keeps ambiguo
   assert.ok(script.includes("D1/Turso material ETag differs"));
   assert.ok(script.includes("evidenceCodes"));
   assert.ok(script.includes("isQuestionCountFilename"));
+  const audit = await readFile(new URL("../scripts/audit-r2-pdf-course-codes.mjs", import.meta.url), "utf8");
+  assert.ok(audit.includes("filenameCodePattern"));
+  assert.ok(audit.includes("matchAll(filenameCodePattern)"));
   assert.ok(script.includes("unresolvedFilenameAssignment"));
 });
 
