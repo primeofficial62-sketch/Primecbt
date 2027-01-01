@@ -46,7 +46,8 @@ export async function handleConnect(request,env){
   const action=String(body.action||"list_groups");
   const db=env.DB,uid=user.id;
   if(action==="connect_status"){
-   return json({can_access:true,is_super_admin:false});
+   const admin=await db.prepare("SELECT 1 FROM admin_accounts a JOIN admin_account_roles ar ON ar.auth_user_id=a.auth_user_id JOIN admin_roles r ON r.id=ar.role_id WHERE a.auth_user_id=? AND a.status='active' AND r.role_key IN ('super_admin','owner') LIMIT 1").bind(uid).first();
+   return json({can_access:true,is_super_admin:!!admin});
   }
   if(action==="list_dms"){
    const rows=await db.prepare(`SELECT c.id AS conversation_id,CASE WHEN c.user_a=? THEN c.user_b ELSE c.user_a END AS other_user_id,m.id,m.sender_id,m.body AS content,m.attachment_path AS attachment_url,m.created_at,m.read_at FROM connect_dm_conversations c JOIN connect_dm_messages m ON m.conversation_id=c.id AND m.id=(SELECT x.id FROM connect_dm_messages x WHERE x.conversation_id=c.id AND x.deleted_at IS NULL ORDER BY x.created_at DESC LIMIT 1) WHERE c.user_a=? OR c.user_b=? ORDER BY m.created_at DESC LIMIT 300`).bind(uid,uid,uid).all();
@@ -184,10 +185,25 @@ export async function handleConnect(request,env){
    if(action==="set_typing"){if(body.typing===false)await db.prepare("DELETE FROM connect_typing_presence WHERE scope_type=? AND scope_id=? AND user_id=?").bind(kind,scope,uid).run();else await db.prepare("INSERT INTO connect_typing_presence(scope_type,scope_id,user_id,expires_at) VALUES(?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now','+5 seconds')) ON CONFLICT(scope_type,scope_id,user_id) DO UPDATE SET expires_at=excluded.expires_at").bind(kind,scope,uid).run();return json({ok:true});}
    const rows=await db.prepare("SELECT p.user_id,COALESCE(s.display_name,'Student') AS full_name FROM connect_typing_presence p LEFT JOIN student_profiles s ON s.auth_user_id=p.user_id WHERE p.scope_type=? AND p.scope_id=? AND p.user_id<>? AND p.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(kind,scope,uid).all();return json({data:rows.results||[]});
   }
+  if(action==="list_group_members"){
+   const gid=String(body.group_id||"");if(!(await isMember(db,gid,uid)))throw new HttpError(403,"Group membership required.");const limit=Math.max(1,Math.min(100,Number(body.limit)||60)),offset=Math.max(0,Number(body.offset)||0);const total=await db.prepare("SELECT COUNT(*) AS total FROM connect_group_members WHERE group_id=?").bind(gid).first();const rows=await db.prepare("SELECT m.user_id AS profile_id,m.role,COALESCE(s.display_name,'PRIME CBT Student') AS full_name,s.avatar_url FROM connect_group_members m LEFT JOIN student_profiles s ON s.auth_user_id=m.user_id WHERE m.group_id=? ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,m.joined_at LIMIT ? OFFSET ?").bind(gid,limit,offset).all();return json({data:(rows.results||[]).map(x=>({...x,total_count:Number(total?.total||0)}))});
+  }
+  if(action==="add_group_members"){
+   const gid=String(body.group_id||"");const member=await db.prepare("SELECT role FROM connect_group_members WHERE group_id=? AND user_id=?").bind(gid,uid).first();if(!member||!["owner","admin","moderator"].includes(member.role))throw new HttpError(403,"Only group administrators can add members.");const ids=Array.isArray(body.user_ids)?[...new Set(body.user_ids.map(String).filter(x=>validId(x)&&x!==uid))].slice(0,500):[];if(!ids.length)return json({added:0});const statements=ids.map(id=>db.prepare("INSERT INTO connect_group_members(group_id,user_id) SELECT ?,? WHERE EXISTS(SELECT 1 FROM student_profiles WHERE auth_user_id=? AND profile_status='active') ON CONFLICT(group_id,user_id) DO NOTHING").bind(gid,id,id));const results=await db.batch(statements);return json({added:results.reduce((n,x)=>n+(Number(x.meta?.changes)||0),0)});
+  }
+  if(action==="remove_group_member"){
+   const gid=String(body.group_id||""),target=String(body.user_id||"");const actor=await db.prepare("SELECT role FROM connect_group_members WHERE group_id=? AND user_id=?").bind(gid,uid).first();const victim=await db.prepare("SELECT role FROM connect_group_members WHERE group_id=? AND user_id=?").bind(gid,target).first();if(!victim)throw new HttpError(404,"Group member not found.");if(target!==uid&&(!actor||!["owner","admin","moderator"].includes(actor.role)||(victim.role==="owner"&&actor.role!=="owner")||(victim.role==="admin"&&actor.role!=="owner")))throw new HttpError(403,"You cannot remove this group member.");if(victim.role==="owner")throw new HttpError(403,"Transfer group ownership before leaving.");await db.prepare("DELETE FROM connect_group_members WHERE group_id=? AND user_id=?").bind(gid,target).run();return json({ok:true});
+  }
+  if(action==="set_member_role"){
+   const gid=String(body.group_id||""),target=String(body.user_id||""),role=body.role==="admin"?"admin":"member";const actor=await db.prepare("SELECT role FROM connect_group_members WHERE group_id=? AND user_id=?").bind(gid,uid).first();const victim=await db.prepare("SELECT role FROM connect_group_members WHERE group_id=? AND user_id=?").bind(gid,target).first();if(!actor||!victim||!["owner","admin"].includes(actor.role)||victim.role==="owner"||(victim.role==="admin"&&actor.role!=="owner"))throw new HttpError(403,"You cannot change this member's role.");await db.prepare("UPDATE connect_group_members SET role=? WHERE group_id=? AND user_id=?").bind(role,gid,target).run();return json({ok:true});
+  }
+  if(action==="block_user"){
+   const target=String(body.user_id||"");if(!validId(target)||target===uid)throw new HttpError(400,"Invalid student.");await db.prepare("INSERT INTO connect_user_blocks(blocker_id,blocked_id) VALUES(?,?) ON CONFLICT(blocker_id,blocked_id) DO NOTHING").bind(uid,target).run();return json({ok:true});
+  }
   if(action==="directory"){
    const q=String(body.query||"").trim().slice(0,80);
-   const rows=await db.prepare(`SELECT auth_user_id AS profile_id,COALESCE(display_name,'PRIME CBT Student') AS full_name,avatar_url FROM student_profiles WHERE profile_status='active' AND auth_user_id<>? AND (?='' OR display_name LIKE '%'||?||'%') ORDER BY display_name LIMIT 60`).bind(uid,q,q).all();
-   return json({data:rows.results||[]});
+   const limit=Math.max(1,Math.min(200,Number(body.limit)||60)),offset=Math.max(0,Number(body.offset)||0);const total=await db.prepare("SELECT COUNT(*) AS total FROM student_profiles WHERE profile_status='active' AND auth_user_id<>? AND (?='' OR display_name LIKE '%'||?||'%')").bind(uid,q,q).first();const rows=await db.prepare("SELECT auth_user_id AS profile_id,COALESCE(display_name,'PRIME CBT Student') AS full_name,avatar_url FROM student_profiles WHERE profile_status='active' AND auth_user_id<>? AND (?='' OR display_name LIKE '%'||?||'%') ORDER BY display_name LIMIT ? OFFSET ?").bind(uid,q,q,limit,offset).all();
+   return json({data:(rows.results||[]).map(x=>({...x,total_count:Number(total?.total||0)}))});
   }
   return json({error:"Unknown Connect action."},404);
  }catch(error){return json({error:error.message||"Connect request failed."},error.status||500);}
