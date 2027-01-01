@@ -5,6 +5,7 @@ import { handleDailyNudge } from "./handlers/daily-nudge.mjs";
 import { handleTursoHealth } from "./handlers/turso-health.mjs";
 import { handleAcademicCourses } from "./handlers/academic-courses.mjs";
 import { handleStudentCourseSelections } from "./handlers/student-course-selections.mjs";
+import { handleStudentCourseRegistration } from "./handlers/student-course-registration.mjs";
 import { handlePracticeQuestions } from "./handlers/practice-questions.mjs";
 import { handlePracticeResults } from "./handlers/practice-results.mjs";
 import { handleD1Health } from "./handlers/d1-health.mjs";
@@ -338,6 +339,7 @@ export default {
     if (incomingUrl.pathname === "/api/materials") return handleMaterialsCatalog(request, env);
     if (incomingUrl.pathname === "/api/academic-courses") return handleAcademicCourses(request, env);
     if (incomingUrl.pathname === "/api/student-course-selections") return handleStudentCourseSelections(request, env);
+    if (incomingUrl.pathname === "/api/student-course-registration") return handleStudentCourseRegistration(request, env);
     if (incomingUrl.pathname === "/api/practice-questions") return handlePracticeQuestions(request, env);
     if (incomingUrl.pathname === "/api/practice-results") return handlePracticeResults(request, env);
     if (incomingUrl.pathname === "/api/check-ins") return handleCheckins(request, env);
