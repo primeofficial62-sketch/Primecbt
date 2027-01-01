@@ -254,7 +254,7 @@ async function rpcWithRetry(name, args = {}) {
   if (name === 'start_practice_session') {
     body.action = 'start'; body.course_id = S.course.id;
     body.mode = kind === 'mock' ? 'mock' : 'practice';
-    body.limit = Math.min(100, Math.max(1, Number(wantCount) || 10));
+    body.limit = Math.min(100, Math.max(1, Number(wantCount) || 10)); body.lock_answers = instant;
   } else if (name === 'check_practice_answer_feedback') {
     body.action = 'answer'; body.question_id = args.p_question_id; body.selected_index = args.p_selected_index;
   } else if (name === 'submit_practice_session_once') {
