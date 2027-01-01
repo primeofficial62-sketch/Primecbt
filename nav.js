@@ -46,9 +46,9 @@
     burger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
   };
 
-  const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Learn', I.materials], ['community.html', 'Community', I.community], ['profile.html', 'Profile', I.profile]];
+  const BOTTOM = [['home.html', 'Home', I.home], ['practice.html', 'Practice', I.practice], ['materials.html', 'Materials', I.materials], ['community.html', 'Community', I.community], ['profile.html', 'Profile', I.profile]];
   // One canonical desktop drawer for every student-facing section.
-  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['my-courses.html', 'My Courses'], ['materials.html', 'Learn'], ['community.html', 'Community'], ['my-study-plan.html', 'Study Plan'], ['profile.html', 'Profile']];
+  const SIDE = [['home.html', 'Home'], ['practice.html', 'Practice'], ['my-courses.html', 'My Courses'], ['materials.html', 'Materials'], ['community.html', 'Community'], ['my-study-plan.html', 'Study Plan'], ['profile.html', 'Profile']];
 
   const pathLeaf = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   // Cloudflare serves clean extensionless routes such as /community; normalise
