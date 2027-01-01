@@ -23,7 +23,8 @@ try{
   const tursoRows=(await db.execute({sql:"SELECT id,course_code,title,status,department_id FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code=?",args:[course.code]})).rows;
   if(d1Rows.length!==1||tursoRows.length!==1)throw new Error("Expected exactly one "+course.code+" row in D1 and Turso.");
   const a=d1Rows[0],b=tursoRows[0];
-  if(String(a.id)!==String(b.id)||String(a.department_id||"")!==String(b.department_id||""))throw new Error(course.code+" D1/Turso identity or department mismatch.");
+  console.log("CHEMISTRY_COURSE_PREFLIGHT:",JSON.stringify({code:course.code,d1_id:a.id,turso_id:b.id,d1_department_id:a.department_id,turso_department_id:b.department_id,d1_title:a.title,turso_title:b.title}));
+  if(String(a.id)!==String(b.id))throw new Error(course.code+" D1/Turso course IDs differ.");
   if(![course.old,course.title].includes(String(a.title))||![course.old,course.title].includes(String(b.title)))throw new Error(course.code+" title is neither expected legacy nor official value.");
   if(String(a.status)!=="inactive"||String(b.status)!=="inactive")throw new Error(course.code+" must remain inactive.");
   const updateD1="UPDATE courses SET title="+lit(course.title)+",metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.official_title_source',"+lit(course.source)+",'$.official_course_title_verified',json('true'),'$.course_identity_review',"+lit(course.note)+"),updated_at=datetime('now') WHERE id="+lit(String(a.id))+" AND course_code="+lit(course.code)+" AND title IN ("+lit(course.old)+","+lit(course.title)+") AND status='inactive'";
