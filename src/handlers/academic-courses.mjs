@@ -116,10 +116,21 @@ export async function handleAcademicCourses(request, env) {
       })) });
     }
 
-    const result = await client.execute({
-      sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.status IN ('active','inactive') AND i.status='active' ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
-      args: []
-    });
+    let result;
+    try {
+      result = await client.execute({
+        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.status IN ('active','inactive') AND i.status='active' ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
+        args: []
+      });
+    } catch (error) {
+      // Institution status is descriptive metadata, not a prerequisite for
+      // browsing an existing course record. Fall back to the course catalogue.
+      console.warn("PRIME institution-filtered course catalogue unavailable; using course records:", error?.message || String(error));
+      result = await client.execute({
+        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json FROM courses c WHERE c.status IN ('active','inactive') ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
+        args: []
+      });
+    }
     const allRows = result.rows.map(row => Object.fromEntries(Object.entries(row)));
     const courseIds = allRows.map(row => String(row.id));
     const eligible = await eligibleCourseIds(client, courseIds);
