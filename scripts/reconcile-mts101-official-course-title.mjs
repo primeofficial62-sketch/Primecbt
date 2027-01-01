@@ -29,8 +29,9 @@ try {
   if (d1Rows.length !== 1 || tursoRows.length !== 1) throw new Error("Expected exactly one MTS 101 row in D1 and Turso.");
   const a = d1Rows[0], b = tursoRows[0];
   if (String(a.id) !== String(b.id)) throw new Error("D1/Turso MTS 101 IDs differ.");
-  if (String(a.title) !== "Algebra and Trigonometry" || String(b.title) !== "Algebra and Trigonometry") {
-    throw new Error("MTS 101 title is not the expected legacy value; no write performed.");
+  if (![ "Algebra and Trigonometry", "Algebra" ].includes(String(a.title)) ||
+      ![ "Algebra and Trigonometry", "Algebra" ].includes(String(b.title))) {
+    throw new Error("MTS 101 title is neither the expected legacy nor reconciled value.");
   }
   if (String(a.status) !== "inactive" || String(b.status) !== "inactive") {
     throw new Error("MTS 101 is not inactive in both stores; no write performed.");
@@ -79,7 +80,10 @@ try {
   if (d1Mts105.length !== 1 || tursoMts105.length !== 1) throw new Error("Expected exactly one MTS 105 row in D1 and Turso.");
   const m105a = d1Mts105[0], m105b = tursoMts105[0];
   if (String(m105a.id) !== String(m105b.id)) throw new Error("D1/Turso MTS 105 IDs differ.");
-  if (String(m105a.title) !== "Set Theory" || String(m105b.title) !== "Set Theory") throw new Error("MTS 105 title is not the expected legacy value; no MTS 105 write performed.");
+  if (![ "Set Theory", "Algebra and Trigonometry for Biological Sciences" ].includes(String(m105a.title)) ||
+      ![ "Set Theory", "Algebra and Trigonometry for Biological Sciences" ].includes(String(m105b.title))) {
+    throw new Error("MTS 105 title is neither the expected legacy nor reconciled value.");
+  }
   if (String(m105a.status) !== "inactive" || String(m105b.status) !== "inactive") throw new Error("MTS 105 is not inactive in both stores; no MTS 105 write performed.");
   const mts105Note = "Official FUNAAB MTS 105 synopsis identifies the course as Algebra and Trigonometry for Biological Sciences. Set theory is one of the listed topics, not the course title. Keep course inactive pending programme/offering and learning-content verification.";
   const mts105Source = "https://funaab.edu.ng/mts-105-course-synopsis/";
