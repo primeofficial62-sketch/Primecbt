@@ -94,6 +94,9 @@ try {
   );
   const eligibleCourses = courseResult.rows.filter(course => String(course.status) === "active" && String(course.institution_status) === "active");
   console.log("TURSO_COURSES_TOTAL:", courseResult.rows.length);
+  console.log("TURSO_COURSE_STATUS_COUNTS:", JSON.stringify(Object.fromEntries([...new Set(courseResult.rows.map(row => String(row.status || "null")))].map(status => [status, courseResult.rows.filter(row => String(row.status || "null") === status).length]))));
+  console.log("TURSO_INSTITUTION_STATUS_COUNTS:", JSON.stringify(Object.fromEntries([...new Set(courseResult.rows.map(row => String(row.institution_status || "null")))].map(status => [status, courseResult.rows.filter(row => String(row.institution_status || "null") === status).length]))));
+  console.log("TURSO_COURSE_SAMPLE:", JSON.stringify(courseResult.rows.slice(0, 12).map(row => ({ course_code: row.course_code, course_status: row.status, institution_status: row.institution_status }))));
   console.log("TURSO_ACTIVE_COURSES_WITH_ACTIVE_INSTITUTION:", eligibleCourses.length);
   console.log("TURSO_ACTIVE_COURSE_CODES:", JSON.stringify([...new Set(eligibleCourses.map(course => String(course.course_code || "")))].sort()));
   const normalizeCode = value => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
