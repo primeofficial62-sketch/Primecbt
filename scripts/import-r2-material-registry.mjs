@@ -90,11 +90,15 @@ try {
   // guesses that do not resolve to exactly one active Turso course stay pending
   // for admin review; duplicate objects are never promoted.
   const courseResult = await client.execute(
-    "SELECT c.id,c.course_code FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.status='active' AND i.status='active'"
+    "SELECT c.id,c.course_code,c.status,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id"
   );
+  const eligibleCourses = courseResult.rows.filter(course => String(course.status) === "active" && String(course.institution_status) === "active");
+  console.log("TURSO_COURSES_TOTAL:", courseResult.rows.length);
+  console.log("TURSO_ACTIVE_COURSES_WITH_ACTIVE_INSTITUTION:", eligibleCourses.length);
+  console.log("TURSO_ACTIVE_COURSE_CODES:", JSON.stringify([...new Set(eligibleCourses.map(course => String(course.course_code || "")))].sort()));
   const normalizeCode = value => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const coursesByCode = new Map();
-  for (const course of courseResult.rows) {
+  for (const course of eligibleCourses) {
     const code = normalizeCode(course.course_code);
     if (!code) continue;
     const matches = coursesByCode.get(code) || [];
