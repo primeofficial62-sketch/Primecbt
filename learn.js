@@ -143,24 +143,9 @@ async function getLocalCachedValue(namespace,key,loader,ttlMs,ownerId){
  return result.value;
 }
 async function loadStudentCourseScope(){
- savedCourseIds=new Set();savedCourseKeys=new Set();courseScopeReady=false;
- try{
-  const selection=await db.from('student_department_courses').select('course_id').eq('user_id',user.id);
-  if(selection.error)throw selection.error;
-  const departmentIds=[...new Set((selection.data||[]).map(row=>row.course_id).filter(Boolean).map(String))];
-  if(!departmentIds.length){courseScopeReady=true;courseScope='all';return;}
-  const details=await db.from('department_courses').select('id,course_id,course_code,course_code_key,course_title').in('id',departmentIds);
-  if(details.error)throw details.error;
-  (details.data||[]).forEach(row=>{
-   if(row.course_id)savedCourseIds.add(String(row.course_id));
-   [row.course_code_key,row.course_code,row.course_title].forEach(value=>{const key=normalCourseKey(value);if(key)savedCourseKeys.add(key);});
-  });
-  courseScopeReady=true;courseScope=savedCourseIds.size||savedCourseKeys.size?'saved':'all';
- }catch(error){
-  // Course selection is optional: a failed lookup must never hide the catalogue.
-  console.warn('Materials course selection unavailable; showing all courses.',error);
+  // Course selection is managed by the new D1 API. Materials deliberately shows
+  // every course offered to the student's programme across all six levels.
   savedCourseIds=new Set();savedCourseKeys=new Set();courseScopeReady=false;courseScope='all';
- }
 }
 function renderCourses(){
  const q=$('searchInput').value.trim().toLowerCase();
@@ -194,7 +179,7 @@ function renderCourses(){
   card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};
  });
 }
-function openLevel(n){pdfExtractionRun++;currentLevel=n;selectedCourse=null;selectedTopic=null;courseScopeTouched=false;courseScope='saved';levelCourses=courses.filter(c=>levelOf(c)===n);renderCourses();show('learnCourses');window.scrollTo(0,0);}
+function openLevel(n){pdfExtractionRun++;currentLevel=n;selectedCourse=null;selectedTopic=null;courseScopeTouched=false;courseScope='saved';levelCourses=courses.filter(c=>(Array.isArray(c.offering_levels)&&c.offering_levels.length?c.offering_levels.includes(String(n)):levelOf(c)===n));renderCourses();show('learnCourses');window.scrollTo(0,0);}
 
 function topicKey(value){return String(value||'').toLowerCase().replace(/&/g,' and ').replace(/^the /,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').map(w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ');}
 let pdfJsLoadPromise=null;
@@ -331,7 +316,8 @@ async function getCourseMaterialsCatalog(ownerId){
     id:String(item.id),title:String(item.title||'PDF learning resource'),course:String(item.course||''),
     file_url:String(item.file_url||''),file_type:String(item.file_type||'application/pdf'),
     category:'PDF',topic:'',created_at:item.created_at||null,
-    course_code_candidates:Array.isArray(item.course_code_candidates)?item.course_code_candidates:[]
+    course_code_candidates:Array.isArray(item.course_code_candidates)?item.course_code_candidates:[],
+     review_status:String(item.review_status||'mapped')
    }));
    if(String(user?.id||'')===ownerId)materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data};
    return {data,error:null};
@@ -432,7 +418,45 @@ async function refreshMergedCourseTopics(extraRows=[],expectedCourseId=null){
  localStorage.setItem(topicCacheKey(targetCourse),JSON.stringify({topics,departmentCourse}));
  renderTopics();
 }
-async function openCourse(id,options={}){pdfExtractionRun++;selectedCourse=courses.find(c=>String(c.id)===String(id));if(!selectedCourse)return;selectedTopic=null;show('learnTopics',options);scrollLearnToTop();loadCoursePdfMaterials();$('learnTopicHeading').textContent='Topics';$('learnTopicIntro').textContent=[selectedCourse.code,selectedCourse.title].filter(Boolean).join(' · ')+' — choose a topic to open its complete lesson.';const cached=localStorage.getItem(topicCacheKey(selectedCourse));if(cached){try{const v=JSON.parse(cached);topics=v.topics||[];departmentCourse=v.departmentCourse||null;renderTopics();}catch(_){$('learnTopicGrid').innerHTML='<div class="learn-status">Loading topics…</div>';}}else $('learnTopicGrid').innerHTML='<div class="learn-status">Loading topics…</div>';try{const [d,p]=await Promise.all([db.from('department_courses').select('id,course_id,course_code,course_title,level,department_key,department,semester').eq('course_id',selectedCourse.id),db.from('profiles').select('department').eq('id',user.id).maybeSingle()]);if(d.error)throw d.error;const rows=d.data||[],dept=String(p.data?.department||'').trim().toLowerCase();departmentCourse=rows.find(x=>String(x.department_key||x.department||'').trim().toLowerCase()===dept)||rows[0]||null;let fresh=[];if(departmentCourse){const t=await db.from('learning_topics').select('id,title,description,sort_order').eq('department_course_id',departmentCourse.id).eq('status','published').order('sort_order',{ascending:true});if(t.error)throw t.error;fresh=(t.data||[]).map(x=>({...x,source:'lesson'}));}let sourceRows=[];const merged=await db.rpc('get_course_topics_catalog',{p_code:selectedCourse.code||selectedCourse.title});if(merged.error)throw merged.error;sourceRows=(merged.data||[]).map(x=>({id:x.topic_key||x.topic,title:x.topic,subtopics:Array.isArray(x.subtopics)?x.subtopics:[],description:Number(x.question_count)>0?Number(x.question_count)+' practice questions · complete lesson available':(Number(x.material_count)>0?'From '+Number(x.material_count)+' PDF material(s)':'Open detailed lesson, examples and revision notes'),source:'pdf'}));topics=mergeCourseTopicRows(['AGR207','FRM211'].includes(normalCourseKey(selectedCourse.code||selectedCourse.title))?[]:fresh,sourceRows);localStorage.setItem(topicCacheKey(selectedCourse),JSON.stringify({topics,departmentCourse}));renderTopics();scrollLearnToTop();}catch(e){if(!cached){const box=$('learnTopicGrid');box.replaceChildren();const status=document.createElement('div');status.className='learn-status';status.textContent='Could not load topics. '+String(e.message||'Please try again.');const retry=document.createElement('button');retry.type='button';retry.className='state-btn';retry.textContent='Try again';retry.addEventListener('click',()=>openCourse(String(selectedCourse.id)));status.append(retry);box.append(status);}}}
+async function openCourse(id,options={}){
+  pdfExtractionRun++;
+  selectedCourse=courses.find(c=>String(c.id)===String(id));
+  if(!selectedCourse)return;
+  selectedTopic=null;departmentCourse=null;topics=[];
+  show('learnTopics',options);scrollLearnToTop();loadCoursePdfMaterials();
+  $('learnTopicHeading').textContent='Topics';
+  $('learnTopicIntro').textContent=[selectedCourse.code,selectedCourse.title].filter(Boolean).join(' · ')+' — course topics and PDF resources.';
+  $('learnTopicGrid').innerHTML='<div class="learn-status">Loading course topics…</div>';
+  const courseId=String(selectedCourse.id);
+  try{
+    const response=await fetch('/api/academic-courses?scope=materials&course_id='+encodeURIComponent(courseId),{
+      method:'GET',headers:{Authorization:'Bearer '+session.access_token},credentials:'same-origin',cache:'no-store'
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(payload.error||'Course topics could not be loaded.');
+    if(String(selectedCourse?.id)!==courseId)return;
+    topics=(Array.isArray(payload.topics)?payload.topics:[]).map(topic=>({
+      id:String(topic.id),title:String(topic.topic||topic.title||'').trim(),
+      description:String(topic.description||''),
+      subtopics:(Array.isArray(topic.subtopics)?topic.subtopics:[]).map(sub=>String(sub.title||'').trim()).filter(Boolean),
+      source:'pdf'
+    })).filter(topic=>topic.title);
+    localStorage.setItem(topicCacheKey(selectedCourse),JSON.stringify({topics,departmentCourse:null}));
+    renderTopics();
+    if(!topics.length){
+      const note=document.createElement('p');note.className='learn-status';
+      note.textContent='No topics have been published for this course yet. Available course PDFs are listed above and can be opened while topics are being prepared.';
+      $('learnTopicGrid').prepend(note);
+    }
+    scrollLearnToTop();
+  }catch(error){
+    const box=$('learnTopicGrid');box.replaceChildren();
+    const status=document.createElement('div');status.className='learn-status';
+    status.textContent='Could not load topics. '+String(error.message||'Please try again.');
+    const retry=document.createElement('button');retry.type='button';retry.className='state-btn';retry.textContent='Try again';
+    retry.addEventListener('click',()=>openCourse(courseId));status.append(retry);box.append(status);
+  }
+}
 function renderTopics(){const q=$('searchInput').value.trim().toLowerCase(),a=topics.filter(t=>(t.title+' '+(t.description||'')+' '+(t.subtopics||[]).join(' ')).toLowerCase().includes(q));$('learnTopicCount').textContent=a.length+' main topics';$('learnTopicGrid').innerHTML=a.length?a.map((t,i)=>'<article class="learn-choice-card learn-topic-card" data-open-topic="'+esc(t.id)+'" role="button" tabindex="0" aria-label="Open '+esc(t.title)+' lesson"><span class="learn-choice-icon topic-number" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h7a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H3z"/><path d="M21 5h-7a3 3 0 0 0-1 0v15a3 3 0 0 1 3-3h5z"/></svg><b>'+String(i+1).padStart(2,'0')+'</b></span><span class="learn-choice-copy"><strong>'+esc(t.title)+'</strong><small>'+esc(t.description||'Open detailed lesson, examples and revision notes')+'</small>'+(t.subtopics?.length?'<details class="learn-topic-subtopic-details"><summary>View '+t.subtopics.length+' subtopics</summary><ul>'+t.subtopics.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul></details>':'')+'</span></article>').join(''):'<div class="learn-status">No main topics have been published or registered for this course yet.</div>';document.querySelectorAll('[data-open-topic]').forEach(card=>{const open=()=>openTopic(card.dataset.openTopic);card.querySelectorAll('.learn-topic-subtopic-details').forEach(details=>details.addEventListener('click',event=>event.stopPropagation()));card.onclick=open;card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};});}
 function makeLessonParts(){
 const base='Create a rigorous, detailed university-level teaching chapter for this exact course topic. Teach for genuine understanding, not a short summary. Explain technical terms, build ideas from foundations to advanced understanding, use clear Markdown headings, and never invent course-specific facts. Include relevant equations with units and derivations. Write all mathematics as valid LaTeX: use $...$ for inline equations and \\[...\\] on separate lines for display equations, including fractions, exponents, subscripts, roots, matrices, summations and chemical equations. Do not write mathematical formulas as ordinary prose. Use proper GitHub-flavoured Markdown tables with a header row and separator row whenever tabular comparison or data presentation improves understanding. Where an accurate scientific, anatomical, biological, chemical, physical or process illustration is genuinely needed to teach the concept, insert a standalone marker in this exact format: [[PRIME_IMAGE: detailed description of the visual to generate]]. Use no more than two essential images per complete lesson. Do not replace a necessary visual with ASCII art or a text-only description. Keep generated images free of labels and lettering; explain the illustration in the surrounding lesson. Use realistic examples. Course: '+selectedCourse.code+' — '+selectedCourse.title+'. Academic level: '+currentLevel+' level. Topic: '+selectedTopic.title+'. Topic description: '+(selectedTopic.description||'Not supplied')+'. Required subtopics to cover within this main topic: '+((selectedTopic.subtopics||[]).join('; ')||'No separately listed subtopics')+'. Teach these as sections of this main topic; do not create separate course-level topics for them.';
@@ -618,6 +642,34 @@ $('learnAskForm').addEventListener('submit',async e=>{
 $('learnClearChat').onclick=()=>{chatHistory=[];answerText='';$('learnChat').innerHTML='<p class="course-library-intro">Conversation cleared. Ask another question about this lesson.</p>';};
 $('learnBackLevels').onclick=()=>{if(history.state?.primeMaterialsRoute)history.back();else{show('learnLevels',{historyMode:'none'});renderLevels();}};$('learnCourseScopeTabs').addEventListener('click',event=>{const button=event.target.closest('[data-learn-course-scope]');if(!button)return;courseScope=button.dataset.learnCourseScope;courseScopeTouched=true;renderCourses();});$('learnBackCourses').onclick=()=>{pdfExtractionRun++;if(history.state?.primeMaterialsRoute)history.back();else{show('learnCourses',{historyMode:'none'});renderCourses();}};$('learnBackTopics').onclick=()=>{if(history.state?.primeMaterialsRoute)history.back();else{show('learnTopics',{historyMode:'none'});renderTopics();}};
 $('searchInput').addEventListener('input',()=>{if(!$('learnCourses').hidden){renderCourses();loadGeneralPdfMaterials();}else if(!$('learnTopics').hidden){renderTopics();renderCoursePdfMaterials();}else if(!$('learnLevels').hidden){renderLevels();loadGeneralPdfMaterials();}});
-async function init(){if(!window.supabase?.createClient)throw new Error('The learning service did not load. Check your connection and tap Try again.');db=(window.PrimeAuth&&window.PrimeAuth.client)||window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);const x=await db.auth.getSession();session=x.data.session;if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}user=session.user;learnResourcesAllowed=true;const accessTasks=Promise.all([db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_summaries'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_ai_flashcards'}),db.rpc('prime_premium_feature_allowed',{p_feature_key:'learn_audio_learning'})]);const scopeTask=loadStudentCourseScope();const [access]=await Promise.all([accessTasks,scopeTask]);const [summaryAccess,flashcardAccess,audioAccess]=access;if(!summaryAccess.error&&summaryAccess.data===true)$('learnSummaryToolPanel').hidden=false;if(!flashcardAccess.error&&flashcardAccess.data===true)$('learnFlashcardToolPanel').hidden=false;learnAudioAllowed=!audioAccess.error&&audioAccess.data===true;learnAudioCheckError=audioAccess.error?.message||'';if(learnAudioAllowed)['learnListen','learnPause','learnStop'].forEach(id=>$(id).hidden=false);courses=[];renderLevels();await loadGeneralPdfMaterials();const route=routeFromUrl();if(route.courseId){const c=courses.find(v=>String(v.id)===String(route.courseId));if(c)route.level=levelOf(c)||route.level;else route.courseId=null;}if(!history.state?.primeMaterialsRoute)seedLearnHistory(route);await restoreLearnRoute(route);}
+async function init(){
+  db=window.PrimeAuth?.client||null;
+  if(!db?.auth?.getSession)throw new Error('The shared PRIME CBT sign-in service did not load. Please retry.');
+  const x=await db.auth.getSession();
+  if(x.error)throw x.error;
+  session=x.data?.session||null;
+  if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}
+  user=session.user;learnResourcesAllowed=true;
+  // Premium lesson tools remain hidden until their entitlement API is migrated to D1.
+  $('learnSummaryToolPanel').hidden=true;$('learnFlashcardToolPanel').hidden=true;
+  ['learnListen','learnPause','learnStop'].forEach(id=>$(id).hidden=true);
+  await loadStudentCourseScope();
+  const response=await fetch('/api/academic-courses?scope=materials',{
+    method:'GET',headers:{Authorization:'Bearer '+session.access_token},credentials:'same-origin',cache:'no-store'
+  });
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.error||'The academic course catalogue could not be loaded.');
+  courses=(Array.isArray(payload.courses)?payload.courses:[]).map(course=>({
+    id:String(course.id),code:String(course.code||''),title:String(course.title||course.code||'Untitled course'),
+    description:String(course.description||''),status:String(course.status||'inactive'),
+    offering_levels:Array.isArray(course.offering_levels)?course.offering_levels.map(String):[]
+  }));
+  if(!courses.length)throw new Error('No courses are currently offered to your programme. Please contact support.');
+  renderLevels();await loadGeneralPdfMaterials();
+  const route=routeFromUrl();
+  if(route.courseId){const c=courses.find(v=>String(v.id)===String(route.courseId));if(c)route.level=levelOf(c)||route.level;else route.courseId=null;}
+  if(!history.state?.primeMaterialsRoute)seedLearnHistory(route);
+  await restoreLearnRoute(route);
+}
 try{await init();}catch(e){console.error('PRIME Materials failed to initialise:',e);['learnCourses','learnTopics','learnReaderSection'].forEach(id=>$(id).hidden=true);$('learnLevels').hidden=false;$('learnLevelGrid').innerHTML='<div class="learn-load-error"><span class="learn-load-error-icon" aria-hidden="true">!</span><strong>Materials could not load</strong><p>'+esc(e.message||'Please check your connection and try again.')+'</p><button type="button" id="learnRetryLoad">Try again</button></div>';$('learnRetryLoad').onclick=()=>location.reload();}
 })();
