@@ -664,6 +664,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     history.replaceState({ ...(history.state || {}), primePracticeRoute: { section: 'practice', level: practiceLevelParam, courseId: courseIdParam || courseIdsParam[0] || null, screen: 'setup' } }, '', location.href);
     const topicParam = (params.get('course') || params.get('topic') || '').trim();
     const topicKeyParam = (params.get('topicKey') || '').trim();
+    const subtopicKeyParam = (params.get('subtopicKey') || '').trim();
     const topicNameParam = (params.get('topicName') || '').trim();
     const sourceMode = (params.get('mode') || '').trim();   // e.g. "Quick Practice", "Mock Exam"
 
@@ -785,6 +786,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       if (mode === 'topic') {
         if (!topicKeyParam) throw new Error('Choose a topic from the Materials page first.');
         query.set('topic_id', topicKeyParam);
+        if (subtopicKeyParam) query.set('subtopic_id', subtopicKeyParam);
       }
       const payload = await fetchAcademicApi('/api/practice-questions?' + query.toString());
       state.maxQ = Math.max(1, Number(payload.limit) || 10);
@@ -1123,6 +1125,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         out.set('ids', [...shuffle(hit), ...shuffle(rest)].slice(0, state.count).join(','));
         out.set('byIds', '1');
         out.set('topicKey', topicKeyParam);
+        if (subtopicKeyParam) out.set('subtopicKey', subtopicKeyParam);
         out.set('topicName', topicNameParam);
       }
       if (sourceMode) out.set('source', sourceMode);
