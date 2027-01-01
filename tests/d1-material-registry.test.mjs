@@ -28,6 +28,8 @@ test("R2 registry import is additive and validates the source objects first", ()
   assert.ok(script.includes("R2 ETag mismatch"));
   assert.ok(script.includes("Duplicate link"));
   assert.ok(script.includes("MATERIAL_REGISTRY_PREFLIGHT: PASS"));
+  assert.ok(script.includes("updated_at is generated independently by D1 and Turso"));
+  assert.ok(!script.includes('"created_at","updated_at"'));
 });
 
 test("material registry import runs only after a successful deploy or explicit manual apply", () => {
