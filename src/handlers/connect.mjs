@@ -74,8 +74,10 @@ export async function handleConnect(request,env){
   if(action==="join_group"){
    const id=String(body.group_id||"");if(!validId(id))throw new HttpError(400,"Invalid group.");
    const group=await db.prepare("SELECT id,visibility,is_active FROM connect_groups WHERE id=?").bind(id).first();
-   if(!group||!group.is_active||group.visibility!=="public")throw new HttpError(404,"This public group is unavailable.");
-   await db.prepare("INSERT INTO connect_group_members(group_id,user_id) VALUES(?,?) ON CONFLICT(group_id,user_id) DO NOTHING").bind(id,uid).run();
+   if(!group||!group.is_active)throw new HttpError(404,"This group is unavailable.");
+   const existing=await isMember(db,id,uid);
+   if(!existing&&group.visibility!=="public")throw new HttpError(404,"This private group is unavailable.");
+   if(!existing)await db.prepare("INSERT INTO connect_group_members(group_id,user_id) VALUES(?,?)").bind(id,uid).run();
    return json({ok:true});
   }
   if(action==="leave_group"){
@@ -96,9 +98,15 @@ export async function handleConnect(request,env){
    const rows=await db.prepare("SELECT id,group_id,author_id,body,attachment_path,reply_to_id,edited_at,created_at FROM connect_group_messages WHERE group_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100").bind(gid).all();
    return json({data:(rows.results||[]).reverse()});
   }
+  if(action==="can_message_user"){
+   const other=String(body.other_user_id||"");if(!validId(other)||other===uid)throw new HttpError(400,"Invalid conversation participant.");
+   const blocked=await db.prepare("SELECT 1 FROM connect_user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(uid,other,other,uid).first();
+   return json({can_message:!blocked});
+  }
   if(action==="list_dm_messages"||action==="send_dm_message"){
    const other=String(body.other_user_id||"");if(!validId(other)||other===uid)throw new HttpError(400,"Invalid conversation participant.");
    const [a,b]=[uid,other].sort();
+   const blocked=await db.prepare("SELECT 1 FROM connect_user_blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)").bind(uid,other,other,uid).first();if(blocked)throw new HttpError(403,"Private messaging is unavailable between these accounts.");
    let conversation=await db.prepare("SELECT id FROM connect_dm_conversations WHERE user_a=? AND user_b=?").bind(a,b).first();
    if(!conversation&&action==="send_dm_message"){const id=uuid();await db.prepare("INSERT INTO connect_dm_conversations(id,user_a,user_b) VALUES(?,?,?)").bind(id,a,b).run();conversation={id};}
    if(!conversation)return json({data:[]});
