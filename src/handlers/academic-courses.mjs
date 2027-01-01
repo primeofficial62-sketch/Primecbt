@@ -89,7 +89,7 @@ export async function handleAcademicCourses(request, env) {
           args: [courseId, courseId]
         }),
         client.execute({
-          sql: "SELECT s.id,s.topic_id,s.title,s.description,s.sort_order,COUNT(DISTINCT q.id) AS question_count FROM topic_subtopics s JOIN course_topics t ON t.id=s.topic_id AND t.course_id=? AND t.status='published' LEFT JOIN questions q ON q.subtopic_id=s.id AND q.course_id=? AND q.status='published' JOIN question_sets qs ON qs.course_id=q.course_id AND qs.status='published' LEFT JOIN question_set_items qi ON qi.question_set_id=qs.id AND qi.question_id=q.id WHERE s.status='published' GROUP BY s.id,s.topic_id,s.title,s.description,s.sort_order ORDER BY s.sort_order,s.title",
+          sql: "SELECT s.id,s.topic_id,s.title,s.description,s.sort_order,(SELECT COUNT(DISTINCT q.id) FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.subtopic_id=s.id AND q.course_id=? AND q.status='published' AND qs.status='published') AS question_count FROM topic_subtopics s JOIN course_topics t ON t.id=s.topic_id AND t.course_id=? AND t.status='published' WHERE s.status='published' ORDER BY s.sort_order,s.title",
           args: [courseId, courseId]
         })
       ]);
