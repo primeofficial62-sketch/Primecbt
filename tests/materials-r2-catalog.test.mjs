@@ -11,10 +11,11 @@ test("student Materials catalogue reads reviewed Turso-mapped PDFs and signs R2 
   assert.ok(index.includes('incomingUrl.pathname === "/api/materials"'));
   assert.ok(handler.includes("FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id"));
   assert.ok(handler.includes("WHERE m.status='mapped'"));
-  assert.ok(/requestedId\s*\?\s*"AND m\.id=\?\s*"\s*:\s*""/.test(handler));
+  assert.ok(handler.includes('+(requestedId?"AND m.id=? ":"")+"ORDER BY'));
+  assert.ok(handler.includes("args:requestedId?[requestedId]:[]"));
   assert.match(handler, /return json\(\{\s*ok:\s*true,\s*material:\s*materials\[0\]\s*\}\)/);
   assert.match(handler, /course:\s*String\(row\.course_code\s*\|\|\s*""\)/);
-  assert.ok(handler.includes('crypto.createHmac("sha256", secret)'));
+  assert.match(handler, /crypto\.createHmac\("sha256",\s*secret\)/);
   assert.ok(handler.includes('"read|" + key'));
   assert.ok(handler.includes("safeCourseMaterialKey"));
   assert.ok(handler.includes("TURSO_DATABASE_URL"));
