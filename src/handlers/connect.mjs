@@ -15,6 +15,7 @@ async function authenticate(request,env){
  return user;
 }
 const uuid=()=>crypto.randomUUID();
+const sha256Hex=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))).map(x=>x.toString(16).padStart(2,"0")).join("");
 const validId=v=>/^[0-9a-f-]{36}$/i.test(String(v||""));
 async function isMember(db,groupId,userId){
  return !!(await db.prepare("SELECT 1 FROM connect_group_members WHERE group_id=? AND user_id=?").bind(groupId,userId).first());
@@ -138,6 +139,15 @@ export async function handleConnect(request,env){
    const pollId=String(body.poll_id||"");const poll=await db.prepare("SELECT p.*,m.group_id FROM connect_group_polls p JOIN connect_group_messages m ON m.poll_id=p.id WHERE p.id=? LIMIT 1").bind(pollId).first();if(!poll||!(await isMember(db,poll.group_id,uid)))throw new HttpError(404,"Poll unavailable.");if(poll.closes_at&&new Date(poll.closes_at)<=new Date())throw new HttpError(403,"This poll is closed.");
    const options=JSON.parse(poll.options_json),chosen=Array.isArray(body.option_indices)?[...new Set(body.option_indices.map(Number))]:[];if(!chosen.length||chosen.some(x=>!Number.isInteger(x)||x<0||x>=options.length)||(!poll.multiple_allowed&&chosen.length!==1))throw new HttpError(400,"Choose valid poll options.");
    await db.prepare("DELETE FROM connect_group_poll_votes WHERE poll_id=? AND user_id=?").bind(pollId,uid).run();await db.batch(chosen.map(index=>db.prepare("INSERT INTO connect_group_poll_votes(poll_id,user_id,option_index) VALUES(?,?,?)").bind(pollId,uid,index)));return json({ok:true});
+  }
+  if(action==="create_invite"){
+   const gid=String(body.group_id||"");if(!validId(gid)||!(await isMember(db,gid,uid)))throw new HttpError(403,"Group membership required.");const member=await db.prepare("SELECT role FROM connect_group_members WHERE group_id=? AND user_id=?").bind(gid,uid).first();const group=await db.prepare("SELECT allow_member_invites FROM connect_groups WHERE id=?").bind(gid).first();if(!["owner","admin","moderator"].includes(member.role)&&!group?.allow_member_invites)throw new HttpError(403,"You cannot create invitations for this group.");const token=Array.from(crypto.getRandomValues(new Uint8Array(32))).map(x=>x.toString(16).padStart(2,"0")).join("");const days=Math.max(0,Math.min(365,Number(body.expires_in_days)||0));const expires=days?new Date(Date.now()+days*86400000).toISOString():null;await db.prepare("INSERT INTO connect_group_invites(id,group_id,token_hash,created_by,expires_at,max_uses) VALUES(?,?,?,?,?,?)").bind(uuid(),gid,await sha256Hex(token),uid,expires,body.max_uses?Math.max(1,Number(body.max_uses)):null).run();return json({token,expires_at:expires},201);
+  }
+  if(action==="revoke_invites"){
+   const gid=String(body.group_id||"");const member=await db.prepare("SELECT role FROM connect_group_members WHERE group_id=? AND user_id=?").bind(gid,uid).first();if(!member||!["owner","admin","moderator"].includes(member.role))throw new HttpError(403,"Only group administrators can revoke invitations.");await db.prepare("UPDATE connect_group_invites SET revoked_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE group_id=? AND revoked_at IS NULL").bind(gid).run();return json({ok:true});
+  }
+  if(action==="preview_invite"||action==="accept_invite"){
+   const token=String(body.token||"");if(token.length<32||token.length>128)throw new HttpError(404,"Invitation is invalid or expired.");const invite=await db.prepare("SELECT i.id,i.group_id,i.expires_at,i.max_uses,i.use_count,i.revoked_at,g.name,g.description,g.is_active FROM connect_group_invites i JOIN connect_groups g ON g.id=i.group_id WHERE i.token_hash=?").bind(await sha256Hex(token)).first();if(!invite||invite.revoked_at||!invite.is_active||(invite.expires_at&&new Date(invite.expires_at)<=new Date())||(invite.max_uses!==null&&invite.use_count>=invite.max_uses))throw new HttpError(404,"Invitation is invalid or expired.");if(action==="preview_invite")return json({data:{group_id:invite.group_id,name:invite.name,description:invite.description}});await db.prepare("INSERT INTO connect_group_members(group_id,user_id) VALUES(?,?) ON CONFLICT(group_id,user_id) DO NOTHING").bind(invite.group_id,uid).run();await db.prepare("UPDATE connect_group_invites SET use_count=use_count+1 WHERE id=?").bind(invite.id).run();return json({ok:true,group_id:invite.group_id,name:invite.name});
   }
   if(action==="report_message"){
    const messageId=String(body.message_id||"");const reported=String(body.reported_user_id||"");const reason=String(body.reason||"").trim();if(!validId(messageId)||!validId(reported)||reported===uid||reason.length<3)throw new HttpError(400,"A message, student and reason are required.");
