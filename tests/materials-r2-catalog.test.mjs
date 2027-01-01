@@ -5,18 +5,19 @@ import { readFile } from "node:fs/promises";
 const root = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
 
-test("student Materials catalogue reads mapped and unassigned review-ready PDFs from D1 and signs R2 URLs", async () => {
+test("student Materials catalogue reads reviewed Turso-mapped PDFs and signs R2 URLs", async () => {
   const handler = await read("src/handlers/materials-catalog.mjs");
   const index = await read("src/index.mjs");
   assert.ok(index.includes('incomingUrl.pathname === "/api/materials"'));
-  assert.ok(handler.includes("FROM material_registry m LEFT JOIN courses c ON c.id=m.course_id"));
-  assert.ok(handler.includes("WHERE m.status='pending_review'"));
+  assert.ok(handler.includes("FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id"));
+  assert.ok(handler.includes("WHERE m.status='mapped'"));
   assert.ok(handler.includes('requestedId ? "AND m.id=? " : ""'));
   assert.ok(handler.includes("return json({ ok: true, material: materials[0] })"));
   assert.ok(handler.includes("course: String(row.course_code || \"\""));
   assert.ok(handler.includes('crypto.createHmac("sha256", secret)'));
   assert.ok(handler.includes('"read|" + key'));
   assert.ok(handler.includes("safeCourseMaterialKey"));
+  assert.ok(handler.includes("TURSO_DATABASE_URL"));
   assert.doesNotMatch(handler, /INSERT|UPDATE|DELETE FROM/);
 });
 
