@@ -150,12 +150,11 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
 <script src="quota.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script src="/prime-auth.js?v=20270101-turso-practice"></script>
 <script>
 (() => {
 'use strict';
 const CONFIG = {
-  SUPABASE_URL: 'https://ibuqvaqlkpcqqreybiec.supabase.co',
-  SUPABASE_ANON_KEY: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
   loginPage: 'auth.html', setupPage: 'practice-setup.html', resultsPage: 'results.html',
   defaultSecsPerQ: 60, resumeWindowMs: 6 * 3600 * 1000
 };
@@ -225,8 +224,19 @@ const shuffle = (a) => { const r = a.slice(); for (let i = r.length - 1; i > 0; 
 const optText = (o) => (o && typeof o === 'object') ? (o.text ?? o.label ?? '') : String(o ?? '');
 const answered = (q) => S.answers[q.id] !== undefined;
 
-if (!window.supabase) { el.sub.textContent = 'Not connected'; showMessage('Couldn’t load the app', 'Check your connection and refresh the page.', 'Refresh', () => location.reload()); return; }
-const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+if (!window.PrimeAuth || !window.PrimeAuth.client) { el.sub.textContent = 'Not connected'; showMessage('Sign-in connection unavailable', 'Reload the page and try again.', 'Refresh', () => location.reload()); return; }
+const db = window.PrimeAuth.client;
+async function fetchAcademicApi(path) {
+  const { data, error } = await db.auth.getSession();
+  if (error) throw error;
+  const token = data && data.session && data.session.access_token;
+  if (!token) throw new Error('Your sign-in session has expired. Please sign in again.');
+  const response = await fetch(path, { headers: { authorization: 'Bearer ' + token, accept: 'application/json' }, cache: 'no-store' });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || 'Could not connect to the academic database.');
+  return payload;
+}
+let questionReadinessMessage = '';
 
 // Retry only transient transport/server failures. These CBT RPCs are safe to retry:
 // question reads are read-only; session start, feedback, completion and submission
@@ -262,12 +272,17 @@ const clearSaved = () => { try { sessionStorage.removeItem(storeKey()); } catch 
 
 /* ---- data ---- */
 async function resolveCourse() {
-  const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(courseParam) || /^\d+$/.test(courseParam);
-  if (courseParam && isId) { const { data, error } = await db.from('courses').select('id,title,code').eq('id', courseParam).limit(1); if (error) throw error; return data && data[0] || null; }
-  const t = (courseParam || topicParam).trim(); if (!t) return null;
-  const pat = t.replace(/[\\%_]/g, '\\$&').replace(/\*/g, '');
-  for (const col of ['title', 'code']) { const { data, error } = await db.from('courses').select('id,title,code').ilike(col, pat).limit(1); if (error) throw error; if (data && data[0]) return data[0]; }
-  return null;
+  const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(courseParam) || /^\\d+$/.test(courseParam);
+  if (!isId) throw new Error('Choose a course from the Practice catalogue.');
+  const payload = await fetchAcademicApi('/api/academic-courses?course_id=' + encodeURIComponent(courseParam));
+  if (!payload || payload.ok !== true || !payload.course) throw new Error('The selected course could not be loaded from Turso.');
+  return payload.course;
+}
+async function fetchQuestions() {
+  const payload = await fetchAcademicApi('/api/practice-questions?course_id=' + encodeURIComponent(S.course.id) + '&limit=' + encodeURIComponent(Math.min(10, wantCount)));
+  if (!payload || payload.ok !== true) throw new Error(payload && payload.error || 'The question bank could not be checked.');
+  questionReadinessMessage = String(payload.message || '');
+  return Array.isArray(payload.questions) ? payload.questions.filter(valid) : [];
 }
 const valid = (r) => Array.isArray(r.options) && r.options.length >= 2;
 
@@ -772,25 +787,11 @@ async function init() {
     S.user = session.user;
     // Re-check the effective plan on every direct CBT entry. The server repeats
     // these checks when the session starts, feedback is requested and results submit.
-    const { data: premium, error: premiumError } = await rpcWithRetry('premium_access_status');
-    if (premiumError || !premium) throw premiumError || new Error('Could not verify your practice plan.');
-    const features = premium.feature_flags || {};
-    if (kind === 'weak' && features.advanced_practice_modes !== true) {
-      return showMessage('Weak Topics is not available',
-        'This mode is not currently available for this account. Regular practice remains available.',
-        'Back to practice', null, 'practice.html');
-    }
-    // Enforce the same Basic session ceiling in the browser before loading questions.
-    if (features.unlimited_practice !== true) wantCount = Math.min(wantCount, 10);
+    // Conservative Basic cap until the D1 entitlement endpoint is connected.
+    wantCount = Math.min(wantCount, 10);
     db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
     // RETAKE: take the course from the finished session itself, so the link never needs to carry it
-    if (retakeId && !courseParam) {
-      const { data: rt } = await rpcWithRetry('get_retake_questions', { p_session_id: retakeId });
-      if (rt && rt.course_id) {
-        courseParam = String(rt.course_id);
-        el.back.href = CONFIG.setupPage + '?course=' + encodeURIComponent(courseParam) + '&mode=Practice';
-      }
-    }
+    if (retakeId) return showMessage('Retakes are temporarily unavailable', 'Previous attempts are being moved to the D1 practice records service.', 'Back to Practice', null, 'practice.html');
     if (!courseParam && !topicParam) { el.sub.textContent = 'No course selected'; return showMessage('No course selected', 'Choose a course and set up your session first.', 'Set up a session', null, CONFIG.setupPage); }
     S.course = await resolveCourse();
     if (!S.course) { el.sub.textContent = 'Course not found'; return showMessage('Course not found', 'We couldn’t find that course.', 'Set up a session', null, CONFIG.setupPage); }
@@ -798,9 +799,9 @@ async function init() {
     S.attemptId = (saved && saved.attemptId) || newId();   // one id per attempt: refresh / resume never counts twice
     S.qid = (saved && saved.qid) || null;
     S.resultId = (saved && saved.resultId) || null;
-    S.qs = await fetchQuestions(saved);
+    S.qs = await fetchQuestions();
     if (!saved) S.startedAt = Date.now(); // Start elapsed time only after the question set is ready.
-    if (!S.qs.length) { el.title.textContent = S.course.title || 'Practice session'; el.sub.textContent = 'No questions available'; return showMessage('No questions available', 'There aren’t any questions for these settings. Go back and adjust them.', 'Back to setup', null, el.back.href); }
+    if (!S.qs.length) { el.title.textContent = S.course.title || 'Practice session'; el.sub.textContent = 'Questions not ready'; return showMessage('Practice is not ready yet', questionReadinessMessage || 'There are no reviewed and published questions for this course yet.', 'Back to setup', null, el.back.href); }
     // Topic attempts are reserved when the exam opens, not after the first answer,
     // so a student who has exhausted today's allowance never enters a dead-end exam.
     if (qMode === 'topic' && !S.qid && !(await ensureSession())) return;
