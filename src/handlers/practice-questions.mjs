@@ -42,6 +42,7 @@ async function ensureDurableSession(env, row, user) {
       const selected=answers[snapshot[position].id]?.selected_index;
       if (Number.isInteger(selected)) await durableSession(env,row.id,"/session/answer",{owner_id:user.id,attempt_id:row.id,question_index:position,answer:selected});
     }
+    if (Number(row.current_position)>0) await durableSession(env,row.id,"/session/navigate",{owner_id:user.id,attempt_id:row.id,current_position:Number(row.current_position)});
     return durableSession(env,row.id,"/session/get",{owner_id:user.id,attempt_id:row.id});
   }
 }
