@@ -53,7 +53,9 @@ test("LIVE opens plans to eligible users and TEST opens plans only to approved t
   assert.match(proUi, /access\.can_manage === true/);
   assert.match(proUi, /access\.premium_mode === 'live'/);
   assert.match(proUi, /access\.premium_mode === 'test'/);
-  assert.match(profile, /premiumGate\.data\.premium_mode === 'test'/);
+  assert.ok(profile.includes("api('/api/dashboard')"));
+  assert.match(profile, /premiumTestShortcut'\)\.hidden = true/);
+  assert.doesNotMatch(profile, /premiumGate|premium_access_status|pro_status\(/);
   assert.match(testPlanSurfaceMigration, /premium_mode=''live'' or \(premium_mode=''test'' and \(is_tester or unlimited_override\)\)/);
   assert.match(premiumPage, /access\.premium_mode==='test'/);
   assert.match(privatePlanMigration, /can_manage'',\(premium_mode=''live''\)/);
