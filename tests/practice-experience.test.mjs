@@ -62,3 +62,11 @@ test('Exact topic/material question IDs are course-scoped and never replaced by 
   assert.match(handler, /requested\.some\(id => !eligibleById\.has\(id\)\)/);
   assert.match(handler, /if \(requested\.length && questions\.length !== requested\.length\) return \[\]/);
 });
+
+test("CBT flushes offline answer queue before locking the live Durable Object for submission", async () => {
+  const page = await read("../cbt.html");
+  const submit = page.slice(page.indexOf("async function submit(auto)"), page.indexOf("async function finalizeSubmission"));
+  assert.ok(submit.indexOf("await syncPendingLocalAnswers()") >= 0);
+  assert.ok(submit.indexOf("await syncPendingLocalAnswers()") < submit.indexOf("rpcWithRetry('submit_practice_session_once'"));
+  assert.match(submit, /Some answers are still waiting to sync/);
+});
