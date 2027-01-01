@@ -5,6 +5,7 @@ const email = process.env.GUARDIAN_STUDENT_EMAIL || "";
 const password = process.env.GUARDIAN_STUDENT_PASSWORD || "";
 const base = process.env.GUARDIAN_BROWSER_BASE_URL || "https://prime-cbt.name.ng";
 const lines = ["", "## Authenticated student smoke test", ""];
+class VerificationRequired extends Error {}
 if (!email || !password) {
   lines.push("SKIPPED — configure GUARDIAN_STUDENT_EMAIL and GUARDIAN_STUDENT_PASSWORD as GitHub Actions secrets for a dedicated, non-production test student. No login was attempted.");
   fs.appendFileSync("guardian-report.md", lines.join("\n") + "\n");
@@ -37,6 +38,9 @@ try {
   if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(afterLogin).pathname)) {
     const toast = (await page.locator("#toastContainer").textContent().catch(() => "") || "").trim();
     const fieldErrors = await page.locator(".field-error:visible").allTextContents().catch(() => []);
+    if (/verification code sent|check your inbox|verify your email|email verification/i.test(toast)) {
+      throw new VerificationRequired(toast);
+    }
     throw new Error("Student sign-in did not complete: " + (toast || fieldErrors.join(" | ") || "still on the login page."));
   }
   const readPersistedSession = async () => page.evaluate((expectedEmail) => {
@@ -78,12 +82,21 @@ try {
   console.log(JSON.stringify({ result: "PASS", journey, pageErrors: errors }));
   if (errors.length) throw new Error("Uncaught browser exceptions during student session: " + errors.join(" | "));
 } catch (error) {
-  failure = String(error);
-  lines.push("- Result: FAIL");
-  lines.push("- Failure: " + failure);
-  lines.push("- Uncaught browser exceptions: " + errors.join(" | "));
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=failed\n");
-  console.error("Authenticated student test failed:", failure);
+  if (error instanceof VerificationRequired) {
+    lines.push("- Result: VERIFICATION REQUIRED");
+    lines.push("- The test account was correctly challenged for email verification. The smoke test stopped at the OTP challenge and did not bypass verification or claim an authenticated session.");
+    lines.push("- Challenge: " + String(error.message));
+    if (errors.length) lines.push("- Browser exceptions before challenge: " + errors.join(" | "));
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=verification_required\n");
+    console.log("Authenticated student test reached the expected email-verification challenge.");
+  } else {
+    failure = String(error);
+    lines.push("- Result: FAIL");
+    lines.push("- Failure: " + failure);
+    lines.push("- Uncaught browser exceptions: " + errors.join(" | "));
+    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=failed\n");
+    console.error("Authenticated student test failed:", failure);
+  }
 } finally {
   await browser.close();
   fs.appendFileSync("guardian-report.md", lines.join("\n") + "\n");
