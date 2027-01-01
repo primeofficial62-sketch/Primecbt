@@ -8553,10 +8553,12 @@ const actions = {
       const key=String(values.storage_key||'');
       if(!key||!/^course-materials\/[A-Za-z0-9_-]+\.pdf$/i.test(key))throw new HttpError(400,'Only a valid course-materials PDF object can be mapped.');
       if(!values.course_id)throw new HttpError(400,'Choose a course before mapping a PDF.');
+      if(values.duplicate_of_id)throw new HttpError(409,'Duplicate R2 files cannot be published; keep them marked as duplicates.');
       const bucket=setting('PDF_BUCKET',null);
       if(!bucket||typeof bucket.head!=='function')throw new HttpError(503,'The Cloudflare R2 PDF bucket is unavailable.');
       const object=await bucket.head(key);
       if(!object)throw new HttpError(404,'The PDF object was not found in Cloudflare R2; it cannot be published to students.');
+      if(values.source_etag&&object.etag&&String(values.source_etag).replace(/^"+|"+$/g,'').toLowerCase()!==String(object.etag).replace(/^"+|"+$/g,'').toLowerCase())throw new HttpError(409,'The R2 PDF changed since it was registered. Refresh the material record before approving it.');
     }
     if(table==='course_materials'&&values.status==='duplicate'&&!values.duplicate_of_id)throw new HttpError(400,'Choose the original material before marking this object as a duplicate.');
     if(table==='academic_levels'&&!['100','200','300','400','500','600'].includes(String(values.level_code||'')))throw new HttpError(400,'Choose one of the six supported academic levels.');
