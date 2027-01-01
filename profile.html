@@ -122,19 +122,18 @@
     function renderStudentTags(p) {
       const node = $('studentTags');
       if (!node) return;
-      const meta = (authUser && authUser.user_metadata) || {};
-      const institutionRaw = String(p.institution || p.institution_name || p.school || meta.institution || meta.institution_name || meta.school || '').trim();
+      const institutionRaw = String(p.institution || p.institution_name || p.school || '').trim();
       const institution = /federal university of agriculture(?:,?\s*abeokuta)?|\bfunaab\b/i.test(institutionRaw) ? 'FUNAAB' : institutionRaw;
-      const collegeRaw = String(p.college_acronym || p.college_code || p.college || p.college_name || p.faculty || meta.college_acronym || meta.college_code || meta.college || meta.college_name || meta.faculty || '').trim();
+      const collegeRaw = String(p.college_acronym || p.college_code || p.college || p.college_name || p.faculty || p.faculty_name || '').trim();
       const collegeMatch = collegeRaw.match(/\(([A-Z][A-Z0-9&-]{1,11})\)/);
       const college = collegeMatch ? collegeMatch[1] : (/^college of environmental resources management$/i.test(collegeRaw) ? 'COLERM' : collegeRaw);
-      const departmentRaw = String(p.department || p.department_name || meta.department || meta.department_name || '').trim();
+      const departmentRaw = String(p.department || p.department_name || '').trim();
       const department = /^wildlife and ecotourism management$/i.test(departmentRaw) ? 'WEM' : departmentRaw;
       const programme = String(p.programme || p.programme_name || '').trim();
-      const levelRaw = String(p.level || p.study_level || p.academic_level || meta.level || meta.study_level || meta.academic_level || '').trim();
+      const levelRaw = String(p.level || p.study_level || p.academic_level || p.academic_level_name || '').trim();
       const level = levelRaw && /\blevel\b/i.test(levelRaw) ? levelRaw : (levelRaw ? levelRaw.replace(/\s*L$/i, '') + ' Level' : '');
       const isFunaab = /funaab|federal university of agriculture|abeokuta/i.test(institution);
-      const semester = String(p.semester || p.current_semester || meta.semester || meta.current_semester || (isFunaab ? 'First Semester' : '')).trim();
+      const semester = String(p.semester || p.current_semester || '').trim();
       const values = [institution, college, department, programme, level, semester].filter(Boolean);
       node.replaceChildren();
       values.forEach((value, index) => {
@@ -147,18 +146,15 @@
     }
 
     function renderAcademicInfo(p) {
-      const meta = (authUser && authUser.user_metadata) || {};
-      const university = p.institution || p.institution_name || p.school || meta.institution || meta.institution_name || meta.school || '';
-      const department = p.department || p.department_name || meta.department || meta.department_name || '';
+      const university = p.institution || p.institution_name || p.school || '';
+      const department = p.department || p.department_name || '';
       const programme = p.programme || p.programme_name || '';
-      const levelRaw = p.level || p.study_level || p.academic_level || meta.level || meta.study_level || meta.academic_level || '';
+      const levelRaw = p.level || p.study_level || p.academic_level || p.academic_level_name || '';
       const level = levelRaw ? (/\\blevel\\b/i.test(String(levelRaw)) ? String(levelRaw) : String(levelRaw).replace(/\\s*L$/i, '') + ' Level') : '';
       $('academicUniversity').textContent = university || 'University not added';
       $('academicDeptLevel').textContent = [department, programme, level].filter(Boolean).join(' • ') || 'Department and level not added';
       $('academicEmpty').hidden = Boolean(university || department || programme || level);
-      const verified = p.is_verified === true || p.student_verified === true || p.verified_student === true ||
-        p.verified === true || String(p.verification_status || p.student_verification_status || '').toLowerCase() === 'verified' ||
-        !!(authUser && authUser.app_metadata && authUser.app_metadata.student_verified === true);
+      const verified = String(p.verification_status || '').toLowerCase() === 'verified';
       $('verifiedBadge').hidden = !verified;
     }
 
