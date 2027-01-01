@@ -462,6 +462,13 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       <div id="setupForm" hidden>
         <div class="info-card" id="infoCard" hidden></div>
 
+        <section class="setup-section" id="subtopicSection" hidden>
+          <div class="section-head"><div class="section-label">Focus on a subtopic</div></div>
+          <select id="subtopicSelect" aria-label="Choose a subtopic" style="width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 15px var(--font-body)">
+            <option value="">All questions in this topic</option>
+          </select>
+        </section>
+
         <section class="setup-section" id="countSection">
           <div class="section-head">
             <div class="section-label" id="qLabel">Number of Questions</div>
@@ -605,6 +612,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       form: $('setupForm'),
       past: $('pastPanel'), pastList: $('pastList'), pastCount: $('pastCount'),
       qRow: $('questionCount'), dRow: $('difficulty'), dSection: $('difficultySection'),
+      subtopicSection: $('subtopicSection'), subtopicSelect: $('subtopicSelect'),
       modeGrid: $('modeSelect'), toggle: $('randomizeToggle'),
       avail: $('availableText'),
       cta: $('bottomCta'),
@@ -665,6 +673,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     const topicParam = (params.get('course') || params.get('topic') || '').trim();
     const topicKeyParam = (params.get('topicKey') || '').trim();
     const subtopicKeyParam = (params.get('subtopicKey') || '').trim();
+    let activeSubtopicKey = subtopicKeyParam;
     const topicNameParam = (params.get('topicName') || '').trim();
     const sourceMode = (params.get('mode') || '').trim();   // e.g. "Quick Practice", "Mock Exam"
 
@@ -773,6 +782,23 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     async function countQuestions() {
       return Number(state.course && state.course.count || 0);
     }
+    function setupSubtopicSelector() {
+      if (state.kind !== 'topic' || !topicKeyParam) { el.subtopicSection.hidden = true; return; }
+      const topic = state.tursoTopics.find(item => String(item.id || item.topic_key || '') === topicKeyParam);
+      const available = topic && Array.isArray(topic.subtopics) ? topic.subtopics.filter(item => Number(item.question_count || 0) > 0) : [];
+      if (!available.length) { activeSubtopicKey = ''; el.subtopicSection.hidden = true; return; }
+      el.subtopicSelect.replaceChildren(new Option('All questions in this topic', ''));
+      available.forEach(item => el.subtopicSelect.add(new Option(item.title + ' · ' + Number(item.question_count) + ' questions', String(item.id))));
+      if (available.some(item => String(item.id) === activeSubtopicKey)) el.subtopicSelect.value = activeSubtopicKey;
+      else activeSubtopicKey = '';
+      el.subtopicSection.hidden = false;
+      el.subtopicSelect.onchange = async () => {
+        activeSubtopicKey = el.subtopicSelect.value;
+        show('loading');
+        setLive('connecting');
+        await refresh();
+      };
+    }
 
     let loadToken = 0;
     async function loadCounts() {
@@ -786,7 +812,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       if (mode === 'topic') {
         if (!topicKeyParam) throw new Error('Choose a topic from the Materials page first.');
         query.set('topic_id', topicKeyParam);
-        if (subtopicKeyParam) query.set('subtopic_id', subtopicKeyParam);
+        if (activeSubtopicKey) query.set('subtopic_id', activeSubtopicKey);
       }
       const payload = await fetchAcademicApi('/api/practice-questions?' + query.toString());
       state.maxQ = Math.max(1, Number(payload.limit) || 10);
@@ -1125,7 +1151,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
         out.set('ids', [...shuffle(hit), ...shuffle(rest)].slice(0, state.count).join(','));
         out.set('byIds', '1');
         out.set('topicKey', topicKeyParam);
-        if (subtopicKeyParam) out.set('subtopicKey', subtopicKeyParam);
+        if (activeSubtopicKey) out.set('subtopicKey', activeSubtopicKey);
         out.set('topicName', topicNameParam);
       }
       if (sourceMode) out.set('source', sourceMode);
@@ -1147,6 +1173,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
           return;
         }
         renderCourseHeader();
+        setupSubtopicSelector();
         if (String(state.course.status || '').toLowerCase() !== 'active') {
           lastRefreshOk = true;
           setLive('sync');
