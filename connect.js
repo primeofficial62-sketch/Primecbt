@@ -357,55 +357,16 @@ async function searchGroupMessages(query){
  rows.forEach(m=>{const btn=document.createElement('button');btn.type='button';btn.className='connect-group-search-result';const author=document.createElement('strong');author.textContent=names.get(m.author_id)||'Student';const snippet=document.createElement('span');snippet.textContent=m.body||m.attachment_name||'[Attachment]';const date=document.createElement('small');date.textContent=new Date(m.created_at).toLocaleString();btn.append(author,snippet,date);btn.addEventListener('click',async()=>{const id=m.id;$('connectDetailsBack').click();focusMessageId=id;await loadMessages();const node=document.querySelector('[data-message-id="'+id+'"]');node?.scrollIntoView({behavior:'smooth',block:'center'});node?.classList.add('connect-message-highlight');setTimeout(()=>node?.classList.remove('connect-message-highlight'),1400)});box.append(btn)});
 }
 async function loadGroupMembers(reset=true){
- if(!active||active.kind!=='group'||groupMembersLoading)return;
- const list=$('connectMembersList');
- let more=$('connectMembersMore');
- if(reset){groupMembersOffset=0;groupMembersTotal=0;list.replaceChildren();more?.remove();more=null;}
- groupMembersLoading=true;
- if(more)more.disabled=true;
- try{
-  const {data:members,error}=await db.rpc('connect_group_member_profiles_page',{p_group_id:active.id,p_limit:60,p_offset:groupMembersOffset});
-  if(error)throw error;
-  const rows=members||[];
-  if(rows.length)groupMembersTotal=Number(rows[0].total_count)||groupMembersTotal;
-  const isOwner=active.group.owner_id===me.id;
-  $('connectDetailsMemberCount').textContent=groupMembersTotal.toLocaleString()+' members';
-  rows.forEach(m=>{
-   const row=document.createElement('div');row.className='connect-member-row';
-   row.append(imageNode(m.avatar_url,'connect-member-avatar',m.full_name));
-   const name=document.createElement('span');name.className='connect-member-name';name.textContent=m.full_name||'PRIME CBT Student';
-   const role=document.createElement('small');role.textContent=m.profile_id===me.id&&isSuperAdmin?'Super Admin':m.role==='owner'?'Owner':m.role==='admin'?'Group admin':'Member';name.append(role);row.append(name);
-   if(canManageActiveGroup&&m.profile_id!==me.id&&m.role!=='owner'){
-    row.append(makeAction('Remove',async()=>{if(!confirm('Remove this member from the group?'))return;const {error}=await db.from('connect_group_members').delete().eq('group_id',active.id).eq('user_id',m.profile_id);toast(error?'Could not remove member.':'Member removed.');loadGroupMembers(true)},'connect-member-remove'));
-    row.append(makeAction(m.role==='admin'?'Demote':'Make admin',async()=>{const {error}=await db.from('connect_group_members').update({role:m.role==='admin'?'member':'admin'}).eq('group_id',active.id).eq('user_id',m.profile_id);toast(error?'Could not update role.':'Member role updated.');loadGroupMembers(true)},'connect-member-role'));
-   }
-   list.append(row);
-  });
-  groupMembersOffset+=rows.length;
-  if(!more){more=makeAction('Load more members',()=>loadGroupMembers(false),'connect-member-more');more.id='connectMembersMore';list.insertAdjacentElement('afterend',more);}
-  const remaining=Math.max(0,groupMembersTotal-groupMembersOffset);
-  more.hidden=remaining===0;
-  more.textContent=remaining?'Load more members · '+remaining.toLocaleString()+' remaining':'All members loaded';
- }catch(error){toast(error.message||'Could not load group members.');}
- finally{groupMembersLoading=false;if(more)more.disabled=false;}
+ if(!active||active.kind!=='group'||groupMembersLoading)return;const list=$('connectMembersList');let more=$('connectMembersMore');if(reset){groupMembersOffset=0;groupMembersTotal=0;list.replaceChildren();more?.remove();more=null;}groupMembersLoading=true;if(more)more.disabled=true;
+ try{const result=await connectRequest('list_group_members',{group_id:active.id,limit:60,offset:groupMembersOffset});const rows=result.data||[];if(rows.length)groupMembersTotal=Number(rows[0].total_count)||groupMembersTotal;$('connectDetailsMemberCount').textContent=groupMembersTotal.toLocaleString()+' members';rows.forEach(m=>{const row=document.createElement('div');row.className='connect-member-row';row.append(imageNode(m.avatar_url,'connect-member-avatar',m.full_name));const name=document.createElement('span');name.className='connect-member-name';name.textContent=m.full_name||'PRIME CBT Student';const role=document.createElement('small');role.textContent=m.profile_id===me.id&&isSuperAdmin?'Super Admin':m.role==='owner'?'Owner':m.role==='admin'?'Group admin':'Member';name.append(role);row.append(name);if(canManageActiveGroup&&m.profile_id!==me.id&&m.role!=='owner'){row.append(makeAction('Remove',async()=>{if(!confirm('Remove this member from the group?'))return;try{await connectRequest('remove_group_member',{group_id:active.id,user_id:m.profile_id});toast('Member removed.');await loadGroupMembers(true)}catch(e){toast(e.message||'Could not remove member.')}},'connect-member-remove'));row.append(makeAction(m.role==='admin'?'Demote':'Make admin',async()=>{try{await connectRequest('set_member_role',{group_id:active.id,user_id:m.profile_id,role:m.role==='admin'?'member':'admin'});toast('Member role updated.');await loadGroupMembers(true)}catch(e){toast(e.message||'Could not update role.')}},'connect-member-role'));}list.append(row)});groupMembersOffset+=rows.length;if(!more){more=makeAction('Load more members',()=>loadGroupMembers(false),'connect-member-more');more.id='connectMembersMore';list.insertAdjacentElement('afterend',more);}const remaining=Math.max(0,groupMembersTotal-groupMembersOffset);more.hidden=remaining===0;more.textContent=remaining?'Load more members · '+remaining.toLocaleString()+' remaining':'All members loaded';}catch(error){toast(error.message||'Could not load group members.')}finally{groupMembersLoading=false;if(more)more.disabled=false;}
 }
-async function leaveCurrentGroup(){
- if(!active||active.kind!=='group'||!confirm('Leave '+active.group.name+'? You can join again later while this group is public.'))return;
- const {error}=await db.from('connect_group_members').delete().eq('group_id',active.id).eq('user_id',me.id);
- if(error){toast('Could not leave this group.');return}
- toast('You left the group.');back();
-}
+
+async function leaveCurrentGroup(){if(!active||active.kind!=='group'||!confirm('Leave '+active.group.name+'? You can join again later while this group is public.'))return;try{await connectRequest('leave_group',{group_id:active.id});toast('You left the group.');back()}catch(error){toast(error.message||'Could not leave this group.')}}
+
 async function createGroupInvite(){if(!active||active.kind!=='group'||(!canManageActiveGroup&&active.group.allow_member_invites!==true))return;const days=Number($('connectInviteExpiry').value)||0;try{const result=await connectRequest('create_invite',{group_id:active.id,expires_in_days:days});const url=location.origin+'/community.html?tab=connect&invite='+encodeURIComponent(result.token);$('connectInviteStatus').textContent=url;$('connectInviteRegenerate').hidden=!canManageActiveGroup;try{await navigator.clipboard.writeText(url);toast('Group invitation link copied.')}catch(e){window.prompt('Copy this invitation link',url)}}catch(error){toast(error.message||'Invite could not be created.')}}
 
-async function conversationOptions(){if(!active||active.kind==='group')return;
- const choice=window.prompt('Conversation options: type BLOCK to block this student, or REPORT to report them.','');
- if(!choice)return;
- if(choice.trim().toLowerCase()==='block'){
-  if(!confirm('Block this student? They will no longer be able to message you, and you will not be able to message them.'))return;
-  const {error}=await db.from('connect_user_blocks').insert({blocker_id:me.id,blocked_id:active.id});
-  if(error)toast('Could not block this student.');else{toast('Student blocked.');back()}
- }else if(choice.trim().toLowerCase()==='report')await reportUser(active.id,null);
-}
+async function conversationOptions(){if(!active||active.kind==='group')return;const choice=window.prompt('Conversation options: type BLOCK to block this student, or REPORT to report them.','');if(!choice)return;if(choice.trim().toLowerCase()==='block'){if(!confirm('Block this student? They will no longer be able to message you, and you will not be able to message them.'))return;try{await connectRequest('block_user',{user_id:active.id});toast('Student blocked.');back()}catch(error){toast(error.message||'Could not block this student.')}}else if(choice.trim().toLowerCase()==='report')await reportUser(active.id,null);}
+
 async function acceptConnectInvite(){const token=new URLSearchParams(location.search).get('invite');if(!token)return;try{const {data:preview}=await connectRequest('preview_invite',{token});if(!confirm('Join '+(preview.name||'this group')+'?\n\n'+(preview.description||'You will be added to this PRIME CBT group.')))return;await connectRequest('accept_invite',{token});toast('You joined '+preview.name+'.');history.replaceState({},'',location.pathname+'?tab=connect');await loadGroups()}catch(error){toast(error.message||'This invitation is invalid or has expired.')}}
 
 async function ensureConnectData(){
@@ -429,7 +390,7 @@ async function loadHome(){
  if(!allowed){toast('Connect is not available for this account yet.');switchSpace('announcements');return;}
  await acceptConnectInvite();
 }
-function back(){messageLoadSeq++;if(new URLSearchParams(location.search).has('chat'))history.replaceState({},'',location.pathname+'?tab=connect');clearTimeout(typingTimer);if(voicePermissionPending){recordCancelled=true;voicePointerHeld=false}if(mediaRecorder?.state==='recording')stopVoiceRecording(true);recordStream?.getTracks().forEach(track=>track.stop());recordStream=null;if(voicePreviewUrl){URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null}$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');if(active)setTypingPresence(false).catch(()=>{});if(chatChannel?.timer)clearInterval(chatChannel.timer);chatChannel=nullactive=null;replyTarget=null;pendingFile=null;pendingMentions=[];pendingMentionLabels={};$('connectGroupDetails').hidden=true;$('connectChatView').hidden=true;$('connectHome').hidden=false;updateComposerPreviews();Promise.all([loadDMs(),loadGroups()]).catch(console.warn)}
+function back(){messageLoadSeq++;if(new URLSearchParams(location.search).has('chat'))history.replaceState({},'',location.pathname+'?tab=connect');clearTimeout(typingTimer);if(voicePermissionPending){recordCancelled=true;voicePointerHeld=false}if(mediaRecorder?.state==='recording')stopVoiceRecording(true);recordStream?.getTracks().forEach(track=>track.stop());recordStream=null;if(voicePreviewUrl){URL.revokeObjectURL(voicePreviewUrl);voicePreviewUrl=null}$('connectVoicePreview').hidden=true;$('connectVoicePreviewAudio').removeAttribute('src');if(active)setTypingPresence(false).catch(()=>{});if(chatChannel?.timer)clearInterval(chatChannel.timer);chatChannel=null;active=null;replyTarget=null;pendingFile=null;pendingMentions=[];pendingMentionLabels={};$('connectGroupDetails').hidden=true;$('connectChatView').hidden=true;$('connectHome').hidden=false;updateComposerPreviews();Promise.all([loadDMs(),loadGroups()]).catch(console.warn)}
 function handleConnectPopState(){if(!$('connectGroupDetails').hidden){$('connectGroupDetails').hidden=true;return}if(active){back();return}if(new URLSearchParams(location.search).get('chat'))history.replaceState({},'',location.pathname+'?tab=connect')}
 function updateConnectViewport(){const vv=window.visualViewport;const height=vv?.height||window.innerHeight;document.documentElement.style.setProperty('--connect-viewport-height',height+'px');document.documentElement.style.setProperty('--connect-viewport-top',(vv?.offsetTop||0)+'px');}
 function init(){if(connectInitStarted)return;connectInitStarted=true;const ann=$('announcementsSpaceTab'),con=$('connectSpaceTab');if(!ann||!con||!$('connectRoot'))return;updateConnectViewport();window.addEventListener('resize',updateConnectViewport);window.visualViewport?.addEventListener('resize',updateConnectViewport);window.visualViewport?.addEventListener('scroll',updateConnectViewport);ann.addEventListener('click',()=>switchSpace('announcements'));con.addEventListener('click',()=>switchSpace('connect'));$('connectBack').addEventListener('click',()=>{if(active&&(history.state?.primeConnectChat||history.state?.primeConnectDetails))history.back();else back()});window.addEventListener('popstate',handleConnectPopState);$('connectComposer').addEventListener('submit',sendMessage);
