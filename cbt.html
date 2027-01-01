@@ -300,6 +300,9 @@ async function fetchQuestions() {
   }
   S.qid = data.session_id;
   if (data.started_at) S.startedAt = Date.parse(data.started_at) || Date.now();
+  Object.entries(data.answers || {}).forEach(([id, answer]) => {
+    if (answer && Number.isInteger(Number(answer.selected_index))) S.answers[id] = Number(answer.selected_index);
+  });
   questionReadinessMessage = String(data.message || '');
   return Array.isArray(data.questions) ? data.questions.filter(valid) : [];
 }
@@ -721,7 +724,7 @@ async function init() {
     S.qid = (saved && saved.qid) || null;
     S.resultId = (saved && saved.resultId) || null;
     S.qs = await fetchQuestions();
-    if (!saved) S.startedAt = Date.now(); // Start elapsed time only after the question set is ready.
+    if (!saved && !S.qid) S.startedAt = Date.now(); // D1's start timestamp is authoritative when an attempt was created.
     if (!S.qs.length) { el.title.textContent = S.course.title || 'Practice session'; el.sub.textContent = 'Questions not ready'; return showMessage('Practice is not ready yet', questionReadinessMessage || 'There are no reviewed and published questions for this course yet.', 'Back to setup', null, el.back.href); }
     // Topic attempts are reserved when the exam opens, not after the first answer,
     // so a student who has exhausted today's allowance never enters a dead-end exam.
