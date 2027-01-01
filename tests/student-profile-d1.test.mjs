@@ -40,3 +40,17 @@ test('profile updates whitelist editable fields and preserve verification and ac
   assert.match(source, /profile_status='active'/);
   assert.match(source, /ON CONFLICT\(auth_user_id\) DO NOTHING/);
 });
+
+test('profile API returns D1-resolved academic labels and supports semester/photo fields', () => {
+  assert.match(source, /institution_name/);
+  assert.match(source, /faculty_name/);
+  assert.match(source, /department_name/);
+  assert.match(source, /programme_name/);
+  assert.match(source, /academic_level_name/);
+  assert.match(source, /"semester", "avatar_url"/);
+  assert.match(source, /Choose a valid semester/);
+  assert.match(source, /must use HTTPS/);
+});
+test('profile API validates that the selected institution is active', () => {
+  assert.match(source, /FROM institutions WHERE id=\?1 AND status='active'/);
+});
