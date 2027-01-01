@@ -13,7 +13,7 @@ const profile = profileHtml + '\n' + profileCss;
 test('account profile renderer does not reference removed password UI', () => {
   assert.doesNotMatch(account, /el\.pwUser/);
   assert.match(account, /function resolveAvatarUrl\(value\)/);
-  assert.match(account, /resolveAvatarUrl\(p\.avatar_url \|\| p\.avatar\)/);
+  assert.match(account, /resolveAvatarUrl\(p\.avatar_url\s*\|\|\s*p\.avatar\)/);
 });
 
 test('profile page has one balanced app wrapper and shared navigation only', () => {
