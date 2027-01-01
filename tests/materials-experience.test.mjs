@@ -46,7 +46,7 @@ test("Materials page displays R2 PDFs and clearly labels pending academic review
   assert.match(learn,/fetch\('\/api\/materials'/);
   assert.match(learn,/review_status:String\(item\.review_status/);
   assert.match(learn,/PDF resource · pending academic review/);
-  assert.match(learn,/Other PDF resources/);
+  assert.match(page,/Other PDF resources/);
   assert.match(page,/id="learnGeneralPdfMaterials"/);
 });
 
