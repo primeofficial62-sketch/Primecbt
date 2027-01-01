@@ -74,3 +74,11 @@ test('Academic directory and course records are mirrored into D1 for student pro
   assert.match(admin,/INSERT INTO academic_levels\(id,institution_id,name,sort_order\)/);
   assert.match(admin,/INSERT OR IGNORE INTO academic_levels\(id,institution_id,level_code,level_name,sort_order\)/);
 });
+
+test('D1 academic-level migration seeds all six levels for every institution without replacing IDs',async()=>{
+  const migration=await readFile(new URL('../migrations/0025_seed_six_academic_levels_for_all_institutions.sql',import.meta.url),'utf8');
+  for(const level of ['100','200','300','400','500','600'])assert.ok(migration.includes("'"+level+" Level'"));
+  assert.match(migration,/INSERT OR IGNORE INTO academic_levels/);
+  assert.match(migration,/WHERE NOT EXISTS/);
+  assert.match(admin,/ON CONFLICT\(institution_id,name\) DO UPDATE SET sort_order=excluded\.sort_order/);
+});
