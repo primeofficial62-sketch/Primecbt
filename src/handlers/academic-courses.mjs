@@ -10,9 +10,9 @@ class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 async function authenticate(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) throw new HttpError(401, "Sign in to view academic courses.");
-  const url = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\\/$/, "");
+  const url = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
   const publicKey = env.SUPABASE_AUTH_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   const response = await fetch(url + "/auth/v1/user", {
     headers: { apikey: publicKey, Authorization: "Bearer " + token },
@@ -27,7 +27,7 @@ function levelsForCourse(row) {
     const meta = JSON.parse(row.metadata_json || "{}");
     if (Array.isArray(meta.offering_levels)) return meta.offering_levels.map(String).filter(v => /^[1-6]00$/.test(v));
   } catch (_) {}
-  const match = String(row.course_code || "").match(/([1-6])\\d{2}$/);
+  const match = String(row.course_code || "").match(/([1-6])\d{2}$/);
   return match ? [String(Number(match[1]) * 100)] : [];
 }
 export async function handleAcademicCourses(request, env) {
