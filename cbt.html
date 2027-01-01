@@ -248,20 +248,8 @@ const rpcRetryable = (error) => {
     || error instanceof TypeError
     || /failed to fetch|fetch failed|network error|network request failed|connection reset|connection refused|timed out|timeout|load failed/.test(message);
 };
-async function rpcWithRetry(name, args, options) {
-  let lastError = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const response = await db.rpc(name, args, options);
-      if (!response || !response.error || !rpcRetryable(response.error) || attempt === 2) return response;
-      lastError = response.error;
-    } catch (error) {
-      lastError = error;
-      if (!rpcRetryable(error) || attempt === 2) throw error;
-    }
-    await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 400 : 1100));
-  }
-  return { data: null, error: lastError || new Error('The server did not respond.') };
+async function rpcWithRetry() {
+  throw new Error('The D1 practice-attempt service is not enabled yet. No Supabase database request was made.');
 }
 
 /* ---- resume (per tab) ---- */
