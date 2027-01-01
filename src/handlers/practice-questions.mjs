@@ -98,18 +98,29 @@ async function getCourse(client, courseId, institutionSlug) {
   if (row.status !== "active") throw new HttpError(409, "This course is awaiting academic review.");
   return row;
 }
-async function loadPublishedQuestions(client, courseId, mode, requestedLimit) {
+async function loadPublishedQuestions(client, courseId, mode, requestedLimit, requestedQuestionIds = []) {
   const types = mode === "mock" ? ["mock_exam","practice","past_questions"] : ["practice","quiz","revision","past_questions","mock_exam"];
   const placeholders = types.map(() => "?").join(",");
   const sets = await client.execute({sql:"SELECT qs.id FROM question_sets qs WHERE qs.course_id=? AND qs.status='published' AND qs.set_type IN ("+placeholders+") ORDER BY qs.created_at,qs.id",args:[courseId,...types]});
   if (!sets.rows.length) return [];
-  const ids = sets.rows.map(x => String(x.id));
-  const inList = ids.map(() => "?").join(",");
+  const setIds = sets.rows.map(x => String(x.id));
+  const setInList = setIds.map(() => "?").join(",");
+  const requested = Array.isArray(requestedQuestionIds)
+    ? [...new Set(requestedQuestionIds.map(value => String(value).trim()).filter(Boolean))]
+    : [];
+  if (requested.length > 500) throw new HttpError(400,"A maximum of 500 exact question IDs can be requested.");
+  const idFilter = requested.length ? " AND q.id IN ("+requested.map(() => "?").join(",")+")" : "";
   const rows = await client.execute({
-    sql:"SELECT DISTINCT q.id,q.question_text,q.correct_answer,q.explanation,q.marks,q.metadata_json FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND qs.id IN ("+inList+") ORDER BY q.id",
-    args:[courseId,...ids]
+    sql:"SELECT DISTINCT q.id,q.question_text,q.correct_answer,q.explanation,q.marks,q.metadata_json FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND qs.id IN ("+setInList+")"+idFilter+" ORDER BY q.id",
+    args:[courseId,...setIds,...requested]
   });
-  const selected = rows.rows.slice(0, Math.max(1,Math.min(500,requestedLimit)));
+  const eligibleById = new Map(rows.rows.map(row => [String(row.id),row]));
+  // Exact-ID modes fail closed: never replace missing or out-of-course mapped IDs
+  // with random questions from the wider course bank.
+  if (requested.length && requested.some(id => !eligibleById.has(id))) return [];
+  const selected = requested.length
+    ? requested.map(id => eligibleById.get(id))
+    : rows.rows.slice(0, Math.max(1,Math.min(500,requestedLimit)));
   if (!selected.length) return [];
   const questionIds = selected.map(row=>String(row.id));
   const optionRows = await client.execute({
@@ -136,6 +147,7 @@ async function loadPublishedQuestions(client, courseId, mode, requestedLimit) {
       svg:typeof metadata.svg==="string" ? metadata.svg : null
     });
   }
+  if (requested.length && questions.length !== requested.length) return [];
   return questions;
 }
 function publicQuestion(q) {
@@ -165,7 +177,7 @@ async function startAttempt(request, env, user, body) {
     client=createClient({url,authToken:token});
     const course=await getCourse(client,courseId,access.profile.institution_slug);
     const requested=access.tier==="basic"&&!access.unlimited?10:Math.max(1,Math.min(500,Number(body.limit)||50));
-    const questions=await loadPublishedQuestions(client,courseId,mode,requested);
+    const questions=await loadPublishedQuestions(client,courseId,mode,requested,body.question_ids);
     if(!questions.length) throw new HttpError(409,"There are no reviewed and published questions with verified answer keys for this course yet.");
     const now=new Date(),startedAt=now.toISOString(),durationSeconds=Math.max(60,Math.min(10800,Number(body.duration_seconds)||10800)),expiresAt=new Date(now.getTime()+durationSeconds*1000).toISOString();
     const snapshot=JSON.stringify(questions);
