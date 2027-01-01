@@ -614,11 +614,14 @@ async function choose(i) {
 function toggleFlag() { const q = S.qs[S.index]; S.flags.has(q.id) ? S.flags.delete(q.id) : S.flags.add(q.id); save(); render(false); }
 function go(i) {
   if (i < 0 || i >= S.qs.length) return;
-  S.index = i; save(); render(true); el.content.scrollTop = 0;
-  if (S.qid) fetchAcademicApi('/api/practice-questions', {
-    method:'POST', body:JSON.stringify({ action:'navigate', attempt_id:S.qid, current_position:i })
-  }).then(() => { S.pendingNavigation=null; save(); })
-    .catch(error => { S.pendingNavigation=i; save(); console.warn('[cbt] live navigation sync deferred:', error); });
+  S.index = i; render(true); el.content.scrollTop = 0;
+  if (S.qid) {
+    S.pendingNavigation=i; save();
+    fetchAcademicApi('/api/practice-questions', {
+      method:'POST', body:JSON.stringify({ action:'navigate', attempt_id:S.qid, current_position:i })
+    }).then(() => { if (S.pendingNavigation===i) S.pendingNavigation=null; save(); })
+      .catch(error => { S.pendingNavigation=i; save(); console.warn('[cbt] live navigation sync deferred:', error); });
+  }
 }
 el.prev.addEventListener('click', () => go(S.index - 1));
 el.next.addEventListener('click', () => S.index < S.qs.length - 1 ? go(S.index + 1) : openSubmit());
