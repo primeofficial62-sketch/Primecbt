@@ -446,6 +446,7 @@ export default {
             }
             if (incomingUrl.pathname.toLowerCase().includes("admin") && !incomingUrl.pathname.toLowerCase().includes("year-review")) {
               element.append('<a href="/admin/year-review.html" style="position:fixed;right:18px;bottom:18px;z-index:99999;background:#31D3A2;color:#071321;border:1px solid #273852;border-radius:13px;padding:12px 16px;font:800 13px Manrope,Arial,sans-serif;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.35)">Student Awards &amp; Year Review</a>', { html: true });
+              element.append('<a href="/admin/topic-mapping.html" style="position:fixed;right:18px;bottom:76px;z-index:99999;background:#10192B;color:#31D3A2;border:1px solid #31D3A2;border-radius:13px;padding:12px 16px;font:800 13px Manrope,Arial,sans-serif;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.35)">Topic Mapping</a>', { html: true });
             }
           }
         })
