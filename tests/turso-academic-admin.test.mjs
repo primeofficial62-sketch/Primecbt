@@ -62,3 +62,12 @@ test('Student academic course catalogue reads course identities and offerings fr
   assert.doesNotMatch(academic,/env\.DB\.prepare\([\s\S]*?FROM courses c/);
   assert.match(academic,/FROM course_offerings co JOIN academic_levels al/);
 });
+
+test('Academic directory and course records are mirrored into D1 for student profiles and selections',()=>{
+  assert.match(admin,/directoryMirror=\{/);
+  for(const table of ['institutions','faculties','departments','programmes','academic_levels','courses'])assert.ok(admin.includes(table+':{select:'),table+' mirror');
+  assert.match(admin,/req\.workerEnv&&req\.workerEnv\.DB/);
+  assert.match(admin,/INSERT INTO courses\(id,institution_id,department_id,course_code,title/);
+  assert.match(admin,/INSERT INTO academic_levels\(id,institution_id,name,sort_order\)/);
+  assert.match(admin,/INSERT OR IGNORE INTO academic_levels\(id,institution_id,level_code,level_name,sort_order\)/);
+});
