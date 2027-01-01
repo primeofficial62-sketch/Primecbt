@@ -6,7 +6,7 @@ const reader = await readFile(new URL("../pdf-reader.html", import.meta.url), "u
 
 test("PDF reader selects cached account study tools without delaying offline document rendering", () => {
   assert.match(reader, /function cachedReaderToolsUserId\(\)/);
-  assert.match(reader, /sb-ibuqvaqlkpcqqreybiec-auth-token/);
+  assert.match(reader, /sb-ndwoatgzmrsvedvgbrpe-auth-token/);
   assert.match(reader, /function loadReaderTools\(\)/);
   assert.match(reader, /const userId = cachedReaderToolsUserId\(\)/);
   assert.match(reader, /loadReaderTools\(\);\s*hideState\(\)/);

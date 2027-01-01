@@ -33,7 +33,9 @@ test("Results remain public and never show a Premium upgrade card", async () => 
   const results = await read("../results.html");
   assert.doesNotMatch(results, /practiceUpgradeCard|premium_access_status|pro_status/);
   assert.doesNotMatch(results, /Explore Pro & Elite plans|You’ve completed your 10-question session/);
-  assert.match(results, /get_practice_result/);
+  assert.match(results, /\/api\/practice-results\?result_id=/);
+  assert.match(results, /authorization:'Bearer '/);
+  assert.doesNotMatch(results, /get_practice_result|db\\.rpc\\(/);
 });
 
 test("Tutor, Studio and Materials load the shared quota-card handler", async () => {
