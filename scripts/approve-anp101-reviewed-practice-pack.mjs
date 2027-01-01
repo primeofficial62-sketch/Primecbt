@@ -63,6 +63,7 @@ try{
  const newSourceMeta={...sourceMeta,review_required:false,review_status:"approved",reviewed_at:approvedAt,official_past_paper:false,official_course_synopsis_url:officialSynopsisUrl};
  const newDescription="Original ANP 101 practice questions aligned with FUNAAB's official Introductory Animal Physiology I course synopsis. This is not an official university past paper.";
  // Preflight is complete. Apply the D1 course identity first, then Turso publication.
+ // The programme-specific offering check remains exact even when common B Agric offerings are added.
  const d1Sql="UPDATE courses SET title="+q(officialTitle)+",description="+q("Characteristics of living things; cell structure and cell cycle; levels of organization; and classification of major animal phyla.")+",status='active',metadata_json="+q(JSON.stringify(courseMeta))+" WHERE id="+q(String(d1Course.id))+" AND department_id="+q(String(d1Course.department_id))+" AND status IN ('inactive','active') AND title IN ("+q("Introductory Animal Physiology")+","+q(officialTitle)+")";
  await d1Write(d1Sql);d1Changed=true;
  const statements=[
