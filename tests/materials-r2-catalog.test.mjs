@@ -13,7 +13,7 @@ test("student Materials catalogue reads reviewed Turso-mapped PDFs and signs R2 
   assert.ok(handler.includes("WHERE m.status='mapped'"));
   assert.ok(/requestedId\s*\?\s*"AND m\.id=\?\s*"\s*:\s*""/.test(handler));
   assert.match(handler, /return json\(\{\s*ok:\s*true,\s*material:\s*materials\[0\]\s*\}\)/);
-  assert.ok(handler.includes("course: String(row.course_code || \"\""));
+  assert.match(handler, /course:\s*String\(row\.course_code\s*\|\|\s*""\)/);
   assert.ok(handler.includes('crypto.createHmac("sha256", secret)'));
   assert.ok(handler.includes('"read|" + key'));
   assert.ok(handler.includes("safeCourseMaterialKey"));
