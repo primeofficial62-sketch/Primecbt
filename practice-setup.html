@@ -1374,6 +1374,14 @@ async function rpcWithRetry(name, args, options) {
           return;
         }
         renderCourseHeader();
+        if (String(state.course.status || '').toLowerCase() !== 'active') {
+          lastRefreshOk = true;
+          setLive('sync');
+          showMessage('Course awaiting academic review',
+            'This course is connected to the Turso academic catalogue, but it has not been approved for student practice yet. It will become available after its course assignment and question bank are verified.',
+            'Back to courses', () => { location.href = CONFIG.fallbackPage; });
+          return;
+        }
 
         if (state.kind !== 'past') {
           state.counts = { total: Number(state.course.count || 0), easy: 0, medium: 0, hard: 0 };
