@@ -58,3 +58,10 @@ test('D1 dashboard exposes student-owned semester and avatar rather than Auth me
   assert.match(dashboard, /sp\.semester,sp\.avatar_url/);
   assert.match(dashboard, /profile\.avatar_url \|\| metadata\.avatar_url/);
 });
+
+test('login routes incomplete academic profiles using the D1 profile API, not Auth metadata', () => {
+  assert.match(auth, /fetch\('\/api\/student-profile'/);
+  assert.match(auth, /profile\.institution_id && profile\.faculty_id && profile\.department_id/);
+  assert.match(auth, /profile\.academic_level_id && profile\.display_name && profile\.phone_number/);
+  assert.doesNotMatch(auth, /needsProfileSetup\(session\.user\)/);
+});
