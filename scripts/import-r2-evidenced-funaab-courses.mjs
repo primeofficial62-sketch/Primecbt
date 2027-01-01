@@ -91,3 +91,5 @@ try{
  console.log("QUESTIONS_IMPORTED: 0 (separate extraction and answer validation required)");
  console.log("STUDENT_AUTH_PAYMENT_DATA_TOUCHED: false");
 }finally{await db.close();}
+
+// Additive idempotent rerun after the institution-level academic structure was completed.
