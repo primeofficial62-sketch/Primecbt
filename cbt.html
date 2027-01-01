@@ -254,7 +254,7 @@ async function rpcWithRetry(name, args = {}) {
   if (name === 'start_practice_session') {
     body.action = 'start'; body.course_id = S.course.id;
     body.mode = kind === 'mock' ? 'mock' : 'practice';
-    body.limit = Math.min(100, Math.max(1, Number(wantCount) || 10)); body.lock_answers = instant; body.duration_seconds = mode === 'timed' ? totalSecs() : 10800;
+    body.limit = Math.min(500, Math.max(1, Number(wantCount) || 10)); body.lock_answers = instant; body.duration_seconds = mode === 'timed' ? totalSecs() : 10800;
   } else if (name === 'check_practice_answer_feedback') {
     body.action = 'answer'; body.question_id = args.p_question_id; body.selected_index = args.p_selected_index;
   } else if (name === 'submit_practice_session_once') {
@@ -771,7 +771,7 @@ async function init() {
     // Re-check the effective plan on every direct CBT entry. The server repeats
     // these checks when the session starts, feedback is requested and results submit.
     // The D1 service enforces the effective Basic/Pro/Elite entitlement on every attempt.
-    wantCount = Math.min(wantCount, 100);
+    wantCount = Math.min(wantCount, 500);
     db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
     // RETAKE: take the course from the finished session itself, so the link never needs to carry it
     if (retakeId) return showMessage('Retakes are temporarily unavailable', 'Previous attempts are being moved to the D1 practice records service.', 'Back to Practice', null, 'practice.html');
