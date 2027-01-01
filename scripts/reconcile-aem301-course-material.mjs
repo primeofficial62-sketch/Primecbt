@@ -9,7 +9,7 @@ for(const [name,value] of Object.entries({accountId,apiToken,databaseId,tursoUrl
 if(!tursoUrl.startsWith("libsql://"))throw new Error("TURSO_DATABASE_URL must use libsql://.");
 
 const db=createClient({url:tursoUrl,authToken:tursoToken});
-const key="1796826068008-864c017bd4d01005f40cf041-AEM_301_Summary_Past_Questions_PRESIDO.pdf";
+const key="course-materials/1796826068008-864c017bd4d01005f40cf041-AEM_301_Summary_Past_Questions_PRESIDO.pdf";
 const officialTitle="Production Economics";
 const legacyTitle="Introduction to Agricultural Extension and Rural Sociology";
 const source="https://funaab.edu.ng/aem-301-course-synopsis/";
