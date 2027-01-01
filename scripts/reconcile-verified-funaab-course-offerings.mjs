@@ -10,7 +10,9 @@ const institution="funaab";
 const sources={
  anp102:"https://funaab.edu.ng/funaab-ocw/opencourseware/Introductory%20Animal%20Physiology%20II.pdf",
  agriculturalAdministration:"https://funaab.edu.ng/agricultural-administration-course-sysnopsis/",
- aefm:"https://funaab.edu.ng/aefm-course-synopsis/"
+ aefm:"https://funaab.edu.ng/aefm-course-synopsis/",
+ hospitality:"https://funaab.edu.ng/hospitality-and-tourism-course-synopsis/",
+ abgCalendar:"https://funaab.edu.ng/wp-content/uploads/third.pdf#page=9"
 };
 const bagric=[
  "prg_funaab_agricultural-administration",
@@ -31,8 +33,13 @@ const specs=[
  {code:"ANP 102",title:"Introductory Animal Physiology II",department:"dep_funaab_animal-physiology",level:"100",programmes:bagric,source:sources.anp102,scope:"Compulsory for 100-level Agricultural students; applied to the University's 13 active B.Agric. programmes."},
  {code:"AEM 201",title:"Principles of Agricultural Economics",department:"dep_funaab_agricultural-economics-and-farm-management",level:"200",programmes:["prg_funaab_agricultural-administration","prg_funaab_agricultural-economics-and-farm-management"],source:sources.agriculturalAdministration+" ; "+sources.aefm,scope:"Listed in the 200-level Agricultural Administration course synopsis and AEFM departmental synopsis."},
  {code:"AEM 301",title:"Principles of Production Economics",department:"dep_funaab_agricultural-economics-and-farm-management",level:"300",programmes:["prg_funaab_agricultural-administration"],source:sources.agriculturalAdministration,scope:"Listed in the 300-level Agricultural Administration course synopsis."},
- {code:"CHM 101",title:"Introductory Physical Chemistry",department:"dep_funaab_chemistry",level:"100",programmes:["prg_funaab_agricultural-administration"],source:sources.agriculturalAdministration,scope:"Listed in the 100-level Agricultural Administration course synopsis."},
- {code:"CHM 102",title:"Introductory Organic Chemistry",department:"dep_funaab_chemistry",level:"100",programmes:["prg_funaab_agricultural-administration"],source:sources.agriculturalAdministration,scope:"Listed in the 100-level Agricultural Administration course synopsis."}
+ {code:"CHM 101",title:"Introductory Physical Chemistry",department:"dep_funaab_chemistry",level:"100",programmes:["prg_funaab_agricultural-administration","prg_funaab_hospitality-and-tourism-management"],source:sources.agriculturalAdministration+" ; "+sources.hospitality,scope:"Listed in the 100-level Agricultural Administration and Hospitality and Tourism course synopses."},
+ {code:"CHM 102",title:"Introductory Organic Chemistry",department:"dep_funaab_chemistry",level:"100",programmes:["prg_funaab_agricultural-administration","prg_funaab_hospitality-and-tourism-management"],source:sources.agriculturalAdministration+" ; "+sources.hospitality,scope:"Listed in the 100-level Agricultural Administration and Hospitality and Tourism course synopses."},
+ {code:"ABG 311",title:"Applied Statistics and Animal Experimentation",department:"dep_funaab_animal-breeding-and-genetics",level:"300",programmes:["prg_funaab_animal-breeding-and-genetics"],source:sources.abgCalendar,scope:"Official FUNAAB University Calendar lists ABG 311 in the 300-level Animal Breeding and Genetics course synopses."},
+ {code:"ABG 321",title:"Principles of Animal Genetics and Breeding",department:"dep_funaab_animal-breeding-and-genetics",level:"300",programmes:["prg_funaab_animal-breeding-and-genetics"],source:sources.abgCalendar,scope:"Official FUNAAB University Calendar lists ABG 321 in the 300-level Animal Breeding and Genetics course synopses."},
+ {code:"BIO 101",title:"General Biology I",department:null,level:"100",programmes:["prg_funaab_hospitality-and-tourism-management"],source:sources.hospitality,scope:"Listed in the 100-level Hospitality and Tourism course synopsis."},
+ {code:"STS 201",title:"Applied Statistics for Non-Majors",department:"dep_funaab_statistics",level:"200",programmes:["prg_funaab_agricultural-administration","prg_funaab_hospitality-and-tourism-management"],source:sources.agriculturalAdministration+" ; "+sources.hospitality,scope:"Listed in the 200-level Agricultural Administration and Hospitality and Tourism course synopses."},
+ {code:"MTS 105",title:"Algebra and Trigonometry for Biological Sciences",department:"dep_funaab_mathematics",level:"100",programmes:["prg_funaab_agricultural-administration"],source:sources.agriculturalAdministration,scope:"Listed in the 100-level Agricultural Administration course synopsis."}
 ];
 try{
  const inst=(await db.execute({sql:"SELECT id FROM institutions WHERE slug=?",args:[institution]})).rows;
@@ -48,7 +55,8 @@ try{
   const a=d1Courses[0],b=tursoCourses[0];
   if(String(a.id)!==String(b.id))throw new Error(spec.code+" D1/Turso ID mismatch.");
   if(String(a.status)!=="inactive"||String(b.status)!=="inactive")throw new Error(spec.code+" must remain inactive until its question bank is ready.");
-  if(String(a.department_id)!==spec.department||String(b.department_id)!==spec.department)throw new Error(spec.code+" department identity mismatch.");
+  const expectedDepartment=spec.department??"";
+  if(String(a.department_id??"")!==expectedDepartment||String(b.department_id??"")!==expectedDepartment)throw new Error(spec.code+" department identity mismatch.");
   const allowed=spec.code==="AEM 301"?["Production Economics",spec.title]:[spec.title];
   if(!allowed.includes(String(a.title))||!allowed.includes(String(b.title)))throw new Error(spec.code+" unexpected title; refusing overwrite.");
   courseMap.set(spec.code,{id:String(b.id),spec});
