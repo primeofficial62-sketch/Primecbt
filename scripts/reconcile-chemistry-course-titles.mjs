@@ -37,7 +37,7 @@ try{
   await d1(updateD1);
   await db.execute({sql:"UPDATE courses SET title=?,department_id=?,metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.official_title_source',?,'$.official_course_title_verified',json('true'),'$.course_identity_review',?),updated_at=datetime('now') WHERE id=? AND course_code=? AND title IN (?,?) AND status='inactive'",args:[course.title,officialDepartmentId,course.source,course.note,String(b.id),course.code,course.old,course.title]});
   const d1After=(await d1("SELECT id,course_code,title,status,department_id FROM courses WHERE id="+lit(String(a.id)))).results||[];
-  const tursoAfter=(await db.execute({sql:"SELECT id,course_code,title,status FROM courses WHERE id=?",args:[String(b.id)]})).rows;
+  const tursoAfter=(await db.execute({sql:"SELECT id,course_code,title,status,department_id FROM courses WHERE id=?",args:[String(b.id)]})).rows;
   if(d1After.length!==1||tursoAfter.length!==1||String(d1After[0].title)!==course.title||String(tursoAfter[0].title)!==course.title||String(d1After[0].status)!=="inactive"||String(tursoAfter[0].status)!=="inactive"||String(d1After[0].department_id)!==officialDepartmentId||String(tursoAfter[0].department_id)!==officialDepartmentId)throw new Error(course.code+" post-update parity failed.");
   console.log("OFFICIAL_COURSE_TITLE_VERIFIED:",course.code,course.title);
   console.log("SOURCE:",course.source);
