@@ -11,7 +11,7 @@ test("student Materials catalogue reads reviewed Turso-mapped PDFs and signs R2 
   assert.ok(index.includes('incomingUrl.pathname === "/api/materials"'));
   assert.ok(handler.includes("FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id"));
   assert.ok(handler.includes("WHERE m.status='mapped'"));
-  assert.match(handler, /requestedId\s*\?\s*"AND m\\.id=\\?\\s*"\s*:\s*""/);
+  assert.ok(/requestedId\s*\?\s*"AND m\.id=\?\s*"\s*:\s*""/.test(handler));
   assert.ok(handler.includes("return json({ ok: true, material: materials[0] })"));
   assert.ok(handler.includes("course: String(row.course_code || \"\""));
   assert.ok(handler.includes('crypto.createHmac("sha256", secret)'));
