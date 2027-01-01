@@ -353,7 +353,7 @@ if (!window.supabase || typeof window.supabase.createClient !== 'function') {
 </script>
 <script src="/prime-auth.js?v=20261231-auth-syntax-fix"></script>
 <script src="profile-gate.js"></script>
-<script src="/pro-ui.js?v=20261229-basic-daily-popup-v1"></script>
+
 <script>
 if (location.search.indexOf('payment_ref=') > -1) location.replace('home.html' + location.search);
 // Use the one shared Supabase Auth client. Application records are read from D1.
@@ -380,9 +380,6 @@ function getDashboardData(force = false) {
     dashboardPromise = primeApi('/api/dashboard').catch(error => { dashboardPromise = null; throw error; });
   }
   return dashboardPromise;
-}
-if (window.PrimePro && supabaseClient) {
-  window.PrimePro.init(supabaseClient).catch(function (error) { console.warn('[home] Premium welcome popup could not initialise:', error); });
 }
 // Track the visible mobile viewport, including browser chrome and the on-screen keyboard.
 const setAppH = () => {
