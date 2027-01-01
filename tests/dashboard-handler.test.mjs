@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [dashboard, worker, home, profile, nav, studentProfile, academicDirectory, referrals, academicCourses, materialsCatalog, practiceQuestions, practiceResults, studentCourseSelections] = await Promise.all([
+const [dashboard, worker, home, profile, nav, studentProfile, academicDirectory, referrals, academicCourses, materialsCatalog, practiceQuestions, practiceResults, studentCourseSelections, checkins, checkinUi, checkinMigration] = await Promise.all([
   readFile(new URL('../src/handlers/dashboard.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../src/index.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
@@ -15,7 +15,10 @@ const [dashboard, worker, home, profile, nav, studentProfile, academicDirectory,
   readFile(new URL('../src/handlers/materials-catalog.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../src/handlers/practice-questions.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../src/handlers/practice-results.mjs', import.meta.url), 'utf8'),
-  readFile(new URL('../src/handlers/student-course-selections.mjs', import.meta.url), 'utf8')
+  readFile(new URL('../src/handlers/student-course-selections.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../src/handlers/check-ins.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../daily-checkin.js', import.meta.url), 'utf8'),
+  readFile(new URL('../migrations/0024_daily_checkins.sql', import.meta.url), 'utf8')
 ]);
 
 test('Home dashboard data is owned by D1 and verified through the current Supabase Auth project', () => {
@@ -66,4 +69,15 @@ test('Academic, Materials and Practice D1 APIs cannot use retired project URL or
     assert.match(source, /ndwoatgzmrsvedvgbrpe\.supabase\.co/);
     assert.doesNotMatch(source, /ibuqvaqlkpcqqreybiec|env\.SUPABASE_URL|env\.SUPABASE_PUBLISHABLE_KEY/);
   }
+});
+
+test('Daily Check-in uses D1 and the current shared Auth client only', () => {
+  assert.match(checkins, /daily_checkins/);
+  assert.match(checkins, /Africa\\/Lagos/);
+  assert.match(checkins, /ndwoatgzmrsvedvgbrpe\\.supabase\\.co/);
+  assert.doesNotMatch(checkins, /ibuqvaqlkpcqqreybiec|env\\.SUPABASE_URL|rest\\/v1\\/rpc/);
+  assert.match(checkinUi, /ensureSharedAuth/);
+  assert.match(checkinUi, /waitForInitialSession/);
+  assert.doesNotMatch(checkinUi, /ibuqvaqlkpcqqreybiec|sb-ibuqvaqlkpcqqreybiec-auth-token/);
+  assert.match(checkinMigration, /UNIQUE \\(auth_user_id, checkin_date\\)/);
 });
