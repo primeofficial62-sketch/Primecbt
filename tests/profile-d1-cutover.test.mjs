@@ -35,11 +35,10 @@ test('profile setup writes institution, faculty, department, programme, level an
   assert.doesNotMatch(setup, /school_id: getId\('school'\)[\s\S]*profile_completed/);
 });
 
-test('profile completion migration adds only the two missing student profile fields', () => {
+test('fresh D1 student profile schema includes semester and avatar URL fields', () => {
   assert.match(schema, /semester TEXT/);
-  assert.match(migration, /ALTER TABLE student_profiles ADD COLUMN avatar_url TEXT/);
-  assert.doesNotMatch(migration, /ADD COLUMN semester/);
-  assert.doesNotMatch(migration, /DROP|DELETE|TRUNCATE/i);
+  assert.match(schema, /avatar_url TEXT/);
+  assert.doesNotMatch(schema, /DROP|DELETE|TRUNCATE/i);
 });
 
 test('D1 profile API resolves academic names and enforces hierarchy integrity', () => {
