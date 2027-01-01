@@ -79,13 +79,17 @@ export async function handleAcademicCourses(request, env) {
       const row = courseResult.results[0];
       const eligible = await eligibleCourseIds(client, [courseId], profile);
       if (!eligible.has(courseId)) throw new HttpError(403, "This course is not offered to your registered programme and academic level.");
-      const [questionCount, topics] = await Promise.all([
+      const [questionCount, topics, subtopics] = await Promise.all([
         client.execute({
           sql: "SELECT COUNT(DISTINCT q.id) AS question_count FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published'",
           args: [courseId]
         }),
         client.execute({
           sql: "WITH eligible_questions AS (SELECT DISTINCT q.id,q.course_id,q.topic_id,qs.topic_id AS set_topic_id FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published') SELECT t.id,t.title AS topic,t.description,t.sort_order,COUNT(DISTINCT CASE WHEN eq.topic_id=t.id OR eq.set_topic_id=t.id THEN eq.id END) AS question_count,COUNT(DISTINCT CASE WHEN eq.topic_id=t.id THEN eq.id END) AS focused_count FROM course_topics t LEFT JOIN eligible_questions eq ON eq.course_id=t.course_id AND (eq.topic_id=t.id OR eq.set_topic_id=t.id) WHERE t.course_id=? AND t.status='published' GROUP BY t.id,t.title,t.description,t.sort_order ORDER BY t.sort_order,t.title",
+          args: [courseId, courseId]
+        }),
+        client.execute({
+          sql: "SELECT s.id,s.topic_id,s.title,s.description,s.sort_order,COUNT(DISTINCT q.id) AS question_count FROM topic_subtopics s JOIN course_topics t ON t.id=s.topic_id AND t.course_id=? AND t.status='published' LEFT JOIN questions q ON q.subtopic_id=s.id AND q.course_id=? AND q.status='published' JOIN question_sets qs ON qs.course_id=q.course_id AND qs.status='published' LEFT JOIN question_set_items qi ON qi.question_set_id=qs.id AND qi.question_id=q.id WHERE s.status='published' GROUP BY s.id,s.topic_id,s.title,s.description,s.sort_order ORDER BY s.sort_order,s.title",
           args: [courseId, courseId]
         })
       ]);
@@ -98,7 +102,11 @@ export async function handleAcademicCourses(request, env) {
           "The reviewed question bank is available for Practice and Mock Exams."
       }, course_id: String(row.id), topics: topics.rows.map(topic => ({
         id: String(topic.id), topic: String(topic.topic || ""), description: String(topic.description || ""),
-        topic_key: String(topic.id), question_count: Number(topic.question_count || 0), focused_count: Number(topic.focused_count || 0), source: "turso"
+        topic_key: String(topic.id), question_count: Number(topic.question_count || 0), focused_count: Number(topic.focused_count || 0), source: "turso",
+        subtopics: subtopics.rows.filter(sub => String(sub.topic_id)===String(topic.id)).map(sub => ({
+          id:String(sub.id),topic_id:String(sub.topic_id),title:String(sub.title||""),description:String(sub.description||""),
+          sort_order:Number(sub.sort_order||0),question_count:Number(sub.question_count||0)
+        }))
       })) });
     }
 
