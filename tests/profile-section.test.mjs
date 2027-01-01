@@ -32,7 +32,7 @@ test('student profile renders the compact academic summary and routes staff else
   assert.match(profile, /function renderAcademicInfo\(p\)/);
   assert.match(profile, /primaryRole !== 'student'/);
   assert.match(profile, /staff-profile\.html/);
-  assert.match(profile, /student_department_courses/);
+  assert.match(profile, /data\.academic && data\.academic\.courses/);
   assert.doesNotMatch(profile, /id="profileStats"/);
 });
 
