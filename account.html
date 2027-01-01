@@ -229,7 +229,7 @@
   };
   const state={user:null,profile:null,schools:[],faculties:[],departments:[],levels:[],programmes:[],editing:false,loggingOut:false};
   const auth=()=>window.PrimeAuth&&window.PrimeAuth.client;
-  const goBack=()=>{const ref=document.referrer;if(ref&&new URL(ref).origin===location.origin&&/profile\.html(?:[?#]|$)/.test(ref))location.href=ref;else location.href='profile.html';};
+  const goBack=()=>{const ref=document.referrer;if(ref&&new URL(ref).origin===location.origin&&/profile\.html(?:[?#]|$)/.test(ref))location.href = ref;else location.href = 'profile.html';};
   el.back.addEventListener('click',goBack);
   if(!auth()){el.errText.textContent='Secure sign-in is still loading. Refresh this page.';el.retry.hidden=true;el.err.hidden=false;return;}
   const initials=name=>{const a=String(name||'').trim().split(/\s+/).filter(Boolean);return a.length?(a[0][0]+(a.length>1?a[a.length-1][0]:'')).toUpperCase():'?';};
@@ -274,7 +274,7 @@
     el.name.classList.remove('sk');el.sub.classList.remove('sk');el.sub.style.marginTop='2px';
     el.name.textContent=currentName();
     el.sub.textContent=[p.institution_name,p.faculty_name,p.department_name,p.programme_name,p.academic_level_name].filter(Boolean).join(' · ')||'Complete your academic details';
-    const avatar=resolveAvatarUrl(p.avatar_url);
+    const avatar=resolveAvatarUrl(p.avatar_url || p.avatar);
     if(avatar){el.avatarImg.src=avatar;el.avatarImg.hidden=false;el.avatarInitials.hidden=true;}else{el.avatarImg.hidden=true;el.avatarInitials.hidden=false;el.avatarInitials.textContent=initials(currentName());}
     el.email.value=u.email||'';
     el.institution.value=p.institution_name||'';
