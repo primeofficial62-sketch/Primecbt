@@ -29,6 +29,11 @@ try{
  if(d1Courses.length!==1||tursoCourses.length!==1)throw new Error("Expected exactly one AEM 301 course in D1 and Turso.");
  const a=d1Courses[0],b=tursoCourses[0];
  if(String(a.id)!==String(b.id))throw new Error("AEM 301 D1/Turso course IDs differ.");
+ const d1Departments=(await d1("SELECT id,name FROM departments WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND name='Agricultural Economics and Farm Management'")).results||[];
+ const tursoDepartments=(await db.execute("SELECT id,name FROM departments WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND name='Agricultural Economics and Farm Management'")).rows;
+ if(d1Departments.length!==1||tursoDepartments.length!==1||String(d1Departments[0].id)!==String(tursoDepartments[0].id))throw new Error("Official AEM department identity is not consistent between D1 and Turso.");
+ const officialDepartmentId=String(d1Departments[0].id);
+ if(String(a.department_id||"")!==String(b.department_id||""))throw new Error("AEM 301 D1/Turso department assignments differ before reconciliation.");
  if(![legacyTitle,officialTitle].includes(String(a.title))||![legacyTitle,officialTitle].includes(String(b.title)))throw new Error("AEM 301 title is neither the expected legacy nor official title.");
  if(String(a.status)!=="inactive"||String(b.status)!=="inactive")throw new Error("AEM 301 must remain inactive.");
 
@@ -40,22 +45,23 @@ try{
  if(String(ma.status)!=="pending_review"||String(mb.status)!=="pending_review")throw new Error("Material is not pending_review; refusing to change it.");
  for(const row of [ma,mb])if(row.course_id&&String(row.course_id)!==String(a.id))throw new Error("Material is linked to a different course; refusing to overwrite.");
 
- await d1("UPDATE courses SET title="+lit(officialTitle)+",metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.official_title_source',"+lit(source)+",'$.official_calendar_source',"+lit(calendar)+",'$.official_course_title_verified',json('true'),'$.course_identity_review',"+lit(note)+"),updated_at=datetime('now') WHERE id="+lit(String(a.id))+" AND course_code='AEM 301' AND title="+lit(legacyTitle)+" AND status='inactive'");
- await db.execute({sql:"UPDATE courses SET title=?,metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.official_title_source',?,'$.official_calendar_source',?,'$.official_course_title_verified',json('true'),'$.course_identity_review',?),updated_at=datetime('now') WHERE id=? AND course_code='AEM 301' AND title=? AND status='inactive'",args:[officialTitle,source,calendar,note,String(b.id),legacyTitle]});
+ await d1("UPDATE courses SET title="+lit(officialTitle)+",department_id="+lit(officialDepartmentId)+",metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.official_title_source',"+lit(source)+",'$.official_calendar_source',"+lit(calendar)+",'$.official_course_title_verified',json('true'),'$.course_identity_review',"+lit(note)+"),updated_at=datetime('now') WHERE id="+lit(String(a.id))+" AND course_code='AEM 301' AND title="+lit(legacyTitle)+" AND status='inactive'");
+ await db.execute({sql:"UPDATE courses SET title=?,department_id=?,metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.official_title_source',?,'$.official_calendar_source',?,'$.official_course_title_verified',json('true'),'$.course_identity_review',?),updated_at=datetime('now') WHERE id=? AND course_code='AEM 301' AND title=? AND status='inactive'",args:[officialTitle,officialDepartmentId,source,calendar,note,String(b.id),legacyTitle]});
 
  if(ma.course_id)await d1("UPDATE material_registry SET course_id=NULL,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id="+lit(String(ma.id))+" AND status='pending_review' AND course_id="+lit(String(a.id)));
  if(mb.course_id)await db.execute({sql:"UPDATE course_materials SET course_id=NULL,updated_at=datetime('now') WHERE id=? AND status='pending_review' AND course_id=?",args:[String(mb.id),String(b.id)]});
 
- const d1After=(await d1("SELECT id,course_code,title,status FROM courses WHERE id="+lit(String(a.id)))).results||[];
+ const d1After=(await d1("SELECT id,course_code,title,status,department_id FROM courses WHERE id="+lit(String(a.id)))).results||[];
  const tursoAfter=(await db.execute({sql:"SELECT id,course_code,title,status FROM courses WHERE id=?",args:[String(b.id)]})).rows;
  const d1MatAfter=(await d1("SELECT id,course_id,status FROM material_registry WHERE id="+lit(String(ma.id)))).results||[];
  const tursoMatAfter=(await db.execute({sql:"SELECT id,course_id,status FROM course_materials WHERE id=?",args:[String(mb.id)]})).rows;
- if(d1After.length!==1||tursoAfter.length!==1||String(d1After[0].title)!==officialTitle||String(tursoAfter[0].title)!==officialTitle||String(d1After[0].status)!=="inactive"||String(tursoAfter[0].status)!=="inactive")throw new Error("AEM 301 post-update course verification failed.");
+ if(d1After.length!==1||tursoAfter.length!==1||String(d1After[0].title)!==officialTitle||String(tursoAfter[0].title)!==officialTitle||String(d1After[0].department_id)!==officialDepartmentId||String(tursoAfter[0].department_id)!==officialDepartmentId||String(d1After[0].status)!=="inactive"||String(tursoAfter[0].status)!=="inactive")throw new Error("AEM 301 post-update course verification failed.");
  if(d1MatAfter.length!==1||tursoMatAfter.length!==1||d1MatAfter[0].course_id!==null||tursoMatAfter[0].course_id!==null||String(d1MatAfter[0].status)!=="pending_review"||String(tursoMatAfter[0].status)!=="pending_review")throw new Error("AEM 301 material unmapping verification failed.");
  console.log("AEM301_OFFICIAL_TITLE: "+officialTitle);
  console.log("AEM301_OFFICIAL_SYNOPSIS: "+source);
  console.log("AEM301_OFFICIAL_CALENDAR: "+calendar);
- console.log("D1_TURSO_COURSE_TITLE_PARITY: verified");
+ console.log("D1_TURSO_COURSE_TITLE_AND_DEPARTMENT_PARITY: verified");
+ console.log("OFFICIAL_DEPARTMENT: Agricultural Economics and Farm Management");
  console.log("AEM301_COURSE_STATUS: inactive (unchanged)");
  console.log("CONFLICTING_PRESIDO_PDF: retained in R2, pending_review, course_id=NULL in D1 and Turso");
  console.log("MATERIAL_CONTENT_OR_R2_OBJECT: unchanged");
