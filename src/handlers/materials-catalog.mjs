@@ -38,7 +38,7 @@ export async function handleMaterialsCatalog(request,env){
     const requestedId=String(new URL(request.url).searchParams.get("id")||"").trim();
     if(requestedId&&!/^[A-Za-z0-9_-]{8,100}$/.test(requestedId))throw new HttpError(400,"Invalid material ID.");
     const result=await client.execute({
-      sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.course_code_candidates_json,m.created_at,m.course_id,m.status,c.course_code,c.title AS course_title FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.status IN ('mapped','pending_review') "+(requestedId?"AND m.id=? ":"")+"ORDER BY CASE WHEN m.status='mapped' THEN 0 ELSE 1 END,COALESCE(c.course_code,''),m.title COLLATE NOCASE,m.id LIMIT 250",
+      sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.course_code_candidates_json,m.created_at,m.course_id,m.status,c.course_code,c.title AS course_title FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.status IN ('mapped','pending_review') "+(requestedId?"AND m.id=? ":"")+"ORDER BY CASE WHEN m.status='mapped' THEN 0 ELSE 1 END,COALESCE(c.course_code,''),m.title COLLATE NOCASE,m.id LIMIT 1000",
       args:requestedId?[requestedId]:[]
     });
     const rows=result.rows.filter(row=>safeCourseMaterialKey(row.storage_key)&&!titleOnlyPast(row.title));
@@ -46,8 +46,14 @@ export async function handleMaterialsCatalog(request,env){
     for(let offset=0;offset<rows.length;offset+=12){
       const batch=await Promise.all(rows.slice(offset,offset+12).map(async row=>{
         const key=String(row.storage_key);
-        const object=await bucket.head(key);
-        return object?{row,key,object}:null;
+        try {
+          const object=await bucket.head(key);
+          return object?{row,key,object}:null;
+        } catch(error) {
+          // One transient/missing R2 object must not fail the entire student catalogue.
+          console.warn("PRIME R2 material head check failed:",key,error?.message||String(error));
+          return null;
+        }
       }));
       available.push(...batch.filter(Boolean));
     }
