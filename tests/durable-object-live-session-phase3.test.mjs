@@ -29,7 +29,8 @@ class MemorySql {
       });
       return [];
     }
-    const row = this.shared.sessions.get(args[args.length - 2]);
+    const attemptKey = q.startsWith("UPDATE exam_session SET status='submitted'") ? args[2] : args[args.length - 2];
+    const row = this.shared.sessions.get(attemptKey);
     if (!row) return [];
     if (q.startsWith("UPDATE exam_session SET answers_json=")) {
       const [answers_json, updated_at, attempt_id, owner_id] = args;
