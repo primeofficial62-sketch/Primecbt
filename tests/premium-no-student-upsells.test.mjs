@@ -35,8 +35,8 @@ test("exhausted AI quota keeps a free reset card without exposing Premium plans"
 test("restricted feature messages direct students back to ordinary learning", () => {
   const setup = studentFiles.find(([path]) => path === "practice-setup.html")[1];
   const cbt = studentFiles.find(([path]) => path === "cbt.html")[1];
-  assert.match(setup, /This mode is not currently available for this account/);
-  assert.match(cbt, /This mode is not currently available for this account/);
-  assert.match(setup, /Back to practice/);
+  assert.match(setup, /This practice mode is being connected/);
+  assert.match(setup, /Back to Practice/);
+  assert.match(cbt, /This practice mode is not available/);
   assert.match(cbt, /Back to practice/);
 });
