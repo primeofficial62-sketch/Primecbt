@@ -25,13 +25,14 @@ test("ANP 101 publication requires a clean 30-question bank and never labels it 
   assert.match(script, /ANP101_OFFICIAL_PAST_PAPER_CLAIM: false/);
 });
 
-test("practice access is scoped to the signed-in student's institution, programme and level", async () => {
+test("practice access does not depend on optional student profile completion", async () => {
   const academic = await read("../src/handlers/academic-courses.mjs");
   const practice = await read("../src/handlers/practice-questions.mjs");
   assert.match(academic, /loadStudentProfile/);
   assert.match(academic, /eligibleCourseIds/);
-  assert.match(academic, /co\.programme_id IS NULL OR co\.programme_id=\?/);
-  assert.match(academic, /al\.level_code=\?/);
-  assert.match(practice, /sp\.programme_id,sp\.department_id,sp\.academic_level_id/);
-  assert.match(practice, /This course is not offered to your registered programme and academic level/);
+  assert.match(academic, /Course visibility is independent of student profile completion/);
+  assert.match(academic, /return new Set\(courseIds\.map\(String\)\)/);
+  assert.match(practice, /Learning access must not depend on optional academic-profile completion/);
+  assert.doesNotMatch(practice, /Complete an active student profile before starting Practice/);
+  assert.doesNotMatch(practice, /This course is not offered to your registered programme and academic level/);
 });
