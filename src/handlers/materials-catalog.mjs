@@ -39,12 +39,7 @@ function toStudentMaterial(row, secret) {
     file_url: "/api/material-pdf/" + encodeURIComponent(key) + "?s=" + signRead(secret, key),
     file_type: String(row.content_type || "application/pdf"),
     size_bytes: Number(row.file_size_bytes || 0),
-    course_code_candidates: (() => {
-      try {
-        const values = JSON.parse(row.course_code_candidates_json || "[]");
-        return Array.isArray(values) ? values.filter(value => typeof value === "string").slice(0, 12) : [];
-      } catch (_) { return []; }
-    })(),
+    course_code_candidates: [],
     category: "PDF",
     created_at: row.created_at || null
   };
@@ -62,11 +57,11 @@ export async function handleMaterialsCatalog(request, env) {
     if (!databaseUrl.startsWith("libsql://") || !authToken) throw new HttpError(503, "The academic content database is not configured.");
     client = createClient({ url: databaseUrl, authToken });
     const requestedId = String(new URL(request.url).searchParams.get("id") || "").trim();
-    const sql = "SELECT m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.course_code_candidates_json,m.created_at,c.id AS course_id,c.course_code,c.title AS course_title " +
-      "FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id LEFT JOIN institutions i ON i.id=c.institution_id " +
-      "WHERE ((m.status='mapped' AND m.course_id IS NOT NULL AND i.status='active') OR (m.status='pending_review' AND m.course_id IS NULL)) " +
+    const sql = "SELECT m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.created_at,c.id AS course_id,c.course_code,c.title AS course_title " +
+      "FROM course_materials m JOIN courses c ON c.id=m.course_id JOIN institutions i ON i.id=c.institution_id " +
+      "WHERE m.status='mapped' AND m.course_id IS NOT NULL AND c.status='active' AND i.status='active' " +
       (requestedId ? "AND m.id=? " : "") +
-      "ORDER BY COALESCE(c.course_code,'') COLLATE NOCASE,m.title COLLATE NOCASE,m.id " +
+      "ORDER BY c.course_code COLLATE NOCASE,m.title COLLATE NOCASE,m.id " +
       (requestedId ? "LIMIT 1" : "LIMIT 5000");
     const result = await client.execute({ sql, args: requestedId ? [requestedId] : [] });
     const materials = result.rows.map(row => toStudentMaterial(row, secret)).filter(Boolean);
