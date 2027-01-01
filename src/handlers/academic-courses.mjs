@@ -35,15 +35,23 @@ export async function handleAcademicCourses(request, env) {
     const url = new URL(request.url);
     const courseId = String(url.searchParams.get("course_id") || "").trim();
     if (courseId) {
-      const course = await client.execute({ sql: "SELECT id FROM courses WHERE id=? LIMIT 1", args: [courseId] });
+      const course = await client.execute({
+        sql: "SELECT c.id, c.course_code, c.title, c.description, c.status, (SELECT COUNT(*) FROM questions q WHERE q.course_id=c.id AND q.status='published') AS question_count FROM courses c JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND i.status='active' LIMIT 1",
+        args: [courseId]
+      });
       if (!course.rows.length) throw new HttpError(404, "This course was not found in the academic catalogue.");
       const topics = await client.execute({
         sql: "SELECT id, title AS topic, description, sort_order FROM course_topics WHERE course_id=? AND status='published' ORDER BY sort_order, title",
         args: [courseId]
       });
-      return json({ ok: true, course_id: courseId, topics: topics.rows.map(row => ({
-        id: String(row.id), topic: String(row.topic || ""), description: String(row.description || ""),
-        topic_key: String(row.id), question_count: 0, focused_count: 0, source: "turso"
+      const row = course.rows[0];
+      return json({ ok: true, source: "turso", course: {
+        id: String(row.id), code: String(row.course_code || ""), title: String(row.title || ""),
+        description: String(row.description || ""), status: String(row.status || "inactive"),
+        count: Number(row.question_count || 0)
+      }, course_id: courseId, topics: topics.rows.map(topic => ({
+        id: String(topic.id), topic: String(topic.topic || ""), description: String(topic.description || ""),
+        topic_key: String(topic.id), question_count: 0, focused_count: 0, source: "turso"
       })) });
     }
     const result = await client.execute(
