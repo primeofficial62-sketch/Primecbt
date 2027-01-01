@@ -314,8 +314,6 @@ async function loadGeneralPdfMaterials(){
 }
 const materialsCatalogRequests=new Map();
 let materialsCatalogCache={userId:null,expiresAt:0,data:null};
-const materialsCatalogRequests=new Map();
-let materialsCatalogCache={userId:null,expiresAt:0,data:null};
 async function getCourseMaterialsCatalog(ownerId){
  const now=Date.now();
  if(materialsCatalogCache.userId===ownerId&&materialsCatalogCache.expiresAt>now&&Array.isArray(materialsCatalogCache.data)){
