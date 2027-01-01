@@ -28,7 +28,7 @@ test("ANP 101 publication requires a clean 30-question bank and never labels it 
 test("practice access does not depend on optional student profile completion", async () => {
   const academic = await read("../src/handlers/academic-courses.mjs");
   const practice = await read("../src/handlers/practice-questions.mjs");
-  assert.match(academic, /loadStudentProfile/);
+  assert.doesNotMatch(academic, /loadStudentProfile|student_profiles/);
   assert.match(academic, /eligibleCourseIds/);
   assert.match(academic, /Course visibility is independent of student profile completion/);
   assert.match(academic, /return new Set\(courseIds\.map\(String\)\)/);
