@@ -76,7 +76,7 @@ export async function handleAcademicCourses(request, env) {
       title: String(row.title || row.course_code || "Untitled course"),
       description: String(row.description || ""), status: String(row.status || "inactive"),
       count: Number(row.question_count || 0), topic_count: Number(row.topic_count || 0),
-      offering_levels: levelsForCourse(row), unavailable: row.status !== "active" || Number(row.question_count || 0) === 0,
+      offering_levels: levelsForCourse(row), unavailable: false,
       availability_reason: row.status !== "active" ? "This course is awaiting academic review." :
         Number(row.question_count || 0) === 0 ? "The course is listed; its reviewed question bank is not ready yet." :
         "Question sets are available for practice."
