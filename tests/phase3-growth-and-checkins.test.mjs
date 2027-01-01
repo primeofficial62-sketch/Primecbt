@@ -217,7 +217,7 @@ test("Home and Profile expose the D1 Daily Check-in feature without mixing point
   const checkinApi = read("../src/handlers/check-ins.mjs");
   const dailyCheckin = read("../daily-checkin.js");
   const sharedNav = read("../nav.js");
-  assert.match(profile, /my-checkins\\.html/);
+  assert.ok(profile.includes("my-checkins.html"));
   assert.match(checkinApi, /daily_checkins/);
   assert.match(checkinApi, /POINTS_PER_DAY = 10/);
   assert.doesNotMatch(checkinApi, /profiles.*xp|xp.*profiles|prime_daily_checkin/);
