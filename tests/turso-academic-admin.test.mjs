@@ -98,9 +98,9 @@ test('R2 material approval rejects duplicate records and changed object ETags',(
 test('R2 topic extraction only considers linked pending-review PDFs and inserts draft-only records',()=>{
   assert.match(extraction,/status='pending_review' AND course_id IS NOT NULL/);
   assert.match(extraction,/storage_key LIKE 'course-materials\\/%\\.pdf'/);
-  assert.match(extraction,/status,'draft'/);
+  assert.match(extraction,/status='draft'/);
   assert.match(extraction,/INSERT INTO course_topics/);
   assert.match(extraction,/INSERT INTO topic_subtopics/);
-  assert.doesNotMatch(extraction,/status,'published'/);
+  assert.doesNotMatch(extraction,/status='published'/);
   assert.match(admin,/turso_academic_extract_draft_topics/);
 });
