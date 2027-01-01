@@ -17,7 +17,7 @@ test('Connect is a top-level Community space, separate from Announcements', () =
 test('Connect client code parses and implements the people, group and DM views', () => {
   const source = read('connect.js');
   assert.doesNotThrow(() => new Function(source));
-  for (const marker of [\"connectRequest('list_groups')\",\"connectRequest('list_dms')\",\"connectRequest('list_group_messages')\",\"connectRequest('send_group_message'\",\"connectRequest('send_dm_message'\",\"connectRequest('directory'\",'connectChatView']) {
+  for (const marker of ["connectRequest('list_groups')","connectRequest('list_dms')","connectRequest('list_group_messages')","connectRequest('send_group_message'","connectRequest('send_dm_message'","connectRequest('directory'",'connectChatView']) {
     assert.ok(source.includes(marker), 'Missing Connect feature marker: ' + marker);
   }
 });
