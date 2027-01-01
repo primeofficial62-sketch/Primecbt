@@ -11,7 +11,7 @@ test("student academic catalogue authenticates with the new Auth project and rea
   assert.match(handler, /env\.DB\.prepare/);
   assert.match(handler, /FROM courses c JOIN institutions i/);
   assert.match(handler, /WHERE c\.id=\? AND c\.status IN/);
-  assert.match(handler, /loadStudentProfile/);
+  assert.doesNotMatch(handler, /loadStudentProfile|student_profiles/);
   assert.match(handler, /eligibleCourseIds/);
   assert.match(handler, /Course visibility is independent of student profile completion/);
   assert.match(handler, /return new Set\(courseIds\.map\(String\)\)/);
