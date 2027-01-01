@@ -44,7 +44,7 @@ test('Materials pushes each screen once and restores without pushing duplicates'
   assert.match(learn, /\$\('learnBackCourses'\)\.onclick=\(\)=>\{pdfExtractionRun\+\+;if\(history\.state\?\.primeMaterialsRoute\)history\.back\(\)/);
   assert.match(learn, /\$\('learnBackTopics'\)\.onclick=\(\)=>\{if\(history\.state\?\.primeMaterialsRoute\)history\.back\(\)/);
   assert.match(learn, /function seedLearnHistory\(route\)/);
-  assert.match(materials, /learn\.js\?v=20270101-live-course-pdf-catalogue-v1/);
+  assert.match(materials, /learn\.js\?v=20270101-show-all-pdfs-v2/);
 });
 
 test('Practice screen sequence unwinds one step at a time', () => {
