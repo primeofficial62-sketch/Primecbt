@@ -1,3 +1,4 @@
--- The production student_profiles table already contains semester.
--- Add only the missing D1-owned avatar URL field; do not re-add semester.
-ALTER TABLE student_profiles ADD COLUMN avatar_url TEXT;
+-- Production D1 already contains both semester and avatar_url.
+-- Fresh databases receive both columns from the canonical 0001 base schema.
+-- This no-op migration records the historical completion step without re-adding columns.
+SELECT 1;
