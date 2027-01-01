@@ -143,7 +143,7 @@ async function submitAttempt(db,user,body){
   const now=new Date(),endedAt=now.toISOString(),duration=Math.max(1,Math.floor((now-Date.parse(row.started_at))/1000));
   let correct=0,answered=0;
   const scored=snapshot.map((q,index)=>{const selected=answers[q.id]?.selected_index;const has=Number.isInteger(selected);if(has)answered++;const ok=has&&selected===q.correct_index;if(ok)correct++;return {q,index,selected:has?selected:null,ok};});
-  const resultId=crypto.randomUUID();
+  const resultId=id;
   const statements=[
     db.prepare("INSERT INTO permanent_exam_attempts(id,auth_user_id,course_id,course_code,exam_mode,status,started_at,ended_at,duration_seconds,question_count,answered_count,correct_count,score_percent,submission_key) VALUES(?1,?2,?3,?4,?5,'submitted',?6,?7,?8,?9,?10,?11,?12,?1) ON CONFLICT(auth_user_id,submission_key) DO NOTHING")
       .bind(resultId,user.id,row.course_id,row.course_code,row.exam_mode,row.started_at,endedAt,duration,snapshot.length,answered,correct,snapshot.length?correct/snapshot.length*100:0),
