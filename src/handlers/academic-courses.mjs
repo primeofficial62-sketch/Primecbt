@@ -23,26 +23,19 @@ async function authenticate(request, env) {
   if (!response.ok || !user?.id) throw new HttpError(401, "Your session could not be verified. Please sign in again.");
   return user;
 }
-async function loadStudentProfile(db, user) {
-  // Academic profile is optional metadata; it must never control course visibility.
-  const profile = await db.prepare(
-    "SELECT institution_id,programme_id FROM student_profiles WHERE auth_user_id=?1 LIMIT 1"
-  ).bind(user.id).first().catch(() => null);
-  return profile || { institution_id: null, programme_id: null, level_code: null };
-}
 async function eligibleCourseIds(client, courseIds, profile, allLevels = false) {
   // Course visibility is independent of student profile completion and offering rows.
   return new Set(courseIds.map(String));
 }
-async function offeringLevelsByCourse(client, courseIds, profile) {
+async function offeringLevelsByCourse(client, courseIds) {
   if (!courseIds.length) return new Map();
   const placeholders = courseIds.map(() => "?").join(",");
   const result = await client.execute({
     sql: "SELECT DISTINCT co.course_id,al.level_code FROM course_offerings co " +
       "JOIN academic_levels al ON al.id=co.academic_level_id " +
-      "WHERE co.course_id IN (" + placeholders + ") AND (co.programme_id IS NULL OR co.programme_id=?) " +
+      "WHERE co.course_id IN (" + placeholders + ") " +
       "ORDER BY al.sort_order",
-    args: [...courseIds, String(profile.programme_id || "")]
+    args: [...courseIds]
   });
   const levels = new Map();
   for (const row of result.rows) {
@@ -67,7 +60,6 @@ export async function handleAcademicCourses(request, env) {
     if (request.method !== "GET") throw new HttpError(405, "Method not allowed.");
     const user = await authenticate(request, env);
     if (!env.DB || typeof env.DB.prepare !== "function") throw new HttpError(503, "The application database is not configured.");
-    const profile = await loadStudentProfile(env.DB, user);
     const databaseUrl = String(env.TURSO_DATABASE_URL || "");
     const authToken = String(env.TURSO_AUTH_TOKEN || "");
     if (!databaseUrl.startsWith("libsql://") || !authToken) throw new HttpError(503, "The academic content database is not configured.");
@@ -83,7 +75,7 @@ export async function handleAcademicCourses(request, env) {
       });
       if (!courseResult.rows?.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
       const row = courseResult.rows[0];
-      const eligible = await eligibleCourseIds(client, [courseId], profile, materialsScope);
+      const eligible = await eligibleCourseIds(client, [courseId]);
       if (!eligible.has(courseId)) throw new HttpError(403, "This course is not offered to your registered programme and academic level.");
       const [questionCount, topics, subtopics] = await Promise.all([
         client.execute({
@@ -122,8 +114,8 @@ export async function handleAcademicCourses(request, env) {
     });
     const allRows = result.rows.map(row => Object.fromEntries(Object.entries(row)));
     const courseIds = allRows.map(row => String(row.id));
-    const eligible = await eligibleCourseIds(client, courseIds, profile, materialsScope);
-    const offeringLevels = materialsScope ? await offeringLevelsByCourse(client, courseIds, profile) : new Map();
+    const eligible = await eligibleCourseIds(client, courseIds);
+    const offeringLevels = materialsScope ? await offeringLevelsByCourse(client, courseIds) : new Map();
     const [questionCounts, topicCounts] = await Promise.all([
       client.execute("SELECT q.course_id,COUNT(DISTINCT q.id) AS row_count FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.status='published' AND qs.status='published' GROUP BY q.course_id"),
       client.execute("SELECT course_id,COUNT(*) AS row_count FROM course_topics WHERE status='published' GROUP BY course_id")
