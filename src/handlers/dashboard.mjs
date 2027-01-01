@@ -61,6 +61,7 @@ export async function handleDashboard(request, env) {
       db.prepare("SELECT COUNT(*) AS total FROM notifications WHERE recipient_auth_user_id=?1 AND read_at IS NULL").bind(user.id).first(),
       db.prepare(
         "SELECT plan_code,ends_at FROM subscriptions WHERE auth_user_id=?1 AND status='active' " +
+        "AND (starts_at IS NULL OR starts_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')) " +
         "AND (ends_at IS NULL OR ends_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')) ORDER BY created_at DESC LIMIT 1"
       ).bind(user.id).first(),
       db.prepare(
