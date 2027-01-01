@@ -16,7 +16,7 @@ function parseQuestionSection(text,expected){
  const questions=new Map();let current=null,currentOption=null;
  for(const raw of text.split("\n")){
   const line=raw.trim();
-  if(!line||/^PRESIDO OF FUNAAB|^ANTICIPATE PRESIDO|^Page\s+\d+/i.test(line)||/^SECTION\s+[A-Z]\s*:/i.test(line))continue;
+  if(!line||/^PRESIDO OF FUNAAB|^ANTICIPATE PRESIDO|^MR JOGGERS|^Page\s+\d+/i.test(line)||/^SECTION\s+[A-Z]\s*:/i.test(line))continue;
   const qm=line.match(/^(\d{1,3})[.)]\s*(.+)$/);
   if(qm){const n=Number(qm[1]);if(n>=1&&n<=expected){current={n,stem:clean(qm[2]),options:{}};questions.set(n,current);currentOption=null;continue;}}
   const om=line.match(/^([A-D])[.)]\s*(.+)$/i);
@@ -29,7 +29,7 @@ function parseAnswerSection(text,expected){
  const answers=new Map();let current=null,collect=false;
  for(const raw of text.split("\n")){
   const line=raw.trim();
-  if(!line||/^PRESIDO OF FUNAAB|^ANTICIPATE PRESIDO|^Page\s+\d+/i.test(line))continue;
+  if(!line||/^PRESIDO OF FUNAAB|^ANTICIPATE PRESIDO|^MR JOGGERS|^Page\s+\d+/i.test(line))continue;
   const am=line.match(/^(\d{1,3})[.)]\s*(?:Answer\s*:\s*)?([A-D])\s*[-–—:]?\s*(.*)$/i);
   if(am){const n=Number(am[1]);if(n>=1&&n<=expected){current={n,key:am[2].toUpperCase(),answerText:clean(am[3]),explanation:clean(am[3])};answers.set(n,current);collect=true;continue;}}
   if(/^Explanation\s*:/i.test(line)&&current){current.explanation=clean(line.replace(/^Explanation\s*:\s*/i,""));collect=true;continue;}
