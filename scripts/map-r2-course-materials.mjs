@@ -51,7 +51,6 @@ try{
  const d1Courses=await d1Query("SELECT id,course_code,metadata_json FROM courses WHERE institution_id="+sqlValue(institutionId));
  const tursoCourses=await turso.execute({sql:"SELECT id,course_code,metadata_json FROM courses WHERE institution_id=?",args:[institutionId]});
  const manualReviewUnlinkedKeys=new Set([
- "course-materials/1796826068008-864c017bd4d01005f40cf041-AEM_301_Summary_Past_Questions_PRESIDO.pdf",
  "course-materials/1796822928886-c9d4f3bd963c95525fb17616-QUESTIONS_AND_ANSWERS_TO_ASSIGNMENTS_1--3.pdf",
  "course-materials/1796823798788-28839576b28efc83a976e845-RECENT_CHM_221_PERIODICAL_ASSIGNMENT_I.pdf"
 ]);
