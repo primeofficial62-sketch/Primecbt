@@ -212,7 +212,7 @@ async function uploadAttachment(file){
 async function sendMessage(e){
  e.preventDefault();if(!active||mediaRecorder||voicePermissionPending||loading)return;
  const field=$('connectMessageInput'),body=field.value.trim(),file=pendingFile;if(!body&&!file){toast('Write a message or attach a file.');return;}loading=true;$('connectSendButton').disabled=true;
- try{const attachment=file?await uploadAttachment(file):null;const payload={body:body||'[Attachment]',attachment_path:attachment?.path||null,reply_to_id:replyTarget?.id||null};
+ try{const attachment=file?await uploadAttachment(file):null;const payload={body:body||'[Attachment]',attachment_path:attachment?.path||null,attachment_name:attachment?.name||null,attachment_type:attachment?.type||null,attachment_size:attachment?.size||null,reply_to_id:replyTarget?.id||null};
   if(active.kind==='group')await connectRequest('send_group_message',{group_id:active.id,...payload});else await connectRequest('send_dm_message',{other_user_id:active.id,...payload});
   field.value='';field.style.height='auto';pendingFile=null;syncComposerMode();replyTarget=null;pendingMentions=[];pendingMentionLabels={};$('connectMentionSuggestions').hidden=true;updateComposerPreviews();syncComposerMode();await loadMessages();
  }catch(error){toast(error.message||'Message could not be sent.');}
