@@ -10,9 +10,9 @@ const [profile, account, setup, migration, handler] = await Promise.all([
 ]);
 
 test('main profile display reads student application data only from the D1 API', () => {
-  assert.match(profile, /\/api\/student-profile/);
+  assert.match(profile, /api\('\/api\/dashboard'\)/);
   assert.doesNotMatch(profile, /\.from\(['"]profiles['"]\)|\.rpc\(['"](?:role_system_access_status|premium_access_status|pro_status)['"]/);
-  assert.match(profile, /result\.source !== 'd1'/);
+  assert.match(profile, /data\.ok !== true/);
   assert.match(profile, /programme_name/);
 });
 
