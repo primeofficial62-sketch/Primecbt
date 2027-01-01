@@ -37,7 +37,7 @@ const specs=[
 try{
  const inst=(await db.execute({sql:"SELECT id FROM institutions WHERE slug=?",args:[institution]})).rows;
  if(inst.length!==1)throw new Error("FUNAAB institution missing.");
- const levelRows=(await db.execute("SELECT id,level_code FROM academic_levels WHERE institution_id=? AND level_code IN ('100','200','300')",{args:[inst[0].id]})).rows;
+ const levelRows=(await db.execute({sql:"SELECT id,level_code FROM academic_levels WHERE institution_id=? AND level_code IN ('100','200','300')",args:[inst[0].id]})).rows;
  const levels=new Map(levelRows.map(x=>[String(x.level_code),String(x.id)]));
  if(!levels.has("100")||!levels.has("200")||!levels.has("300"))throw new Error("Required academic levels missing.");
  const courseMap=new Map();
