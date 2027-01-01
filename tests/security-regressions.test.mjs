@@ -5,34 +5,28 @@ import vm from 'node:vm';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('active CBT question reads never request answer-key columns directly', async () => {
+test('active CBT questions use the Worker session API and never expose answer keys in the initial payload', async () => {
   const cbt = await read('../cbt.html');
   const practice = await read('../practice.html');
-  assert.doesNotMatch(cbt, /db\.from\(['"]questions['"]\)/);
-  assert.match(cbt, /rpcWithRetry\(['"]get_practice_questions['"]/);
-  assert.match(cbt, /rpcWithRetry\(['"]check_practice_answer_feedback['"]/);
-  assert.match(cbt, /p_attempt_id:S\.attemptId/);
-  assert.match(cbt, /if \(instant\)/);
-  assert.match(cbt, /restorePracticeFeedback\(\)/);
-  assert.match(cbt, /rpcWithRetry\(['"]submit_practice_session_once['"]/);
-  assert.match(cbt, /p_attempt_id:S\.attemptId/);
-  assert.match(practice, /fetchAcademicApi\('\/api\/academic-courses'/);
-  assert.doesNotMatch(practice, /sb\.rpc\(/);
-  assert.doesNotMatch(practice, /questions\(count\)/);
-  const scripts = [];
-  let cursor = 0;
-  while ((cursor = cbt.indexOf('<script', cursor)) >= 0) {
-    const open = cbt.indexOf('>', cursor);
-    const close = cbt.indexOf('</script>', open);
-    if (open < 0 || close < 0) break;
-    const source = cbt.slice(open + 1, close);
-    if (source.trim()) scripts.push(source);
-    cursor = close + 9;
-  }
+  const handler = await read('../src/handlers/practice-questions.mjs');
+  assert.doesNotMatch(cbt, /db\\.from\\(['"]questions['"]\\)/);
+  assert.match(cbt, /fetchAcademicApi\\(['"]\\/api\\/practice-questions['"]/);
+  assert.match(cbt, /body\\.action = 'start'/);
+  assert.match(cbt, /body\\.action = 'answer'/);
+  assert.match(cbt, /body\\.action = 'submit'/);
+  assert.match(practice, /fetchAcademicApi\\('\\/api\\/academic-courses'/);
+  assert.doesNotMatch(practice, /sb\\.rpc\\(|sb\\.from\\(/);
+  const start = handler.indexOf('function publicQuestion');
+  const end = handler.indexOf('async function startAttempt', start);
+  const publicBlock = handler.slice(start, end);
+  assert.match(publicBlock, /options:q\\.options\\.map/);
+  assert.doesNotMatch(publicBlock, /correct_index|correct_answer|explanation/);
+  assert.match(handler, /async function answerAttempt/);
+  assert.match(handler, /correct_index:question\\.correct_index/);
+  const scripts = [...cbt.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)].filter(x => !/\\bsrc\\s*=/.test(x[1]));
   assert.ok(scripts.length);
-  new vm.Script(scripts.at(-1));
+  new vm.Script(scripts.at(-1)[2]);
 });
-
 test('question migration removes direct answer-key access and restricts answer RPCs', async () => {
   const migration = await read('../supabase/migrations/20261126213000_prime_cbt_critical_security_fixes.sql');
   assert.match(migration, /revoke select on table public\.questions from public, anon, authenticated/i);
