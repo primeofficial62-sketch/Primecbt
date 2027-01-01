@@ -138,7 +138,8 @@ try {
   console.log(`UNIQUE_CONTENTS_BY_ETAG: ${new Set(rows.map(x=>x.source_etag).filter(Boolean)).size}`);
   console.log(`DUPLICATE_OBJECT_ROWS_PRESERVED: ${duplicateCount}`);
   console.log(`TURSO_COURSE_MATERIALS_TOTAL: ${verified.rows.length}`);
-  console.log(`MATERIALS_AUTO_MAPPED_BY_EXACT_COURSE_CODE: ${automaticallyMapped}`);\n  console.log(`MATERIALS_REMAINING_FOR_ADMIN_REVIEW: ${verified.rows.filter(row=>String(row.status)==="pending_review").length}`);
+  console.log(`MATERIALS_AUTO_MAPPED_BY_EXACT_COURSE_CODE: ${automaticallyMapped}`);
+  console.log(`MATERIALS_REMAINING_FOR_ADMIN_REVIEW: ${verified.rows.filter(row=>String(row.status)==="pending_review").length}`);
   console.log("ALL_IMPORTED_MATERIALS_STATUS: pending_review_or_duplicate");
   console.log("COURSE_CODE_CANDIDATES:",JSON.stringify([...codeCounts.entries()].sort((a,b)=>a[0].localeCompare(b[0]))));
   console.log("PDF_BYTES_STAY_IN_R2: true");
