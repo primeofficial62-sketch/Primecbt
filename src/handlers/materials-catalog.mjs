@@ -1,4 +1,4 @@
-// Student-facing read-only catalogue for verified R2 PDF objects.
+// Student-facing read-only catalogue for R2 PDF objects.
 // Metadata is read from D1; PDF bytes remain in Cloudflare R2.
 import crypto from "node:crypto";
 
@@ -10,9 +10,9 @@ class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 async function authenticate(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) throw new HttpError(401, "Sign in to view course materials.");
-  const url = String(env.SUPABASE_AUTH_URL || env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const url = String(env.SUPABASE_AUTH_URL || env.SUPABASE_URL || "").replace(/\/$/, "");
   const publicKey = env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || "";
   if (!url || !publicKey) throw new HttpError(503, "Authentication verification is temporarily unavailable.");
   const response = await fetch(url + "/auth/v1/user", {
@@ -24,7 +24,7 @@ async function authenticate(request, env) {
   return user;
 }
 const safeCourseMaterialKey = value =>
-  /^course-materials\\/[A-Za-z0-9_-]+\\.pdf$/i.test(String(value || ""));
+  /^course-materials\/[A-Za-z0-9_-]+\.pdf$/i.test(String(value || ""));
 const signRead = (secret, key) => crypto.createHmac("sha256", secret).update("read|" + key).digest("hex");
 
 export async function handleMaterialsCatalog(request, env) {
@@ -48,7 +48,7 @@ export async function handleMaterialsCatalog(request, env) {
       const key = String(row.storage_key);
       return {
         id: String(row.id),
-        title: String(row.title || "PDF learning resource").replace(/\\s+/g, " ").trim().slice(0, 180),
+        title: String(row.title || "PDF learning resource").replace(/\s+/g, " ").trim().slice(0, 180),
         file_url: "/api/material-pdf/" + encodeURIComponent(key) + "?s=" + signRead(secret, key),
         file_type: String(row.content_type || "application/pdf"),
         size_bytes: Number(row.size_bytes || 0),
