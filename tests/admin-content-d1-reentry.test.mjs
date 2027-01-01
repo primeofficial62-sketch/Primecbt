@@ -51,3 +51,38 @@ test('D1 migrations preserve separate departmental, native lesson, syllabus and 
   assert.match(extraMigration,/CREATE TABLE IF NOT EXISTS material_topics/);
   assert.match(extraMigration,/CREATE TABLE IF NOT EXISTS admin_storage_usage_history/);
 });
+
+
+test('admin notification fan-out writes to the canonical D1 notifications table', async () => {
+  const { adminD1 } = require('../api/admin-d1.js');
+  const statements = [];
+  const db = {
+    prepare(sql) {
+      return {
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        run: async () => { statements.push({ sql, values: this.values }); return { success: true }; }
+      };
+    }
+  };
+  const result = await adminD1('/rest/v1/notifications', {
+    method: 'POST',
+    body: [{ user_id: 'auth-user-1', title: 'Exam update', body: 'Your challenge is ready.', type: 'exam', action_url: '/practice', send_email: true }]
+  }, db);
+  assert.equal(result.res.status, 201);
+  assert.equal(result.data.length, 1);
+  assert.equal(result.data[0].user_id, 'auth-user-1');
+  assert.equal(result.data[0].send_email, false);
+  assert.equal(statements.length, 1);
+  assert.match(statements[0].sql, /INSERT INTO notifications \(id, recipient_auth_user_id, notification_type, title, body, read_at, metadata_json\)/);
+  const metadata = JSON.parse(statements[0].values[6]);
+  assert.equal(metadata.action_url, '/practice');
+  assert.equal(metadata.send_email, false);
+});
+
+test('admin notification D1 adapter rejects unsupported methods and malformed recipients', async () => {
+  const { adminD1 } = require('../api/admin-d1.js');
+  const db = { prepare() { return { bind() { return this; }, run: async () => ({ success: true }) }; } };
+  await assert.rejects(() => adminD1('/rest/v1/notifications', { method: 'GET' }, db), /only support POST/);
+  await assert.rejects(() => adminD1('/rest/v1/notifications', { method: 'POST', body: [{ title: 'Missing recipient' }] }, db), /invalid/);
+});
