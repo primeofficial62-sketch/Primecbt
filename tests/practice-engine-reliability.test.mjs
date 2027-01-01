@@ -24,7 +24,7 @@ test('answers and pending result IDs survive page lifecycle and a reload', () =>
 
 test('a saved result is not submitted twice when final session confirmation needs retry', () => {
   assert.match(exam, /if \(S\.resultId\) return finalizeSubmission\(auto\)/);
-  assert.match(exam, /S\.resultId = String\(data\);\s*save\(\);\s*await finalizeSubmission\(auto\)/);
+  assert.match(exam, /S\.resultId = String\(data\.result_id \|\| ''\);[\s\S]*?save\(\);\s*await finalizeSubmission\(auto\)/);
   assert.match(exam, /rpcWithRetry\('complete_practice_session'/);
   assert.match(exam, /Retry finalisation/);
   assert.match(exam, /your answers will not be submitted twice/i);
@@ -34,7 +34,7 @@ test('timer refreshes after the page becomes visible or is restored from browser
   assert.match(exam, /document\.addEventListener\('visibilitychange',[\s\S]*?else refreshTimer\(\)/);
   assert.match(exam, /addEventListener\('pageshow', \(\) => refreshTimer\(\)/);
   assert.match(exam, /S\.endAt - Date\.now\(\)/);
-  assert.match(exam, /S\.qs = await fetchQuestions\(saved\);\s*if \(!saved\) S\.startedAt = Date\.now\(\)/);
+  assert.match(exam, /S\.qs = await fetchQuestions\(\);[\s\S]*?if \(!saved && !S\.qid\) S\.startedAt = Date\.now\(\)/);
 });
 
 test('answer review filters include incorrect, unanswered, correct and all questions', () => {
