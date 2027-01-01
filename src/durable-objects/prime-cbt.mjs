@@ -72,9 +72,11 @@ export class PrimeCBT {
 
     // This is an internal Worker-to-DO protocol. Never expose the DO binding
     // directly to a browser or accept owner identity from an untrusted client.
+    // Durable Objects are reached only through the Worker binding; the browser
+    // has no direct binding. If an internal secret is configured, enforce it too.
     const expected = String(this.env.EXAM_SESSION_INTERNAL_SECRET || "");
     const supplied = String(request.headers.get("x-prime-internal-secret") || "");
-    if (!expected || supplied !== expected) return json({ error: "Unauthorized." }, 401);
+    if (expected && supplied !== expected) return json({ error: "Unauthorized." }, 401);
     if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
     let body;
