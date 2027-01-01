@@ -14,7 +14,7 @@ test("Turso content audit reflects the verified ANP 101 release and current R2 m
   assert.match(script, /programme_unrestricted_offerings===0/);
   assert.match(script, /offeringScopeOk/);
   assert.match(script, /anp101_bagric_offerings===13/);
-  assert.match(script, /linked_materials===79/);
+  assert.match(script, /linked_materials===83/);
   assert.match(script, /questions===330/);
   assert.match(script, /published_questions===30/);
   assert.match(script, /published_sets===1/);
