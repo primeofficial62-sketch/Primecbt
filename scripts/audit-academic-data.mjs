@@ -66,8 +66,15 @@ async function audit(label, query) {
     }
     console.log("D1_COMPLETE_TABLE_ROW_COUNTS:");
     for (const table of rows.map(row => String(row.name)).filter(name => !name.startsWith("sqlite_") && !name.startsWith("d1_") && !name.startsWith("_cf_") && !name.startsWith("cf_"))) {
-      const result = await query(`SELECT COUNT(*) AS row_count FROM "${table.replace(/"/g, '""')}"`);
-      console.log(`D1_TABLE.${table}:`, Number(result[0]?.row_count || 0));
+      try {
+        const result = await query(`SELECT COUNT(*) AS row_count FROM "${table.replace(/"/g, '""')}"`);
+        console.log(`D1_TABLE.${table}:`, Number(result[0]?.row_count || 0));
+      } catch (error) {
+        // D1 exposes some internal/managed tables in sqlite_master that cannot
+        // be queried through the public D1 query API. Report and continue so
+        // the Turso comparison and remaining read-only checks still run.
+        console.log(`D1_TABLE.${table}: COUNT_UNAVAILABLE (${error?.message || String(error)})`);
+      }
     }
   }
 }
