@@ -19,6 +19,7 @@ const signup = await readFile(new URL('../signup.html', import.meta.url), 'utf8'
 const authStyles = await readFile(new URL('../assets/phase4-auth-inline-1.css', import.meta.url), 'utf8');
 const adminHtml = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
 const practiceHtml = await readFile(new URL('../practice.html', import.meta.url), 'utf8');
+const academicCoursesHandler = await readFile(new URL('../src/handlers/academic-courses.mjs', import.meta.url), 'utf8');
 const home = await readFile(new URL('../home.html', import.meta.url), 'utf8');
 const myCourses = await readFile(new URL('../my-courses.html', import.meta.url), 'utf8');
 const staffRegisterSource = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
@@ -550,14 +551,20 @@ test('PDF explanations use a shared refundable daily allowance while Premium byp
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
 
-test('course generation combines published topics and uploaded PDF material and extracts PDF topics for Practice', async () => {
+test('Practice reads its academic catalogue and published topics from authenticated Turso APIs', async () => {
   assert.match(admin, /async function extractAndSaveMaterialTopics\(/);
   assert.match(admin, /await extractAndSaveMaterialTopics\(mat, course, text\)/);
   assert.match(admin, /Uploaded course PDF content:/);
-  assert.match(admin, /get_course_topics/);
   assert.match(adminHtml, /uploaded PDFs/);
-  assert.match(practiceHtml, /get_course_topics/);
-  assert.match(practiceHtml, /PDF-derived course topics/);
+  assert.match(practiceHtml, /\/api\/academic-courses/);
+  assert.match(practiceHtml, /Turso course catalogue/);
+  assert.doesNotMatch(practiceHtml, /sb\\.from\\(/);
+  assert.doesNotMatch(practiceHtml, /sb\\.rpc\\(/);
+  assert.match(workerEntry, /handleAcademicCourses/);
+  assert.match(workerEntry, /\/api\/academic-courses/);
+  assert.match(academicCoursesHandler, /@libsql\\/client\\/web/);
+  assert.match(academicCoursesHandler, /course_topics WHERE course_id=\\? AND status='published'/);
+  assert.match(academicCoursesHandler, /questions q WHERE q\\.course_id=c\\.id AND q\\.status='published'/);
 });
 
 test('admin question generation resumes persisted course jobs after a page reload', async () => {
