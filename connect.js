@@ -407,7 +407,7 @@ async function acceptConnectInvite(){const token=new URLSearchParams(location.se
 async function ensureConnectData(){
  const auth=window.PrimeAuth?.client||window.supabaseClient;
  if(!auth)throw new Error('The secure sign-in library is unavailable. Please reload Community.');
- db=auth;
+ db={auth:auth.auth,from(){throw new Error('Connect records are stored in Cloudflare D1. This legacy data operation has not yet been migrated.');},rpc(){throw new Error('This Connect feature is awaiting its D1 endpoint.');}};
  if(!me){const {data,error}=await auth.auth.getSession();if(error)throw error;if(!data?.session){location.replace('auth.html?mode=login&next='+encodeURIComponent('community.html'+location.search));return false}me=data.session.user;}
  if(!connectAccessChecked){const result=await connectRequest('connect_status');connectAccessChecked=true;connectAccessAllowed=result.can_access===true;isSuperAdmin=result.is_super_admin===true;}
  if(!connectAccessAllowed)return false;
