@@ -47,11 +47,10 @@ test('Students do not see past-question source PDFs in Materials; admin sees the
   const catalog = await read('src/handlers/materials-catalog.mjs');
   const adminPage = await read('admin/admin.html');
   assert.match(catalog, /titleOnlyPast/);
-  assert.match(catalog, /past\\[\\s_-\\]\\*questions\\?/);
+  assert.ok(catalog.includes("past[\\s_-]*questions?"));
   assert.doesNotMatch(materials, /data-category="Past questions"/);
   assert.match(adminPage, /past_import_extracted/);
   assert.match(adminPage, /Duplicates skipped/);
-  assert.match(adminPage, /past_import_extracted/);
   assert.match(adminPage, /Duplicates skipped/);
 });
 
