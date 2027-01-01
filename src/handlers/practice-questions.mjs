@@ -247,7 +247,7 @@ async function submitAttempt(db,env,user,body){
   }
   for (let position=0; position<snapshot.length; position++) {
     const selected=answers[snapshot[position].id]?.selected_index;
-    await durableSession(env, id, "/session/answer", { owner_id:user.id, attempt_id:id, question_index:position, answer:Number.isInteger(selected)?selected:null });
+    await durableSession(env, id, "/session/answer", { owner_id:user.id, attempt_id:id, question_index:position, answer:Number.isInteger(selected)?selected:null, final_submission:true });
   }
   await durableSession(env, id, "/session/lock-submission", { owner_id:user.id, attempt_id:id, submission_key:submissionKey });
   const now=new Date(),endedAt=now.toISOString(),duration=Math.max(1,Math.floor((now-Date.parse(row.started_at))/1000));
