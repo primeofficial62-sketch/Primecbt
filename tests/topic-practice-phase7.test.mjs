@@ -15,7 +15,7 @@ test('Topic Practice loads exact published question IDs for the selected course 
   assert.match(setup, /query\.set\('topic_id', topicKeyParam\)/);
   assert.match(setup, /state\.topicRows = ids\.map/);
   assert.match(handler, /requestedMode==="topic"/);
-  assert.match(handler, /SELECT id FROM course_topics WHERE id=\? AND course_id=\? AND status='published'/);
+  assert.match(handler, /EXISTS \(SELECT 1 FROM course_topics t WHERE t\.id=\? AND t\.course_id=q\.course_id AND t\.status='published'\)/);
   assert.match(handler, /const topicFilter=topic\?/);
   assert.match(handler, /q\.topic_id=\? OR qs\.topic_id=\?/);
   assert.match(academic, /COUNT\(DISTINCT CASE WHEN eq\.topic_id=t\.id OR eq\.set_topic_id=t\.id THEN eq\.id END\) AS question_count/);
