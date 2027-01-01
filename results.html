@@ -1147,20 +1147,14 @@ html body .app:not(#_):not(#__) .score-ring {
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+  <script src="/prime-auth.js?v=20270101-d1-results"></script>
   <script>
   (() => {
     'use strict';
 
-    /* ====== CONFIG ======
-       The quiz page sends the user here as results.html?result=<id>.
-       The page loads that saved attempt from Supabase through get_practice_result(),
-       then RE-CALCULATES the score from the stored answers and the correct answers.
-       Nothing is read from the URL except the id, so the score cannot be faked or go stale. */
+    /* Results are read from the owner-scoped D1 permanent attempt records.
+       The URL supplies only the opaque result ID; the server verifies ownership. */
     const CONFIG = {
-      SUPABASE_URL: 'https://ibuqvaqlkpcqqreybiec.supabase.co',
-      SUPABASE_ANON_KEY: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
-      RPC_NAME: 'get_practice_result',
       loginPage: 'auth.html',
       setupPage: 'practice-setup.html',
       homePage: 'home.html',
@@ -1349,11 +1343,11 @@ html body .app:not(#_):not(#__) .score-ring {
       $('emptyState').hidden = true;
 
       if (!resultId) return showEmpty('No result selected.', 'Start a practice session', CONFIG.setupPage);
-      if (!window.supabase || !window.supabase.createClient) {
+      if (!window.PrimeAuth || !window.PrimeAuth.client) {
         $('loadingState').hidden = true;
-        return showStatus('The app did not load. Check your connection and retry.');
+        return showStatus('The sign-in service did not load. Check your connection and retry.');
       }
-      if (!db) db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+      if (!db) db = window.PrimeAuth.client;
 
       try {
         const { data: { session }, error: sErr } = await db.auth.getSession();
@@ -1363,14 +1357,14 @@ html body .app:not(#_):not(#__) .score-ring {
           return location.replace(`${CONFIG.loginPage}?next=${encodeURIComponent(next)}`);
         }
 
-        // Load the actual attempt first. Premium-plan lookups are optional UI
-        // decoration and must never block results for students if a billing RPC
-        // is slow, unavailable, or misconfigured.
-        const { data, error } = await db.rpc(CONFIG.RPC_NAME, { p_result_id: resultId });
-        if (error) throw error;
-        if (!data) return showEmpty('We couldn’t find that result. It may belong to another account.', 'Start a practice session', CONFIG.setupPage);
-
-        const raw = typeof data === 'string' ? JSON.parse(data) : data;
+        const response = await fetch('/api/practice-results?result_id=' + encodeURIComponent(resultId), {
+          headers: { authorization:'Bearer ' + session.access_token, accept:'application/json' },
+          cache:'no-store'
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || 'Could not load your saved result.');
+        if (!payload.result) return showEmpty('We couldn’t find that result. It may belong to another account.', 'Start a practice session', CONFIG.setupPage);
+        const raw = payload.result;
         model = buildModel(raw);
         if (!model.total) return showEmpty('This session has no questions, so there is nothing to score.', 'Start a practice session', CONFIG.setupPage);
 
