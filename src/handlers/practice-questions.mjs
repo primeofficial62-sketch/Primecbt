@@ -181,20 +181,16 @@ async function answerAttempt(db,env,user,body){
   const row=await db.prepare("SELECT snapshot_json,answers_json,status,expires_at,lock_answers FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(id,user.id).first();
   if(!row) throw new HttpError(404,"Examination session not found.");
   if(row.status!=="in_progress"||Date.parse(row.expires_at)<=Date.now()) throw new HttpError(409,"This examination session is no longer active.");
-  const snapshot=parse(row.snapshot_json,[]),question=snapshot.find(q=>q.id===questionId);
+  const snapshot=parse(row.snapshot_json,[]),position=snapshot.findIndex(q=>q.id===questionId),question=snapshot[position];
   if(!question) throw new HttpError(404,"Question does not belong to this examination.");
-  if(selected>=question.options.length) throw new HttpError(400,"The selected option is invalid.");
+  if(selected!==null&&selected>=question.options.length) throw new HttpError(400,"The selected option is invalid.");
   const answers=parse(row.answers_json,{});
-  if(Object.prototype.hasOwnProperty.call(answers,questionId)) {
-    if(Number(answers[questionId].selected_index)!==selected && Number(row.lock_answers)===1) throw new HttpError(409,"This answer has already been locked.");
-    if(Number(answers[questionId].selected_index)!==selected) { answers[questionId]={selected_index:selected,answered_at:new Date().toISOString()}; const changed=await db.prepare("UPDATE practice_attempt_sessions SET answers_json=?1 WHERE id=?2 AND auth_user_id=?3 AND status='in_progress' AND answers_json=?4").bind(JSON.stringify(answers),id,user.id,String(row.answers_json||"{}")).run(); if(Number(changed.meta?.changes||0)!==1) throw new HttpError(409,"Your answer was updated elsewhere. Refresh to synchronise this session."); }
-  } else {
-    answers[questionId]={selected_index:selected,answered_at:new Date().toISOString()};
-    const update=await db.prepare("UPDATE practice_attempt_sessions SET answers_json=?1 WHERE id=?2 AND auth_user_id=?3 AND status='in_progress' AND answers_json=?4")
-      .bind(JSON.stringify(answers),id,user.id,String(row.answers_json||"{}")).run();
-    if(Number(update.meta?.changes||0)!==1) throw new HttpError(409,"Your answer was updated elsewhere. Refresh to synchronise this session.");
-  }
-  await durableSession(env, id, "/session/answer", { owner_id:user.id, attempt_id:id, question_index:snapshot.findIndex(q=>q.id===questionId), answer:selected });
+  if(Number(row.lock_answers)===1&&answers[questionId]&&Number(answers[questionId].selected_index)!==selected) throw new HttpError(409,"This answer has already been locked.");
+  await durableSession(env,id,"/session/answer",{owner_id:user.id,attempt_id:id,question_index:position,answer:selected});
+  if(selected===null) delete answers[questionId]; else answers[questionId]={selected_index:selected,answered_at:new Date().toISOString()};
+  const saved=await db.prepare("UPDATE practice_attempt_sessions SET answers_json=?1 WHERE id=?2 AND auth_user_id=?3 AND status='in_progress' AND answers_json=?4")
+    .bind(JSON.stringify(answers),id,user.id,String(row.answers_json||"{}")).run();
+  if(Number(saved.meta?.changes||0)!==1) throw new HttpError(409,"Your answer changed elsewhere. Refresh to synchronise this session.");
   return {ok:true,correct_index:question.correct_index,explanation:question.explanation||"",is_correct:selected===question.correct_index,locked:true};
 }
 async function saveAnswer(db,env,user,body){
@@ -207,11 +203,11 @@ async function saveAnswer(db,env,user,body){
   if(position<0||(selected!==null&&selected>=snapshot[position].options.length)) throw new HttpError(400,"The selected answer is invalid.");
   const answers=parse(row.answers_json,{});
   if(Number(row.lock_answers)===1&&answers[questionId]&&Number(answers[questionId].selected_index)!==selected) throw new HttpError(409,"This answer has already been locked.");
+  await durableSession(env,id,"/session/answer",{owner_id:user.id,attempt_id:id,question_index:position,answer:selected});
   if(selected===null) delete answers[questionId]; else answers[questionId]={selected_index:selected,answered_at:new Date().toISOString()};
   const saved=await db.prepare("UPDATE practice_attempt_sessions SET answers_json=?1 WHERE id=?2 AND auth_user_id=?3 AND status='in_progress' AND answers_json=?4")
     .bind(JSON.stringify(answers),id,user.id,String(row.answers_json||"{}")).run();
   if(Number(saved.meta?.changes||0)!==1) throw new HttpError(409,"Your answer changed in another session. Refresh to synchronise.");
-  await durableSession(env,id,"/session/answer",{owner_id:user.id,attempt_id:id,question_index:position,answer:selected});
   return {ok:true,saved:true};
 }
 async function navigateAttempt(db,env,user,body) {
