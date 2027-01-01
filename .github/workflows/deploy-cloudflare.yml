@@ -242,6 +242,16 @@ jobs:
               print("STUDENT_PROFILE_API_AUTH_GUARD", code)
               assert code == 401, "Student profile API route is not reaching its authentication guard"
 
+              code, body = get(base, "/api/internal/durable-object-health")
+              print("DURABLE_OBJECT_HEALTH", code, len(body))
+              assert code == 200, "Durable Objects binding is not healthy"
+              durable_status = json.loads(body)
+              assert durable_status.get("ok") is True and durable_status.get("status") == "connected", "Durable Objects session coordinator is not connected"
+
+              code, body = get(base, "/api/practice-questions")
+              print("PRACTICE_API_AUTH_GUARD", code)
+              assert code == 401, "Practice API route is not reaching its authentication guard"
+
               code, body = get(base, "/api/check-ins")
               print("CHECKIN_API_AUTH_GUARD", code)
               assert code == 401, "Check-in API route is not reaching its authentication guard"
