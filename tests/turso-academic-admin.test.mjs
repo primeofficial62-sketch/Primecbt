@@ -5,16 +5,17 @@ import { readFile } from 'node:fs/promises';
 const admin=await readFile(new URL('../api/admin.js',import.meta.url),'utf8');
 const page=await readFile(new URL('../admin/academic-content.html',import.meta.url),'utf8');
 const migration=await readFile(new URL('../turso/migrations/0004_academic_admin_audit.sql',import.meta.url),'utf8');
+const extraction=await readFile(new URL('../api/academic-topic-extraction.js',import.meta.url),'utf8');
 
 test('Turso academic records are restricted to the main administrator session',()=>{
-  for(const action of ['turso_academic_records','turso_academic_save','turso_academic_publish_set','turso_academic_r2_inventory']){
+  for(const action of ['turso_academic_records','turso_academic_save','turso_academic_publish_set','turso_academic_r2_inventory','turso_academic_extract_draft_topics']){
     const start=admin.indexOf('async '+action+'(');
     assert.notEqual(start,-1,action+' action exists');
     const block=admin.slice(start,start+900);
     assert.match(block,/requireAuth\(req\)/);
     assert.match(block,/requireMain\(actor\)/);
   }
-  assert.match(admin,/turso_academic_records','turso_academic_save','turso_academic_publish_set','turso_academic_r2_inventory/);
+  assert.match(admin,/turso_academic_records','turso_academic_save','turso_academic_publish_set','turso_academic_r2_inventory','turso_academic_extract_draft_topics/);
 });
 
 test('Turso academic editor uses an allowlist and parameterized record values',()=>{
@@ -55,6 +56,8 @@ test('Academic Content Manager exposes the Turso academic record workflows',()=>
   assert.match(page,/turso_academic_save/);
   assert.match(page,/turso_academic_publish_set/);
   assert.match(page,/turso_academic_r2_inventory/);
+  assert.match(page,/turso_academic_extract_draft_topics/);
+  assert.match(page,/Extract draft topics from linked PDFs/);
   assert.match(page,/Register as pending review/);
   assert.match(page,/Verify R2 & approve material/);
   assert.match(page,/turso_academic_save/);
@@ -89,4 +92,15 @@ test('R2 material approval rejects duplicate records and changed object ETags',(
   assert.match(admin,/Duplicate R2 files cannot be published/);
   assert.match(admin,/The R2 PDF changed since it was registered/);
   assert.match(admin,/bucket\.head\(key\)/);
+});
+
+
+test('R2 topic extraction only considers linked pending-review PDFs and inserts draft-only records',()=>{
+  assert.match(extraction,/status='pending_review' AND course_id IS NOT NULL/);
+  assert.match(extraction,/storage_key LIKE 'course-materials\\/%\\.pdf'/);
+  assert.match(extraction,/status,'draft'/);
+  assert.match(extraction,/INSERT INTO course_topics/);
+  assert.match(extraction,/INSERT INTO topic_subtopics/);
+  assert.doesNotMatch(extraction,/status,'published'/);
+  assert.match(admin,/turso_academic_extract_draft_topics/);
 });
