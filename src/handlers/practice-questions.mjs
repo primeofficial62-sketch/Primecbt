@@ -8,9 +8,9 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 const safeId = value => /^[a-zA-Z0-9_-]{8,100}$/.test(String(value || ""));
 async function authenticate(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) throw new HttpError(401, "Sign in to access Practice.");
-  const url = String(env.SUPABASE_AUTH_URL || AUTH_URL).replace(/\\/$/, "");
+  const url = String(env.SUPABASE_AUTH_URL || AUTH_URL).replace(/\/$/, "");
   if (url !== AUTH_URL) throw new HttpError(503, "Authentication is not configured for the current PRIME CBT project.");
   const key = String(env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || AUTH_KEY);
   const response = await fetch(url + "/auth/v1/user", { headers: { apikey: key, Authorization: "Bearer " + token }, signal: AbortSignal.timeout(9000) });
