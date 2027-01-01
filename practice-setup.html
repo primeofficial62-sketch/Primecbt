@@ -574,6 +574,7 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
 
   <script src="quota.js?v=20261229-private-plan-lock-v1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+  <script src="/prime-auth.js?v=20270101-turso-practice"></script>
   <script>
   (() => {
     'use strict';
@@ -584,21 +585,10 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
        common alternatives automatically if a column doesn't exist.
        ============================================================ */
     const CONFIG = {
-      SUPABASE_URL: 'https://ibuqvaqlkpcqqreybiec.supabase.co',
-      SUPABASE_ANON_KEY: 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV',
-      tables: { courses: 'courses', questions: 'questions', materials: 'materials' },
-      cols: {
-        courseId: 'id',
-        courseTitle: 'title',
-        courseCode: 'code',
-        questionCourse: 'course_id',
-        questionDifficulty: 'difficulty'
-      },
-      countSteps: [10, 20, 30, 50, 100], // selectable sizes; only sizes the course can fill are shown
+      countSteps: [10, 20, 30, 50, 100],
       nextPage: 'cbt.html',
       readerPage: 'pdf-reader.html',
-      fallbackPage: 'practice.html',
-      pollMs: 20000                      // refresh interval used only when realtime isn't connected
+      fallbackPage: 'practice.html'
     };
 
     const DIFFICULTIES = ['easy', 'medium', 'hard'];
@@ -736,11 +726,11 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
     };
     $('backBtn').addEventListener('click', goBack);
 
-    /* ---------- Pre-flight checks ---------- */
-    if (!window.supabase) {
-      el.sub.textContent = 'Not connected';
+    /* ---------- Shared authentication + Turso academic data ---------- */
+    if (!window.PrimeAuth || !window.PrimeAuth.client) {
+      el.sub.textContent = 'Authentication unavailable';
       setLive('offline');
-      showMessage('Database not connected', 'The database library failed to load. Check your internet connection and reload.', 'Reload', () => location.reload());
+      showMessage('Sign-in connection unavailable', 'Reload the page and try again.', 'Reload', () => location.reload());
       return;
     }
     if (!courseIdParam && !topicParam) {
@@ -749,8 +739,17 @@ html,body,.app{background:#070D1C!important;color:#FFFFFF!important;color-scheme
       showMessage('No course selected', 'Choose a course first, then set up your practice session.', 'Choose a course', () => { location.href = CONFIG.fallbackPage; });
       return;
     }
-
-    const db = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+    const db = window.PrimeAuth.client;
+    async function fetchAcademicApi(path) {
+      const { data, error } = await db.auth.getSession();
+      if (error) throw error;
+      const token = data && data.session && data.session.access_token;
+      if (!token) throw new Error('Your sign-in session has expired. Please sign in again.');
+      const response = await fetch(path, { headers: { authorization: 'Bearer ' + token, accept: 'application/json' }, cache: 'no-store' });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'Could not connect to the academic database.');
+      return payload;
+    }
 
 async function rpcWithRetry(name, args, options) {
   let lastError = null;
@@ -790,22 +789,12 @@ async function rpcWithRetry(name, args, options) {
     const uniq = (arr) => [...new Set(arr)];
 
     async function resolveCourse() {
-      // 1) By id (what practice.html sends)
-      const idCandidate = courseIdParam || (UUID_RE.test(topicParam) || /^\d+$/.test(topicParam) ? topicParam : '');
-      if (idCandidate) {
-        const { data, error } = await db.from(T.courses).select('*').eq(C.courseId, idCandidate).limit(1);
-        if (error) throw error;
-        if (data && data[0]) return data[0];
-      }
-      // 2) By title / code (older links), matched client-side so it works with any column names
-      if (topicParam) {
-        const { data, error } = await db.from(T.courses).select('*');
-        if (error) throw error;
-        const t = topicParam.toLowerCase();
-        return (data || []).find((c) =>
-          String(courseTitleOf(c)).toLowerCase() === t || String(courseCodeOf(c)).toLowerCase() === t) || null;
-      }
-      return null;
+      const idCandidate = courseIdParam || (/^[0-9a-f-]{36}$/i.test(topicParam) || /^\d+$/.test(topicParam) ? topicParam : '');
+      if (!idCandidate) throw new Error('Choose a course from the Practice catalogue.');
+      const payload = await fetchAcademicApi('/api/academic-courses?course_id=' + encodeURIComponent(idCandidate));
+      if (!payload || payload.ok !== true || !payload.course) throw new Error('The selected course could not be loaded from Turso.');
+      state.tursoTopics = Array.isArray(payload.topics) ? payload.topics : [];
+      return payload.course;
     }
 
     // Courses that share one code are shown as a single course, so past questions of all of them belong together
@@ -849,14 +838,8 @@ async function rpcWithRetry(name, args, options) {
       state.difficulty = 'mixed';
     }
 
-    async function countQuestions(difficulty) {
-      let q = db.from(T.questions)
-        .select('id', { count: 'exact', head: true })
-        .eq(state.qCourseCol, state.course[C.courseId]);
-      if (difficulty && state.qDiffCol) q = q.ilike(state.qDiffCol, difficulty);
-      const { count, error } = await q;
-      if (error) throw error;
-      return count || 0;
+    async function countQuestions() {
+      return Number(state.course && state.course.count || 0);
     }
 
     let loadToken = 0;
@@ -1373,9 +1356,9 @@ async function rpcWithRetry(name, args, options) {
       show('loading');
       setLive('connecting');
       try {
-        const { data: premium, error: premiumError } = await rpcWithRetry('premium_access_status');
-        if (premiumError || !premium) throw premiumError || new Error('Could not verify your practice plan.');
-        state.maxQ = premium?.feature_flags?.unlimited_practice === true ? null : 10;
+        // Until the D1 entitlement endpoint is connected, enforce the conservative
+        // Basic ceiling. This page no longer queries academic or plan tables in Supabase.
+        state.maxQ = 10;
         if (state.kind === 'topic' && state.maxQ !== null && window.PrimeQuota) {
           const usage = await PrimeQuota.usage(db, true);
           const remaining = PrimeQuota.left(usage, 'topic');
@@ -1406,9 +1389,11 @@ async function rpcWithRetry(name, args, options) {
         }
         renderCourseHeader();
 
-        if (state.kind !== 'past') await detectQuestionColumns();
+        if (state.kind !== 'past') {
+          state.counts = { total: Number(state.course.count || 0), easy: 0, medium: 0, hard: 0 };
+          if (state.kind === 'topic') state.topicRows = [];
+        }
         await refresh();
-        subscribe();
       } catch (err) {
         console.error('[practice-setup] init failed:', err);
         el.sub.textContent = 'Connection problem';
