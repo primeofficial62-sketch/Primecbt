@@ -61,7 +61,7 @@ try{
  const courseMeta={...d1PriorMetadata,...approvalFields};
  const tursoCourseMeta={...tursoPriorMetadata,...approvalFields};
  const newSetMeta={...setMeta,review_required:false,review_status:"approved",reviewed_at:approvedAt,review_basis:"Question stems, four options, answer keys and explanations checked against the official ANP 101 course synopsis; not an official past paper.",official_past_paper:false,official_course_synopsis_url:officialSynopsisUrl,official_programme_scope_url:officialProgrammeScopeUrl,programme_scope:"all active B.Agric. programmes"};
- const newSourceMeta={...sourceMeta,review_required:false,review_status:"approved",reviewed_at:approvedAt,official_past_paper:false,official_course_synopsis_url:officialSynopsisUrl};
+ const newSourceMeta={...sourceMeta,review_required:false,review_status:"approved",reviewed_at:approvedAt,official_past_paper:false,official_course_synopsis_url:officialSynopsisUrl,official_programme_scope_url:officialProgrammeScopeUrl,programme_scope:"all active B.Agric. programmes"};
  const newDescription="Original ANP 101 practice questions aligned with FUNAAB's official Introductory Animal Physiology I course synopsis. This is not an official university past paper.";
  // Preflight is complete. Apply the D1 course identity first, then Turso publication.
  // The programme-specific offering check remains exact even when common B Agric offerings are added.
