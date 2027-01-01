@@ -4,9 +4,9 @@ const require = createRequire(import.meta.url);
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 const apiToken = process.env.CLOUDFLARE_API_TOKEN;
-for (const [name, value] of Object.entries({ accountId, apiToken })) if (!value) throw new Error(\`Missing \${name}\`);
+for (const [name, value] of Object.entries({ accountId, apiToken })) if (!value) throw new Error(`Missing ${name}`);
 const pdfParse = require("pdf-parse");
-const base = \`https://api.cloudflare.com/client/v4/accounts/\${accountId}/r2/buckets/prime-cbt-pdfs/objects\`;
+const base = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/prime-cbt-pdfs/objects`;
 
 async function listObjects() {
   let cursor = "";
@@ -16,9 +16,9 @@ async function listObjects() {
     url.searchParams.set("per_page", "1000");
     url.searchParams.set("prefix", "course-materials/");
     if (cursor) url.searchParams.set("cursor", cursor);
-    const response = await fetch(url, { headers: { Authorization: \`Bearer \${apiToken}\` } });
+    const response = await fetch(url, { headers: { Authorization: `Bearer ${apiToken}` } });
     const payload = await response.json();
-    if (!response.ok || payload.success !== true) throw new Error(\`R2 list failed: \${JSON.stringify(payload.errors || [])}\`);
+    if (!response.ok || payload.success !== true) throw new Error(`R2 list failed: ${JSON.stringify(payload.errors || [])}`);
     objects.push(...(payload.result || []));
     cursor = payload.result_info?.is_truncated ? (payload.result_info?.cursor || "") : "";
     if (payload.result_info?.is_truncated && !cursor) throw new Error("R2 listing truncated without a cursor.");
@@ -35,7 +35,7 @@ for (const object of objects) {
   const identity = object.etag || object.key;
   if (!unique.has(identity)) unique.set(identity, object);
 }
-console.log(\`R2_PDF_OBJECTS: \${objects.length}; UNIQUE_PDF_CONTENTS: \${unique.size}\`);
+console.log(`R2_PDF_OBJECTS: ${objects.length}; UNIQUE_PDF_CONTENTS: ${unique.size}`);
 
 const documents = [];
 const codeCounts = new Map();
@@ -47,10 +47,10 @@ for (const object of unique.values()) {
   try {
     const url = base + "/" + encodeURIComponent(key);
     const response = await fetch(url, {
-      headers: { Authorization: \`Bearer \${apiToken}\` },
+      headers: { Authorization: `Bearer ${apiToken}` },
       signal: AbortSignal.timeout(120000)
     });
-    if (!response.ok) throw new Error(\`HTTP \${response.status}\`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const buffer = Buffer.from(await response.arrayBuffer());
     // Parse the full document so course codes are not limited to the first three pages.
     const data = await pdfParse(buffer);
@@ -113,7 +113,7 @@ const report = {
 };
 await mkdir("artifacts", { recursive: true });
 await writeFile("artifacts/r2-course-code-evidence.json", JSON.stringify(report, null, 2));
-console.log(\`PDF_PARSE_SUMMARY: parsed=\${parsed}; skipped=\${failed}\`);
+console.log(`PDF_PARSE_SUMMARY: parsed=${parsed}; skipped=${failed}`);
 console.log("COURSE_CODE_CANDIDATE_COUNT:", report.candidate_codes.length);
 console.log("COURSE_CODE_CANDIDATES:", JSON.stringify(report.candidate_codes));
 console.log("EVIDENCE_REPORT:", "artifacts/r2-course-code-evidence.json");
