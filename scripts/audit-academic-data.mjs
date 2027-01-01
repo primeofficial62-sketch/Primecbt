@@ -274,8 +274,12 @@ try {
   const materialObjects = await turso.execute("SELECT id,storage_key,course_id,status FROM course_materials");
   const r2Keys = new Set((r2Manifest || []).map(item => String(item.key)));
   const mappedMaterials = materialObjects.rows.filter(row => String(row.status) === 'mapped');
+  const linkedPendingReview = materialObjects.rows.filter(row => String(row.status) === 'pending_review' && row.course_id);
   const mappedMissingR2 = r2Manifest ? mappedMaterials.filter(row => !r2Keys.has(String(row.storage_key))).length : null;
   const mappedWithR2 = r2Manifest ? mappedMaterials.length - mappedMissingR2 : null;
+  const linkedPendingMissingR2 = r2Manifest ? linkedPendingReview.filter(row => !r2Keys.has(String(row.storage_key))).length : null;
+  const linkedPendingWithR2 = r2Manifest ? linkedPendingReview.length - linkedPendingMissingR2 : null;
+  const pendingUnassigned = materialObjects.rows.filter(row => String(row.status) === 'pending_review' && !row.course_id).length;
   const questionBankReadiness = await turso.execute(`
     SELECT qs.status,COUNT(DISTINCT qs.id) AS sets,
       COUNT(DISTINCT i.question_id) AS questions_in_sets,
@@ -295,8 +299,11 @@ try {
   console.log("TURSO_TOPIC_SUBTOPIC_READINESS_BY_COURSE:", JSON.stringify(topicReadiness.rows.map(row => Object.fromEntries(Object.entries(row)))));
   console.log("TURSO_QUESTION_BANK_READINESS:", JSON.stringify(questionBankReadiness.rows.map(row => Object.fromEntries(Object.entries(row)))));
   console.log("TURSO_COURSE_MATERIALS_STATUS:", JSON.stringify(materialStatuses.rows.map(row => Object.fromEntries(Object.entries(row)))));
-  console.log("R2_MAPPED_MATERIALS_WITH_OBJECTS:", mappedWithR2);
-  console.log("R2_MAPPED_MATERIALS_MISSING_OBJECTS:", mappedMissingR2);
+  console.log("R2_STUDENT_VISIBLE_MATERIALS_WITH_OBJECTS:", mappedWithR2);
+  console.log("R2_STUDENT_VISIBLE_MATERIALS_MISSING_OBJECTS:", mappedMissingR2);
+  console.log("R2_LINKED_PENDING_REVIEW_WITH_OBJECTS:", linkedPendingWithR2);
+  console.log("R2_LINKED_PENDING_REVIEW_MISSING_OBJECTS:", linkedPendingMissingR2);
+  console.log("TURSO_PENDING_REVIEW_UNASSIGNED_MATERIALS:", pendingUnassigned);
   console.log("\\nAUDIT_MODE: READ_ONLY");
   console.log("No INSERT, UPDATE, DELETE, schema changes, student rows, or record contents were requested.");
 } finally {
