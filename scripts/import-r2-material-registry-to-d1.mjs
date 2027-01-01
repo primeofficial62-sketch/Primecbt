@@ -147,7 +147,7 @@ const duplicateCount = sourceRows.filter(row => String(row.status) === "duplicat
 const pendingCount = sourceRows.filter(row => String(row.status) === "pending_review").length;
 const uniqueEtags = new Set(sourceRows.map(row => normalizeEtag(row.source_etag)).filter(Boolean)).size;
 const unmappedCount = sourceRows.filter(row => !row.course_id).length;
-if (sourceRows.length !== 139 || pendingCount !== 110 || duplicateCount !== 29 || uniqueEtags !== 110 || unmappedCount !== 139) {
+if (sourceRows.length !== 139 || pendingCount !== 110 || duplicateCount !== 29 || uniqueEtags !== 110 || unmappedCount !== 51) {
   throw new Error(`Unexpected source registry state: total=${sourceRows.length}, pending=${pendingCount}, duplicate=${duplicateCount}, unique_etags=${uniqueEtags}, unmapped=${unmappedCount}; no writes performed.`);
 }
 
