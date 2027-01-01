@@ -4,19 +4,19 @@ import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 
-test("Practice sessions are persisted in D1 with server-side snapshots and locking", async () => {
-  const migration = await read("../migrations/0020_secure_practice_attempt_sessions.sql");
-  const lockMigration = await read("../migrations/0021_practice_answer_lock_policy.sql");
-  const navigationMigration = await read("../migrations/0022_practice_session_navigation.sql");
+test("Practice sessions use Durable Objects for live state and D1 for permanent results", async () => {
+  const migration = await read("../migrations/0019_exam_attempts_and_permanent_results.sql");
   const durableObject = await read("../src/durable-objects/prime-cbt.mjs");
   const handler = await read("../src/handlers/practice-questions.mjs");
-  assert.match(migration, /practice_attempt_sessions/);
-  assert.match(migration, /snapshot_json/);
-  assert.match(migration, /answers_json/);
-  assert.match(lockMigration, /lock_answers/);
-  assert.match(navigationMigration, /current_position/);
-  assert.match(durableObject, /final_submission !== true/);
-  assert.match(durableObject, /time_expired/);
+  assert.match(migration, /permanent_exam_attempts/);
+  assert.match(migration, /permanent_exam_attempt_answers/);
+  assert.match(migration, /UNIQUE\(auth_user_id, submission_key\)/);
+  assert.match(durableObject, /CREATE TABLE IF NOT EXISTS exam_session/);
+  assert.match(durableObject, /ends_at TEXT NOT NULL/);
+  assert.match(durableObject, /current_position INTEGER NOT NULL/);
+  assert.match(durableObject, /answers_json TEXT NOT NULL/);
+  assert.match(durableObject, /status='submitting'/);
+  assert.match(durableObject, /result_persisted !== true/);
   assert.match(handler, /FROM question_sets qs WHERE qs\.course_id=\? AND qs\.status='published'/);
   assert.match(handler, /q\.status='published'/);
   assert.match(handler, /correct_index:correctIndex/);
@@ -29,6 +29,8 @@ test("Practice sessions are persisted in D1 with server-side snapshots and locki
   assert.match(handler, /permanent_exam_attempt_answers/);
   assert.match(handler, /body\.lock_answers===true/);
   assert.match(handler, /durationSeconds/);
+  assert.match(handler, /\/session\/lock-submission/);
+  assert.match(handler, /\/session\/finalise/);
 });
 
 test("Practice never returns answer keys in the initial question payload", async () => {
@@ -39,7 +41,7 @@ test("Practice never returns answer keys in the initial question payload", async
   assert.match(handler, /return \{ok:true,correct_index:question\.correct_index/);
 });
 
-test("Practice and results routes use current Supabase Auth only and D1 application records", async () => {
+test("Practice and results routes use current Auth and D1 application records", async () => {
   const handler = await read("../src/handlers/practice-questions.mjs");
   const results = await read("../src/handlers/practice-results.mjs");
   const worker = await read("../src/index.mjs");
