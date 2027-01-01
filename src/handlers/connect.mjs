@@ -103,11 +103,12 @@ export async function handleConnect(request,env){
    return json({ok:true});
   }
   if(action==="list_group_messages"||action==="send_group_message"){
-   const gid=String(body.group_id||"");if(!validId(gid)||!(await isMember(db,gid,uid)))throw new HttpError(403,"Join this group to access its messages.");
+   const gid=String(body.group_id||"");if(!validId(gid))throw new HttpError(403,"Join this group to access its messages.");const membership=await db.prepare("SELECT role FROM connect_group_members WHERE group_id=? AND user_id=?").bind(gid,uid).first();if(!membership)throw new HttpError(403,"Join this group to access its messages.");const groupSettings=await db.prepare("SELECT send_messages_mode,attachments_mode FROM connect_groups WHERE id=? AND is_active=1").bind(gid).first();if(!groupSettings)throw new HttpError(404,"This group is unavailable.");
    if(action==="send_group_message"){
     const text=String(body.body||"").trim(),attachment=String(body.attachment_path||"");
     if(!text&&!attachment)throw new HttpError(400,"Write a message or attach a file.");
     if(text.length>10000)throw new HttpError(400,"Message is too long.");
+    const elevated=["owner","admin","moderator"].includes(membership.role);if(groupSettings.send_messages_mode==="admins"&&!elevated)throw new HttpError(403,"Only group administrators can send messages.");if(attachment&&(groupSettings.attachments_mode==="none"||(groupSettings.attachments_mode==="admins"&&!elevated)))throw new HttpError(403,"Attachments are disabled for your role in this group.");
     if(attachment&&!await canAccessConnectAttachment(db,uid,attachment))throw new HttpError(403,"Attachment path is not authorized.");
     const id=uuid();await db.prepare("INSERT INTO connect_group_messages(id,group_id,author_id,body,attachment_path,reply_to_id) VALUES(?,?,?,?,?,?)").bind(id,gid,uid,text,attachment||null,body.reply_to_id||null).run();
     return json({data:{id,group_id:gid,author_id:uid,body:text,attachment_path:attachment||null}},201);
