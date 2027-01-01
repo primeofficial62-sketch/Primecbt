@@ -245,9 +245,19 @@ try {
   `);
   const courseStatuses = await turso.execute("SELECT status,COUNT(*) AS row_count FROM courses GROUP BY status ORDER BY status");
   const offeringCount = await turso.execute("SELECT COUNT(*) AS row_count FROM course_offerings");
+  const d1CourseStatuses = await d1Query("SELECT status,COUNT(*) AS row_count FROM courses GROUP BY status ORDER BY status");
+  const d1CourseMapping = await d1Query("SELECT COUNT(*) AS total, SUM(CASE WHEN department_id IS NOT NULL THEN 1 ELSE 0 END) AS department_mapped FROM courses");
+  const questionStatuses = await turso.execute("SELECT status,COUNT(*) AS row_count FROM questions GROUP BY status ORDER BY status");
+  const questionSetStatuses = await turso.execute("SELECT status,COUNT(*) AS row_count FROM question_sets GROUP BY status ORDER BY status");
+  const questionCountsByCourse = await turso.execute("SELECT c.course_code,COUNT(q.id) AS question_count FROM courses c LEFT JOIN questions q ON q.course_id=c.id GROUP BY c.id,c.course_code HAVING COUNT(q.id)>0 ORDER BY c.course_code");
   console.log("TURSO_ACADEMIC_LEVEL_COVERAGE:", JSON.stringify(levelCoverage.rows.map(row => Object.fromEntries(Object.entries(row)))));
+  console.log("D1_COURSE_STATUS_COUNTS:", JSON.stringify(d1CourseStatuses));
+  console.log("D1_COURSE_DEPARTMENT_MAPPING:", JSON.stringify(d1CourseMapping));
   console.log("TURSO_COURSE_STATUS_COUNTS:", JSON.stringify(courseStatuses.rows.map(row => Object.fromEntries(Object.entries(row)))));
   console.log("TURSO_COURSE_OFFERINGS_TOTAL:", Number(offeringCount.rows[0]?.row_count || 0));
+  console.log("TURSO_QUESTION_STATUS_COUNTS:", JSON.stringify(questionStatuses.rows.map(row => Object.fromEntries(Object.entries(row)))));
+  console.log("TURSO_QUESTION_SET_STATUS_COUNTS:", JSON.stringify(questionSetStatuses.rows.map(row => Object.fromEntries(Object.entries(row)))));
+  console.log("TURSO_QUESTIONS_BY_COURSE:", JSON.stringify(questionCountsByCourse.rows.map(row => Object.fromEntries(Object.entries(row)))));
   console.log("\\nAUDIT_MODE: READ_ONLY");
   console.log("No INSERT, UPDATE, DELETE, schema changes, student rows, or record contents were requested.");
 } finally {
