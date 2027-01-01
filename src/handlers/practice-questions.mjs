@@ -118,7 +118,7 @@ async function getCourse(client, courseId, profile) {
   if (!offering.rows.length) throw new HttpError(403, "This course is not offered to your registered programme and academic level.");
   return row;
 }
-async function loadPublishedQuestions(client, courseId, mode, requestedLimit, requestedQuestionIds = []) {
+async function loadPublishedQuestions(client, courseId, mode, requestedLimit, requestedQuestionIds = [], topicId = '', subtopicId = '') {
   const types = mode === "mock" ? ["mock_exam","practice","past_questions"] : ["practice","quiz","revision","past_questions","mock_exam"];
   const placeholders = types.map(() => "?").join(",");
   const sets = await client.execute({sql:"SELECT qs.id FROM question_sets qs WHERE qs.course_id=? AND qs.status='published' AND qs.set_type IN ("+placeholders+") ORDER BY qs.created_at,qs.id",args:[courseId,...types]});
@@ -129,10 +129,14 @@ async function loadPublishedQuestions(client, courseId, mode, requestedLimit, re
     ? [...new Set(requestedQuestionIds.map(value => String(value).trim()).filter(Boolean))]
     : [];
   if (requested.length > 500) throw new HttpError(400,"A maximum of 500 exact question IDs can be requested.");
+  const topic=String(topicId||'').trim(),subtopic=String(subtopicId||'').trim();
+  if(subtopic&&!topic)throw new HttpError(400,"A topic is required when selecting a subtopic.");
+  const topicFilter=topic?" AND EXISTS (SELECT 1 FROM course_topics t WHERE t.id=? AND t.course_id=q.course_id AND t.status='published') AND (q.topic_id=? OR qs.topic_id=?)":"";
+  const subtopicFilter=subtopic?" AND EXISTS (SELECT 1 FROM topic_subtopics s JOIN course_topics t ON t.id=s.topic_id WHERE s.id=? AND s.topic_id=? AND s.status='published' AND t.status='published') AND q.subtopic_id=?":"";
   const idFilter = requested.length ? " AND q.id IN ("+requested.map(() => "?").join(",")+")" : "";
   const rows = await client.execute({
-    sql:"SELECT DISTINCT q.id,q.question_text,q.correct_answer,q.explanation,q.marks,q.metadata_json FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND qs.id IN ("+setInList+")"+idFilter+" ORDER BY q.id",
-    args:[courseId,...setIds,...requested]
+    sql:"SELECT DISTINCT q.id,q.question_text,q.correct_answer,q.explanation,q.marks,q.metadata_json FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND qs.id IN ("+setInList+")"+topicFilter+subtopicFilter+idFilter+" ORDER BY q.id",
+    args:[courseId,...setIds,...(topic?[topic,topic,topic]:[]),...(subtopic?[subtopic,topic,subtopic]:[]),...requested]
   });
   const eligibleById = new Map(rows.rows.map(row => [String(row.id),row]));
   // Exact-ID modes fail closed: never replace missing or out-of-course mapped IDs
@@ -200,7 +204,7 @@ async function startAttempt(request, env, user, body) {
     client=createClient({url,authToken:token});
     const course=await getCourse(client,courseId,access.profile);
     const requested=access.tier==="basic"&&!access.unlimited?10:Math.max(1,Math.min(500,Number(body.limit)||50));
-    const questions=await loadPublishedQuestions(client,courseId,mode,requested,body.question_ids);
+    const questions=await loadPublishedQuestions(client,courseId,mode,requested,body.question_ids,body.topic_id,body.subtopic_id);
     if(!questions.length) throw new HttpError(409,"There are no reviewed and published questions with verified answer keys for this course yet.");
     const now=new Date(),startedAt=now.toISOString(),durationSeconds=Math.max(60,Math.min(10800,Number(body.duration_seconds)||10800)),expiresAt=new Date(now.getTime()+durationSeconds*1000).toISOString();
     const snapshot=JSON.stringify(questions);
@@ -349,10 +353,15 @@ export async function handlePracticeQuestions(request,env){
       }
       if(requestedMode==="topic"){
         const topicId=String(url.searchParams.get("topic_id")||"").trim();
+        const subtopicId=String(url.searchParams.get("subtopic_id")||"").trim();
         if(!topicId)throw new HttpError(400,"A topic ID is required.");
-        const ids=await client.execute({sql:"SELECT DISTINCT q.id FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id JOIN course_topics t ON t.id=? AND t.course_id=q.course_id AND t.status='published' WHERE q.course_id=? AND (q.topic_id=t.id OR qs.topic_id=t.id) AND q.status='published' AND qs.status='published' ORDER BY q.id LIMIT 500",args:[topicId,courseId]});
+        if(subtopicId){
+          const sub=await client.execute({sql:"SELECT s.id FROM topic_subtopics s JOIN course_topics t ON t.id=s.topic_id WHERE s.id=? AND s.topic_id=? AND s.status='published' AND t.course_id=? AND t.status='published' LIMIT 1",args:[subtopicId,topicId,courseId]});
+          if(!sub.rows.length)throw new HttpError(404,"The selected subtopic is not published in this course.");
+        }
+        const ids=await client.execute({sql:"SELECT DISTINCT q.id FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND (q.topic_id=? OR qs.topic_id=?)"+(subtopicId?" AND q.subtopic_id=?":"")+" ORDER BY q.id LIMIT 500",args:subtopicId?[courseId,topicId,topicId,subtopicId]:[courseId,topicId,topicId]});
         const questionIds=ids.rows.map(row=>String(row.id));
-        return json({ok:true,mode:"topic",question_ids:questionIds,available_count:questionIds.length,limit,message:questionIds.length?"Reviewed questions for this topic are ready.":"No reviewed questions are mapped to this topic yet."});
+        return json({ok:true,mode:"topic",topic_id:topicId,subtopic_id:subtopicId||null,question_ids:questionIds,available_count:questionIds.length,limit,message:questionIds.length?(subtopicId?"Reviewed questions for this subtopic are ready.":"Reviewed questions for this topic are ready."):(subtopicId?"No reviewed questions are mapped to this subtopic yet.":"No reviewed questions are mapped to this topic yet.")});
       }
       if(requestedMode==="past"){
         const sets=await client.execute({sql:"SELECT id,title,question_count,metadata_json FROM question_sets WHERE course_id=? AND set_type='past_questions' AND status='published' ORDER BY created_at DESC,id",args:[courseId]});
