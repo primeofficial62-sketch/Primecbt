@@ -1,0 +1,36 @@
+name: PRIME CBT CHM 231 Official Title Reconciliation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - scripts/reconcile-chm231-course-title.mjs
+      - .github/workflows/reconcile-chm231-course-title.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: primecbt-chm231-title-reconciliation
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: Reconcile CHM 231 official title in D1 and Turso
+        env:
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PRIME_CBT_D1_ID: 05d9fd38-018b-49a8-b58c-4667b656ad29
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/reconcile-chm231-course-title.mjs
