@@ -27,3 +27,5 @@ console.log("PARSED_PDFS:",parsed);
 console.log("SKIPPED_PDFS:",skipped);
 console.log("PDF_COURSE_EVIDENCE:",JSON.stringify(evidence));
 console.log("READ_ONLY_NO_DATA_WRITTEN: true");
+
+// Read-only evidence refresh for course catalogue review; no records are written.
