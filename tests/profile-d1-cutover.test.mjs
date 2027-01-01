@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [profile, account, setup, migration, schema, handler, dashboard] = await Promise.all([
+const [profile, account, setup, migration, schema, handler, dashboard, auth] = await Promise.all([
   read('../profile.html'), read('../account.html'), read('../profile-setup.html'),
   read('../migrations/0026_student_profile_completion_fields.sql'),
   read('../migrations/0001_prime_cbt_application_core.sql'),
-  read('../src/handlers/student-profile.mjs'), read('../src/handlers/dashboard.mjs')
+  read('../src/handlers/student-profile.mjs'), read('../src/handlers/dashboard.mjs'),
+  read('../auth.html')
 ]);
 
 test('main profile display reads student application data only from the D1 API', () => {
