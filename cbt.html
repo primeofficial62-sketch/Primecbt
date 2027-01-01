@@ -226,14 +226,15 @@ const answered = (q) => S.answers[q.id] !== undefined;
 
 if (!window.PrimeAuth || !window.PrimeAuth.client) { el.sub.textContent = 'Not connected'; showMessage('Sign-in connection unavailable', 'Reload the page and try again.', 'Refresh', () => location.reload()); return; }
 const db = window.PrimeAuth.client;
-async function fetchAcademicApi(path) {
+async function fetchAcademicApi(path, options = {}) {
   const { data, error } = await db.auth.getSession();
   if (error) throw error;
   const token = data && data.session && data.session.access_token;
   if (!token) throw new Error('Your sign-in session has expired. Please sign in again.');
-  const response = await fetch(path, { headers: { authorization: 'Bearer ' + token, accept: 'application/json' }, cache: 'no-store' });
+  const headers = { authorization: 'Bearer ' + token, accept: 'application/json', ...(options.body ? { 'content-type':'application/json' } : {}) };
+  const response = await fetch(path, { ...options, headers, cache: 'no-store' });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || 'Could not connect to the academic database.');
+  if (!response.ok) { const error = new Error(payload.error || 'Could not connect to the academic database.'); error.status = response.status; throw error; }
   return payload;
 }
 let questionReadinessMessage = '';
@@ -248,8 +249,33 @@ const rpcRetryable = (error) => {
     || error instanceof TypeError
     || /failed to fetch|fetch failed|network error|network request failed|connection reset|connection refused|timed out|timeout|load failed/.test(message);
 };
-async function rpcWithRetry() {
-  throw new Error('The D1 practice-attempt service is not enabled yet. No Supabase database request was made.');
+async function rpcWithRetry(name, args = {}) {
+  const body = { attempt_id: args.p_attempt_id || args.p_attempt || S.attemptId };
+  if (name === 'start_practice_session') {
+    body.action = 'start'; body.course_id = S.course.id;
+    body.mode = kind === 'mock' ? 'mock' : 'practice';
+    body.limit = Math.min(100, Math.max(1, Number(wantCount) || 10));
+  } else if (name === 'check_practice_answer_feedback') {
+    body.action = 'answer'; body.question_id = args.p_question_id; body.selected_index = args.p_selected_index;
+  } else if (name === 'submit_practice_session_once') {
+    body.action = 'submit'; body.answers = (args.p_answers || []).map(a => ({ question_id:a.question_id, selected_index:a.selected_index }));
+  } else if (name === 'complete_practice_session') {
+    return { data:{ ok:true }, error:null };
+  } else {
+    throw new Error('Unsupported Practice action.');
+  }
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const data = await fetchAcademicApi('/api/practice-questions', { method:'POST', body:JSON.stringify(body) });
+      return { data, error:null };
+    } catch (error) {
+      lastError = error;
+      if (!rpcRetryable(error) || attempt === 2) break;
+      await new Promise(resolve => setTimeout(resolve, 350 * (attempt + 1)));
+    }
+  }
+  return { data:null, error:lastError || new Error('Practice service unavailable.') };
 }
 
 /* ---- resume (per tab) ---- */
@@ -267,10 +293,15 @@ async function resolveCourse() {
   return payload.course;
 }
 async function fetchQuestions() {
-  const payload = await fetchAcademicApi('/api/practice-questions?course_id=' + encodeURIComponent(S.course.id) + '&limit=' + encodeURIComponent(Math.min(10, wantCount)));
-  if (!payload || payload.ok !== true) throw new Error(payload && payload.error || 'The question bank could not be checked.');
-  questionReadinessMessage = String(payload.message || '');
-  return Array.isArray(payload.questions) ? payload.questions.filter(valid) : [];
+  const { data, error } = await rpcWithRetry('start_practice_session', { p_attempt:S.attemptId });
+  if (error || !data || data.ok !== true) {
+    questionReadinessMessage = error?.message || data?.error || 'The question bank could not be checked.';
+    return [];
+  }
+  S.qid = data.session_id;
+  if (data.started_at) S.startedAt = Date.parse(data.started_at) || Date.now();
+  questionReadinessMessage = String(data.message || '');
+  return Array.isArray(data.questions) ? data.questions.filter(valid) : [];
 }
 const valid = (r) => Array.isArray(r.options) && r.options.length >= 2;
 
@@ -655,7 +686,8 @@ async function submit(auto) {
       : (reason ? 'The session could not be saved: ' + String(reason).slice(0, 220) + '. Your answers are still here — try again.' : 'Couldn’t save your session. Your answers are still here — try again.');
     el.dlgErr.hidden = false; el.dlgOk.disabled = false; el.dlgOk.textContent = 'Try again'; if (auto) el.dlgCancel.hidden = true; return;
   }
-  S.resultId = String(data);
+  S.resultId = String(data.result_id || '');
+  if (!S.resultId) { S.submitting = false; el.dlgErr.textContent = 'The server did not confirm a permanent result record. Please retry.'; el.dlgErr.hidden = false; el.dlgOk.disabled = false; el.dlgOk.textContent = 'Try again'; return; }
   save();
   await finalizeSubmission(auto);
 }
@@ -676,8 +708,8 @@ async function init() {
     S.user = session.user;
     // Re-check the effective plan on every direct CBT entry. The server repeats
     // these checks when the session starts, feedback is requested and results submit.
-    // Conservative Basic cap until the D1 entitlement endpoint is connected.
-    wantCount = Math.min(wantCount, 10);
+    // The D1 service enforces the effective Basic/Pro/Elite entitlement on every attempt.
+    wantCount = Math.min(wantCount, 100);
     db.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') redirectToLogin(); });
     // RETAKE: take the course from the finished session itself, so the link never needs to carry it
     if (retakeId) return showMessage('Retakes are temporarily unavailable', 'Previous attempts are being moved to the D1 practice records service.', 'Back to Practice', null, 'practice.html');
