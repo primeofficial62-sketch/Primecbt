@@ -304,25 +304,43 @@ async function loadGeneralPdfMaterials(){
    const status=document.createElement('small');status.textContent='Not linked to a course yet';status.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';card.append(status);
    box.append(card);
   });
- }catch(error){section.hidden=true;console.warn('Other PDF resources could not be loaded:',error);}
+ }catch(error){
+  console.warn('Other PDF resources could not be loaded:',error);
+  box.replaceChildren();
+  const message=document.createElement('p');message.className='learn-status';message.textContent='Could not load PDF resources. Check your connection and try again.';
+  const retry=document.createElement('button');retry.type='button';retry.className='course-library-tab';retry.textContent='Retry';retry.addEventListener('click',()=>loadGeneralPdfMaterials());
+  box.append(message,retry);section.hidden=false;
+ }
 }
 const materialsCatalogRequests=new Map();
 let materialsCatalogCache={userId:null,expiresAt:0,data:null};
+const materialsCatalogRequests=new Map();
+let materialsCatalogCache={userId:null,expiresAt:0,data:null};
 async function getCourseMaterialsCatalog(ownerId){
- try{
-  const token=String(session?.access_token||'');
-  if(!token)return {data:null,error:new Error('Sign in to view PDF resources.')};
-  const response=await fetch('/api/materials',{method:'GET',headers:{Authorization:'Bearer '+token},credentials:'same-origin',cache:'no-store'});
-  const payload=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(payload.error||'The PDF catalogue could not be loaded.');
-  const data=(Array.isArray(payload.materials)?payload.materials:[]).map(item=>({
-   id:String(item.id),title:String(item.title||'PDF learning resource'),course:String(item.course||''),
-   file_url:String(item.file_url||''),file_type:String(item.file_type||'application/pdf'),
-   category:'PDF',topic:'',created_at:item.created_at||null,
-   course_code_candidates:Array.isArray(item.course_code_candidates)?item.course_code_candidates:[]
-  }));
-  return {data,error:null};
- }catch(error){return {data:null,error};}
+ const now=Date.now();
+ if(materialsCatalogCache.userId===ownerId&&materialsCatalogCache.expiresAt>now&&Array.isArray(materialsCatalogCache.data)){
+  return {data:materialsCatalogCache.data,error:null};
+ }
+ if(materialsCatalogRequests.has(ownerId))return materialsCatalogRequests.get(ownerId);
+ const pending=(async()=>{
+  try{
+   const token=String(session?.access_token||'');
+   if(!token)throw new Error('Sign in to view PDF resources.');
+   const response=await fetch('/api/materials',{method:'GET',headers:{Authorization:'Bearer '+token},credentials:'same-origin',cache:'no-store'});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.error||'The PDF catalogue could not be loaded.');
+   const data=(Array.isArray(payload.materials)?payload.materials:[]).map(item=>({
+    id:String(item.id),title:String(item.title||'PDF learning resource'),course:String(item.course||''),
+    file_url:String(item.file_url||''),file_type:String(item.file_type||'application/pdf'),
+    category:'PDF',topic:'',created_at:item.created_at||null,
+    course_code_candidates:Array.isArray(item.course_code_candidates)?item.course_code_candidates:[]
+   }));
+   if(String(user?.id||'')===ownerId)materialsCatalogCache={userId:ownerId,expiresAt:Date.now()+45000,data};
+   return {data,error:null};
+  }catch(error){return {data:null,error};}
+ })().finally(()=>materialsCatalogRequests.delete(ownerId));
+ materialsCatalogRequests.set(ownerId,pending);
+ return pending;
 }
 async function loadCoursePdfMaterials(){
  courseMaterials=[];materialTopics=new Map();const box=$('learnPdfMaterials');if(box)box.replaceChildren();
