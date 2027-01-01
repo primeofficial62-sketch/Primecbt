@@ -109,7 +109,7 @@ async function loadPublishedQuestions(client, courseId, mode, requestedLimit) {
     sql:"SELECT DISTINCT q.id,q.question_text,q.correct_answer,q.explanation,q.marks,q.metadata_json FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND qs.id IN ("+inList+") ORDER BY q.id",
     args:[courseId,...ids]
   });
-  const selected = rows.rows.slice(0, Math.max(1,Math.min(100,requestedLimit)));
+  const selected = rows.rows.slice(0, Math.max(1,Math.min(500,requestedLimit)));
   if (!selected.length) return [];
   const questionIds = selected.map(row=>String(row.id));
   const optionRows = await client.execute({
@@ -164,7 +164,7 @@ async function startAttempt(request, env, user, body) {
     if(!url.startsWith("libsql://")||!token) throw new HttpError(503,"The academic question bank is not configured.");
     client=createClient({url,authToken:token});
     const course=await getCourse(client,courseId,access.profile.institution_slug);
-    const requested=access.tier==="basic"&&!access.unlimited?10:Math.max(1,Math.min(100,Number(body.limit)||50));
+    const requested=access.tier==="basic"&&!access.unlimited?10:Math.max(1,Math.min(500,Number(body.limit)||50));
     const questions=await loadPublishedQuestions(client,courseId,mode,requested);
     if(!questions.length) throw new HttpError(409,"There are no reviewed and published questions with verified answer keys for this course yet.");
     const now=new Date(),startedAt=now.toISOString(),durationSeconds=Math.max(60,Math.min(10800,Number(body.duration_seconds)||10800)),expiresAt=new Date(now.getTime()+durationSeconds*1000).toISOString();
@@ -284,7 +284,7 @@ export async function handlePracticeQuestions(request,env){
       const course=await getCourse(client,courseId,access.profile.institution_slug);
       const count=await client.execute({sql:"SELECT COUNT(DISTINCT q.id) AS n FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published' AND q.correct_answer IS NOT NULL",args:[courseId]});
       const available=Number(count.rows[0]?.n||0);
-      return json({ok:true,ready:available>0,questions:[],available_count:available,limit:access.tier==="basic"&&!access.unlimited?10:100,message:available?"Reviewed questions are ready. Start the session to load them securely.":"There are no reviewed and published questions for this course yet."});
+      return json({ok:true,ready:available>0,questions:[],available_count:available,limit:access.tier==="basic"&&!access.unlimited?10:500,message:available?"Reviewed questions are ready. Start the session to load them securely.":"There are no reviewed and published questions for this course yet."});
     }
     if(request.method!=="POST")throw new HttpError(405,"Method not allowed.");
     const body=await request.json().catch(()=>null);
