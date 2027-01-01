@@ -8,6 +8,7 @@ try{
   funaab_courses:"SELECT COUNT(*) AS n FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab')",
   active_funaab_courses:"SELECT COUNT(*) AS n FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND status='active'",
   course_offerings:"SELECT COUNT(*) AS n FROM course_offerings WHERE course_id IN (SELECT id FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab'))",
+  anp101_bagric_offerings:"SELECT COUNT(DISTINCT co.programme_id) AS n FROM course_offerings co JOIN courses c ON c.id=co.course_id JOIN academic_levels al ON al.id=co.academic_level_id JOIN programmes p ON p.id=co.programme_id WHERE c.institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND c.course_code='ANP 101' AND al.level_code='100' AND p.award='B.Agric.'",
   inactive_funaab_courses:"SELECT COUNT(*) AS n FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND status='inactive'",
   course_materials:"SELECT COUNT(*) AS n FROM course_materials",
   linked_materials:"SELECT COUNT(*) AS n FROM course_materials WHERE course_id IS NOT NULL",
@@ -31,7 +32,7 @@ try{
   const expected=expectedSets[String(x.course_code)];
   return expected&&Number(x.question_count)===expected.count&&Number(x.actual_questions)===expected.count&&Number(x.actual_options)===expected.count*4&&String(x.status)===expected.status;
  });
- const ok=result.funaab_courses===35&&result.inactive_funaab_courses===34&&result.active_funaab_courses===1&&result.course_offerings===35&&result.course_materials===139&&result.linked_materials===66&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
+ const ok=result.funaab_courses===35&&result.inactive_funaab_courses===34&&result.active_funaab_courses===1&&result.course_offerings===47&&result.anp101_bagric_offerings===13&&result.course_materials===139&&result.linked_materials===66&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
  console.log("IMPORT_AUDIT_PASSED:",ok);
  console.log("COURSE_CATALOGUE_ACTIVE_VERIFIED: 1");
  console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW: 34");
