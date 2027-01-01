@@ -1,0 +1,66 @@
+// Student-facing read-only catalogue for verified R2 PDF objects.
+// Metadata is read from D1; PDF bytes remain in Cloudflare R2.
+import crypto from "node:crypto";
+
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+});
+class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+async function authenticate(request, env) {
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  if (!token) throw new HttpError(401, "Sign in to view course materials.");
+  const url = String(env.SUPABASE_AUTH_URL || env.SUPABASE_URL || "").replace(/\\/$/, "");
+  const publicKey = env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || "";
+  if (!url || !publicKey) throw new HttpError(503, "Authentication verification is temporarily unavailable.");
+  const response = await fetch(url + "/auth/v1/user", {
+    headers: { apikey: publicKey, Authorization: "Bearer " + token },
+    signal: AbortSignal.timeout(9000)
+  });
+  const user = await response.json().catch(() => null);
+  if (!response.ok || !user?.id) throw new HttpError(401, "Your session could not be verified. Please sign in again.");
+  return user;
+}
+const safeCourseMaterialKey = value =>
+  /^course-materials\\/[A-Za-z0-9_-]+\\.pdf$/i.test(String(value || ""));
+const signRead = (secret, key) => crypto.createHmac("sha256", secret).update("read|" + key).digest("hex");
+
+export async function handleMaterialsCatalog(request, env) {
+  try {
+    if (request.method !== "GET") throw new HttpError(405, "Method not allowed.");
+    if (!env.DB || typeof env.DB.prepare !== "function") throw new HttpError(503, "Materials catalogue is temporarily unavailable.");
+    const user = await authenticate(request, env);
+    const secret = String(env.ADMIN_SESSION_SECRET || "");
+    if (!secret) throw new HttpError(503, "PDF access is temporarily unavailable.");
+    const result = await env.DB.prepare(
+      "SELECT id,title,storage_key,content_type,size_bytes,course_code_candidates_json,created_at " +
+      "FROM material_registry WHERE status='pending_review' AND course_id IS NULL " +
+      "ORDER BY title COLLATE NOCASE,id LIMIT 250"
+    ).all();
+    const materials = (result.results || []).filter(row => safeCourseMaterialKey(row.storage_key)).map(row => {
+      let candidates = [];
+      try {
+        const parsed = JSON.parse(row.course_code_candidates_json || "[]");
+        if (Array.isArray(parsed)) candidates = parsed.filter(value => typeof value === "string").slice(0, 12);
+      } catch (_) {}
+      const key = String(row.storage_key);
+      return {
+        id: String(row.id),
+        title: String(row.title || "PDF learning resource").replace(/\\s+/g, " ").trim().slice(0, 180),
+        file_url: "/api/material-pdf/" + encodeURIComponent(key) + "?s=" + signRead(secret, key),
+        file_type: String(row.content_type || "application/pdf"),
+        size_bytes: Number(row.size_bytes || 0),
+        course_code_candidates: candidates,
+        created_at: row.created_at || null,
+        course: null
+      };
+    });
+    return json({ ok: true, student_id: user.id, count: materials.length, materials });
+  } catch (error) {
+    const status = error instanceof HttpError ? error.status : 500;
+    if (status === 500) console.error("PRIME materials catalogue error:", error?.message || String(error));
+    return json({ error: error instanceof HttpError ? error.message : "Materials are temporarily unavailable." }, status);
+  }
+}
