@@ -11,6 +11,7 @@ on:
   workflow_run:
     workflows:
       - PRIME CBT R2 D1 Registry Synchronization
+      - PRIME CBT Evidence-backed FUNAAB Course Import
     types:
       - completed
     branches:
