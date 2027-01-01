@@ -23,6 +23,9 @@ test("student Materials catalogue exposes mapped and pending-review PDFs only wh
   assert.ok(reader.includes("fetch('/api/materials?id='"));
   assert.ok(!reader.includes("sb.from('materials'"));
   assert.ok(reader.includes("fileParam.startsWith('/api/material-pdf/')"));
+  assert.ok(reader.includes('<script src="/prime-auth.js"></script>'));
+  assert.ok(reader.includes("window.PrimeAuth && window.PrimeAuth.client"));
+  assert.ok(!reader.includes("window.supabase.createClient"));
   assert.doesNotMatch(handler, /INSERT|UPDATE|DELETE FROM/);
 });
 
