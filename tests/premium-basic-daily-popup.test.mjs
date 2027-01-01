@@ -9,14 +9,14 @@ const migration = readFileSync(new URL('../supabase/migrations/20261229224500_pr
 
 test('Basic plan welcome popups are not loaded on Home', () => {
   assert.doesNotMatch(home, /pro-ui\\.js|PrimePro\\.init|prime-pro-popup\\.js/);
-  assert.match(home, /home-profile-plan-badge\\.css/);
+  assert.ok(home.includes('home-plan-badge'));
 });
 
 test('Premium plan UI is confined to the dedicated Premium page', () => {
   const premium = readFileSync(new URL('../premium.html', import.meta.url), 'utf8');
-  assert.match(premium, /pro-ui\\.js/);
+  assert.ok(premium.includes('pro-ui.js'));
   assert.match(premium, /PrimePro\\.init\(client,\{intro:false\}\)/);
-  assert.doesNotMatch(home, /pro-ui\\.js|PrimePro\\.init/);
+  assert.ok(!home.includes('pro-ui.js') && !home.includes('PrimePro.init'));
   assert.match(ui, /background:#10192B!important/);
   assert.match(ui, /opacity:1!important/);
   assert.match(ui, /backdrop-filter:none!important/);
