@@ -32,7 +32,7 @@ test('student profile renders the compact academic summary and routes staff else
   assert.match(profile, /function renderAcademicInfo\(p\)/);
   assert.match(profile, /primaryRole !== 'student'/);
   assert.match(profile, /staff-profile\.html/);
-  assert.match(profile, /student_department_courses/);
+  assert.match(profile, /data\.academic && data\.academic\.courses/);
   assert.doesNotMatch(profile, /id="profileStats"/);
 });
 
@@ -62,14 +62,14 @@ test('profile shortcuts, profile rows and five-tab navigation remain actionable'
   assert.doesNotMatch(profileHtml, /planShortcut|My Plan/);
   assert.match(nav, /\['home\.html', 'Home'/);
   assert.match(nav, /\['practice\.html', 'Practice'/);
-  assert.match(nav, /\['materials\.html', 'Learn'/);
+  assert.match(nav, /\['materials\.html', 'Materials'/);
   assert.match(nav, /\['community\.html', 'Community'/);
   assert.match(nav, /\['profile\.html', 'Profile'/);
 });
 
 test('student sign out only redirects after Supabase confirms success', () => {
-  assert.match(profile, /const \{ error \} = await sb\.auth\.signOut\(\)/);
-  assert.match(profile, /if \(error\) throw error/);
+  assert.match(profile, /const result = await sb\.auth\.signOut\(\)/);
+  assert.match(profile, /if \(result\.error\) throw result\.error/);
   assert.match(profile, /Could not sign out\. Please try again\./);
 });
 
