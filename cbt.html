@@ -191,7 +191,7 @@ const randomize = P.get('randomize') !== 'false';
 const nonce = P.get('s') || '';
 const retakeId = (P.get('retake') || '').trim();   // id of the finished session to retake (same questions, new order)
 // Topic, Quick and Weak practice teach immediately after each answer; timed exams and retakes stay review-only.
-const instant = !retakeId && mode === 'practice' && ['quick', 'topic', 'weak'].includes(kind);
+const instant = !retakeId && mode === 'practice' && kind !== 'mock';
 const minutesParam = parseInt(P.get('minutes'), 10) || 0;
 const secsPerQ = parseInt(P.get('secsPerQ'), 10) || CONFIG.defaultSecsPerQ;
 
