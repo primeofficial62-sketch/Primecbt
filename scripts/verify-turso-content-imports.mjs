@@ -54,17 +54,25 @@ try{
   "AEM 201|prg_funaab_agricultural-economics-and-farm-management|200",
   "AEM 301|prg_funaab_agricultural-administration|300",
   "CHM 101|prg_funaab_agricultural-administration|100",
-  "CHM 102|prg_funaab_agricultural-administration|100"
+  "CHM 102|prg_funaab_agricultural-administration|100",
+  "CHM 101|prg_funaab_hospitality-and-tourism-management|100",
+  "CHM 102|prg_funaab_hospitality-and-tourism-management|100",
+  "ABG 311|prg_funaab_animal-breeding-and-genetics|300",
+  "ABG 321|prg_funaab_animal-breeding-and-genetics|300",
+  "BIO 101|prg_funaab_hospitality-and-tourism-management|100",
+  "STS 201|prg_funaab_agricultural-administration|200",
+  "STS 201|prg_funaab_hospitality-and-tourism-management|200",
+  "MTS 105|prg_funaab_agricultural-administration|100"
  ]);
  const actualOfferingKeys=offeringScope.rows.map(x=>String(x.course_code)+"|"+String(x.programme_id)+"|"+String(x.level_code));
- const offeringScopeOk=actualOfferingKeys.length===31&&new Set(actualOfferingKeys).size===31&&actualOfferingKeys.every(x=>expectedOfferingKeys.has(x))&&expectedOfferingKeys.size===31;
- const ok=result.funaab_courses===35&&result.inactive_funaab_courses===34&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===31&&result.inactive_course_offerings===18&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===78&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
+ const offeringScopeOk=actualOfferingKeys.length===39&&new Set(actualOfferingKeys).size===39&&actualOfferingKeys.every(x=>expectedOfferingKeys.has(x))&&expectedOfferingKeys.size===39;
+ const ok=result.funaab_courses===35&&result.inactive_funaab_courses===34&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===39&&result.inactive_course_offerings===26&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===78&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
  console.log("OFFERING_SCOPE_AUDIT_PASSED:",offeringScopeOk);
  console.log("IMPORT_AUDIT_PASSED:",ok);
  console.log("FUNAAB_PROGRAMMES_VERIFIED: 58");
  console.log("COURSE_CATALOGUE_ACTIVE_VERIFIED: 1");
  console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW: 34");
- console.log("EVIDENCE_BACKED_PROGRAMME_OFFERINGS: 31");
+ console.log("EVIDENCE_BACKED_PROGRAMME_OFFERINGS: 39");
  console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW:",result.course_materials-result.linked_materials);
  console.log("NO_STUDENT_AUTH_PAYMENT_DATA_TOUCHED: true");
  if(!ok)throw new Error("Turso import audit did not match expected counts.");
