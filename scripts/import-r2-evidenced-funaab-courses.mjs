@@ -136,18 +136,10 @@ try{
  }));
  for(let i=0;i<tursoStatements.length;i+=60)await turso.batch(tursoStatements.slice(i,i+60),"write");
 
+ // Do not create programme-unrestricted offerings for courses still under academic review.
+ // Verified programme-specific offerings are managed by their own evidence-backed reconciliation.
  const offeringStatements=[];
- for(const c of planned){
-  if(!c.levelId)continue;
-  const exists=await turso.execute({sql:"SELECT id FROM course_offerings WHERE course_id=? AND academic_level_id=? AND programme_id IS NULL AND academic_session IS NULL AND semester IS NULL LIMIT 1",args:[c.id,c.levelId]});
-  if(!exists.rows.length)offeringStatements.push({
-   sql:"INSERT OR IGNORE INTO course_offerings (id,course_id,programme_id,academic_level_id,academic_session,semester,is_required) VALUES (?,?,NULL,?,NULL,NULL,1)",
-   args:["offering_"+createHash("sha256").update(c.id+"|"+c.levelCode).digest("hex").slice(0,24),c.id,c.levelId]
-  });
- }
- for(let i=0;i<offeringStatements.length;i+=60)await turso.batch(offeringStatements.slice(i,i+60),"write");
-
- const d1After=await d1Rows("SELECT id,course_code,title,status,metadata_json FROM courses WHERE institution_id="+sqlValue(institutionId));
+  const d1After=await d1Rows("SELECT id,course_code,title,status,metadata_json FROM courses WHERE institution_id="+sqlValue(institutionId));
  const tursoAfter=await turso.execute({sql:"SELECT id,course_code,title,status,metadata_json FROM courses WHERE institution_id=?",args:[institutionId]});
  const d1Map=new Map(d1After.map(x=>[normalize(x.course_code),x]));
  const tursoMap=new Map(tursoAfter.rows.map(x=>[normalize(x.course_code),x]));
