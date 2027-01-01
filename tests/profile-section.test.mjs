@@ -62,7 +62,7 @@ test('profile shortcuts, profile rows and five-tab navigation remain actionable'
   assert.doesNotMatch(profileHtml, /planShortcut|My Plan/);
   assert.match(nav, /\['home\.html', 'Home'/);
   assert.match(nav, /\['practice\.html', 'Practice'/);
-  assert.match(nav, /\['materials\.html', 'Learn'/);
+  assert.match(nav, /\['materials\.html', 'Materials'/);
   assert.match(nav, /\['community\.html', 'Community'/);
   assert.match(nav, /\['profile\.html', 'Profile'/);
 });
