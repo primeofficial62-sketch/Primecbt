@@ -112,11 +112,11 @@ export async function handleConnect(request,env){
     if(text.length>10000)throw new HttpError(400,"Message is too long.");
     const elevated=["owner","admin","moderator"].includes(membership.role);if(groupSettings.send_messages_mode==="admins"&&!elevated)throw new HttpError(403,"Only group administrators can send messages.");if(attachment&&(groupSettings.attachments_mode==="none"||(groupSettings.attachments_mode==="admins"&&!elevated)))throw new HttpError(403,"Attachments are disabled for your role in this group.");
     if(attachment&&!await canAccessConnectAttachment(db,uid,attachment))throw new HttpError(403,"Attachment path is not authorized.");
-    const id=uuid();await db.prepare("INSERT INTO connect_group_messages(id,group_id,author_id,body,attachment_path,reply_to_id) VALUES(?,?,?,?,?,?)").bind(id,gid,uid,text,attachment||null,body.reply_to_id||null).run();
+    const id=uuid();await db.prepare("INSERT INTO connect_group_messages(id,group_id,author_id,body,attachment_path,attachment_name,attachment_type,attachment_size,reply_to_id) VALUES(?,?,?,?,?,?,?,?,?)").bind(id,gid,uid,text,attachment||null,String(body.attachment_name||"").slice(0,180)||null,String(body.attachment_type||"").slice(0,120)||null,Math.max(0,Number(body.attachment_size)||0)||null,body.reply_to_id||null).run();
     return json({data:{id,group_id:gid,author_id:uid,body:text,attachment_path:attachment||null}},201);
    }
    await db.prepare("INSERT INTO connect_group_message_reads(message_id,user_id) SELECT id,? FROM connect_group_messages WHERE group_id=? AND author_id<>? AND deleted_at IS NULL ON CONFLICT(message_id,user_id) DO NOTHING").bind(uid,gid,uid).run();
-   const rows=await db.prepare("SELECT m.id,m.group_id,m.author_id,m.body,m.attachment_path,m.reply_to_id,m.poll_id,m.edited_at,m.created_at,(SELECT COUNT(*) FROM connect_group_message_reads r WHERE r.message_id=m.id) AS seen_count,p.question AS poll_question,p.options_json AS poll_options_json,p.multiple_allowed AS poll_multiple_allowed,p.anonymous AS poll_anonymous,p.closes_at AS poll_closes_at FROM connect_group_messages m LEFT JOIN connect_group_polls p ON p.id=m.poll_id WHERE m.group_id=? AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 100").bind(gid).all();
+   const rows=await db.prepare("SELECT m.id,m.group_id,m.author_id,m.body,m.attachment_path,m.attachment_name,m.attachment_type,m.attachment_size,m.reply_to_id,m.poll_id,m.edited_at,m.created_at,(SELECT COUNT(*) FROM connect_group_message_reads r WHERE r.message_id=m.id) AS seen_count,p.question AS poll_question,p.options_json AS poll_options_json,p.multiple_allowed AS poll_multiple_allowed,p.anonymous AS poll_anonymous,p.closes_at AS poll_closes_at FROM connect_group_messages m LEFT JOIN connect_group_polls p ON p.id=m.poll_id WHERE m.group_id=? AND m.deleted_at IS NULL ORDER BY m.created_at DESC LIMIT 100").bind(gid).all();
    return json({data:(rows.results||[]).reverse()});
   }
   if(action==="start_dm"){
@@ -171,11 +171,11 @@ export async function handleConnect(request,env){
     const text=String(body.body||"").trim(),attachment=String(body.attachment_path||"");
     if(!text&&!attachment)throw new HttpError(400,"Write a message or attach a file.");
     if(attachment&&!await canAccessConnectAttachment(db,uid,attachment))throw new HttpError(403,"Attachment path is not authorized.");
-    const id=uuid();await db.prepare("INSERT INTO connect_dm_messages(id,conversation_id,sender_id,body,attachment_path) VALUES(?,?,?,?,?)").bind(id,conversation.id,uid,text,attachment||null).run();
+    const id=uuid();await db.prepare("INSERT INTO connect_dm_messages(id,conversation_id,sender_id,body,attachment_path,attachment_name,attachment_type,attachment_size) VALUES(?,?,?,?,?,?,?,?)").bind(id,conversation.id,uid,text,attachment||null,String(body.attachment_name||"").slice(0,180)||null,String(body.attachment_type||"").slice(0,120)||null,Math.max(0,Number(body.attachment_size)||0)||null).run();
     return json({data:{id,conversation_id:conversation.id,sender_id:uid,body:text,attachment_path:attachment||null}},201);
    }
    await db.prepare("UPDATE connect_dm_messages SET read_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL").bind(conversation.id,uid).run();
-   const rows=await db.prepare("SELECT id,conversation_id,sender_id,body,attachment_path,read_at,created_at FROM connect_dm_messages WHERE conversation_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100").bind(conversation.id).all();
+   const rows=await db.prepare("SELECT id,conversation_id,sender_id,body,attachment_path,attachment_name,attachment_type,attachment_size,read_at,created_at FROM connect_dm_messages WHERE conversation_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100").bind(conversation.id).all();
    return json({data:(rows.results||[]).reverse()});
   }
   if(action==="get_presence_settings"||action==="set_presence_visibility"){
