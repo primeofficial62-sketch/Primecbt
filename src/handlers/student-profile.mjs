@@ -33,7 +33,7 @@ async function ensureProfile(db, user) {
 // Never accept verification_status or profile_status from a student-controlled request.
 const PROFILE_FIELDS = new Set([
   "institution_id", "faculty_id", "department_id", "programme_id", "academic_level_id",
-  "matriculation_number", "display_name", "phone_number"
+  "matriculation_number", "display_name", "phone_number", "semester", "avatar_url"
 ]);
 function cleanText(value, field, max) {
   if (value === null || value === "") return null;
@@ -44,6 +44,13 @@ function cleanText(value, field, max) {
 }
 async function validateAcademicLinks(db, profile) {
   const { institution_id, faculty_id, department_id, programme_id, academic_level_id } = profile;
+  if (institution_id) {
+    const row = await db.prepare("SELECT id FROM institutions WHERE id=?1 AND status='active'").bind(institution_id).first();
+    if (!row) throw new HttpError(400, "The selected institution is unavailable.");
+  }
+  if ((faculty_id || department_id || programme_id || academic_level_id) && !institution_id) {
+    throw new HttpError(400, "Choose an institution before selecting academic details.");
+  }
   if (faculty_id) {
     const row = await db.prepare("SELECT id FROM faculties WHERE id=?1 AND institution_id=?2").bind(faculty_id, institution_id).first();
     if (!row) throw new HttpError(400, "The selected faculty does not belong to the selected institution.");
@@ -71,6 +78,15 @@ async function updateProfile(db, user, body, current) {
     else if (key === "matriculation_number") values[key] = cleanText(body[key], key, 64);
     else if (key === "display_name") values[key] = cleanText(body[key], key, 160);
     else if (key === "phone_number") values[key] = cleanText(body[key], key, 32);
+    else if (key === "semester") {
+      values[key] = cleanText(body[key], key, 32);
+      if (values[key] && !["First Semester", "Second Semester", "Trimester 1", "Trimester 2", "Trimester 3"].includes(values[key])) {
+        throw new HttpError(400, "Choose a valid semester.");
+      }
+    } else if (key === "avatar_url") {
+      values[key] = cleanText(body[key], key, 2048);
+      if (values[key] && !/^https:\/\//i.test(values[key])) throw new HttpError(400, "The profile photo URL must use HTTPS.");
+    }
   }
   await validateAcademicLinks(db, values);
   const assignments = keys.map((key, index) => key + "=?"+(index + 1));
@@ -86,15 +102,33 @@ async function updateProfile(db, user, body, current) {
     }
     throw error;
   }
-  return db.prepare("SELECT * FROM student_profiles WHERE auth_user_id=?1 LIMIT 1").bind(user.id).first();
+  return readProfile(db, user.id);
+}
+async function readProfile(db, userId) {
+  return db.prepare(`
+    SELECT sp.*,
+      i.name AS institution_name,
+      f.name AS faculty_name,
+      d.name AS department_name,
+      p.name AS programme_name,
+      al.name AS academic_level_name
+    FROM student_profiles sp
+    LEFT JOIN institutions i ON i.id=sp.institution_id
+    LEFT JOIN faculties f ON f.id=sp.faculty_id
+    LEFT JOIN departments d ON d.id=sp.department_id
+    LEFT JOIN programmes p ON p.id=sp.programme_id
+    LEFT JOIN academic_levels al ON al.id=sp.academic_level_id
+    WHERE sp.auth_user_id=?1 LIMIT 1
+  `).bind(userId).first();
 }
 export async function handleStudentProfile(request, env) {
   try {
     if (request.method !== "GET" && request.method !== "PATCH") throw new HttpError(405, "Method not allowed.");
     if (!env.DB || typeof env.DB.prepare !== "function") throw new HttpError(503, "Student profile storage is temporarily unavailable.");
     const user = await authenticate(request, env);
-    const profile = await ensureProfile(env.DB, user);
-    if (request.method === "GET") return json({ profile });
+    await ensureProfile(env.DB, user);
+    const profile = await readProfile(env.DB, user.id);
+    if (request.method === "GET") return json({ source: "d1", profile });
     const body = await request.json().catch(() => null);
     const updated = await updateProfile(env.DB, user, body, profile);
     return json({ profile: updated });
