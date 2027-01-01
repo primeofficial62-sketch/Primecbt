@@ -18,7 +18,7 @@ test("Practice sessions use Durable Objects for live state and D1 for permanent 
   assert.match(durableObject, /status='submitting'/);
   assert.match(durableObject, /result_persisted !== true/);
   assert.match(durableObject, /session.status === "submitting"/);
-  assert.match(durableObject, /status IN \\('active','submitting'\\)/);
+  assert.match(durableObject, /status IN \('active','submitting'\)/);
   assert.match(handler, /FROM question_sets qs WHERE qs\.course_id=\? AND qs\.status='published'/);
   assert.match(handler, /q\.status='published'/);
   assert.match(handler, /correct_index:correctIndex/);
