@@ -23,19 +23,19 @@ async function listAllObjects() {
   } while (cursor);
   return objects;
 }
-const clean = s => String(s || "").replace(/\\s+/g, " ").trim();
+const clean = s => String(s || "").replace(/\s+/g, " ").trim();
 const extension = key => {
-  const match = String(key || "").toLowerCase().match(/\\.([a-z0-9]{1,8})$/);
+  const match = String(key || "").toLowerCase().match(/\.([a-z0-9]{1,8})$/);
   return match ? match[1] : "(none)";
 };
 const questionCount = text => {
-  const matches = [...text.matchAll(/^\\s*(\\d{1,3})[.)]\\s+\\S/gm)].map(x => Number(x[1])).filter(n => n >= 1 && n <= 500);
+  const matches = [...text.matchAll(/^\s*(\d{1,3})[.)]\s+\S/gm)].map(x => Number(x[1])).filter(n => n >= 1 && n <= 500);
   return new Set(matches).size;
 };
 const answerCount = text => {
-  const numbered = [...text.matchAll(/^\\s*(\\d{1,3})[.)]?\\s*(?:Answer|Ans)\\s*[:.)-]\\s*([A-D])/gim)];
-  const compact = [...text.matchAll(/(?:^|\\s)(\\d{1,3})\\s*([A-D])(?=\\s|$)/g)];
-  return Math.max(new Set(numbered.map(x => Number(x[1])).size, new Set(compact.map(x => Number(x[1])).size));
+  const numbered = [...text.matchAll(/^\s*(\d{1,3})[.)]?\s*(?:Answer|Ans)\s*[:.)-]\s*([A-D])/gim)];
+  const compact = [...text.matchAll(/(?:^|\s)(\d{1,3})\s*([A-D])(?=\s|$)/g)];
+  return Math.max(new Set(numbered.map(x => Number(x[1]))).size, new Set(compact.map(x => Number(x[1]))).size);
 };
 function countJsonQuestions(value) {
   let count = 0;
@@ -70,9 +70,9 @@ for (const item of unique.values()) {
       const response=await fetch(endpoint+"/"+encodeURIComponent(key),{headers:{Authorization:"Bearer "+apiToken},signal:AbortSignal.timeout(120000)});
       if(!response.ok)throw new Error("R2 object fetch HTTP "+response.status);
       const parsed=await pdfParse(Buffer.from(await response.arrayBuffer()));
-      const raw=String(parsed.text||"").replace(/\\r/g,"");
+      const raw=String(parsed.text||"").replace(/\r/g,"");
       const q=questionCount(raw),a=answerCount(raw);
-      const options=(raw.match(/\\([A-D]\\)\\s*|^\\s*[A-D][.)]\\s+/gim)||[]).length;
+      const options=(raw.match(/\([A-D]\)\s*|^\s*[A-D][.)]\s+/gim)||[]).length;
       const hasQuestionSignals=q>=5||/past questions?|objective questions?|question bank|multiple choice/i.test(raw.slice(0,12000));
       reports.push({...baseRecord,pages:parsed.numpages||0,numbered_question_lines:q,option_markers:options,answer_entries_estimate:a,question_candidate:hasQuestionSignals,title:clean(key.split("/").pop()).slice(0,180)});
     } catch(error) {
@@ -92,12 +92,12 @@ for (const item of unique.values()) {
         structuredCount=countJsonQuestions(parsed);
         if(Array.isArray(parsed))structuredCount=Math.max(structuredCount,parsed.length);
       }else if(ext==="jsonl"||ext==="ndjson"){
-        for(const line of raw.split(/\\r?\\n/).filter(Boolean)){try{structuredCount+=countJsonQuestions(JSON.parse(line));}catch(_){}}
+        for(const line of raw.split(/\r?\n/).filter(Boolean)){try{structuredCount+=countJsonQuestions(JSON.parse(line));}catch(_){}}
       }else if(ext==="csv"){
-        header=raw.split(/\\r?\\n/)[0]||"";
-        if(/question|prompt/i.test(header)&&/option|answer|correct/i.test(header))structuredCount=Math.max(0,raw.split(/\\r?\\n/).filter(Boolean).length-1);
+        header=raw.split(/\r?\n/)[0]||"";
+        if(/question|prompt/i.test(header)&&/option|answer|correct/i.test(header))structuredCount=Math.max(0,raw.split(/\r?\n/).filter(Boolean).length-1);
       }else if(ext==="sql"){
-        sqlQuestionInserts=(raw.match(/(?:INSERT\\s+INTO|REPLACE\\s+INTO)\\s+["']?questions?\\b/gi)||[]).length;
+        sqlQuestionInserts=(raw.match(/(?:INSERT\s+INTO|REPLACE\s+INTO)\s+["']?questions?\b/gi)||[]).length;
       }
       const q=questionCount(raw),a=answerCount(raw);
       const candidate=structuredCount>0||sqlQuestionInserts>0||q>=5||a>=5||/question bank|past questions?|objective questions?/i.test(raw.slice(0,12000));
