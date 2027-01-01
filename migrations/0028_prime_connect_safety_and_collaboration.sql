@@ -74,3 +74,9 @@ CREATE INDEX IF NOT EXISTS connect_group_polls_group_idx ON connect_group_polls(
 CREATE INDEX IF NOT EXISTS connect_group_poll_votes_poll_idx ON connect_group_poll_votes(poll_id,option_index);
 CREATE INDEX IF NOT EXISTS connect_message_hidden_user_idx ON connect_message_hidden(user_id,conversation_kind);
 CREATE INDEX IF NOT EXISTS connect_blocks_reverse_idx ON connect_user_blocks(blocked_id,blocker_id);
+
+-- Backfill owner membership for any D1 Connect groups created by the admin adapter.
+INSERT INTO connect_group_members(group_id,user_id,role)
+SELECT id,owner_id,'owner' FROM connect_groups
+WHERE owner_id IS NOT NULL
+ON CONFLICT(group_id,user_id) DO NOTHING;
