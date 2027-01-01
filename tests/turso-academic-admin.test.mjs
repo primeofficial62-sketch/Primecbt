@@ -84,3 +84,9 @@ test('D1 academic-level migration seeds all six levels for every institution wit
   assert.match(migration,/WHERE NOT EXISTS/);
   assert.match(admin,/ON CONFLICT\(institution_id,name\) DO UPDATE SET sort_order=excluded\.sort_order/);
 });
+
+test('R2 material approval rejects duplicate records and changed object ETags',()=>{
+  assert.match(admin,/Duplicate R2 files cannot be published/);
+  assert.match(admin,/The R2 PDF changed since it was registered/);
+  assert.match(admin,/bucket\.head\(key\)/);
+});
