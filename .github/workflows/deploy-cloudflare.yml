@@ -53,7 +53,7 @@ jobs:
         run: npm run migrate:turso
 
       - name: Run PRIME CBT backend and frontend contract tests
-        run: node --test tests/backend-contract.test.mjs tests/d1-schema.test.mjs tests/referrals-d1.test.mjs tests/student-profile-d1.test.mjs tests/admin-pin-d1.test.mjs tests/shared-navigation-accessibility.test.mjs tests/auth-session-routing.test.mjs
+        run: node --test tests/backend-contract.test.mjs tests/d1-schema.test.mjs tests/referrals-d1.test.mjs tests/student-profile-d1.test.mjs tests/admin-pin-d1.test.mjs tests/shared-navigation-accessibility.test.mjs tests/auth-session-routing.test.mjs tests/turso-academic-admin.test.mjs tests/topic-mapping-admin.test.mjs tests/topic-practice-phase7.test.mjs tests/phase-6-practice-end-to-end-acceptance.test.mjs tests/phase-6-materials-pdf-reliability.test.mjs tests/materials-r2-catalog.test.mjs tests/r2-materials.test.mjs tests/d1-academic-course-catalog.test.mjs
 
       - name: Stage public website assets without server files or repository metadata
         run: |
@@ -219,7 +219,7 @@ jobs:
               for path in [
                   "/prime-auth.js", "/prime-pro-popup.css", "/prime-pro-popup.js",
                   "/nav.css", "/community.css", "/practice.html", "/materials.html",
-                  "/community.html", "/profile.html", "/premium.html", "/admin/admin.html", "/admin/topic-mapping.html", "/pdf-reader.html",
+                  "/community.html", "/profile.html", "/premium.html", "/admin/admin.html", "/admin/topic-mapping.html", "/admin/academic-content.html", "/pdf-reader.html",
                   "/refer-a-friend.html", "/my-checkins.html", "/year-in-review.html",
                   "/year-in-review.js", "/year-review-prompt.js", "/year-review-admin.js", "/admin/year-review.html",
               ]:
@@ -230,6 +230,8 @@ jobs:
                       assert b"Student Awards" in body, "Admin Panel Year Review link is missing"
                   if path == "/admin/topic-mapping.html":
                       assert b"Topic Mapping" in body and b"turso_topic_mapping_assign" in body, "Admin Topic Mapping workspace is incomplete"
+                  if path == "/admin/academic-content.html":
+                      assert b"Academic Content Manager" in body and b"turso_academic_save" in body, "Turso Academic Content Manager is incomplete"
 
               for path in ["/signup?ref=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]:
                   code, body = get(base, path)
