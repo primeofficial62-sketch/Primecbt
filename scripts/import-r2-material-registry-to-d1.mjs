@@ -209,7 +209,8 @@ for (const row of existingRows) {
     registryDifferences.push({ id: String(row.id), storage_key: String(row.storage_key), missing_from_turso: true });
     continue;
   }
-  const fields = ["course_id","title","storage_bucket","storage_key","content_type","size_bytes","source_etag","course_code_candidates_json","status","duplicate_of_id","source_system","created_at","updated_at"];
+  // updated_at is generated independently by D1 and Turso; it is not registry content.
+  const fields = ["course_id","title","storage_bucket","storage_key","content_type","size_bytes","source_etag","course_code_candidates_json","status","duplicate_of_id","source_system","created_at"];
   const different = fields.filter(field => String(row[field] ?? "") !== String(source[field] ?? ""));
   if (different.length) registryDifferences.push({
     id: String(row.id),
