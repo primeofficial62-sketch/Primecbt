@@ -26,7 +26,8 @@ async function listObjects() {
   return objects;
 }
 
-const codePattern = /(?<![A-Z0-9])[A-Z]{2,4}[-_ ]?\d{3}(?![A-Z0-9.])/g;
+const codePattern = /(?<![A-Z0-9])[A-Z]{2,4}[-_ ]?\d{3}(?![A-Z0-9]|\.\d)/g;
+const filenameCodePattern = /(?<![A-Z0-9])[A-Z]{2,4}[-_ ]?\d{3}(?=$|[._ -]|PPT|PDF|MOD|MODULE|PART|NOTES?|LECTURE|SUMMARY|PAST|QUESTIONS?)/g;
 const nonCoursePrefixes = new Set(["OF","TO","IN","ON","FOR","AND","THE","WITH","FROM","ALL","MAY","BUT","NOT","HAS","CAN","WAS","ARE","HOW","WHO","WHY","USE","ONE","TWO","TEN","SIX","NEW","OLD","GET","SET","ANY","OUT","PER","DAY","JAN","FEB","MAR","APR","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]);
 const isCourseCode = value => !nonCoursePrefixes.has(String(value || "").toUpperCase().match(/^[A-Z]+/)?.[0] || "");
 const normalize = value => value.replace(/[-_ ]/g, "").toUpperCase();
@@ -59,7 +60,7 @@ for (const object of unique.values()) {
     const text = String(data.text || "").toUpperCase();
     const name = filename.toUpperCase();
     const matches = new Map();
-    for (const match of name.matchAll(codePattern)) {
+    for (const match of name.matchAll(filenameCodePattern)) {
       if (!isCourseCode(match[0])) continue;
       const code = match[0].replace(/[_ ]/g, "-");
       const key = normalize(code);
