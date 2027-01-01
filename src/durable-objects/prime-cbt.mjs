@@ -140,10 +140,22 @@ export class PrimeCBT {
       const session = this.read(ownerId, attemptId);
       return json({ ok: true, resumed: true, session });
     }
-    const duration = safeInt(body.duration_seconds, 60, 86400, "Duration");
+    const duration = safeInt(body.duration_seconds, 1, 86400, "Duration");
     const count = safeInt(body.question_count, 1, 1000, "Question count");
-    const started = now();
-    const ends = new Date(Date.now() + duration * 1000).toISOString();
+    // Recovery supplies the original D1 timestamps. A normal new session
+    // omits them and receives a fresh server-generated window.
+    const suppliedStart = body.started_at == null ? null : Date.parse(String(body.started_at));
+    const suppliedEnd = body.ends_at == null ? null : Date.parse(String(body.ends_at));
+    if ((suppliedStart === null) !== (suppliedEnd === null) ||
+        (suppliedStart !== null && (!Number.isFinite(suppliedStart) ||
+          !Number.isFinite(suppliedEnd) || suppliedEnd <= suppliedStart ||
+          Math.floor((suppliedEnd - suppliedStart) / 1000) !== duration))) {
+      throw new Error("Original examination timestamps are invalid.");
+    }
+    const started = suppliedStart === null ? now() : new Date(suppliedStart).toISOString();
+    const ends = suppliedEnd === null
+      ? new Date(Date.parse(started) + duration * 1000).toISOString()
+      : new Date(suppliedEnd).toISOString();
     this.ctx.storage.sql.exec(
       `INSERT INTO exam_session
        (attempt_id,owner_id,status,started_at,ends_at,duration_seconds,question_count,
