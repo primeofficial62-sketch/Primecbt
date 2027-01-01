@@ -21,7 +21,7 @@ test("student Materials catalogue exposes mapped and pending-review PDFs only wh
   assert.ok(handler.includes("TURSO_DATABASE_URL"));
   const reader = await read("pdf-reader.html");
   assert.ok(reader.includes("fetch('/api/materials?id='"));
-  assert.doesNotMatch(reader, /sb\\.from\(['"]materials['"]\)/);
+  assert.ok(!reader.includes("sb.from('materials'"));
   assert.ok(reader.includes("fileParam.startsWith('/api/material-pdf/')"));
   assert.doesNotMatch(handler, /INSERT|UPDATE|DELETE FROM/);
 });
