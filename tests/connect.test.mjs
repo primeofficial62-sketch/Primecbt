@@ -268,7 +268,8 @@ test('Connect private files use authenticated R2 access checks and short-lived r
   const handler = read('src/handlers/r2-user-files.mjs');
   const worker = read('src/index.mjs');
   const client = read('connect.js');
-  assert.match(handler, /connect_can_access_attachment/);
+  assert.match(handler, /canAccessConnectAttachment/);
+  assert.doesNotMatch(handler, /connect_can_access_attachment|rest\\/v1\\/rpc/);
   assert.match(handler, /hmac\(secret, "read\|"/);
   assert.match(handler, /20 \* 1024 \* 1024/);
   assert.match(worker, /handleR2UserFiles/);
