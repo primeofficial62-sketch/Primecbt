@@ -30,13 +30,21 @@ async function eligibleCourseIds(client, courseIds, profile, allLevels = false) 
 async function offeringLevelsByCourse(client, courseIds) {
   if (!courseIds.length) return new Map();
   const placeholders = courseIds.map(() => "?").join(",");
-  const result = await client.execute({
-    sql: "SELECT DISTINCT co.course_id,al.level_code FROM course_offerings co " +
-      "JOIN academic_levels al ON al.id=co.academic_level_id " +
-      "WHERE co.course_id IN (" + placeholders + ") " +
-      "ORDER BY al.sort_order",
-    args: [...courseIds]
-  });
+  let result;
+  try {
+    result = await client.execute({
+      sql: "SELECT DISTINCT co.course_id,al.level_code FROM course_offerings co " +
+        "JOIN academic_levels al ON al.id=co.academic_level_id " +
+        "WHERE co.course_id IN (" + placeholders + ") " +
+        "ORDER BY al.sort_order",
+      args: [...courseIds]
+    });
+  } catch (error) {
+    // Offerings are optional catalogue metadata. An incomplete offerings table
+    // must never prevent students from browsing the underlying course records.
+    console.warn("PRIME course offering metadata unavailable:", error?.message || String(error));
+    return new Map();
+  }
   const levels = new Map();
   for (const row of result.rows) {
     const id = String(row.course_id);
@@ -116,12 +124,18 @@ export async function handleAcademicCourses(request, env) {
     const courseIds = allRows.map(row => String(row.id));
     const eligible = await eligibleCourseIds(client, courseIds);
     const offeringLevels = materialsScope ? await offeringLevelsByCourse(client, courseIds) : new Map();
-    const [questionCounts, topicCounts] = await Promise.all([
+    const [questionCountsResult, topicCountsResult] = await Promise.allSettled([
       client.execute("SELECT q.course_id,COUNT(DISTINCT q.id) AS row_count FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.status='published' AND qs.status='published' GROUP BY q.course_id"),
       client.execute("SELECT course_id,COUNT(*) AS row_count FROM course_topics WHERE status='published' GROUP BY course_id")
     ]);
-    const questionsByCourse = new Map(questionCounts.rows.map(row => [String(row.course_id), Number(row.row_count || 0)]));
-    const topicsByCourse = new Map(topicCounts.rows.map(row => [String(row.course_id), Number(row.row_count || 0)]));
+    // Counts are supplementary display metadata. Keep the catalogue usable
+    // when question/topic tables are still being populated or reconciled.
+    if (questionCountsResult.status === "rejected") console.warn("PRIME course question counts unavailable:", questionCountsResult.reason?.message || String(questionCountsResult.reason));
+    if (topicCountsResult.status === "rejected") console.warn("PRIME course topic counts unavailable:", topicCountsResult.reason?.message || String(topicCountsResult.reason));
+    const questionCountRows = questionCountsResult.status === "fulfilled" ? questionCountsResult.value.rows : [];
+    const topicCountRows = topicCountsResult.status === "fulfilled" ? topicCountsResult.value.rows : [];
+    const questionsByCourse = new Map(questionCountRows.map(row => [String(row.course_id), Number(row.row_count || 0)]));
+    const topicsByCourse = new Map(topicCountRows.map(row => [String(row.course_id), Number(row.row_count || 0)]));
     const courses = allRows.filter(row => eligible.has(String(row.id))).map(row => {
       const id = String(row.id);
       const questionCount = questionsByCourse.get(id) || 0;
