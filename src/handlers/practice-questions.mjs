@@ -88,10 +88,21 @@ async function loadPublishedQuestions(client, courseId, mode, requestedLimit) {
     args:[courseId,...ids]
   });
   const selected = rows.rows.slice(0, Math.max(1,Math.min(100,requestedLimit)));
+  if (!selected.length) return [];
+  const questionIds = selected.map(row=>String(row.id));
+  const optionRows = await client.execute({
+    sql:"SELECT question_id,option_key,option_text FROM question_options WHERE question_id IN ("+questionIds.map(()=>"?").join(",")+") ORDER BY question_id,sort_order,option_key",
+    args:questionIds
+  });
+  const optionsByQuestion = new Map();
+  for (const option of optionRows.rows) {
+    const key=String(option.question_id);
+    if(!optionsByQuestion.has(key)) optionsByQuestion.set(key,[]);
+    optionsByQuestion.get(key).push({option_key:String(option.option_key),option_text:String(option.option_text)});
+  }
   const questions = [];
   for (const row of selected) {
-    const optionRows = await client.execute({sql:"SELECT option_key,option_text FROM question_options WHERE question_id=? ORDER BY sort_order,option_key",args:[String(row.id)]});
-    const options = optionRows.rows.map(o=>({option_key:String(o.option_key),option_text:String(o.option_text)}));
+    const options = optionsByQuestion.get(String(row.id)) || [];
     const correctIndex = optionIndex(row.correct_answer,options);
     if (options.length < 2 || correctIndex < 0) continue;
     const metadata = parse(row.metadata_json,{});
