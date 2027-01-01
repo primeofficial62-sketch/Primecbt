@@ -9,8 +9,12 @@ test("student academic catalogue authenticates with the new Auth project and rea
   assert.match(handler, /ndwoatgzmrsvedvgbrpe\.supabase\.co/);
   assert.match(handler, /sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y/);
   assert.match(handler, /env\.DB\.prepare/);
-  assert.match(handler, /FROM courses c LEFT JOIN institutions i/);
-  assert.match(handler, /WHERE c\.id=\? AND c\.status IN/);
+  assert.match(handler, /FROM courses c JOIN institutions i/);
+  assert.match(handler, /WHERE c\.id=\? AND c\.institution_id=\?/);
+  assert.match(handler, /loadStudentProfile/);
+  assert.match(handler, /eligibleCourseIds/);
+  assert.match(handler, /co\.programme_id IS NULL OR co\.programme_id=\?/);
+  assert.match(handler, /al\.level_code=\?/);
   assert.match(handler, /source: "d1\+turso"/);
   assert.doesNotMatch(handler, /SUPABASE_URL \|\|/);
 });
