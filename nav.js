@@ -14,13 +14,14 @@
   if (!b) return;
   if (!document.querySelector('.prime-motion-orb')) { const orb=document.createElement('div'); orb.className='prime-motion-orb'; orb.setAttribute('aria-hidden','true'); const motionHost=b.querySelector('.app')||b; motionHost.prepend(orb); b.classList.add('prime-motion-ready'); }
   if (b.dataset.nav === 'off' || b.dataset.sharedNavInitialized === 'true') return;
-  // Daily Check-in is a site-wide student entry experience, not Home-only.
-  // The page-level script is reused when Home already includes it.
+  // Daily Check-in is a Home-only pop-up. Home includes its own script tag.
+  if (location.pathname === '/home.html' || location.pathname === '/' ) {
   if (!document.querySelector('script[src*="/daily-checkin.js"]')) {
     const checkinScript = document.createElement('script');
     checkinScript.src = '/daily-checkin.js?v=20261227-phase3-global-checkin-1';
     checkinScript.defer = true;
     document.body.appendChild(checkinScript);
+  }
   }
   if (!document.querySelector('script[src*="/prime-sound.js"]')) {
     const soundScript = document.createElement('script');
