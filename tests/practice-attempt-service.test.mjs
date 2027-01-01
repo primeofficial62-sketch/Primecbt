@@ -20,9 +20,8 @@ test("Practice sessions use Durable Objects for live state and D1 for permanent 
   assert.match(durableObject, /session.status === "submitting"/);
   assert.match(durableObject, /status IN \('active','submitting'\)/);
   assert.match(handler, /FROM question_sets qs WHERE qs\.course_id=\? AND qs\.status='published'/);
-  assert.match(handler, /sp\.programme_id,sp\.department_id,sp\.academic_level_id/);
-  assert.match(handler, /co\.programme_id=\?/);
-  assert.match(handler, /al\.level_code=\?/);
+  assert.match(handler, /Learning access must not depend on optional academic-profile completion/);
+  assert.doesNotMatch(handler, /Complete an active student profile before starting Practice/);
   assert.match(handler, /q\.status='published'/);
   assert.match(handler, /correct_index:correctIndex/);
   assert.match(handler, /UPDATE practice_attempt_sessions SET answers_json/);
