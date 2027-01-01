@@ -557,7 +557,7 @@ test('Practice reads its academic catalogue and published topics from authentica
   assert.match(admin, /Uploaded course PDF content:/);
   assert.match(adminHtml, /uploaded PDFs/);
   assert.ok(practiceHtml.includes('/api/academic-courses'));
-  assert.ok(practiceHtml.includes('Turso course catalogue'));
+  assert.ok(practiceHtml.includes('D1 course catalogue'));
   assert.ok(!practiceHtml.includes('sb.from('));
   assert.ok(!practiceHtml.includes('sb.rpc('));
   assert.ok(workerEntry.includes('handleAcademicCourses'));
