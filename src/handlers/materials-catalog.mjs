@@ -20,7 +20,7 @@ async function authenticate(request, env) {
   return user;
 }
 const safeCourseMaterialKey=value=>/^course-materials\/[A-Za-z0-9_-]+\.pdf$/i.test(String(value||""));
-const titleOnlyPast=title=>/past[\\s_-]*questions?/i.test(String(title||""));
+const titleOnlyPast=title=>/past[\s_-]*questions?/i.test(String(title||""));
 const signRead=(secret,key)=>crypto.createHmac("sha256",secret).update("read|"+key).digest("hex");
 
 export async function handleMaterialsCatalog(request,env){
