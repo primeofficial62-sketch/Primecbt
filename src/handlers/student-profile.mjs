@@ -6,13 +6,15 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 });
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
+const AUTH_URL = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+const AUTH_KEY = "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
 }
 async function authenticate(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) throw new HttpError(401, "Sign in to access your student profile.");
-  const url = String(env.SUPABASE_AUTH_URL || env.SUPABASE_URL || "").replace(/\/$/, "");
-  const publicKey = env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || "";
-  if (!url || !publicKey) throw new HttpError(503, "Authentication verification is temporarily unavailable.");
+  const url = String(env.SUPABASE_AUTH_URL || AUTH_URL).replace(/\/$/, "");
+  if (url !== AUTH_URL) throw new HttpError(503, "Authentication is not configured for the current PRIME CBT project.");
+  const publicKey = env.SUPABASE_AUTH_PUBLISHABLE_KEY || AUTH_KEY;
   const response = await fetch(url + "/auth/v1/user", {
     headers: { apikey: publicKey, Authorization: "Bearer " + token },
     signal: AbortSignal.timeout(9000)
