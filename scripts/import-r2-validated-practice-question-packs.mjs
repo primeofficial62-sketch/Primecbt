@@ -15,7 +15,7 @@ const packs=[
 function parseQuestionSection(text,expected){
  const questions=new Map();let current=null,currentOption=null;
  for(const raw of text.split("\n")){
-  const line=raw.trim();
+  const line=clean(raw.replace(/\s*ANSWER\s+KEY\s*&\s*EXPLANATIONS.*$/i,""));
   if(!line||/^PRESIDO OF FUNAAB|^ANTICIPATE PRESIDO|^MR JOGGERS|^Page\s+\d+/i.test(line)||/^SECTION\s+[A-Z]\s*:/i.test(line))continue;
   const qm=line.match(/^(\d{1,3})[.)]\s*(.+)$/);
   if(qm){const n=Number(qm[1]);if(n>=1&&n<=expected){current={n,stem:clean(qm[2]),options:{}};questions.set(n,current);currentOption=null;continue;}}
@@ -84,6 +84,12 @@ try{
     statements.push({sql:"INSERT INTO question_set_items (question_set_id,question_id,sort_order,marks) VALUES (?,?,?,1)",args:[setId,qid,n-1]});
    }
    for(let i=0;i<statements.length;i+=80)await db.batch(statements.slice(i,i+80),"write");
+  }
+  if(pack.code==="ANP 101"){
+   const lastQuestionId="q_r2_ANP101_030_"+hash(String(sourceMaterial.storage_key));
+   const expectedLastOption=questions.get(30)?.options?.D;
+   if(expectedLastOption!=="Animal physiology")throw new Error("ANP 101 final option did not parse cleanly; refusing content repair.");
+   await db.execute({sql:"UPDATE question_options SET option_text=? WHERE question_id=? AND option_key='D' AND option_text='Animal physiology ANSWER KEY & EXPLANATIONS'",args:[expectedLastOption,lastQuestionId]});
   }
   const verify=await db.execute({sql:"SELECT COUNT(*) AS n FROM questions WHERE course_id=? AND source_id=?",args:[courseId,sourceId]});
   const options=await db.execute({sql:"SELECT COUNT(*) AS n FROM question_options o JOIN questions q ON q.id=o.question_id WHERE q.course_id=? AND q.source_id=?",args:[courseId,sourceId]});
