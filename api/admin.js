@@ -8635,6 +8635,10 @@ const actions = {
         const topic=await client.execute({sql:"SELECT id FROM course_topics WHERE id=? AND course_id=? AND status='published' LIMIT 1",args:[String(set.rows[0].topic_id),courseId]});
         if(!topic.rows.length)throw new HttpError(409,'The question set topic must be published in the same course before publishing the set.');
       }
+      const membershipMismatch=await client.execute({sql:'SELECT COUNT(*) AS n FROM question_set_items i JOIN questions q ON q.id=i.question_id WHERE i.question_set_id=? AND q.course_id<>?',args:[setId,courseId]});
+      if(Number(membershipMismatch.rows[0]?.n||0)>0)throw new HttpError(409,'This question set contains questions from another course.');
+      const topicMismatch=await client.execute({sql:"SELECT COUNT(*) AS n FROM question_set_items i JOIN questions q ON q.id=i.question_id LEFT JOIN course_topics t ON t.id=q.topic_id WHERE i.question_set_id=? AND q.course_id=? AND q.topic_id IS NOT NULL AND (t.id IS NULL OR t.course_id<>? OR (? IS NOT NULL AND t.id<>?))",args:[setId,courseId,courseId,set.rows[0].topic_id||null,set.rows[0].topic_id||null]});
+      if(Number(topicMismatch.rows[0]?.n||0)>0)throw new HttpError(409,'A question in this set is mapped to a different course or topic.');
       const rows=await client.execute({sql:"SELECT q.id,q.question_type,q.correct_answer,q.topic_id,q.subtopic_id,COUNT(o.id) AS option_count,SUM(CASE WHEN o.option_key=q.correct_answer THEN 1 ELSE 0 END) AS matching_answer FROM question_set_items i JOIN questions q ON q.id=i.question_id LEFT JOIN question_options o ON o.question_id=q.id WHERE i.question_set_id=? AND q.course_id=? GROUP BY q.id",args:[setId,courseId]});
       if(!rows.rows.length)throw new HttpError(409,'A question set must contain questions before publishing.');
       for(const q of rows.rows){
