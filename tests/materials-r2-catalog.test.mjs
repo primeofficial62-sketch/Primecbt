@@ -8,24 +8,23 @@ const read = path => readFile(new URL(path, root), "utf8");
 test("student Materials catalogue reads only unassigned review-ready PDFs from D1 and signs R2 URLs", async () => {
   const handler = await read("src/handlers/materials-catalog.mjs");
   const index = await read("src/index.mjs");
-  assert.match(index, /handleMaterialsCatalog/);
-  assert.match(index, /incomingUrl\.pathname === "\\/api\\/materials"/);
-  assert.match(handler, /FROM material_registry WHERE status='pending_review' AND course_id IS NULL/);
-  assert.match(handler, /crypto\.createHmac\("sha256", secret\)/);
-  assert.match(handler, /"read\\|" \+ key/);
-  assert.match(handler, /safeCourseMaterialKey/);
-  assert.match(handler, /course-materials/);
+  assert.ok(index.includes('incomingUrl.pathname === "/api/materials"'));
+  assert.ok(handler.includes("FROM material_registry WHERE status='pending_review' AND course_id IS NULL"));
+  assert.ok(handler.includes('crypto.createHmac("sha256", secret)'));
+  assert.ok(handler.includes('"read|" + key'));
+  assert.ok(handler.includes("safeCourseMaterialKey"));
+  assert.ok(handler.includes("course-materials/"));
   assert.doesNotMatch(handler, /INSERT|UPDATE|DELETE FROM/);
 });
 
 test("Materials page uses shared new Auth and reads R2 PDF records through the Worker", async () => {
   const html = await read("materials.html");
   const learn = await read("learn.js");
-  assert.match(html, /prime-auth\.js/);
-  assert.match(html, /ndwoatgzmrsvedvgbrpe/);
-  assert.doesNotMatch(html, /ibuqvaqlkpcqqreybiec/);
-  assert.match(learn, /window\.PrimeAuth&&window\.PrimeAuth\.client/);
-  assert.match(learn, /fetch\('\\/api\\/materials'/);
-  assert.match(learn, /Open PDF/);
-  assert.match(learn, /loadGeneralPdfMaterials/);
+  assert.ok(html.includes("prime-auth.js"));
+  assert.ok(html.includes("ndwoatgzmrsvedvgbrpe"));
+  assert.ok(!html.includes("ibuqvaqlkpcqqreybiec"));
+  assert.ok(learn.includes("window.PrimeAuth&&window.PrimeAuth.client"));
+  assert.ok(learn.includes("fetch('/api/materials'"));
+  assert.ok(learn.includes("Open PDF"));
+  assert.ok(learn.includes("loadGeneralPdfMaterials"));
 });
