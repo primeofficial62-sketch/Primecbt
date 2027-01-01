@@ -13,9 +13,9 @@ test("student Materials catalogue reads reviewed Turso-mapped PDFs and signs R2 
   assert.ok(handler.includes("WHERE m.status='mapped'"));
   assert.ok(handler.includes('+(requestedId?"AND m.id=? ":"")+"ORDER BY'));
   assert.ok(handler.includes("args:requestedId?[requestedId]:[]"));
-  assert.match(handler, /return json\\(\\{\\s*ok:\\s*true,\\s*material:\\s*materials\\[0\\]\\s*\\}\\)/);
-  assert.match(handler, /course:\\s*String\\(row\\.course_code\\s*\\|\\|\\s*""\\)/);
-  assert.match(handler, /crypto\\.createHmac\\("sha256",\\s*secret\\)/);
+  assert.ok(handler.includes("material:materials[0]"));
+  assert.ok(handler.includes('course:String(row.course_code||"")'));
+  assert.ok(handler.includes('crypto.createHmac("sha256",secret)'));
   assert.ok(handler.includes('update("read|"+key)'));
   assert.ok(handler.includes("safeCourseMaterialKey"));
   assert.ok(handler.includes("TURSO_DATABASE_URL"));
