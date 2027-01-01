@@ -116,11 +116,10 @@ async function verifyAndApply(env, reference, source, forcedSecret = "") {
     "SELECT id,ends_at FROM subscriptions WHERE auth_user_id=?1 AND status='active' " +
     "AND (starts_at IS NULL OR starts_at<=?2) AND (ends_at IS NULL OR ends_at>?2) ORDER BY created_at DESC LIMIT 1"
   ).bind(transaction.auth_user_id, verifiedAt).first();
-  if (active?.id) {
-    throw new HttpError(409, "You already have an active paid plan. Wait until it expires before changing plans.");
-  }
   const subscriptionId = crypto.randomUUID();
-  const startsAt = verifiedAt;
+  // A plan purchased while another is active starts immediately after the current term.
+  const activeEnd = active?.ends_at && Date.parse(active.ends_at) > Date.parse(verifiedAt) ? active.ends_at : verifiedAt;
+  const startsAt = activeEnd;
   const endsAt = addMonths(new Date(startsAt), Number(plan.duration_months)).toISOString();
   const entitlementIds = FEATURE_KEYS.map(() => crypto.randomUUID());
   const statements = [
@@ -147,20 +146,48 @@ async function initializePayment(request, env) {
   if (!["pro", "elite"].includes(planCode)) throw new HttpError(400, "Choose a valid paid plan.");
   const plan = await planFor(env.DB, planCode);
   if (!plan || Number(plan.amount_minor) <= 0 || !Number(plan.duration_months)) throw new HttpError(400, "This plan is not available for checkout.");
-  const active = await env.DB.prepare(
-    "SELECT id,plan_code,ends_at FROM subscriptions WHERE auth_user_id=?1 AND status='active' " +
-    "AND (starts_at IS NULL OR starts_at<=?2) AND (ends_at IS NULL OR ends_at>?2) ORDER BY created_at DESC LIMIT 1"
-  ).bind(user.id, new Date().toISOString()).first();
-  if (active?.id) throw new HttpError(409, "You already have an active paid plan. Wait until it expires before changing plans.");
   const { secret, mode } = await paymentSecret(env, env.DB, user.email);
+  const now = new Date();
+  const pending = await env.DB.prepare(
+    "SELECT id,provider_reference,created_at,metadata_json FROM payment_transactions " +
+    "WHERE auth_user_id=?1 AND provider='paystack' AND purpose='premium_subscription' " +
+    "AND status IN ('initiated','pending') ORDER BY created_at DESC LIMIT 1"
+  ).bind(user.id).first();
+  if (pending?.id) {
+    const age = now.getTime() - Date.parse(pending.created_at || 0);
+    if (Number.isFinite(age) && age > 30 * 60 * 1000) {
+      await env.DB.prepare("UPDATE payment_transactions SET status='failed',updated_at=?1 WHERE id=?2 AND status IN ('initiated','pending')")
+        .bind(now.toISOString(), pending.id).run();
+    } else {
+      let pendingMeta = {};
+      try { pendingMeta = JSON.parse(pending.metadata_json || "{}"); } catch {}
+      if (pendingMeta.plan_code === planCode && pendingMeta.authorization_url) {
+        return { authorization_url: pendingMeta.authorization_url, reference: pending.provider_reference, plan_code: planCode, resumed: true };
+      }
+      throw new HttpError(409, "You already have a checkout in progress. Complete it or wait 30 minutes before starting another.");
+    }
+  }
   const reference = "PRIME_" + Date.now() + "_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
   const transactionId = crypto.randomUUID();
   const createdAt = new Date().toISOString();
   const metadata = { plan_code: planCode, duration_months: Number(plan.duration_months), payment_mode: mode };
-  await env.DB.prepare(
-    "INSERT INTO payment_transactions (id,auth_user_id,provider,provider_reference,amount_minor,currency,status,purpose,metadata_json) " +
-    "VALUES (?1,?2,'paystack',?3,?4,'NGN','initiated','premium_subscription',?5)"
-  ).bind(transactionId, user.id, reference, Number(plan.amount_minor), JSON.stringify(metadata)).run();
+  try {
+    await env.DB.prepare(
+      "INSERT INTO payment_transactions (id,auth_user_id,provider,provider_reference,amount_minor,currency,status,purpose,metadata_json) " +
+      "VALUES (?1,?2,'paystack',?3,?4,'NGN','initiated','premium_subscription',?5)"
+    ).bind(transactionId, user.id, reference, Number(plan.amount_minor), JSON.stringify(metadata)).run();
+  } catch (error) {
+    const open = await env.DB.prepare(
+      "SELECT provider_reference,metadata_json FROM payment_transactions WHERE auth_user_id=?1 AND provider='paystack' " +
+      "AND purpose='premium_subscription' AND status IN ('initiated','pending') ORDER BY created_at DESC LIMIT 1"
+    ).bind(user.id).first();
+    let openMeta = {};
+    try { openMeta = JSON.parse(open?.metadata_json || "{}"); } catch {}
+    if (openMeta.plan_code === planCode && openMeta.authorization_url) {
+      return { authorization_url: openMeta.authorization_url, reference: open.provider_reference, plan_code: planCode, resumed: true };
+    }
+    throw new HttpError(409, "A Premium checkout is already being created. Please retry in a moment.");
+  }
   const callbackUrl = SITE_URL + "/premium.html?payment_ref=" + encodeURIComponent(reference);
   const response = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",
