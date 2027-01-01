@@ -62,7 +62,7 @@ test("Materials catalogue reads authenticated D1 R2 records and provides a retry
   assert.match(learn, /retry\.addEventListener\('click',\(\)=>loadCoursePdfMaterials\(\)\)/);
   assert.match(learn, /Could not load PDF resources/);
   assert.match(handler, /status='pending_review'/);
-  assert.match(materials, /learn\.js\?v=20261229-complete-course-catalog-v1/);
+  assert.match(materials, /learn\.js\?v=20270101-d1-r2-materials/);
 });
 
 
