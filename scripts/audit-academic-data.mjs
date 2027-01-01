@@ -209,7 +209,7 @@ async function auditR2MaterialInventory() {
       const payload = await response.json();
       if (!response.ok || payload.success !== true) {
         console.log("R2 course-material inventory unavailable:", JSON.stringify(payload.errors || []));
-        return;
+        return null;
       }
       const objects = payload.result || [];
       total += objects.length;
@@ -226,15 +226,17 @@ async function auditR2MaterialInventory() {
     console.log(`R2 course-material objects: ${total}; PDFs: ${pdf}; other documents: ${otherDocs}; total bytes: ${bytes}`);
     console.log("R2_UNIQUE_CONTENTS_BY_ETAG:", new Set(objectManifest.map(item => item.etag).filter(Boolean)).size);
     console.log("R2_OBJECT_MANIFEST:", JSON.stringify(objectManifest));
+    return objectManifest;
   } catch (error) {
     console.log("R2 course-material inventory unavailable:", error?.message || String(error));
+    return null;
   }
 }
 
 const turso = createClient({ url: tursoUrl, authToken: tursoToken });
 try {
   await audit("Cloudflare D1", d1Query);
-  await auditR2MaterialInventory();
+  const r2Manifest = await auditR2MaterialInventory();
   await audit("Turso", async sql => {
     const result = await turso.execute(sql);
     return result.rows.map(row => Object.fromEntries(Object.entries(row)));
@@ -258,6 +260,30 @@ try {
   const questionStatuses = await turso.execute("SELECT status,COUNT(*) AS row_count FROM questions GROUP BY status ORDER BY status");
   const questionSetStatuses = await turso.execute("SELECT status,COUNT(*) AS row_count FROM question_sets GROUP BY status ORDER BY status");
   const questionCountsByCourse = await turso.execute("SELECT c.course_code,COUNT(q.id) AS question_count FROM courses c LEFT JOIN questions q ON q.course_id=c.id GROUP BY c.id,c.course_code HAVING COUNT(q.id)>0 ORDER BY c.course_code");
+  const topicReadiness = await turso.execute(`
+    SELECT c.course_code,
+      (SELECT COUNT(*) FROM course_topics t WHERE t.course_id=c.id) AS topics_total,
+      (SELECT COUNT(*) FROM course_topics t WHERE t.course_id=c.id AND t.status='published') AS topics_published,
+      (SELECT COUNT(*) FROM topic_subtopics s JOIN course_topics t ON t.id=s.topic_id WHERE t.course_id=c.id) AS subtopics_total,
+      (SELECT COUNT(*) FROM topic_subtopics s JOIN course_topics t ON t.id=s.topic_id WHERE t.course_id=c.id AND s.status='published' AND t.status='published') AS subtopics_published,
+      (SELECT COUNT(DISTINCT q.id) FROM questions q JOIN question_set_items i ON i.question_id=q.id JOIN question_sets qs ON qs.id=i.question_set_id WHERE q.course_id=c.id AND q.status='published' AND qs.status='published') AS published_questions,
+      (SELECT COUNT(DISTINCT q.id) FROM questions q JOIN question_set_items i ON i.question_id=q.id JOIN question_sets qs ON qs.id=i.question_set_id WHERE q.course_id=c.id AND q.status='published' AND qs.status='published' AND (q.topic_id IS NOT NULL OR qs.topic_id IS NOT NULL)) AS topic_mapped_questions
+    FROM courses c ORDER BY c.course_code
+  `);
+  const materialStatuses = await turso.execute("SELECT status,COUNT(*) AS row_count FROM course_materials GROUP BY status ORDER BY status");
+  const materialObjects = await turso.execute("SELECT id,storage_key,course_id,status FROM course_materials");
+  const r2Keys = new Set((r2Manifest || []).map(item => String(item.key)));
+  const mappedMaterials = materialObjects.rows.filter(row => String(row.status) === 'mapped');
+  const mappedMissingR2 = r2Manifest ? mappedMaterials.filter(row => !r2Keys.has(String(row.storage_key))).length : null;
+  const mappedWithR2 = r2Manifest ? mappedMaterials.length - mappedMissingR2 : null;
+  const questionBankReadiness = await turso.execute(`
+    SELECT qs.status,COUNT(DISTINCT qs.id) AS sets,
+      COUNT(DISTINCT i.question_id) AS questions_in_sets,
+      COUNT(DISTINCT CASE WHEN q.status='published' AND q.correct_answer IS NOT NULL AND trim(q.correct_answer)<>'' THEN q.id END) AS published_answered_questions
+    FROM question_sets qs LEFT JOIN question_set_items i ON i.question_set_id=qs.id
+    LEFT JOIN questions q ON q.id=i.question_id AND q.course_id=qs.course_id
+    GROUP BY qs.status ORDER BY qs.status
+  `);
   console.log("TURSO_ACADEMIC_LEVEL_COVERAGE:", JSON.stringify(levelCoverage.rows.map(row => Object.fromEntries(Object.entries(row)))));
   console.log("D1_COURSE_STATUS_COUNTS:", JSON.stringify(d1CourseStatuses));
   console.log("D1_COURSE_DEPARTMENT_MAPPING:", JSON.stringify(d1CourseMapping));
@@ -266,6 +292,11 @@ try {
   console.log("TURSO_QUESTION_STATUS_COUNTS:", JSON.stringify(questionStatuses.rows.map(row => Object.fromEntries(Object.entries(row)))));
   console.log("TURSO_QUESTION_SET_STATUS_COUNTS:", JSON.stringify(questionSetStatuses.rows.map(row => Object.fromEntries(Object.entries(row)))));
   console.log("TURSO_QUESTIONS_BY_COURSE:", JSON.stringify(questionCountsByCourse.rows.map(row => Object.fromEntries(Object.entries(row)))));
+  console.log("TURSO_TOPIC_SUBTOPIC_READINESS_BY_COURSE:", JSON.stringify(topicReadiness.rows.map(row => Object.fromEntries(Object.entries(row)))));
+  console.log("TURSO_QUESTION_BANK_READINESS:", JSON.stringify(questionBankReadiness.rows.map(row => Object.fromEntries(Object.entries(row)))));
+  console.log("TURSO_COURSE_MATERIALS_STATUS:", JSON.stringify(materialStatuses.rows.map(row => Object.fromEntries(Object.entries(row)))));
+  console.log("R2_MAPPED_MATERIALS_WITH_OBJECTS:", mappedWithR2);
+  console.log("R2_MAPPED_MATERIALS_MISSING_OBJECTS:", mappedMissingR2);
   console.log("\\nAUDIT_MODE: READ_ONLY");
   console.log("No INSERT, UPDATE, DELETE, schema changes, student rows, or record contents were requested.");
 } finally {
