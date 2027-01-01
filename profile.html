@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#070D1C">
   <title>PRIME-CBT — Profile</title>
   <link rel="icon" type="image/png" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
 <link rel="apple-touch-icon" href="/prime-cbt-app-icon.svg?v=20261215-transparent">
@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap"></noscript>
   <link rel="stylesheet" href="responsive.css?v=20261215-deep-navy">
-  <link rel="stylesheet" href="nav.css?v=20261227-profile-desktop-hamburger-fix">
+  <link rel="stylesheet" href="nav.css?v=20270101-navigation-auth-fix-v3">
 <link rel="stylesheet" href="/assets/phase4-profile-inline-1.css?v=20261228-active-plan-badge">
 <link rel="stylesheet" href="prime-motion.css?v=20261206r6">
 
@@ -53,7 +53,10 @@
 <div class="profile-footer full"><div class="profile-footer-divider"></div><button type="button" class="sign-out-button" id="signOutButton"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>Sign out</span></button></div>
 </main>
 
-    <!-- Shared navigation is injected once by nav.js?v=20270101-navigation-auth-fix-v3"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Shared navigation is injected once by nav.js?v=20261224-phase1-shared-drawer-1. -->
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/prime-auth.js?v=20270101-navigation-auth-fix-v1"></script>
   <script>
     // Shared Supabase Auth client; student profile and subscription records are owned by D1.
@@ -285,6 +288,7 @@
 
       init();
     });
+  
   </script>
   
 <nav class="pn-bottom" aria-label="Main navigation">
