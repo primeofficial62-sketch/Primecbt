@@ -11,11 +11,11 @@ test("student Materials catalogue reads reviewed Turso-mapped PDFs and signs R2 
   assert.ok(index.includes('incomingUrl.pathname === "/api/materials"'));
   assert.ok(handler.includes("FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id"));
   assert.ok(handler.includes("WHERE m.status='mapped'"));
-  assert.ok(handler.includes('requestedId ? "AND m.id=? " : ""'));
-  assert.ok(handler.includes("return json({ ok: true, material: materials[0] })"));
-  assert.ok(handler.includes("course: String(row.course_code || \"\""));
-  assert.ok(handler.includes('crypto.createHmac("sha256", secret)'));
-  assert.ok(handler.includes('"read|" + key'));
+  assert.ok(handler.includes('(requestedId?"AND m.id=? ":"")'));
+  assert.ok(handler.includes('return json({ok:true,material:materials[0]})'));
+  assert.ok(handler.includes('course:String(row.course_code||"")'));
+  assert.ok(handler.includes('crypto.createHmac("sha256",secret)'));
+  assert.ok(handler.includes('"read|"+key'));
   assert.ok(handler.includes("safeCourseMaterialKey"));
   assert.ok(handler.includes("TURSO_DATABASE_URL"));
   assert.doesNotMatch(handler, /INSERT|UPDATE|DELETE FROM/);
