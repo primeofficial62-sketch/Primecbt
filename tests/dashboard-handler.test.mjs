@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [dashboard, worker, home, profile, nav, studentProfile, academicDirectory, referrals] = await Promise.all([
+const [dashboard, worker, home, profile, nav, studentProfile, academicDirectory, referrals, academicCourses, materialsCatalog, practiceQuestions, practiceResults] = await Promise.all([
   readFile(new URL('../src/handlers/dashboard.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../src/index.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../home.html', import.meta.url), 'utf8'),
@@ -50,5 +50,12 @@ test('D1-backed profile, academic directory and referral APIs verify only the cu
     assert.match(source, /ndwoatgzmrsvedvgbrpe\.supabase\.co/);
     assert.match(source, /SUPABASE_AUTH_URL \|\| AUTH_URL/);
     assert.doesNotMatch(source, /env\.SUPABASE_URL|env\.SUPABASE_PUBLISHABLE_KEY|ibuqvaqlkpcqqreybiec/);
+  }
+});
+
+test('Academic, Materials and Practice D1 APIs cannot use retired project URL or publishable-key fallbacks', () => {
+  for (const source of [academicCourses, materialsCatalog, practiceQuestions, practiceResults]) {
+    assert.match(source, /ndwoatgzmrsvedvgbrpe\.supabase\.co/);
+    assert.doesNotMatch(source, /ibuqvaqlkpcqqreybiec|env\.SUPABASE_URL|env\.SUPABASE_PUBLISHABLE_KEY/);
   }
 });
