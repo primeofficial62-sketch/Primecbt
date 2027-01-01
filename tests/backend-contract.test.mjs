@@ -1257,7 +1257,7 @@ test('All course PDFs remain visible to Basic, Pro and Elite students', async ()
   assert.match(learn, /Include both current PRIME-CBT Worker\/R2 URLs and supported legacy Supabase URLs/);
   assert.doesNotMatch(learn, /\.like\('file_url','%\/api\/material-pdf\/%'\)/);
   assert.match(learn, /isPdfMaterial\(m\)/);
-  assert.match(learn, /get_course_topics_catalog/);
+  assert.match(learn, /fetch\\('\/api\/academic-courses\\?scope=materials'/);\n  assert.doesNotMatch(learn, /db\\.from\\(|db\\.rpc\\(/);
 });
 
 
