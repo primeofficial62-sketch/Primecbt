@@ -36,10 +36,11 @@ test('profile setup writes institution, faculty, department, programme, level an
   assert.doesNotMatch(setup, /school_id: getId\('school'\)[\s\S]*profile_completed/);
 });
 
-test('profile completion migration adds only the two missing student profile fields', () => {
+test('profile completion fields are in the canonical base schema and the historical migration is safe on production', () => {
+  assert.match(schema, /phone_number TEXT, avatar_url TEXT/);
   assert.match(schema, /semester TEXT/);
-  assert.match(migration, /ALTER TABLE student_profiles ADD COLUMN avatar_url TEXT/);
-  assert.doesNotMatch(migration, /ADD COLUMN semester/);
+  assert.match(migration, /SELECT 1;/);
+  assert.doesNotMatch(migration, /ALTER TABLE student_profiles ADD COLUMN/);
   assert.doesNotMatch(migration, /DROP|DELETE|TRUNCATE/i);
 });
 
