@@ -88,6 +88,14 @@ try{
  const prefixCounts={},statusCounts={};
  for(const o of objects){const p=o.key.includes("/")?o.key.split("/")[0]:"(root)";prefixCounts[p]=(prefixCounts[p]||0)+1;}
  for(const r of tr){const s=String(r.status||"null");statusCounts[s]=(statusCounts[s]||0)+1;}
+ const linkCounts=rows=>({
+  rows_with_course_id:rows.filter(r=>r.course_id!==null&&r.course_id!==undefined&&String(r.course_id)!=="").length,
+  mapped_and_linked:rows.filter(r=>String(r.status)==="mapped"&&r.course_id).length,
+  pending_review_and_linked:rows.filter(r=>String(r.status)==="pending_review"&&r.course_id).length,
+  pending_review_unlinked:rows.filter(r=>String(r.status)==="pending_review"&&!r.course_id).length,
+  duplicate_and_linked:rows.filter(r=>String(r.status)==="duplicate"&&r.course_id).length
+ });
+ const courseLinkStatusCounts={d1:linkCounts(d1Rows),turso:linkCounts(tr)};
  const uniqueAll=new Set(objects.map(o=>o.etag).filter(Boolean)).size,uniquePdfs=new Set(pdfs.map(o=>o.etag).filter(Boolean)).size;
  const checks={
   all_course_pdfs_have_d1_rows:missingD1.length===0,
@@ -96,13 +104,15 @@ try{
   d1_turso_metadata_parity:!issues.some(x=>x.kind==="d1_turso_field_mismatch"),
   r2_metadata_integrity:metadataMismatches.length===0,
   duplicate_links_valid:!issues.some(x=>x.kind.startsWith("duplicate_")),
-  no_duplicate_storage_keys:!issues.some(x=>x.kind.includes("duplicate_")&&x.kind.includes("storage_key"))
+  no_duplicate_storage_keys:!issues.some(x=>x.kind.includes("duplicate_")&&x.kind.includes("storage_key")),
+  d1_turso_course_link_status_parity:JSON.stringify(courseLinkStatusCounts.d1)===JSON.stringify(courseLinkStatusCounts.turso)
  };
  const report={generated_at:new Date().toISOString(),mode:"READ_ONLY_NO_WRITES",bucket,totals:{
   all_r2_objects:objects.length,unique_etags_all_objects:uniqueAll,duplicate_content_groups_all_objects:duplicateGroups.length,
   repeated_object_instances_all_objects:objects.length-uniqueAll,course_material_pdf_objects:pdfs.length,
-  course_material_unique_etags:uniquePdfs,d1_registry_rows:d1Rows.length,turso_registry_rows:tr.length
- },prefix_counts:prefixCounts,registry_status_counts:statusCounts,duplicate_groups:duplicateGroups,course_material_duplicate_groups:courseDuplicateGroups,
+  course_material_unique_etags:uniquePdfs,d1_registry_rows:d1Rows.length,turso_registry_rows:tr.length,
+  student_catalog_eligible_turso_rows:courseLinkStatusCounts.turso.mapped_and_linked
+ },prefix_counts:prefixCounts,registry_status_counts:statusCounts,course_link_status_counts:courseLinkStatusCounts,duplicate_groups:duplicateGroups,course_material_duplicate_groups:courseDuplicateGroups,
  missing_d1_keys:missingD1,missing_turso_keys:missingTurso,issues,checks};
  await mkdir("artifacts",{recursive:true});await writeFile("artifacts/r2-material-registry-reconciliation.json",JSON.stringify(report,null,2));
  console.log("R2_REGISTRY_RECONCILIATION_SUMMARY:",JSON.stringify(report.totals));
