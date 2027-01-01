@@ -76,7 +76,9 @@ test('Daily Check-in uses D1 and the current shared Auth client only', () => {
   assert.match(checkins, /daily_checkins/);
   assert.match(checkins, /Africa\/Lagos/);
   assert.match(checkins, /ndwoatgzmrsvedvgbrpe\.supabase\.co/);
-  assert.doesNotMatch(checkins, /ibuqvaqlkpcqqreybiec|env\\.SUPABASE_URL|rest\\/v1\\/rpc/);
+  assert.ok(!checkins.includes('ibuqvaqlkpcqqreybiec'));
+  assert.ok(!checkins.includes('env.SUPABASE_URL'));
+  assert.ok(!checkins.includes('/rest/v1/rpc'));
   assert.match(checkinUi, /ensureSharedAuth/);
   assert.match(checkinUi, /waitForInitialSession/);
   assert.doesNotMatch(checkinUi, /ibuqvaqlkpcqqreybiec|sb-ibuqvaqlkpcqqreybiec-auth-token/);
