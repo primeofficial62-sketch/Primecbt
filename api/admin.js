@@ -8518,6 +8518,15 @@ const actions = {
     const table=String(b.table||''),allowed=schemas[table];if(!allowed)throw new HttpError(400,'This academic record type cannot be edited here.');
     const data=b.record&&typeof b.record==='object'&&!Array.isArray(b.record)?b.record:{};
     const values={};for(const key of allowed)if(Object.prototype.hasOwnProperty.call(data,key))values[key]=data[key];
+    if(!b.id&&!data.id){
+      if(table==='courses'&&!('status'in values))values.status='inactive';
+      if(table==='course_topics'&&!('status'in values))values.status='draft';
+      if(table==='topic_subtopics'&&!('status'in values))values.status='draft';
+      if(table==='question_sets'&&!('status'in values))values.status='draft';
+      if(table==='questions'&&!('status'in values))values.status='draft';
+    }
+    if((table==='question_sets'||table==='questions')&&values.status==='published')throw new HttpError(409,'Publish question sets through the validated Publish action so answer keys and options are checked first.');
+
     if(!Object.keys(values).length)throw new HttpError(400,'Enter at least one supported field.');
     for(const key of ['name','slug','course_code','title','level_code','level_name','question_text','option_text','storage_key'])if(key in values&&typeof values[key]==='string'&&!values[key].trim())throw new HttpError(400,key.replace(/_/g,' ')+' cannot be blank.');
     if('status'in values&&!['active','inactive','archived','draft','published','review','pending_review','mapped','duplicate','excluded'].includes(String(values.status)))throw new HttpError(400,'The selected status is invalid.');
@@ -8563,6 +8572,10 @@ const actions = {
       const set=await client.execute({sql:'SELECT id,course_id,topic_id,status FROM question_sets WHERE id=? LIMIT 1',args:[setId]});
       if(!set.rows.length)throw new HttpError(404,'Question set not found.');
       const courseId=String(set.rows[0].course_id);
+      if(set.rows[0].topic_id){
+        const topic=await client.execute({sql:"SELECT id FROM course_topics WHERE id=? AND course_id=? AND status='published' LIMIT 1",args:[String(set.rows[0].topic_id),courseId]});
+        if(!topic.rows.length)throw new HttpError(409,'The question set topic must be published in the same course before publishing the set.');
+      }
       const rows=await client.execute({sql:"SELECT q.id,q.question_type,q.correct_answer,q.topic_id,q.subtopic_id,COUNT(o.id) AS option_count,SUM(CASE WHEN o.option_key=q.correct_answer THEN 1 ELSE 0 END) AS matching_answer FROM question_set_items i JOIN questions q ON q.id=i.question_id LEFT JOIN question_options o ON o.question_id=q.id WHERE i.question_set_id=? AND q.course_id=? GROUP BY q.id",args:[setId,courseId]});
       if(!rows.rows.length)throw new HttpError(409,'A question set must contain questions before publishing.');
       for(const q of rows.rows){
