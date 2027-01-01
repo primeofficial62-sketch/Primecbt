@@ -8566,6 +8566,11 @@ const actions = {
         }
         const auditId=isJoin?String(values.question_set_id)+'|'+String(values.question_id):id;
         await tx.execute({sql:'INSERT INTO academic_admin_audit(id,actor_email,record_type,record_id,operation,changes_json,created_at) VALUES(?,?,?,?,?,?,datetime(\'now\'))',args:[crypto.randomUUID(),String(actor.email||'').slice(0,254),table,auditId,existing.rows.length?'update':'create',JSON.stringify(values)]});
+        if(table==='institutions'&&!existing.rows.length){
+          for(const level of ['100','200','300','400','500','600']){
+            await tx.execute({sql:"INSERT OR IGNORE INTO academic_levels(id,institution_id,level_code,level_name,sort_order) VALUES(?,?,?,?,?)",args:[crypto.randomUUID(),id,level,level+' Level',Number(level)]});
+          }
+        }
         await tx.commit();
       }catch(error){try{await tx.rollback()}catch(_){}throw error;}
       const directoryMirror={
@@ -8587,8 +8592,13 @@ const actions = {
           table==='programmes'?[row.id,row.institution_id,row.department_id,row.name,row.award,row.slug,row.status]:
           table==='academic_levels'?[row.id,row.institution_id,row.level_name,row.sort_order]:
           [row.id,row.institution_id,row.department_id,row.course_code,row.title,row.description,row.credit_units,row.status,row.metadata_json];
-        try{await d1.prepare(mirror.sql).bind(...vals).run();}
-        catch(error){throw new HttpError(409,'Turso saved this record, but D1 could not synchronize it. Retry the same save; no duplicate record will be created. '+String(error&&error.message||error).slice(0,180));}
+        try{
+          await d1.prepare(mirror.sql).bind(...vals).run();
+          if(table==='institutions'){
+            const levels=await client.execute({sql:'SELECT id,institution_id,level_name,sort_order FROM academic_levels WHERE institution_id=? ORDER BY sort_order',args:[id]});
+            for(const level of levels.rows)await d1.prepare(directoryMirror.academic_levels.sql).bind(level.id,level.institution_id,level.level_name,level.sort_order).run();
+          }
+        }catch(error){throw new HttpError(409,'Turso saved this record, but D1 could not synchronize it. Retry the same save; no duplicate record will be created. '+String(error&&error.message||error).slice(0,180));}
       }
       return {ok:true,id,operation:'saved'};
     }finally{try{await client.close()}catch(_){}}
