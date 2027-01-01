@@ -48,7 +48,7 @@ test("student Profile keeps the legacy Premium test shortcut hidden while the D1
   const profile = readFileSync(new URL("../profile.html", import.meta.url), "utf8");
   assert.doesNotMatch(profile, /My Plan|PrimePro\.init|premiumGate|pro_status\(/);
   assert.match(profile, /id="premiumTestShortcut"[^>]*hidden/);
-  assert.match(profile, /api\('\/api\/dashboard'\)/);
+  assert.ok(profile.includes("api('/api/dashboard')"));
   assert.match(profile, /href="premium\.html"/);
   assert.match(profile, /href="practice-history\.html"/);
 });
