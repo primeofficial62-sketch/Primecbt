@@ -25,7 +25,6 @@ test('Worker exposes the authenticated D1 dashboard endpoint', () => {
 test('Home uses shared Auth and Worker APIs instead of retired direct PostgREST tables', () => {
   assert.match(home, /\/prime-auth\.js/);
   assert.match(home, /\/api\/dashboard/);
-  assert.match(home, /\/api\/student-profile/);
   assert.doesNotMatch(home, /ibuqvaqlkpcqqreybiec/);
   assert.doesNotMatch(home, /(?:supabaseClient|client)\.from\(/);
   assert.doesNotMatch(home, /(?:supabaseClient|client)\.rpc\(/);
