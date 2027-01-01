@@ -22,6 +22,30 @@ async function authenticate(request, env) {
   if (!response.ok || !user?.id) throw new HttpError(401, "Your session could not be verified. Please sign in again.");
   return user;
 }
+async function loadStudentProfile(db, user) {
+  const profile = await db.prepare(
+    "SELECT sp.institution_id,sp.programme_id,sp.academic_level_id,sp.profile_status,sp.deleted_at,al.name AS academic_level_name,al.sort_order AS academic_level_sort_order " +
+    "FROM student_profiles sp LEFT JOIN academic_levels al ON al.id=sp.academic_level_id WHERE sp.auth_user_id=?1 LIMIT 1"
+  ).bind(user.id).first();
+  if (!profile || profile.profile_status !== "active" || profile.deleted_at || !profile.institution_id) {
+    throw new HttpError(403, "Complete an active student profile before viewing course offerings.");
+  }
+  const match = String(profile.academic_level_name || "").match(/(100|200|300|400|500|600)/) ||
+    String(profile.academic_level_sort_order || "").match(/(100|200|300|400|500|600)/);
+  profile.level_code = match?.[1] || null;
+  if (!profile.level_code) throw new HttpError(403, "Complete your academic level before viewing course offerings.");
+  return profile;
+}
+async function eligibleCourseIds(client, courseIds, profile) {
+  if (!courseIds.length) return new Set();
+  const placeholders = courseIds.map(() => "?").join(",");
+  const result = await client.execute({
+    sql: "SELECT DISTINCT co.course_id FROM course_offerings co JOIN academic_levels al ON al.id=co.academic_level_id " +
+      "WHERE co.course_id IN (" + placeholders + ") AND al.level_code=? AND (co.programme_id IS NULL OR co.programme_id=?)",
+    args: [...courseIds, String(profile.level_code), String(profile.programme_id || "")]
+  });
+  return new Set(result.rows.map(row => String(row.course_id)));
+}
 function levelsForCourse(row) {
   try {
     const meta = JSON.parse(row.metadata_json || "{}");
@@ -34,8 +58,9 @@ export async function handleAcademicCourses(request, env) {
   let client;
   try {
     if (request.method !== "GET") throw new HttpError(405, "Method not allowed.");
-    await authenticate(request, env);
+    const user = await authenticate(request, env);
     if (!env.DB || typeof env.DB.prepare !== "function") throw new HttpError(503, "The application database is not configured.");
+    const profile = await loadStudentProfile(env.DB, user);
     const databaseUrl = String(env.TURSO_DATABASE_URL || "");
     const authToken = String(env.TURSO_AUTH_TOKEN || "");
     if (!databaseUrl.startsWith("libsql://") || !authToken) throw new HttpError(503, "The academic content database is not configured.");
@@ -45,12 +70,14 @@ export async function handleAcademicCourses(request, env) {
 
     if (courseId) {
       const courseResult = await env.DB.prepare(
-        "SELECT c.id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status " +
+        "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status " +
         "FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id " +
-        "WHERE c.id=? AND c.status IN ('active','inactive') AND (c.institution_id IS NULL OR i.status='active') LIMIT 1"
-      ).bind(courseId).all();
-      if (!courseResult.results?.length) throw new HttpError(404, "This course was not found in the D1 application catalogue.");
+        "WHERE c.id=? AND c.institution_id=? AND c.status IN ('active','inactive') AND i.status='active' LIMIT 1"
+      ).bind(courseId, profile.institution_id).all();
+      if (!courseResult.results?.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
       const row = courseResult.results[0];
+      const eligible = await eligibleCourseIds(client, [courseId], profile);
+      if (!eligible.has(courseId)) throw new HttpError(403, "This course is not offered to your registered programme and academic level.");
       const [questionCount, topics] = await Promise.all([
         client.execute({
           sql: "SELECT COUNT(DISTINCT q.id) AS question_count FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published'",
@@ -75,18 +102,20 @@ export async function handleAcademicCourses(request, env) {
     }
 
     const result = await env.DB.prepare(
-      "SELECT c.id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status " +
-      "FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id " +
-      "WHERE c.status IN ('active','inactive') AND (c.institution_id IS NULL OR i.status='active') " +
+      "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status " +
+      "FROM courses c JOIN institutions i ON i.id=c.institution_id " +
+      "WHERE c.institution_id=? AND c.status IN ('active','inactive') AND i.status='active' " +
       "ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE"
-    ).all();
+    ).bind(profile.institution_id).all();
+    const allRows = result.results || [];
+    const eligible = await eligibleCourseIds(client, allRows.map(row => String(row.id)), profile);
     const [questionCounts, topicCounts] = await Promise.all([
       client.execute("SELECT q.course_id,COUNT(DISTINCT q.id) AS row_count FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.status='published' AND qs.status='published' GROUP BY q.course_id"),
       client.execute("SELECT course_id,COUNT(*) AS row_count FROM course_topics WHERE status='published' GROUP BY course_id")
     ]);
     const questionsByCourse = new Map(questionCounts.rows.map(row => [String(row.course_id), Number(row.row_count || 0)]));
     const topicsByCourse = new Map(topicCounts.rows.map(row => [String(row.course_id), Number(row.row_count || 0)]));
-    const courses = (result.results || []).map(row => {
+    const courses = allRows.filter(row => eligible.has(String(row.id))).map(row => {
       const id = String(row.id);
       const questionCount = questionsByCourse.get(id) || 0;
       const topicCount = topicsByCourse.get(id) || 0;
