@@ -17,7 +17,7 @@ test('Connect is a top-level Community space, separate from Announcements', () =
 test('Connect client code parses and implements the people, group and DM views', () => {
   const source = read('connect.js');
   assert.doesNotThrow(() => new Function(source));
-  for (const marker of ["connectRequest('list_groups')","connectRequest('list_dms')","connectRequest('list_group_messages')","connectRequest('send_group_message'","connectRequest('send_dm_message'","connectRequest('directory'",'connectChatView']) {
+  for (const marker of ["connectRequest('list_groups')","connectRequest('list_dms')","connectRequest('list_group_messages'","connectRequest('send_group_message'","connectRequest('send_dm_message'","connectRequest('directory'",'connectChatView']) {
     assert.ok(source.includes(marker), 'Missing Connect feature marker: ' + marker);
   }
 });
@@ -91,18 +91,15 @@ test('Connect has private attachment storage and server-enforced messaging permi
   assert.match(cleanup,/connect_can_access_attachment/);
 });
 
-test('Connect group invitation, moderation and notifications are integrated with the existing admin/Home systems', () => {
-  const js = read('connect.js');
-  const admin = read('admin/admin.html');
-  const api = read('api/admin.js');
-  const notify = read('supabase/migrations/20261217191000_prime_connect_moderation_and_group_notifications.sql');
-  assert.match(js,/connect_accept_group_invite/);
-  assert.match(js,/connect_group_invites/);
-  assert.match(js,/connect_user_blocks/);
-  assert.match(admin,/id:'connectreports'/);
-  assert.match(api,/connect_message_reports: \{ cols:/);
-  assert.match(api,/Only the main administrator can review Connect reports/);
-  assert.match(notify,/public\.notifications/);
+test('Connect invitations and moderation evidence are stored in D1', () => {
+  const js=read('connect.js'),handler=read('src/handlers/connect.mjs'),migration=read('migrations/0027_prime_connect_d1_core.sql'),extra=read('migrations/0028_prime_connect_safety_and_collaboration.sql'),admin=read('api/admin-d1.js');
+  assert.ok(js.includes("connectRequest('create_invite'"));
+  assert.ok(js.includes("connectRequest('report_message'"));
+  assert.ok(handler.includes('token_hash'));
+  assert.ok(handler.includes('action==="report_message"'));
+  assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS connect_group_invites'));
+  assert.ok(extra.includes('ALTER TABLE connect_message_reports ADD COLUMN resolution_note'));
+  assert.ok(admin.includes('connect_message_reports:'));
 });
 
 test('Connect group invitations use D1 token actions and survive login redirects', () => {
