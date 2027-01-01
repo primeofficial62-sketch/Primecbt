@@ -18,7 +18,7 @@ test('Topic Practice keeps its material-matched question IDs and exact course sc
 });
 
 test('All untimed Practice modes lock answers; Mock Exams, timed exams and retakes do not', () => {
-  assert.match(exam, /const instant = !retakeId && mode === 'practice' && \['quick', 'topic', 'weak'\]\.includes\(kind\)/);
+  assert.match(exam, /const instant = !retakeId && mode === 'practice' && kind !== 'mock'/);
   assert.match(exam, /rpcWithRetry\('check_practice_answer_feedback'/);
   assert.match(exam, /rpcWithRetry\('start_practice_session'/);
   assert.match(exam, /rpcWithRetry\('submit_practice_session_once'/);
