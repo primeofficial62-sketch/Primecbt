@@ -30,8 +30,7 @@
   }
   b.dataset.sharedNavInitialized = 'true';
 
-  const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+  const AUTH_STORAGE_KEY = 'sb-ndwoatgzmrsvedvgbrpe-auth-token';
   const LOGIN_PAGE = '/login.html';
   const SUPPORT_FALLBACK = 'home.html#support';   // used only if the page has no support handler
 
@@ -268,9 +267,13 @@
   async function logout() {
     try { localStorage.removeItem('pcbt_snap'); } catch (_) {}   // same as home's log out
     try {
-      if (window.supabase) {
-        const db = (window.PrimeAuth && window.PrimeAuth.client) || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        await db.auth.signOut();
+      const authClient = window.PrimeAuth && window.PrimeAuth.client;
+      if (authClient && authClient.auth) {
+        await authClient.auth.signOut();
+      } else {
+        // Pages without the shared client still clear only the current project's persisted session.
+        try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (_) {}
+        try { sessionStorage.removeItem(AUTH_STORAGE_KEY); } catch (_) {}
       }
     } catch (err) { console.error('[nav] sign out failed:', err); }
     location.replace(`${LOGIN_PAGE}?mode=login`);
@@ -280,7 +283,7 @@
 
   /* ---------- who is signed in (read from the saved session, no extra network call) ---------- */
   try {
-    const raw = localStorage.getItem('sb-' + SUPABASE_URL.split('//')[1].split('.')[0] + '-auth-token');
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
     const s = raw && JSON.parse(raw);
     const u = s && (s.user || (s.currentSession && s.currentSession.user));
     if (u) {
