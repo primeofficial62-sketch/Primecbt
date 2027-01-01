@@ -85,7 +85,7 @@
 
     function clearStatus() { $('statusBanner').hidden = true; }
 
-    async function d1Api(path, options = {}) {
+    async function api(path, options = {}) {
       if (!window.PrimeAuth || !window.PrimeAuth.client) throw new Error('Your secure sign-in service is unavailable.');
       const { data, error } = await window.PrimeAuth.client.auth.getSession();
       const token = data && data.session && data.session.access_token;
@@ -198,10 +198,10 @@
       if (refreshInFlight) { refreshQueued = true; return; }
       refreshInFlight = true;
       try {
-        const data = await d1Api('/api/dashboard');
+        const data = await api('/api/dashboard');
         if (!data || data.ok !== true || !data.profile) throw new Error('The D1 student profile could not be verified.');
         const p = data.profile;
-        const role = data.role || {};
+        const role = data.role && data.role.primary_role ? data.role : {};
         primaryRole = String(role.primary_role || 'student').toLowerCase();
         if (primaryRole !== 'student') {
           window.location.replace('staff-profile.html');
@@ -216,9 +216,9 @@
         $('profileMeta').textContent = (authUser && authUser.email) || '';
         renderAcademicInfo(p);
         renderStudentTags(p);
-        const courseCount = Number(data.academic?.courses || 0);
+        const courseCount = Number(data.academic && data.academic.courses || 0);
         $('courseCount').textContent = courseCount + (courseCount === 1 ? ' course' : ' courses');
-        const plan = String(data.subscription?.plan_code || 'basic').toLowerCase();
+        const plan = String(data.subscription && data.subscription.plan_code || 'basic').toLowerCase();
         setProfilePlanBadge(plan === 'elite' || plan === 'pro' ? plan : 'basic');
         // Premium plan management is exposed after the dedicated D1 entitlement cutover.
         $('premiumTestShortcut').hidden = true;
