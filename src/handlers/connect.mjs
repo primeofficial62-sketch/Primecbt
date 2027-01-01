@@ -1,0 +1,108 @@
+// PRIME Connect API. D1 owns all Connect data; Supabase Auth is identity-only.
+const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+const AUTH_URL="https://ndwoatgzmrsvedvgbrpe.supabase.co";
+const AUTH_KEY="sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
+class HttpError extends Error{constructor(status,message){super(message);this.status=status;}}
+async function authenticate(request,env){
+ const token=(request.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"").trim();
+ if(!token)throw new HttpError(401,"Sign in to use Connect.");
+ const url=String(env.SUPABASE_AUTH_URL||AUTH_URL).replace(/\\/$/,"");
+ if(url!==AUTH_URL)throw new HttpError(503,"Authentication is not configured for the active PRIME CBT project.");
+ const key=String(env.SUPABASE_AUTH_PUBLISHABLE_KEY||AUTH_KEY);
+ const response=await fetch(url+"/auth/v1/user",{headers:{apikey:key,Authorization:"Bearer "+token},signal:AbortSignal.timeout(8000)});
+ const user=await response.json().catch(()=>null);
+ if(!response.ok||!user?.id)throw new HttpError(401,"Your session has expired. Please sign in again.");
+ return user;
+}
+const uuid=()=>crypto.randomUUID();
+const validId=v=>/^[0-9a-f-]{36}$/i.test(String(v||""));
+async function isMember(db,groupId,userId){
+ return !!(await db.prepare("SELECT 1 FROM connect_group_members WHERE group_id=? AND user_id=?").bind(groupId,userId).first());
+}
+export async function canAccessConnectAttachment(db,userId,path){
+ const m=String(path||"").match(/^(group|dm)\/([0-9a-f-]{36})\/([0-9a-f-]{36})\/[A-Za-z0-9._-]{1,180}$/i);
+ if(!m)return false;
+ const [,kind,a,b]=m;
+ if(kind==="group"){
+  return !!(await db.prepare("SELECT 1 FROM connect_group_members WHERE group_id=? AND user_id=?").bind(a,userId).first());
+ }
+ const [lo,hi]=[a.toLowerCase(),b.toLowerCase()].sort();
+ return lo!==hi && !!(await db.prepare("SELECT 1 FROM connect_dm_conversations WHERE id=? AND user_a=? AND user_b=?").bind((await db.prepare("SELECT id FROM connect_dm_conversations WHERE user_a=? AND user_b=?").bind(lo,hi).first())?.id||"",lo,hi).first()) &&
+  (userId===lo||userId===hi);
+}
+async function ensureProfile(db,user){
+ await db.prepare("INSERT INTO student_profiles(auth_user_id,display_name,avatar_url) VALUES(?,?,?) ON CONFLICT(auth_user_id) DO NOTHING")
+  .bind(user.id,String(user.user_metadata?.full_name||user.user_metadata?.name||user.email||"PRIME CBT Student").slice(0,120),user.user_metadata?.avatar_url||null).run();
+ const p=await db.prepare("SELECT auth_user_id,profile_status FROM student_profiles WHERE auth_user_id=?").bind(user.id).first();
+ if(!p||p.profile_status!=="active")throw new HttpError(403,"Your student account is not active.");
+}
+export async function handleConnect(request,env){
+ if(!env.DB)return json({error:"Connect database is unavailable."},503);
+ if(!["GET","POST"].includes(request.method))return json({error:"Method not allowed."},405);
+ try{
+  const user=await authenticate(request,env);await ensureProfile(env.DB,user);
+  const body=request.method==="POST"?await request.json().catch(()=>({})):Object.fromEntries(new URL(request.url).searchParams);
+  const action=String(body.action||"list_groups");
+  const db=env.DB,uid=user.id;
+  if(action==="list_groups"){
+   const rows=await db.prepare(`SELECT g.*,m.role AS member_role,(SELECT COUNT(*) FROM connect_group_members x WHERE x.group_id=g.id) AS member_count FROM connect_groups g LEFT JOIN connect_group_members m ON m.group_id=g.id AND m.user_id=? WHERE g.is_active=1 AND (g.visibility='public' OR m.user_id IS NOT NULL OR g.owner_id=?) ORDER BY g.sort_order,g.created_at DESC LIMIT 100`).bind(uid,uid).all();
+   return json({data:rows.results||[]});
+  }
+  if(action==="create_group"){
+   const name=String(body.name||"").trim();if(name.length<2||name.length>90)throw new HttpError(400,"Group name must be 2–90 characters.");
+   const id=uuid(),visibility=body.visibility==="public"?"public":"private";
+   await db.batch([
+    db.prepare("INSERT INTO connect_groups(id,name,description,course,visibility,owner_id) VALUES(?,?,?,?,?,?)").bind(id,name,String(body.description||"").slice(0,1000),String(body.course||"").slice(0,80),visibility,uid),
+    db.prepare("INSERT INTO connect_group_members(group_id,user_id,role) VALUES(?,?,'owner')").bind(id,uid)
+   ]);
+   return json({data:{id,name,visibility,owner_id:uid}},201);
+  }
+  if(action==="join_group"){
+   const id=String(body.group_id||"");if(!validId(id))throw new HttpError(400,"Invalid group.");
+   const group=await db.prepare("SELECT id,visibility,is_active FROM connect_groups WHERE id=?").bind(id).first();
+   if(!group||!group.is_active||group.visibility!=="public")throw new HttpError(404,"This public group is unavailable.");
+   await db.prepare("INSERT INTO connect_group_members(group_id,user_id) VALUES(?,?) ON CONFLICT(group_id,user_id) DO NOTHING").bind(id,uid).run();
+   return json({ok:true});
+  }
+  if(action==="leave_group"){
+   const id=String(body.group_id||"");
+   await db.prepare("DELETE FROM connect_group_members WHERE group_id=? AND user_id=? AND role<>'owner'").bind(id,uid).run();
+   return json({ok:true});
+  }
+  if(action==="list_group_messages"||action==="send_group_message"){
+   const gid=String(body.group_id||"");if(!validId(gid)||!(await isMember(db,gid,uid)))throw new HttpError(403,"Join this group to access its messages.");
+   if(action==="send_group_message"){
+    const text=String(body.body||"").trim(),attachment=String(body.attachment_path||"");
+    if(!text&&!attachment)throw new HttpError(400,"Write a message or attach a file.");
+    if(text.length>10000)throw new HttpError(400,"Message is too long.");
+    if(attachment&&!await canAccessConnectAttachment(db,uid,attachment))throw new HttpError(403,"Attachment path is not authorized.");
+    const id=uuid();await db.prepare("INSERT INTO connect_group_messages(id,group_id,author_id,body,attachment_path,reply_to_id) VALUES(?,?,?,?,?,?)").bind(id,gid,uid,text,attachment||null,body.reply_to_id||null).run();
+    return json({data:{id,group_id:gid,author_id:uid,body:text,attachment_path:attachment||null}},201);
+   }
+   const rows=await db.prepare("SELECT id,group_id,author_id,body,attachment_path,reply_to_id,edited_at,created_at FROM connect_group_messages WHERE group_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100").bind(gid).all();
+   return json({data:(rows.results||[]).reverse()});
+  }
+  if(action==="list_dm_messages"||action==="send_dm_message"){
+   const other=String(body.other_user_id||"");if(!validId(other)||other===uid)throw new HttpError(400,"Invalid conversation participant.");
+   const [a,b]=[uid,other].sort();
+   let conversation=await db.prepare("SELECT id FROM connect_dm_conversations WHERE user_a=? AND user_b=?").bind(a,b).first();
+   if(!conversation&&action==="send_dm_message"){const id=uuid();await db.prepare("INSERT INTO connect_dm_conversations(id,user_a,user_b) VALUES(?,?,?)").bind(id,a,b).run();conversation={id};}
+   if(!conversation)return json({data:[]});
+   if(action==="send_dm_message"){
+    const text=String(body.body||"").trim(),attachment=String(body.attachment_path||"");
+    if(!text&&!attachment)throw new HttpError(400,"Write a message or attach a file.");
+    if(attachment&&!await canAccessConnectAttachment(db,uid,attachment))throw new HttpError(403,"Attachment path is not authorized.");
+    const id=uuid();await db.prepare("INSERT INTO connect_dm_messages(id,conversation_id,sender_id,body,attachment_path) VALUES(?,?,?,?,?)").bind(id,conversation.id,uid,text,attachment||null).run();
+    return json({data:{id,conversation_id:conversation.id,sender_id:uid,body:text,attachment_path:attachment||null}},201);
+   }
+   const rows=await db.prepare("SELECT id,conversation_id,sender_id,body,attachment_path,read_at,created_at FROM connect_dm_messages WHERE conversation_id=? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 100").bind(conversation.id).all();
+   return json({data:(rows.results||[]).reverse()});
+  }
+  if(action==="directory"){
+   const q=String(body.query||"").trim().slice(0,80);
+   const rows=await db.prepare(`SELECT auth_user_id AS profile_id,COALESCE(display_name,'PRIME CBT Student') AS full_name,avatar_url FROM student_profiles WHERE profile_status='active' AND auth_user_id<>? AND (?='' OR display_name LIKE '%'||?||'%') ORDER BY display_name LIMIT 60`).bind(uid,q,q).all();
+   return json({data:rows.results||[]});
+  }
+  return json({error:"Unknown Connect action."},404);
+ }catch(error){return json({error:error.message||"Connect request failed."},error.status||500);}
+}
