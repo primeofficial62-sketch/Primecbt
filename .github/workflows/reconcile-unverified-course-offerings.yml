@@ -1,0 +1,33 @@
+name: PRIME CBT Restrict Unverified Course Offerings
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - scripts/reconcile-unverified-course-offerings.mjs
+      - .github/workflows/reconcile-unverified-course-offerings.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: primecbt-restrict-unverified-offerings
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: Remove only programme-unrestricted offerings for inactive courses
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/reconcile-unverified-course-offerings.mjs
