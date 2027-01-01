@@ -584,6 +584,9 @@ async function choose(i) {
   else S.answers[q.id] = i;
   save();
   render(false);
+  if (S.qid) fetchAcademicApi('/api/practice-questions', {
+    method:'POST', body:JSON.stringify({ action:'save_answer', attempt_id:S.qid, question_id:q.id, selected_index:S.answers[q.id] ?? null })
+  }).catch(error => { console.warn('[cbt] answer sync deferred:', error); toast('Your answer is saved on this device and will sync when you reconnect.'); });
 }
 function toggleFlag() { const q = S.qs[S.index]; S.flags.has(q.id) ? S.flags.delete(q.id) : S.flags.add(q.id); save(); render(false); }
 function go(i) {
