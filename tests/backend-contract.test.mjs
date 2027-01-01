@@ -366,11 +366,13 @@ test('staff application email failures are logged and retried by the minute sche
 });
 
 
-test('My Courses reuses saved department-course selections and supports removal', () => {
-  assert.match(myCourses, /from\('student_department_courses'\)/);
-  assert.match(myCourses, /from\('department_courses'\)/);
-  assert.match(myCourses, /\.delete\(\)\.eq\('user_id',user\.id\)/);
-  assert.match(myCourses, /home\.html\?manageCourses=1/);
+test('My Courses uses the authenticated D1 course-selection API instead of retired direct database tables', () => {
+  assert.match(myCourses, /prime-auth\.js/);
+  assert.match(myCourses, /PrimeAuth\.waitForInitialSession/);
+  assert.match(myCourses, /\/api\/student-course-selections/);
+  assert.match(myCourses, /method:'PUT'/);
+  assert.doesNotMatch(myCourses, /\.from\(/);
+  assert.doesNotMatch(myCourses, /student_department_courses|department_courses/);
 });
 
 test('assistant limits oversized requests before expensive work', () => {

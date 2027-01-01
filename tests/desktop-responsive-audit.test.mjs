@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [profileCss, profileHtml, courses, study, practiceCss, materialsCss, communityCss, admin] = await Promise.all([
+const [profileCss, profileHtml, courses, study, practiceCss, materialsCss, communityCss, admin, desktopCss] = await Promise.all([
   readFile(new URL('../assets/phase4-profile-inline-2.css', import.meta.url), 'utf8'),
   readFile(new URL('../profile.html', import.meta.url), 'utf8'),
   readFile(new URL('../my-courses.html', import.meta.url), 'utf8'),
@@ -10,7 +10,8 @@ const [profileCss, profileHtml, courses, study, practiceCss, materialsCss, commu
   readFile(new URL('../assets/phase4-practice-inline-1.css', import.meta.url), 'utf8'),
   readFile(new URL('../assets/phase4-materials-inline-1.css', import.meta.url), 'utf8'),
   readFile(new URL('../community.css', import.meta.url), 'utf8'),
-  readFile(new URL('../admin/admin.html', import.meta.url), 'utf8')
+  readFile(new URL('../admin/admin.html', import.meta.url), 'utf8'),
+  readFile(new URL('../phase2-desktop-layout.css', import.meta.url), 'utf8')
 ]);
 
 test('Profile expands into a balanced two-column desktop layout while mobile remains unchanged', () => {
@@ -21,9 +22,12 @@ test('Profile expands into a balanced two-column desktop layout while mobile rem
   assert.match(profileCss, /profile-redesign > \.profile-menu[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
 });
 
-test('My Courses uses two columns on laptops and three columns on wide desktops', () => {
-  assert.match(courses, /@media \(min-width:1024px\)[\s\S]*?width:min\(100%,1280px\)!important/);
-  assert.match(courses, /@media \(min-width:1440px\)[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
+test('My Courses loads the shared desktop layout and uses responsive two- and three-column grids', () => {
+  assert.match(courses, /phase2-desktop-layout\.css\?v=20261224-phase2-1/);
+  assert.match(courses, /id="courseList"/);
+  assert.match(courses, /label\.className='course'/);
+  assert.match(desktopCss, /@media \(min-width: 768px\)[\s\S]*?data-nav-parent="my-courses\.html"[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(desktopCss, /@media \(min-width: 1440px\)[\s\S]*?data-nav-parent="my-courses\.html"[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 });
 
 test('Study Plan already uses a full-width desktop shell and split task layout', () => {
