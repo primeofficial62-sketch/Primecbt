@@ -57,10 +57,9 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/prime-auth.js?v=20270101-navigation-auth-fix-v1"></script>
   <script>
-    /* ====== CONFIG: use the SAME URL and anon key as auth.html ====== */
-    const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+    /* ====== Shared PRIME Auth client; do not create a page-specific client. ====== */
 
     const T = { profiles: 'profiles' };
 
@@ -304,24 +303,18 @@
 
     async function init() {
       // 1. Config and library checks, so a bad setup shows a clear message instead of a dead page
-      if (!window.supabase || !window.supabase.createClient) {
-        showStatus('The Supabase library did not load. Check your internet connection and reload.');
-        return;
-      }
-      if (!/^https?:\/\//.test(SUPABASE_URL) || SUPABASE_ANON_KEY.indexOf('YOUR_') === 0) {
-        showStatus('Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY in the script (same values as auth.html).');
-        return;
-      }
-
       try {
-        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        // Every student page must share the single PRIME Auth client and storage key.
+        if (!window.PrimeAuth || !window.PrimeAuth.client) {
+          showStatus('Your secure sign-in service is still loading. Please refresh the page.');
+          return;
+        }
+        sb = window.PrimeAuth.client;
+        const initial = await window.PrimeAuth.waitForInitialSession();
+        const session = initial && initial.session;
+        if (!session || !session.user) { window.location.replace('/login.html?mode=login'); return; }
 
-        // 2. Auth guard: no session means no access
-        const { data, error } = await sb.auth.getSession();
-        if (error) throw error;
-        if (!data.session) { window.location.href = 'auth.html'; return; }
-
-        authUser = data.session.user;
+        authUser = session.user;
         uid = authUser.id;
 
         // Staff accounts have their own profile workspace and must never see the student profile layout.
