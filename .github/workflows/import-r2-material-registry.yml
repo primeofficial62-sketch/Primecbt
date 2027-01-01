@@ -1,4 +1,4 @@
-name: PRIME CBT R2 Material Registry Import
+name: PRIME CBT R2 D1 Registry Synchronization
 
 on:
   workflow_run:
