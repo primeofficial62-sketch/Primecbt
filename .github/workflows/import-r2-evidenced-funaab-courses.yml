@@ -27,8 +27,11 @@ jobs:
           node-version: "20"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Import verified course identities as inactive pending review
+      - name: Import verified course identities into D1 and Turso as inactive pending review
         env:
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PRIME_CBT_D1_ID: 05d9fd38-018b-49a8-b58c-4667b656ad29
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: node scripts/import-r2-evidenced-funaab-courses.mjs
