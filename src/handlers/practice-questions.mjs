@@ -80,16 +80,12 @@ async function mirrorLiveState(db, row, user, live) {
 }
 
 async function studentAccess(db, user) {
-  const profile = await db.prepare("SELECT sp.auth_user_id,sp.institution_id,sp.programme_id,sp.department_id,sp.academic_level_id,sp.profile_status,sp.deleted_at,i.slug AS institution_slug,al.name AS academic_level_name,al.sort_order AS academic_level_sort_order FROM student_profiles sp LEFT JOIN institutions i ON i.id=sp.institution_id LEFT JOIN academic_levels al ON al.id=sp.academic_level_id WHERE sp.auth_user_id=?1 LIMIT 1").bind(user.id).first();
-  if (!profile || profile.profile_status !== "active" || profile.deleted_at) throw new HttpError(403, "Complete an active student profile before starting Practice.");
-  const levelMatch = String(profile.academic_level_name || "").match(/(100|200|300|400|500|600)/) || String(profile.academic_level_sort_order || "").match(/(100|200|300|400|500|600)/);
-  profile.level_code = levelMatch?.[1] || null;
-  if (!profile.institution_id || !profile.level_code) throw new HttpError(403, "Complete your institution and academic level before starting Practice.");
+  // Learning access must not depend on optional academic-profile completion.
   const now = new Date().toISOString();
   const subscription = await db.prepare("SELECT plan_code FROM subscriptions WHERE auth_user_id=?1 AND status='active' AND (starts_at IS NULL OR starts_at<=?2) AND (ends_at IS NULL OR ends_at>?2) ORDER BY COALESCE(ends_at,'9999-12-31T23:59:59.999Z') DESC,created_at DESC LIMIT 1").bind(user.id, now).first();
   const unlimited = await db.prepare("SELECT user_id FROM premium_unlimited_users WHERE user_id=?1 OR (?2<>'' AND lower(email)=lower(?2)) LIMIT 1").bind(user.id, String(user.email || "")).first().catch(() => null);
   const tier = ["basic","pro","elite"].includes(String(subscription?.plan_code || "").toLowerCase()) ? String(subscription.plan_code).toLowerCase() : "basic";
-  return { profile, tier, unlimited: Boolean(unlimited) };
+  return { profile: null, tier, unlimited: Boolean(unlimited) };
 }
 function optionIndex(correct, options) {
   const raw = String(correct ?? "").trim();
@@ -108,14 +104,8 @@ async function getCourse(client, courseId, profile) {
   });
   const row = result.rows[0];
   if (!row || row.institution_status !== "active") throw new HttpError(404, "This course is not available in the academic catalogue.");
-  if (!profile?.institution_id || String(row.institution_id) !== String(profile.institution_id)) throw new HttpError(403, "This course does not belong to your registered institution.");
   if (row.status !== "active") throw new HttpError(409, "This course is awaiting academic review.");
-  if (!profile.level_code) throw new HttpError(403, "Complete your academic level before starting Practice.");
-  const offering = await client.execute({
-    sql: "SELECT co.id FROM course_offerings co JOIN academic_levels al ON al.id=co.academic_level_id WHERE co.course_id=? AND al.level_code=? AND (co.programme_id IS NULL OR co.programme_id=?) LIMIT 1",
-    args: [courseId, String(profile.level_code), String(profile.programme_id || "")]
-  });
-  if (!offering.rows.length) throw new HttpError(403, "This course is not offered to your registered programme and academic level.");
+  // Course access is not gated by profile or course_offering metadata.
   return row;
 }
 async function loadPublishedQuestions(client, courseId, mode, requestedLimit, requestedQuestionIds = [], topicId = '', subtopicId = '') {
