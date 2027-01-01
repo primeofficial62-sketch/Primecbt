@@ -140,11 +140,22 @@ async function submitAttempt(db,user,body){
   if(row.status==="submitted"&&row.result_id) return {ok:true,result_id:row.result_id,already_submitted:true};
   if(row.status!=="in_progress") throw new HttpError(409,"This examination session cannot be submitted.");
   const snapshot=parse(row.snapshot_json,[]),answers=parse(row.answers_json,{});
+  if(Array.isArray(body.answers)){
+    for(const item of body.answers){
+      const question=snapshot.find(q=>q.id===String(item.question_id||""));
+      if(!question) throw new HttpError(400,"An answer does not belong to this examination.");
+      const selected=item.selected_index===null||item.selected_index===undefined?null:Number(item.selected_index);
+      if(selected!==null&&(!Number.isInteger(selected)||selected<0||selected>=question.options.length)) throw new HttpError(400,"An answer selection is invalid.");
+      if(selected===null) delete answers[question.id];
+      else answers[question.id]={selected_index:selected,answered_at:new Date().toISOString()};
+    }
+  }
   const now=new Date(),endedAt=now.toISOString(),duration=Math.max(1,Math.floor((now-Date.parse(row.started_at))/1000));
   let correct=0,answered=0;
   const scored=snapshot.map((q,index)=>{const selected=answers[q.id]?.selected_index;const has=Number.isInteger(selected);if(has)answered++;const ok=has&&selected===q.correct_index;if(ok)correct++;return {q,index,selected:has?selected:null,ok};});
   const resultId=id;
   const statements=[
+    db.prepare("UPDATE practice_attempt_sessions SET answers_json=?1 WHERE id=?2 AND auth_user_id=?3 AND status='in_progress'").bind(JSON.stringify(answers),id,user.id),
     db.prepare("INSERT INTO permanent_exam_attempts(id,auth_user_id,course_id,course_code,exam_mode,status,started_at,ended_at,duration_seconds,question_count,answered_count,correct_count,score_percent,submission_key) VALUES(?1,?2,?3,?4,?5,'submitted',?6,?7,?8,?9,?10,?11,?12,?1) ON CONFLICT(auth_user_id,submission_key) DO NOTHING")
       .bind(resultId,user.id,row.course_id,row.course_code,row.exam_mode,row.started_at,endedAt,duration,snapshot.length,answered,correct,snapshot.length?correct/snapshot.length*100:0),
     ...scored.map(({q,index,selected,ok})=>db.prepare("INSERT OR IGNORE INTO permanent_exam_attempt_answers(id,attempt_id,question_id,question_position,selected_answer,correct_answer,is_correct,explanation) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)")
