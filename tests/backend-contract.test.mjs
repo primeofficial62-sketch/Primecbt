@@ -551,7 +551,7 @@ test('PDF explanations use a shared refundable daily allowance while Premium byp
   assert.match(explain, /const MAX_ATTEMPTS = 2/);
 });
 
-test('Practice course identity, topics and published question counts come from authenticated Turso', async () => {
+test('Practice course identity comes from D1 and published topics and question counts come from authenticated Turso', async () => {
   assert.match(admin, /async function extractAndSaveMaterialTopics\(/);
   assert.match(admin, /await extractAndSaveMaterialTopics\(mat, course, text\)/);
   assert.match(admin, /Uploaded course PDF content:/);
@@ -564,11 +564,11 @@ test('Practice course identity, topics and published question counts come from a
   assert.ok(workerEntry.includes('handlePracticeQuestions'));
   assert.ok(workerEntry.includes('/api/practice-questions'));
   assert.ok(academicCoursesHandler.includes('@libsql/client/web'));
-  assert.ok(academicCoursesHandler.includes('FROM courses c JOIN institutions i'));
+  assert.ok(academicCoursesHandler.includes('FROM courses c LEFT JOIN institutions i'));
   assert.ok(academicCoursesHandler.includes("course_topics WHERE course_id=? AND status='published'"));
   assert.ok(academicCoursesHandler.includes("JOIN question_set_items qi ON qi.question_id=q.id"));
   assert.ok(academicCoursesHandler.includes("qs.status='published'"));
-  assert.ok(!academicCoursesHandler.includes('env.DB.prepare'));
+  assert.ok(academicCoursesHandler.includes('env.DB.prepare'));
   assert.ok(!practiceHtml.includes('sb.from('));
 });
 
