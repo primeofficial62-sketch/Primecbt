@@ -8466,6 +8466,81 @@ const actions = {
     return {ok:true};
   },
 
+
+  async turso_topic_mapping_catalog(req, res, b) {
+    const actor = await requireAuth(req);
+    requireMain(actor);
+    const { createClient } = await import('@libsql/client/web');
+    const url = String(setting('TURSO_DATABASE_URL', ''));
+    const token = String(setting('TURSO_AUTH_TOKEN', ''));
+    if (!url.startsWith('libsql://') || !token) throw new HttpError(503, 'Turso academic database is not configured.');
+    const client = createClient({ url, authToken: token });
+    try {
+      const courseId = String(b.course_id || '').trim();
+      if (!courseId) {
+        const result = await client.execute({
+          sql: "SELECT c.id,c.course_code,c.title,COUNT(DISTINCT qs.id) AS set_count,COUNT(DISTINCT CASE WHEN qs.topic_id IS NULL THEN qs.id END) AS unmapped_set_count FROM courses c LEFT JOIN question_sets qs ON qs.course_id=c.id AND qs.status IN ('published','draft') GROUP BY c.id,c.course_code,c.title ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE"
+        });
+        return { ok: true, courses: result.rows.map(r => ({ id:String(r.id), course_code:String(r.course_code || ''), title:String(r.title || ''), set_count:Number(r.set_count || 0), unmapped_set_count:Number(r.unmapped_set_count || 0) })) };
+      }
+      const course = await client.execute({ sql:"SELECT id,course_code,title FROM courses WHERE id=? LIMIT 1", args:[courseId] });
+      if (!course.rows.length) throw new HttpError(404, 'Course not found in Turso.');
+      const [topics, sets] = await Promise.all([
+        client.execute({
+          sql:"WITH eligible AS (SELECT DISTINCT q.id,q.topic_id,qs.topic_id AS set_topic_id FROM questions q JOIN question_set_items qi ON qi.question_id=q.id JOIN question_sets qs ON qs.id=qi.question_set_id WHERE q.course_id=? AND q.status='published' AND qs.status='published') SELECT t.id,t.title,t.description,t.sort_order,COUNT(DISTINCT CASE WHEN e.topic_id=t.id OR e.set_topic_id=t.id THEN e.id END) AS question_count,COUNT(DISTINCT CASE WHEN e.topic_id=t.id THEN e.id END) AS direct_count,COUNT(DISTINCT CASE WHEN e.set_topic_id=t.id THEN e.id END) AS set_count FROM course_topics t LEFT JOIN eligible e ON e.topic_id=t.id OR e.set_topic_id=t.id WHERE t.course_id=? AND t.status='published' GROUP BY t.id,t.title,t.description,t.sort_order ORDER BY t.sort_order,t.title",
+          args:[courseId,courseId]
+        }),
+        client.execute({
+          sql:"SELECT qs.id,qs.title,qs.set_type,qs.status,qs.topic_id,COUNT(DISTINCT qi.question_id) AS question_count,COUNT(DISTINCT CASE WHEN q.topic_id IS NOT NULL THEN q.id END) AS direct_mapped_count FROM question_sets qs LEFT JOIN question_set_items qi ON qi.question_set_id=qs.id LEFT JOIN questions q ON q.id=qi.question_id AND q.course_id=qs.course_id WHERE qs.course_id=? AND qs.status IN ('published','draft') GROUP BY qs.id,qs.title,qs.set_type,qs.status,qs.topic_id ORDER BY qs.created_at,qs.title",
+          args:[courseId]
+        })
+      ]);
+      return {
+        ok:true,
+        course:{id:String(course.rows[0].id),course_code:String(course.rows[0].course_code || ''),title:String(course.rows[0].title || '')},
+        topics:topics.rows.map(r=>({id:String(r.id),title:String(r.title || ''),description:String(r.description || ''),question_count:Number(r.question_count || 0),direct_count:Number(r.direct_count || 0),set_count:Number(r.set_count || 0)})),
+        question_sets:sets.rows.map(r=>({id:String(r.id),title:String(r.title || ''),set_type:String(r.set_type || ''),status:String(r.status || ''),topic_id:r.topic_id==null?'':String(r.topic_id),question_count:Number(r.question_count || 0),direct_mapped_count:Number(r.direct_mapped_count || 0)}))
+      };
+    } finally { try { await client.close(); } catch (_) {} }
+  },
+  async turso_topic_mapping_assign(req, res, b) {
+    const actor = await requireAuth(req);
+    requireMain(actor);
+    const courseId = String(b.course_id || '').trim();
+    const setId = String(b.question_set_id || '').trim();
+    const topicId = String(b.topic_id || '').trim();
+    if (!courseId || !setId || !topicId) throw new HttpError(400, 'Choose a course, question set and published topic.');
+    const { createClient } = await import('@libsql/client/web');
+    const url = String(setting('TURSO_DATABASE_URL', ''));
+    const token = String(setting('TURSO_AUTH_TOKEN', ''));
+    if (!url.startsWith('libsql://') || !token) throw new HttpError(503, 'Turso academic database is not configured.');
+    const client = createClient({ url, authToken: token });
+    try {
+      const [setResult, topicResult] = await Promise.all([
+        client.execute({sql:"SELECT id,course_id,title,topic_id,status FROM question_sets WHERE id=? AND course_id=? AND status IN ('published','draft') LIMIT 1",args:[setId,courseId]}),
+        client.execute({sql:"SELECT id,course_id,title FROM course_topics WHERE id=? AND course_id=? AND status='published' LIMIT 1",args:[topicId,courseId]})
+      ]);
+      if (!setResult.rows.length) throw new HttpError(404, 'Question set not found in the selected course.');
+      if (!topicResult.rows.length) throw new HttpError(404, 'The selected topic is not published in this course.');
+      const oldTopicId = setResult.rows[0].topic_id == null ? null : String(setResult.rows[0].topic_id);
+      if (oldTopicId === topicId) return {ok:true,unchanged:true,question_set_id:setId,topic_id:topicId};
+      const tx = await client.transaction('write');
+      try {
+        const update = await tx.execute({
+          sql:"UPDATE question_sets SET topic_id=?,updated_at=datetime('now') WHERE id=? AND course_id=? AND status IN ('published','draft') AND COALESCE(topic_id,'')=COALESCE(?,'')",
+          args:[topicId,setId,courseId,oldTopicId]
+        });
+        if (Number(update.rowsAffected || 0) !== 1) throw new HttpError(409, 'This question set changed while you were mapping it. Refresh and try again.');
+        await tx.execute({
+          sql:"INSERT INTO topic_mapping_audit(id,actor_email,course_id,question_set_id,old_topic_id,new_topic_id,created_at) VALUES(?,?,?,?,?,?,datetime('now'))",
+          args:[crypto.randomUUID(),String(actor.email || '').slice(0,254),courseId,setId,oldTopicId,topicId]
+        });
+        await tx.commit();
+      } catch (error) { try { await tx.rollback(); } catch (_) {} throw error; }
+      return {ok:true,question_set_id:setId,previous_topic_id:oldTopicId,topic_id:topicId,topic_title:String(topicResult.rows[0].title || '')};
+    } finally { try { await client.close(); } catch (_) {} }
+  },
+
 };
 
 module.exports = async function handler(req, res, cloudflareContext, workerEnv) {
@@ -8481,7 +8556,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       if (!Object.prototype.hasOwnProperty.call(actions, b.action)) throw new HttpError(400, 'Unknown action.');
       // Main-admin PIN entry/status/logout are D1-only. They must remain available
       // even when the retired Supabase database key is invalid or unavailable.
-      const d1PinActions = ['status','setup','login','logout'];
+      const d1PinActions = ['status','setup','login','logout','turso_topic_mapping_catalog','turso_topic_mapping_assign'];
       if (d1PinActions.includes(b.action)) {
         if (!workerEnv || !workerEnv.DB || typeof workerEnv.DB.prepare !== 'function') {
           throw new HttpError(503, 'Admin PIN service is temporarily unavailable (Cloudflare D1 binding missing).');
