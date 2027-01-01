@@ -33,7 +33,8 @@ test('Mock Exam is a supported Worker session mode without a client-side Premium
 test('Practice identity is checked through the new Auth project and student entitlements through D1', () => {
   assert.match(handler, /ndwoatgzmrsvedvgbrpe\.supabase\.co/);
   assert.match(handler, /env\.DB/);
-  assert.match(handler, /student_profiles/);
+  assert.match(handler, /Learning access must not depend on optional academic-profile completion/);
+  assert.doesNotMatch(handler, /Complete an active student profile before starting Practice/);
   assert.match(handler, /subscriptions/);
   assert.doesNotMatch(handler, /ibuqvaqlkpcqqreybiec/);
 });
