@@ -1,7 +1,7 @@
 (async()=>{'use strict';
 const $=id=>document.getElementById(id);let db=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const levelOf=c=>{const m=String(c.code||c.title||'').match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);return m?Number(m[1])*100:0;};
+const levelOf=c=>{const levels=Array.isArray(c.offering_levels)?c.offering_levels:[];if(levels.length)return Number(levels[0]);const m=String(c.code||c.title||'').match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);return m?Number(m[1])*100:0;};
 const cacheKey=(c,t)=>'primecbt_learn_lesson_v2:'+String(c||'')+':'+String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
 let user=null,session=null,courses=[],levelCourses=[],selectedCourse=null,departmentCourse=null,topics=[],selectedTopic=null,courseMaterials=[],materialTopics=new Map(),lesson=null,lessonText='',chatHistory=[],answerText='',bookmarked=false,lessonCompleted=false,progressTimer=null,currentLevel=100,pdfExtractionRun=0,learnResourcesAllowed=false,learnResourcesCheckError='',learnAudioAllowed=false,learnAudioCheckError='';
 let savedCourseIds=new Set(),savedCourseKeys=new Set(),courseScope='saved',courseScopeTouched=false,courseScopeReady=false;
@@ -179,7 +179,7 @@ function renderCourses(){
   card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};
  });
 }
-function openLevel(n){pdfExtractionRun++;currentLevel=n;selectedCourse=null;selectedTopic=null;courseScopeTouched=false;courseScope='saved';levelCourses=courses.filter(c=>(Array.isArray(c.offering_levels)&&c.offering_levels.length?c.offering_levels.includes(String(n)):levelOf(c)===n));renderCourses();show('learnCourses');window.scrollTo(0,0);}
+function openLevel(n){pdfExtractionRun++;currentLevel=n;selectedCourse=null;selectedTopic=null;courseScopeTouched=false;courseScope='all';levelCourses=courses.filter(c=>(Array.isArray(c.offering_levels)&&c.offering_levels.length?c.offering_levels.includes(String(n)):levelOf(c)===n));renderCourses();show('learnCourses');window.scrollTo(0,0);}
 
 function topicKey(value){return String(value||'').toLowerCase().replace(/&/g,' and ').replace(/^the /,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').map(w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ');}
 let pdfJsLoadPromise=null;
@@ -258,6 +258,7 @@ function renderCoursePdfMaterials(){
    const open=document.createElement('button');open.type='button';open.className='learn-pdf-open';open.textContent='Open PDF';open.setAttribute('aria-label','Open '+courseCode+' PDF');
    open.addEventListener('click',()=>{location.href='pdf-reader.html?id='+encodeURIComponent(m.id);});
    head.append(title,open);card.append(head);
+   if(m.review_status==='pending_review'){const review=document.createElement('small');review.textContent='PDF resource · pending academic review';review.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';card.append(review);}
    if(m._extracting){const status=document.createElement('small');status.textContent='Finding topics…';status.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';card.append(status);}
    box.append(card);
   });
@@ -286,7 +287,7 @@ async function loadGeneralPdfMaterials(){
    open.setAttribute('aria-label','Open '+String(m.title||'PDF material'));
    open.addEventListener('click',()=>{location.href='pdf-reader.html?id='+encodeURIComponent(m.id);});
    head.append(title,open);card.append(head);
-   const status=document.createElement('small');status.textContent='Not linked to a course yet';status.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';card.append(status);
+   const status=document.createElement('small');status.textContent=m.review_status==='pending_review'?'Not linked to a course yet · pending academic review':'Not linked to a course yet';status.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';card.append(status);
    box.append(card);
   });
  }catch(error){
