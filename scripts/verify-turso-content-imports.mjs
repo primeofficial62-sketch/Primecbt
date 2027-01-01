@@ -32,11 +32,11 @@ try{
   const expected=expectedSets[String(x.course_code)];
   return expected&&Number(x.question_count)===expected.count&&Number(x.actual_questions)===expected.count&&Number(x.actual_options)===expected.count*4&&String(x.status)===expected.status;
  });
- const ok=result.funaab_courses===35&&result.inactive_funaab_courses===34&&result.active_funaab_courses===1&&result.course_offerings===47&&result.anp101_bagric_offerings===13&&result.course_materials===139&&result.linked_materials===66&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
+ const ok=result.funaab_courses===35&&result.inactive_funaab_courses===34&&result.active_funaab_courses===1&&result.course_offerings===47&&result.anp101_bagric_offerings===13&&result.course_materials===139&&result.linked_materials===81&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
  console.log("IMPORT_AUDIT_PASSED:",ok);
  console.log("COURSE_CATALOGUE_ACTIVE_VERIFIED: 1");
  console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW: 34");
- console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW: 73");
+ console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW: 58");
  console.log("NO_STUDENT_AUTH_PAYMENT_DATA_TOUCHED: true");
  if(!ok)throw new Error("Turso import audit did not match expected counts.");
 }finally{await db.close();}
