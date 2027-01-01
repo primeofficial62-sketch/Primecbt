@@ -154,6 +154,7 @@
       const meta = (authUser && authUser.user_metadata) || {};
       const university = p.institution_name || '';
       const department = p.department_name || '';
+      const programme = p.programme_name || '';
       const levelRaw = p.academic_level_name || '';
       const level = levelRaw ? (/\\blevel\\b/i.test(String(levelRaw)) ? String(levelRaw) : String(levelRaw).replace(/\\s*L$/i, '') + ' Level') : '';
       $('academicUniversity').textContent = university || 'University not added';
