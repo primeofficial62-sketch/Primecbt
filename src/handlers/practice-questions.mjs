@@ -88,13 +88,13 @@ async function startAttempt(request, env, user, body) {
   if(!courseId||!safeId(attemptId)) throw new HttpError(400,"A valid course and attempt ID are required.");
   const mode=body.mode==="mock"?"mock":"practice";
   const access=await studentAccess(db,user);
-  const prior=await db.prepare("SELECT id,course_id,exam_mode,status,snapshot_json,answers_json,started_at,expires_at,result_id FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(attemptId,user.id).first();
+  const prior=await db.prepare("SELECT id,course_id,exam_mode,status,snapshot_json,answers_json,started_at,expires_at,result_id,lock_answers FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(attemptId,user.id).first();
   if(prior){
     if(prior.course_id!==courseId||prior.exam_mode!==mode) throw new HttpError(409,"This attempt ID is already assigned to another session.");
     if(prior.status!=="in_progress") throw new HttpError(409,"This examination session has already ended.");
     if(Date.parse(prior.expires_at)<=Date.now()) throw new HttpError(409,"This examination session has expired.");
     const snap=parse(prior.snapshot_json,[]);
-    return {ok:true,session_id:prior.id,started_at:prior.started_at,expires_at:prior.expires_at,questions:snap.map(publicQuestion),answers:parse(prior.answers_json,{}),resumed:true,plan_tier:access.tier};
+    return {ok:true,session_id:prior.id,started_at:prior.started_at,expires_at:prior.expires_at,questions:snap.map(publicQuestion),answers:parse(prior.answers_json,{}),lock_answers:Boolean(prior.lock_answers),resumed:true,plan_tier:access.tier};
   }
   let client;
   try{
@@ -107,15 +107,15 @@ async function startAttempt(request, env, user, body) {
     if(!questions.length) throw new HttpError(409,"There are no reviewed and published questions with verified answer keys for this course yet.");
     const now=new Date(),startedAt=now.toISOString(),expiresAt=new Date(now.getTime()+3*60*60*1000).toISOString();
     const snapshot=JSON.stringify(questions);
-    await db.prepare("INSERT INTO practice_attempt_sessions(id,auth_user_id,course_id,course_code,exam_mode,status,snapshot_json,answers_json,started_at,expires_at) VALUES(?1,?2,?3,?4,?5,'in_progress',?6,'{}',?7,?8)")
-      .bind(attemptId,user.id,courseId,String(course.course_code||""),mode,snapshot,startedAt,expiresAt).run();
-    return {ok:true,session_id:attemptId,started_at:startedAt,expires_at:expiresAt,questions:questions.map(publicQuestion),answers:{},plan_tier:access.tier};
+    await db.prepare("INSERT INTO practice_attempt_sessions(id,auth_user_id,course_id,course_code,exam_mode,status,snapshot_json,answers_json,started_at,expires_at,lock_answers) VALUES(?1,?2,?3,?4,?5,'in_progress',?6,'{}',?7,?8,?9)")
+      .bind(attemptId,user.id,courseId,String(course.course_code||""),mode,snapshot,startedAt,expiresAt,body.lock_answers===true?1:0).run();
+    return {ok:true,session_id:attemptId,started_at:startedAt,expires_at:expiresAt,questions:questions.map(publicQuestion),answers:{},lock_answers:body.lock_answers===true,plan_tier:access.tier};
   }finally{if(client)try{await client.close()}catch{}}
 }
 async function answerAttempt(db,user,body){
   const id=String(body.attempt_id||""),questionId=String(body.question_id||""),selected=Number(body.selected_index);
   if(!safeId(id)||!questionId||!Number.isInteger(selected)||selected<0||selected>9) throw new HttpError(400,"The answer selection is invalid.");
-  const row=await db.prepare("SELECT snapshot_json,answers_json,status,expires_at FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(id,user.id).first();
+  const row=await db.prepare("SELECT snapshot_json,answers_json,status,expires_at,lock_answers FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(id,user.id).first();
   if(!row) throw new HttpError(404,"Examination session not found.");
   if(row.status!=="in_progress"||Date.parse(row.expires_at)<=Date.now()) throw new HttpError(409,"This examination session is no longer active.");
   const snapshot=parse(row.snapshot_json,[]),question=snapshot.find(q=>q.id===questionId);
@@ -123,7 +123,8 @@ async function answerAttempt(db,user,body){
   if(selected>=question.options.length) throw new HttpError(400,"The selected option is invalid.");
   const answers=parse(row.answers_json,{});
   if(Object.prototype.hasOwnProperty.call(answers,questionId)) {
-    if(Number(answers[questionId].selected_index)!==selected) throw new HttpError(409,"This answer has already been locked.");
+    if(Number(answers[questionId].selected_index)!==selected && Number(row.lock_answers)===1) throw new HttpError(409,"This answer has already been locked.");
+    if(Number(answers[questionId].selected_index)!==selected) { answers[questionId]={selected_index:selected,answered_at:new Date().toISOString()}; const changed=await db.prepare("UPDATE practice_attempt_sessions SET answers_json=?1 WHERE id=?2 AND auth_user_id=?3 AND status='in_progress' AND answers_json=?4").bind(JSON.stringify(answers),id,user.id,String(row.answers_json||"{}")).run(); if(Number(changed.meta?.changes||0)!==1) throw new HttpError(409,"Your answer was updated elsewhere. Refresh to synchronise this session."); }
   } else {
     answers[questionId]={selected_index:selected,answered_at:new Date().toISOString()};
     const update=await db.prepare("UPDATE practice_attempt_sessions SET answers_json=?1 WHERE id=?2 AND auth_user_id=?3 AND status='in_progress' AND answers_json=?4")
@@ -147,7 +148,7 @@ async function submitAttempt(db,user,body){
       const selected=item.selected_index===null||item.selected_index===undefined?null:Number(item.selected_index);
       if(selected!==null&&(!Number.isInteger(selected)||selected<0||selected>=question.options.length)) throw new HttpError(400,"An answer selection is invalid.");
       if(selected===null) delete answers[question.id];
-      else answers[question.id]={selected_index:selected,answered_at:new Date().toISOString()};
+      else { if(Number(row.lock_answers)===1 && answers[question.id] && Number(answers[question.id].selected_index)!==selected) throw new HttpError(409,"An answer is locked and cannot be changed."); answers[question.id]={selected_index:selected,answered_at:new Date().toISOString()}; }
     }
   }
   const now=new Date(),endedAt=now.toISOString(),duration=Math.max(1,Math.floor((now-Date.parse(row.started_at))/1000));
