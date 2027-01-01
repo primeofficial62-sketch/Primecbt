@@ -49,8 +49,16 @@ test('Academic admin audit migration creates indexed immutable history records',
 });
 
 test('Academic Content Manager exposes the Turso academic record workflows',()=>{
-  for(const type of ['courses','course_offerings','course_topics','topic_subtopics','question_sets','questions','question_options','course_materials','institutions','faculties','departments','programmes','academic_levels'])assert.ok(page.includes('value="'+type+'"'),type+' editor');
+  for(const type of ['courses','course_offerings','course_topics','topic_subtopics','question_sets','questions','question_options','question_set_items','course_materials','institutions','faculties','departments','programmes','academic_levels'])assert.ok(page.includes('value="'+type+'"'),type+' editor');
   assert.match(page,/turso_academic_records/);
   assert.match(page,/turso_academic_save/);
   assert.match(page,/turso_academic_publish_set/);
+});
+
+test('Student academic course catalogue reads course identities and offerings from Turso',async()=>{
+  const academic=await readFile(new URL('../src/handlers/academic-courses.mjs',import.meta.url),'utf8');
+  assert.match(academic,/client\.execute\(\{\s*sql: "SELECT c\.id,c\.institution_id,c\.course_code,c\.title/);
+  assert.match(academic,/FROM courses c JOIN institutions i ON i\.id=c\.institution_id/);
+  assert.doesNotMatch(academic,/env\.DB\.prepare\([\s\S]*?FROM courses c/);
+  assert.match(academic,/FROM course_offerings co JOIN academic_levels al/);
 });
