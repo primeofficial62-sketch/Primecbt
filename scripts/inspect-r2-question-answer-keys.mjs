@@ -22,8 +22,8 @@ try{
   const compact=[...aText.matchAll(/(?:^|\s)(\d{1,3})\s*([A-D])(?=\s|$)/g)];
   const answers=new Set([...numbered,...compact].map(x=>Number(x[1])).filter(n=>n>=1&&n<=500));
   console.log("\n=== R2_QUESTION_FORMAT_BEGIN:",code,"|",row.title,"| pages:",parsed.numpages,"| question chars:",qText.length,"| answer key:",Boolean(heading),"| answer nums:",answers.size,"===");
-  console.log("QUESTION_SECTION_SAMPLE:",qText.slice(0,4500));
-  console.log("ANSWER_SECTION_SAMPLE:",aText.slice(0,4500));
+  console.log("FIRST_PAGE_SAMPLE:",raw.slice(0,1500));
+  console.log("TAIL_SECTION_SAMPLE:",raw.slice(-6000));
   console.log("=== R2_QUESTION_FORMAT_END:",code,"===");
  }
 }finally{await db.close();}
