@@ -273,13 +273,15 @@ async function loadGeneralPdfMaterials(){
   const result=await getCourseMaterialsCatalog(String(user.id));
   if(result.error)throw result.error;
   const query=$('searchInput')?.value.trim().toLowerCase()||'';
-  const unassigned=(result.data||[]).filter(m=>isPdfMaterial(m)&&!normalizeMaterialCourse(m.course))
-   .filter(m=>!query||String(m.title||'').toLowerCase().includes(query))
-   .sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),undefined,{numeric:true,sensitivity:'base'}));
+  // Show every verified R2 PDF on the Materials landing view, including PDFs
+  // already linked to a course. Review state remains visible on each card.
+  const pdfs=(result.data||[]).filter(isPdfMaterial)
+   .filter(m=>!query||[m.title,m.course].join(' ').toLowerCase().includes(query))
+   .sort((a,b)=>String(a.course||'').localeCompare(String(b.course||''))||String(a.title||'').localeCompare(String(b.title||''),undefined,{numeric:true,sensitivity:'base'}));
   box.replaceChildren();
-  if(!unassigned.length){section.hidden=true;return;}
+  if(!pdfs.length){section.hidden=true;return;}
   section.hidden=false;
-  unassigned.forEach(m=>{
+  pdfs.forEach(m=>{
    const card=document.createElement('article');card.className='learn-pdf-card';
    const head=document.createElement('div');head.className='learn-pdf-head';
    const title=document.createElement('b');title.className='learn-pdf-title';title.textContent=String(m.title||'PDF material').trim();
@@ -287,11 +289,14 @@ async function loadGeneralPdfMaterials(){
    open.setAttribute('aria-label','Open '+String(m.title||'PDF material'));
    open.addEventListener('click',()=>{location.href='pdf-reader.html?id='+encodeURIComponent(m.id);});
    head.append(title,open);card.append(head);
-   const status=document.createElement('small');status.textContent=m.review_status==='pending_review'?'Not linked to a course yet · pending academic review':'Not linked to a course yet';status.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';card.append(status);
-   box.append(card);
+   const status=document.createElement('small');
+   const linked=String(m.course||'').trim();
+   status.textContent=(linked?'Course: '+linked:'Not linked to a course yet')+(m.review_status==='pending_review'?' · pending academic review':'');
+   status.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';
+   card.append(status);box.append(card);
   });
  }catch(error){
-  console.warn('Other PDF resources could not be loaded:',error);
+  console.warn('PDF resources could not be loaded:',error);
   box.replaceChildren();
   const message=document.createElement('p');message.className='learn-status';message.textContent='Could not load PDF resources. Check your connection and try again.';
   const retry=document.createElement('button');retry.type='button';retry.className='course-library-tab';retry.textContent='Retry';retry.addEventListener('click',()=>loadGeneralPdfMaterials());
