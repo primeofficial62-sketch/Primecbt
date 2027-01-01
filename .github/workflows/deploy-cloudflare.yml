@@ -248,6 +248,10 @@ jobs:
               print("STUDENT_PROFILE_API_AUTH_GUARD", code)
               assert code == 401, "Student profile API route is not reaching its authentication guard"
 
+              code, body = get(base, "/api/dashboard")
+              print("DASHBOARD_API_AUTH_GUARD", code)
+              assert code == 401, "D1 dashboard API route is not reaching its authentication guard"
+
               code, body = get(base, "/api/internal/durable-object-health")
               print("DURABLE_OBJECT_HEALTH", code, len(body))
               assert code == 200, "Durable Objects binding is not healthy"
