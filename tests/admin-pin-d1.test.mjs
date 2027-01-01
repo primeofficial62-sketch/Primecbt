@@ -16,7 +16,7 @@ test('main admin PIN config is routed to D1 before any Supabase fetch', () => {
 });
 
 test('PIN status/login/logout bypass the retired Supabase API-key precondition', () => {
-  assert.match(api, /const d1PinActions = \['status','setup','login','logout','turso_topic_mapping_catalog','turso_topic_mapping_assign'\]/);
+  assert.match(api, /const d1PinActions = \['status','setup','login','logout','turso_topic_mapping_catalog','turso_topic_mapping_assign','turso_academic_records','turso_academic_save','turso_academic_publish_set'\]/);
   assert.match(api, /Cloudflare D1 binding missing/);
   assert.match(api, /Admin session signing is not configured/);
   assert.match(api, /else if \(!supabaseUrl\(\) \|\| !serviceKey\(\)/);
