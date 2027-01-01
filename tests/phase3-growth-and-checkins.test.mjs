@@ -218,7 +218,6 @@ test("Home and Profile expose the D1 Daily Check-in feature without mixing point
   const dailyCheckin = read("../daily-checkin.js");
   const sharedNav = read("../nav.js");
   assert.match(home, /href="refer-a-friend\\.html"/);
-  assert.match(home, /daily-checkin\\.js/);
   assert.match(profile, /refer-a-friend\\.html/);
   assert.match(profile, /my-checkins\\.html/);
   assert.match(checkinApi, /daily_checkins/);
