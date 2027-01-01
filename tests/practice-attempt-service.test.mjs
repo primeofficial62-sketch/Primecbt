@@ -65,3 +65,20 @@ test("Practice and results routes use current Auth and D1 application records", 
   assert.doesNotMatch(cbt, /db\.rpc\(/);
   assert.doesNotMatch(page, /db\.rpc\(/);
 });
+
+
+test("Submission locks the live session and reads authoritative Durable Object answers before scoring", async () => {
+  const handler = await read("../src/handlers/practice-questions.mjs");
+  const submit = handler.slice(handler.indexOf("async function submitAttempt"), handler.indexOf("export async function handlePracticeQuestions"));
+  const lock = submit.indexOf('"/session/lock-submission"');
+  const liveRead = submit.indexOf('"/session/get"');
+  const liveMapping = submit.indexOf("answersFromLive(snapshot, live?.session?.answers");
+  const permanentWrite = submit.indexOf("INSERT INTO permanent_exam_attempts");
+  const finalise = submit.indexOf('"/session/finalise"');
+  assert.ok(lock >= 0 && liveRead > lock, "live session must be locked before its final snapshot is read");
+  assert.ok(liveMapping > liveRead, "the final answer map must come from the locked Durable Object snapshot");
+  assert.ok(permanentWrite > liveMapping, "permanent scoring must happen after live answer reconciliation");
+  assert.ok(finalise > permanentWrite, "Durable Object finalisation must happen after the permanent D1 write");
+  assert.match(submit, /submissionKey=id/);
+  assert.match(submit, /answersFromLive\(snapshot, live\?\.session\?\.answers/);
+});
