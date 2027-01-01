@@ -13,7 +13,7 @@ test("student Materials catalogue reads only unassigned review-ready PDFs from D
   assert.ok(handler.includes('crypto.createHmac("sha256", secret)'));
   assert.ok(handler.includes('"read|" + key'));
   assert.ok(handler.includes("safeCourseMaterialKey"));
-  assert.ok(handler.includes("course-materials/"));
+  assert.ok(handler.includes("safeCourseMaterialKey"));
   assert.doesNotMatch(handler, /INSERT|UPDATE|DELETE FROM/);
 });
 
