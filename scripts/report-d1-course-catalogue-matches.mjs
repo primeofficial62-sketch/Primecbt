@@ -44,3 +44,5 @@ try{
  console.log("D1_COURSE_MATCH_REPORT:",JSON.stringify(report));
  console.log("NO_ROWS_WRITTEN: true");
 }finally{await turso.close();}
+
+// Trigger a fresh read-only catalogue reconciliation after the D1 material registry sync.
