@@ -6,7 +6,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 });
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 const AUTH_URL = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
-const AUTH_KEY = "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_L4mAd5y";
+const AUTH_KEY = "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
 
 async function authenticate(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
