@@ -96,10 +96,10 @@ for (const bucket of buckets) {
         const options=(raw.match(/\([A-D]\)\s*|^\s*[A-D][.)]\s+/gim)||[]).length;
         const answerHeadingMatches=[...raw.matchAll(/(?:section\s+[a-z]\s*:\s*answer\s*key|answer\s*key|correct\s*answers?|answers?\s*(?:and|with)\s*(?:explanations?|solutions?))/gim)];
         const answerHeading=answerHeadingMatches.length?answerHeadingMatches[answerHeadingMatches.length-1]:null;
-        const answerLinePattern=/^[ \t]*(\d{1,3})[.)]?[ \t]*(?:answer[ \t]*:[ \t]*)?([A-D])(?:[ \t]*[-–—:][ \t]*.*)?[ \t]*$/gim;
+        const answerLinePattern=/^[ ]*(\d{1,3})[.)]?[ ]*(?:answer[ ]*:[ ]*)?([A-D])(?:[ ]*[-–—:][ ]*.*)?[ ]*$/gim;
         const answerLineMatches=[...raw.matchAll(answerLinePattern)];
         const answerNumbers=new Set(answerLineMatches.map(m=>Number(m[1])).filter(n=>n>=1&&n<=500));
-        const answerStart=raw.search(/^[ \\t]*0*1[.)]?[ \\t]*(?:answer[ \\t]*:[ \\t]*)?[A-D](?:[ \\t]*[-–—:][ \\t]*.*)?[ \\t]*$/im);
+        const answerStart=raw.search(/^[ ]*0*1[.)]?[ ]*(?:answer[ ]*:[ ]*)?[A-D](?:[ ]*[-–—:][ ]*.*)?[ ]*$/im);
         const questionText=answerStart>=0?raw.slice(0,answerStart):(answerHeading?raw.slice(0,answerHeading.index):raw);
         const questionLinesBeforeAnswerKey=questionCount(questionText);
         const hasAnswerKey=Boolean(answerHeading)||answerNumbers.size>=10;
