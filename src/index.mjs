@@ -17,6 +17,7 @@ import { handleLearningIntelligence } from "./handlers/learning-intelligence.mjs
 import { handleAIIntelligence } from "./handlers/ai-intelligence.mjs";
 import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
 import { handleR2UserFiles } from "./handlers/r2-user-files.mjs";
+import { handleConnect } from "./handlers/connect.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleReferrals } from "./handlers/referrals.mjs";
 import { handleStudentProfile } from "./handlers/student-profile.mjs";
@@ -301,6 +302,7 @@ export default {
     }
 
     if (incomingUrl.pathname === "/api/ai-attachments" || incomingUrl.pathname.startsWith("/api/ai-attachments/")) return handleAIAttachments(request, env);
+    if (incomingUrl.pathname === "/api/connect") return handleConnect(request, env);
     if (incomingUrl.pathname === "/api/connect-attachments" || incomingUrl.pathname === "/api/avatar-upload" || incomingUrl.pathname.startsWith("/api/avatar/")) return handleR2UserFiles(request, env);
     if (incomingUrl.pathname === "/api/assistant") {
       return finishAiUsageResponse(await createAssistantHandler(env)(request), aiAccess, request, env);

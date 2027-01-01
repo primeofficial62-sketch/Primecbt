@@ -21,6 +21,8 @@ const TABLES = Object.freeze({
   learning_bookmarks: ['user_id','lesson_id','note','created_at'],
   student_department_courses: ['id','auth_user_id','department_course_id','created_at'],
   material_topics: ['id','material_id','course_id','topic_key','title','description','sort_order','status','source_type','created_at','updated_at'],
+  connect_groups: ['id','name','description','course','visibility','cover_image_url','owner_id','is_active','allow_member_invites','send_messages_mode','attachments_mode','polls_mode','allow_mentions_all','disappearing_seconds','sort_order','created_at','updated_at'],
+  connect_message_reports: ['id','reporter_id','reported_user_id','message_id','reason','status','created_at','group_id','conversation_kind','reported_content','reviewed_at','resolution_note'],
   admin_storage_usage_history: ['id','database_name','measured_bytes','measurement_source','measured_at','metadata_json']
 });
 const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'] });
@@ -30,7 +32,7 @@ const CONFLICT_KEYS = Object.freeze({
   admin_subadmin_invites: ['id'], admin_subadmin_activity: ['id'],
   app_flags: ['key'], premium_unlimited_users: ['user_id'], premium_subscription_audit: ['id'],
   course_syllabus_topics: ['id'], department_courses: ['id'], learning_topics: ['id'], learning_lessons: ['id'],
-  learning_question_drafts: ['id'], learning_progress: ['user_id','lesson_id'], learning_bookmarks: ['user_id','lesson_id'], student_department_courses: ['id'], material_topics: ['id'], admin_storage_usage_history: ['id']
+  learning_question_drafts: ['id'], learning_progress: ['user_id','lesson_id'], learning_bookmarks: ['user_id','lesson_id'], student_department_courses: ['id'], material_topics: ['id'], connect_groups: ['id'], connect_message_reports: ['id'], admin_storage_usage_history: ['id']
 });
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 function fail(message, status = 400) { const e = new Error(message); e.status = status; throw e; }
@@ -188,7 +190,17 @@ async function adminD1(path, opts, db) {
     if (!input.length || input.length > 500) fail('Invalid D1 insert batch.');
     const saved = [];
     for (const raw of input) {
-      const row = normalizeRow(table, raw), keys = Object.keys(row);
+      const row = normalizeRow(table, raw);
+      if (table === 'connect_groups') {
+        if (!row.id) row.id = crypto.randomUUID();
+        if (!row.owner_id) {
+          const owner = await db.prepare("SELECT auth_user_id FROM admin_accounts WHERE status='active' ORDER BY created_at LIMIT 1").first();
+          if (!owner?.auth_user_id) fail('An active D1 administrator is required to create a Connect group.', 409);
+          await execute(db, "INSERT INTO student_profiles(auth_user_id,display_name) VALUES(?, 'PRIME CBT Administrator') ON CONFLICT(auth_user_id) DO NOTHING", [owner.auth_user_id]);
+          row.owner_id = owner.auth_user_id;
+        }
+      }
+      const keys = Object.keys(row);
       const conflictParam = params.get('on_conflict');
       const conflict = conflictParam ? conflictParam.split(',') : CONFLICT_KEYS[table];
       if (conflict.some(k => !columns.includes(k))) fail('Unsupported D1 conflict key.');
@@ -200,6 +212,9 @@ async function adminD1(path, opts, db) {
       else if (upsert) sql += ' ON CONFLICT (' + conflict.join(',') + ') DO NOTHING';
       else sql += ' ON CONFLICT DO NOTHING';
       await execute(db, sql, keys.map(k => bindValue(row[k])));
+      if (table === 'connect_groups' && row.id && row.owner_id) {
+        await execute(db, "INSERT INTO connect_group_members(group_id,user_id,role) VALUES(?,?,'owner') ON CONFLICT(group_id,user_id) DO NOTHING", [row.id, row.owner_id]);
+      }
       const keyValues = conflict.map(k => row[k]);
       if (keyValues.every(v => v !== undefined)) {
         const found = await rows(db, 'SELECT * FROM ' + storageTable + ' WHERE ' + conflict.map(k => k + '=?').join(' AND ') + ' LIMIT 1', keyValues);

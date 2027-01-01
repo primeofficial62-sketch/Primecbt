@@ -7,6 +7,8 @@ const wrangler = await readFile(new URL('../wrangler.jsonc', import.meta.url), '
 const architecture = await readFile(new URL('../docs/D1-APPLICATION-DATABASE.md', import.meta.url), 'utf8');
 const aiUsageMigration = await readFile(new URL('../migrations/0016_ai_usage_reservation_idempotency.sql', import.meta.url), 'utf8');
 const pdfCacheMigration = await readFile(new URL('../migrations/0017_pdf_page_explanations_cache.sql', import.meta.url), 'utf8');
+const connectMigration = await readFile(new URL('../migrations/0027_prime_connect_d1_core.sql', import.meta.url), 'utf8');
+const connectSafetyMigration = await readFile(new URL('../migrations/0028_prime_connect_safety_and_collaboration.sql', import.meta.url), 'utf8');
 const tursoOwnership = await readFile(new URL('../turso/README.md', import.meta.url), 'utf8');
 
 test('D1 migration creates the agreed application data domains', () => {
@@ -59,4 +61,24 @@ test('D1 base profile schema contains completion fields and historical migration
   assert.match(base,/semester TEXT/);
   assert.match(completion,/SELECT 1;/);
   assert.doesNotMatch(completion,/ALTER TABLE student_profiles ADD COLUMN/);
+});
+
+
+test('PRIME Connect operational records are owned by D1, with membership and message indexes', async () => {
+  for (const table of ['connect_groups','connect_group_members','connect_group_messages','connect_group_message_reads','connect_group_message_reactions','connect_dm_conversations','connect_dm_messages','connect_dm_message_reactions','connect_typing_presence','connect_message_reports','connect_group_invites']) {
+    assert.ok(connectMigration.includes('CREATE TABLE IF NOT EXISTS ' + table + ' ('), 'missing Connect table: ' + table);
+  }
+  assert.ok(connectMigration.includes('REFERENCES student_profiles(auth_user_id)'));
+  assert.match(connectMigration, /connect_group_members_user_idx/);
+  assert.match(connectMigration, /connect_group_messages_group_idx/);
+  assert.match(connectMigration, /connect_dm_messages_conversation_idx/);
+  assert.doesNotMatch(connectMigration, /DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE/i);
+  const handler = await readFile(new URL('../src/handlers/connect.mjs', import.meta.url), 'utf8');
+  assert.ok(handler.includes('auth/v1/user'));
+  assert.ok(handler.includes('env.DB'));
+  assert.ok(handler.includes('canAccessConnectAttachment'));
+  assert.ok(!handler.includes('/rest/v1/rpc/'));
+  for (const table of ['connect_user_blocks','connect_message_hidden','connect_message_reactions','connect_group_message_pins','connect_group_polls','connect_group_poll_votes','connect_group_mutes','connect_presence_settings']) {
+    assert.ok(connectSafetyMigration.includes('CREATE TABLE IF NOT EXISTS ' + table + ' ('), 'missing Connect safety table: ' + table);
+  }
 });
