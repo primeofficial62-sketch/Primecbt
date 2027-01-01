@@ -252,8 +252,11 @@ export default {
     const inviteMatch = incomingUrl.pathname.match(/^\/community-invite\/([0-9a-f-]{36})\/?$/i);
     if (inviteMatch) {
       const token = inviteMatch[1];
-      const supabaseUrl = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-      const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+      const supabaseUrl = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+      if (supabaseUrl !== "https://ndwoatgzmrsvedvgbrpe.supabase.co") {
+        return new Response("This group invitation is unavailable.", { status: 404, headers: { "cache-control": "no-store" } });
+      }
+      const publishableKey = env.SUPABASE_AUTH_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
       try {
         const lookup = await fetch(supabaseUrl + "/rest/v1/rpc/connect_public_invite_preview", {
           method: "POST",
