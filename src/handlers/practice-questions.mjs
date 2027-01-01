@@ -19,6 +19,27 @@ async function authenticate(request, env) {
   return user;
 }
 const parse = (value, fallback = {}) => { try { return JSON.parse(String(value || "")); } catch { return fallback; } };
+
+async function durableSession(env, attemptId, path, body) {
+  if (!env.PRIME_CBT?.idFromName || !env.PRIME_CBT?.get) throw new HttpError(503, "The live examination session service is unavailable.");
+  const stub = env.PRIME_CBT.get(env.PRIME_CBT.idFromName(String(attemptId)));
+  const headers = { "content-type": "application/json" };
+  if (env.EXAM_SESSION_INTERNAL_SECRET) headers["x-prime-internal-secret"] = String(env.EXAM_SESSION_INTERNAL_SECRET);
+  const response = await stub.fetch("https://primecbt-session" + path, { method: "POST", headers, body: JSON.stringify(body) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new HttpError(response.status, data.error || "The live examination session could not be synchronised.");
+  return data;
+}
+async function ensureDurableSession(env, row, user) {
+  try {
+    return await durableSession(env, row.id, "/session/get", { owner_id: user.id, attempt_id: row.id });
+  } catch (error) {
+    if (!(error instanceof HttpError) || error.status !== 404) throw error;
+    const remaining = Math.max(60, Math.floor((Date.parse(row.expires_at) - Date.now()) / 1000));
+    return durableSession(env, row.id, "/session/start", { owner_id: user.id, attempt_id: row.id, duration_seconds: remaining, question_count: parse(row.snapshot_json, []).length });
+  }
+}
+
 async function studentAccess(db, user) {
   const profile = await db.prepare("SELECT sp.auth_user_id,sp.institution_id,sp.profile_status,sp.deleted_at,i.slug AS institution_slug FROM student_profiles sp LEFT JOIN institutions i ON i.id=sp.institution_id WHERE sp.auth_user_id=?1 LIMIT 1").bind(user.id).first();
   if (!profile || profile.profile_status !== "active" || profile.deleted_at) throw new HttpError(403, "Complete an active student profile before starting Practice.");
@@ -94,6 +115,7 @@ async function startAttempt(request, env, user, body) {
     if(prior.status!=="in_progress") throw new HttpError(409,"This examination session has already ended.");
     if(Date.parse(prior.expires_at)<=Date.now()) throw new HttpError(409,"This examination session has expired.");
     const snap=parse(prior.snapshot_json,[]);
+    await ensureDurableSession(env, prior, user);
     return {ok:true,session_id:prior.id,started_at:prior.started_at,expires_at:prior.expires_at,questions:snap.map(publicQuestion),answers:parse(prior.answers_json,{}),lock_answers:Boolean(prior.lock_answers),resumed:true,plan_tier:access.tier};
   }
   let client;
@@ -109,10 +131,11 @@ async function startAttempt(request, env, user, body) {
     const snapshot=JSON.stringify(questions);
     await db.prepare("INSERT INTO practice_attempt_sessions(id,auth_user_id,course_id,course_code,exam_mode,status,snapshot_json,answers_json,started_at,expires_at,lock_answers) VALUES(?1,?2,?3,?4,?5,'in_progress',?6,'{}',?7,?8,?9)")
       .bind(attemptId,user.id,courseId,String(course.course_code||""),mode,snapshot,startedAt,expiresAt,body.lock_answers===true?1:0).run();
+    await durableSession(env, attemptId, "/session/start", { owner_id:user.id, attempt_id:attemptId, duration_seconds:10800, question_count:questions.length });
     return {ok:true,session_id:attemptId,started_at:startedAt,expires_at:expiresAt,questions:questions.map(publicQuestion),answers:{},lock_answers:body.lock_answers===true,plan_tier:access.tier};
   }finally{if(client)try{await client.close()}catch{}}
 }
-async function answerAttempt(db,user,body){
+async function answerAttempt(db,env,user,body){
   const id=String(body.attempt_id||""),questionId=String(body.question_id||""),selected=Number(body.selected_index);
   if(!safeId(id)||!questionId||!Number.isInteger(selected)||selected<0||selected>9) throw new HttpError(400,"The answer selection is invalid.");
   const row=await db.prepare("SELECT snapshot_json,answers_json,status,expires_at,lock_answers FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(id,user.id).first();
@@ -131,15 +154,18 @@ async function answerAttempt(db,user,body){
       .bind(JSON.stringify(answers),id,user.id,String(row.answers_json||"{}")).run();
     if(Number(update.meta?.changes||0)!==1) throw new HttpError(409,"Your answer was updated elsewhere. Refresh to synchronise this session.");
   }
+  await durableSession(env, id, "/session/answer", { owner_id:user.id, attempt_id:id, question_index:snapshot.findIndex(q=>q.id===questionId), answer:selected });
   return {ok:true,correct_index:question.correct_index,explanation:question.explanation||"",is_correct:selected===question.correct_index,locked:true};
 }
-async function submitAttempt(db,user,body){
+async function submitAttempt(db,env,user,body){
   const id=String(body.attempt_id||"");
   if(!safeId(id)) throw new HttpError(400,"A valid attempt ID is required.");
   const row=await db.prepare("SELECT * FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2 LIMIT 1").bind(id,user.id).first();
   if(!row) throw new HttpError(404,"Examination session not found.");
   if(row.status==="submitted"&&row.result_id) return {ok:true,result_id:row.result_id,already_submitted:true};
   if(row.status!=="in_progress") throw new HttpError(409,"This examination session cannot be submitted.");
+  await ensureDurableSession(env, row, user);
+  const submissionKey=id;
   const snapshot=parse(row.snapshot_json,[]),answers=parse(row.answers_json,{});
   if(Array.isArray(body.answers)){
     for(const item of body.answers){
@@ -151,6 +177,11 @@ async function submitAttempt(db,user,body){
       else { if(Number(row.lock_answers)===1 && answers[question.id] && Number(answers[question.id].selected_index)!==selected) throw new HttpError(409,"An answer is locked and cannot be changed."); answers[question.id]={selected_index:selected,answered_at:new Date().toISOString()}; }
     }
   }
+  for (let position=0; position<snapshot.length; position++) {
+    const selected=answers[snapshot[position].id]?.selected_index;
+    await durableSession(env, id, "/session/answer", { owner_id:user.id, attempt_id:id, question_index:position, answer:Number.isInteger(selected)?selected:null });
+  }
+  await durableSession(env, id, "/session/lock-submission", { owner_id:user.id, attempt_id:id, submission_key:submissionKey });
   const now=new Date(),endedAt=now.toISOString(),duration=Math.max(1,Math.floor((now-Date.parse(row.started_at))/1000));
   let correct=0,answered=0;
   const scored=snapshot.map((q,index)=>{const selected=answers[q.id]?.selected_index;const has=Number.isInteger(selected);if(has)answered++;const ok=has&&selected===q.correct_index;if(ok)correct++;return {q,index,selected:has?selected:null,ok};});
@@ -167,6 +198,7 @@ async function submitAttempt(db,user,body){
   await db.batch(statements);
   const final=await db.prepare("SELECT result_id,status FROM practice_attempt_sessions WHERE id=?1 AND auth_user_id=?2").bind(id,user.id).first();
   if(!final?.result_id) throw new HttpError(503,"Your answers could not be permanently recorded. Please retry submission.");
+  await durableSession(env, id, "/session/finalise", { owner_id:user.id, attempt_id:id, submission_key:submissionKey, result_persisted:true });
   return {ok:true,result_id:final.result_id,score_percent:snapshot.length?correct/snapshot.length*100:0,correct_count:correct,answered_count:answered,question_count:snapshot.length};
 }
 export async function handlePracticeQuestions(request,env){
@@ -191,8 +223,8 @@ export async function handlePracticeQuestions(request,env){
     if(!body||typeof body!=="object")throw new HttpError(400,"A valid request body is required.");
     if(body.action==="start")return json(await startAttempt(request,env,user,body));
     if(!env.DB?.prepare)throw new HttpError(503,"The D1 examination service is unavailable.");
-    if(body.action==="answer")return json(await answerAttempt(env.DB,user,body));
-    if(body.action==="submit")return json(await submitAttempt(env.DB,user,body));
+    if(body.action==="answer")return json(await answerAttempt(env.DB,env,user,body));
+    if(body.action==="submit")return json(await submitAttempt(env.DB,env,user,body));
     throw new HttpError(400,"Unknown Practice action.");
   }catch(error){
     const status=error instanceof HttpError?error.status:500;
