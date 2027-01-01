@@ -64,7 +64,7 @@ test('D1 base profile schema contains completion fields and historical migration
 });
 
 
-test('PRIME Connect operational records are owned by D1, with membership and message indexes', () => {
+test('PRIME Connect operational records are owned by D1, with membership and message indexes', async () => {
   for (const table of ['connect_groups','connect_group_members','connect_group_messages','connect_group_message_reads','connect_group_message_reactions','connect_dm_conversations','connect_dm_messages','connect_dm_message_reactions','connect_typing_presence','connect_message_reports','connect_group_invites']) {
     assert.ok(connectMigration.includes('CREATE TABLE IF NOT EXISTS ' + table + ' ('), 'missing Connect table: ' + table);
   }
