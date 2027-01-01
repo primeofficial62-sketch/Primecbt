@@ -30,8 +30,6 @@
   }
   b.dataset.sharedNavInitialized = 'true';
 
-  const SUPABASE_URL = 'https://ibuqvaqlkpcqqreybiec.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
   const LOGIN_PAGE = '/login.html';
   const SUPPORT_FALLBACK = 'home.html#support';   // used only if the page has no support handler
 
@@ -62,21 +60,21 @@
   const wantBottom = b.dataset.bottomNav !== 'off';
 
   /* ---------- build markup ---------- */
-  const existingBottom = b.querySelector('nav.pn-bottom');
-  // Older pages render their own bottom-nav markup. Keep them in sync with
-  // the shared destinations without removing the Home-page AI Tutor launcher.
+  // Adopt and normalize any page-owned navigation instead of layering a second bar over it.
+  const existingBars = Array.from(b.querySelectorAll('nav.pn-bottom, nav.bottom-nav, nav.mobile-bottom-nav, nav.mobile-nav'));
+  const existingBottom = existingBars.shift() || null;
+  existingBars.forEach((bar) => bar.remove());
   if (existingBottom) {
-    // Convert the legacy AI Tutor tab before rebuilding the canonical five tabs.
-    const oldTutorItem = existingBottom.querySelector('a[href="ai-tutor.html"]');
-    if (oldTutorItem) oldTutorItem.href = 'community.html';
-    // Normalize stale/duplicate markup so no old AI Tutor tab can survive.
+    existingBottom.className = 'pn-bottom';
+    existingBottom.setAttribute('aria-label', 'Main navigation');
+    existingBottom.removeAttribute('target');
     existingBottom.innerHTML = BOTTOM.map(([h, t, ic]) =>
-      `<a href="${h}" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`
+      `<a href="${h}" target="_self" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`
     ).join('');
   }
   const bottom = (!wantBottom || existingBottom) ? '' : `
-    <nav class="pn-bottom" aria-label="Main">
-      ${BOTTOM.map(([h, t, ic]) => `<a href="${h}" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`).join('')}
+    <nav class="pn-bottom" aria-label="Main navigation">
+      ${BOTTOM.map(([h, t, ic]) => `<a href="${h}" target="_self" class="pn-item${act(h)}"${cp(h)}>${ic}<span>${t}</span></a>`).join('')}
     </nav>`;
 
   const hasLegacyDesktopMenu = !!(document.querySelector('.desktop-menu-toggle') && document.getElementById('siteMenu'));
@@ -266,30 +264,45 @@
     location.href = SUPPORT_FALLBACK;
   }
   async function logout() {
-    try { localStorage.removeItem('pcbt_snap'); } catch (_) {}   // same as home's log out
+    const client = window.PrimeAuth && window.PrimeAuth.client;
+    if (!client || !client.auth) {
+      console.error('[nav] shared PRIME Auth client is unavailable; refusing an incomplete logout.');
+      window.alert('Your session could not be verified. Please refresh and try again.');
+      return;
+    }
+    const button = $('pnLogoutBtn');
+    if (button) { button.disabled = true; button.textContent = 'Signing out…'; }
     try {
-      if (window.supabase) {
-        const db = (window.PrimeAuth && window.PrimeAuth.client) || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        await db.auth.signOut();
-      }
-    } catch (err) { console.error('[nav] sign out failed:', err); }
-    location.replace(`${LOGIN_PAGE}?mode=login`);
+      const result = await client.auth.signOut({ scope: 'local' });
+      if (result && result.error) throw result.error;
+      try { localStorage.removeItem('pcbt_snap'); } catch (_) {}
+      location.replace(`${LOGIN_PAGE}?mode=login`);
+    } catch (err) {
+      console.error('[nav] sign out failed:', err);
+      if (button) { button.disabled = false; button.textContent = 'Log out'; }
+      window.alert('Sign out failed. Your current session is still active. Please try again.');
+    }
   }
   [['pnSupportBtn', support], ['pnLogoutBtn', logout]]
     .forEach(([id, fn]) => { const n = $(id); if (n) n.addEventListener('click', fn); });
 
-  /* ---------- who is signed in (read from the saved session, no extra network call) ---------- */
-  try {
-    const raw = localStorage.getItem('sb-' + SUPABASE_URL.split('//')[1].split('.')[0] + '-auth-token');
-    const s = raw && JSON.parse(raw);
-    const u = s && (s.user || (s.currentSession && s.currentSession.user));
-    if (u) {
-      const m = u.user_metadata || {};
-      const name = m.full_name || m.name || (u.email ? u.email.split('@')[0] : 'Student');
+  /* ---------- profile identity from the one shared auth client ---------- */
+  (async function loadNavIdentity() {
+    try {
+      const client = window.PrimeAuth && window.PrimeAuth.client;
+      if (!client) return;
+      const initial = typeof window.PrimeAuth.waitForInitialSession === 'function'
+        ? await window.PrimeAuth.waitForInitialSession()
+        : null;
+      const session = initial && initial.session;
+      const user = session && session.user;
+      if (!user) return;
+      const meta = user.user_metadata || {};
+      const name = meta.full_name || meta.name || (user.email ? user.email.split('@')[0] : 'Student');
       const parts = name.trim().split(/\s+/).filter(Boolean);
       $('pnName').textContent = name;
-      $('pnSub').textContent = u.email || '';
+      $('pnSub').textContent = user.email || '';
       $('pnAvatar').textContent = ((parts[0] || '?')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
-    }
-  } catch (_) { /* leave defaults */ }
+    } catch (error) { console.warn('[nav] could not load signed-in identity:', error); }
+  })();
 })();
