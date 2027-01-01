@@ -13,6 +13,7 @@ async function authenticate(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) throw new HttpError(401, "Sign in to view academic courses.");
   const url = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+  if (url !== "https://ndwoatgzmrsvedvgbrpe.supabase.co") throw new HttpError(503, "Authentication is not configured for the current PRIME CBT project.");
   const publicKey = env.SUPABASE_AUTH_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   const response = await fetch(url + "/auth/v1/user", {
     headers: { apikey: publicKey, Authorization: "Bearer " + token },
