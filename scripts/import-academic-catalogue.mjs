@@ -177,4 +177,4 @@ try {
   await turso.close();
 }
 
-// Re-runnable additive import; this comment change triggers a fresh source-to-Turso parity pass.
+// Re-runnable additive import; refresh D1-to-Turso academic directory parity for course seeding.
