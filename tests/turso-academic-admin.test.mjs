@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const admin=await readFile(new URL('../api/admin.js',import.meta.url),'utf8');
+const page=await readFile(new URL('../admin/academic-content.html',import.meta.url),'utf8');
+const migration=await readFile(new URL('../turso/migrations/0004_academic_admin_audit.sql',import.meta.url),'utf8');
+
+test('Turso academic records are restricted to the main administrator session',()=>{
+  for(const action of ['turso_academic_records','turso_academic_save','turso_academic_publish_set']){
+    const start=admin.indexOf('async '+action+'(');
+    assert.notEqual(start,-1,action+' action exists');
+    const block=admin.slice(start,start+900);
+    assert.match(block,/requireAuth\(req\)/);
+    assert.match(block,/requireMain\(actor\)/);
+  }
+  assert.match(admin,/turso_academic_records','turso_academic_save','turso_academic_publish_set/);
+});
+
+test('Turso academic editor uses an allowlist and parameterized record values',()=>{
+  assert.match(admin,/const schemas=\{/);
+  assert.match(admin,/course_topics:\['course_id','title','description','sort_order','status','metadata_json'\]/);
+  assert.match(admin,/topic_subtopics:\['topic_id','title','description','sort_order','status'\]/);
+  assert.match(admin,/question_set_items:\['question_set_id','question_id','sort_order','marks'\]/);
+  assert.match(admin,/INSERT INTO academic_admin_audit/);
+  assert.match(admin,/client\.transaction\('write'\)/);
+});
+
+test('New courses, topics, subtopics, question sets and questions start in draft or inactive state',()=>{
+  assert.match(admin,/if\(table==='courses'&&!\('status'in values\)\)values\.status='inactive'/);
+  assert.match(admin,/if\(table==='course_topics'&&!\('status'in values\)\)values\.status='draft'/);
+  assert.match(admin,/if\(table==='topic_subtopics'&&!\('status'in values\)\)values\.status='draft'/);
+  assert.match(admin,/if\(table==='question_sets'&&!\('status'in values\)\)values\.status='draft'/);
+  assert.match(admin,/if\(table==='questions'&&!\('status'in values\)\)values\.status='draft'/);
+});
+
+test('Question-set publishing validates answer keys, options and same-course published topic',()=>{
+  assert.match(admin,/question set topic must be published in the same course/);
+  assert.match(admin,/Every question needs a verified correct answer before publishing/);
+  assert.match(admin,/at least two options and a matching answer key/);
+  assert.match(admin,/UPDATE questions SET status='published'/);
+  assert.match(admin,/UPDATE question_sets SET status='published',question_count=/);
+});
+
+test('Academic admin audit migration creates indexed immutable history records',()=>{
+  assert.match(migration,/CREATE TABLE IF NOT EXISTS academic_admin_audit/);
+  assert.match(migration,/idx_academic_admin_audit_record/);
+  assert.match(migration,/idx_academic_admin_audit_actor/);
+});
+
+test('Academic Content Manager exposes the Turso academic record workflows',()=>{
+  for(const type of ['courses','course_offerings','course_topics','topic_subtopics','question_sets','questions','question_options','course_materials','institutions','faculties','departments','programmes','academic_levels'])assert.ok(page.includes('value="'+type+'"'),type+' editor');
+  assert.match(page,/turso_academic_records/);
+  assert.match(page,/turso_academic_save/);
+  assert.match(page,/turso_academic_publish_set/);
+});
