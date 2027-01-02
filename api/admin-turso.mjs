@@ -139,7 +139,7 @@ async function writeCourse(db, method, params, body) {
     return response(result.rows || [], (result.rows || []).length);
   }
   if (method === 'DELETE') {
-    const deps = await db.execute({ sql:'SELECT (SELECT COUNT(*) FROM questions WHERE course_id=?) + (SELECT COUNT(*) FROM course_offerings WHERE course_id=?) AS total',args:[id,id] });
+    const deps = await db.execute({ sql:'SELECT (SELECT COUNT(*) FROM questions WHERE course_id=?) + (SELECT COUNT(*) FROM course_offerings WHERE course_id=?) + (SELECT COUNT(*) FROM course_topics WHERE course_id=?) + (SELECT COUNT(*) FROM question_sets WHERE course_id=?) + (SELECT COUNT(*) FROM course_prerequisites WHERE course_id=? OR prerequisite_course_id=?) AS total',args:[id,id,id,id,id,id] });
     if (Number(deps.rows?.[0]?.total || 0) > 0) fail(409, 'This course has offerings or questions. Archive it instead of deleting it.');
     await db.execute({ sql:'DELETE FROM courses WHERE id=?',args:[id] });
     return response([],0);
