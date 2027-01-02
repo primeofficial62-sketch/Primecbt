@@ -16,7 +16,8 @@ test("Admin institution and level screens write canonical D1 rows with required 
   assert.match(html, /table: 'departments'/);
   assert.match(html, /table: 'academic_levels'/);
   assert.match(html, /beforeSave: function \(d, existing\) \{ d\.id = existing && existing\.id \? existing\.id : \(d\.id \|\| crypto\.randomUUID\(\)\); \}/);
-  assert.match(html, /This institution still has/);\n  assert.match(html, /programme record\\(s\\)/);
+  assert.match(html, /This institution still has/);
+  assert.match(html, /programme record\(s\)/);
   assert.match(d1, /institutions: \['id','name','slug','status'/);
   assert.match(d1, /faculties: \['id','institution_id','name','slug'/);
   assert.match(d1, /departments: \['id','institution_id','faculty_id','name','slug'/);
