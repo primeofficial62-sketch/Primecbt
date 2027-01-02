@@ -30,9 +30,10 @@ test("national course catalogue audit requires official course-level evidence, n
 test("R2 course mapping workflow cannot run automatically or write without explicit gates", async () => {
   const workflow = await read(".github/workflows/map-r2-course-materials.yml");
   const script = await read("scripts/map-r2-course-materials.mjs");
-  assert.match(workflow, /workflow_dispatch/);
-  assert.match(workflow, /apply:\s*false/);
-  assert.match(workflow, /PRIME_CBT_ALLOW_R2_COURSE_LINK_WRITES/);
-  assert.doesNotMatch(workflow, /workflow_run:|branches:\s*\n\s*- main/);
-  assert.match(script, /APPLY_R2_COURSE_LINKS/);
+  assert.ok(workflow.includes("workflow_dispatch:"));
+  assert.ok(workflow.includes('default: "false"'));
+  assert.ok(workflow.includes("PRIME_CBT_ALLOW_R2_COURSE_LINK_WRITES"));
+  assert.ok(!workflow.includes("workflow_run:"));
+  assert.ok(!workflow.includes("push:"));
+  assert.ok(script.includes("APPLY_R2_COURSE_LINKS"));
 });

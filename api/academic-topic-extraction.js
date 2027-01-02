@@ -46,10 +46,10 @@ module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToke
   if (!String(tursoUrl || '').startsWith('libsql://') || !tursoToken) throw new Error('Turso academic database is not configured.');
   const { createClient } = await import('@libsql/client/web');
   const client = createClient({ url: tursoUrl, authToken: tursoToken });
-  const summary = { processed: 0, created_topics: 0, created_subtopics: 0, would_create_topics: 0, would_create_subtopics: 0, dry_run: !!dryRun, existing_skipped: 0, needs_ocr: 0, failed: [], next_offset: null, done: false };
+  const summary = { processed: 0, created_topics: 0, created_subtopics: 0, would_create_topics: 0, would_create_subtopics: 0, dry_run: !!dryRun, preview: [], existing_skipped: 0, needs_ocr: 0, failed: [], next_offset: null, done: false };
   try {
     const materials = await client.execute({
-      sql: "SELECT id,course_id,title,storage_key,source_etag FROM course_materials WHERE status='pending_review' AND course_id IS NOT NULL AND storage_key LIKE 'course-materials/%.pdf' ORDER BY id LIMIT ? OFFSET ?",
+      sql: "SELECT m.id,m.course_id,c.course_code,m.title,m.storage_key,m.source_etag FROM course_materials m JOIN courses c ON c.id=m.course_id WHERE m.status='pending_review' AND m.course_id IS NOT NULL AND m.storage_key LIKE 'course-materials/%.pdf' ORDER BY m.id LIMIT ? OFFSET ?",
       args: [Math.max(1, Math.min(Number(limit) || 3, 5)), Math.max(0, Number(offset) || 0)]
     });
     const rows = materials.rows.map(row => Object.fromEntries(Object.entries(row)));
@@ -106,6 +106,7 @@ module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToke
           }
           if (dryRun && !topic.id) {
             summary.would_create_subtopics += candidate.subtopics.length;
+            summary.preview.push({ course_code: String(material.course_code || ''), material_id: String(material.id), storage_key: String(material.storage_key), source_etag: String(material.source_etag || ''), topic_title: candidate.title, topic_evidence: candidate.evidence, subtopics: candidate.subtopics.map(sub => ({ title: sub.title, evidence: sub.evidence, order: sub.order })) });
             continue;
           }
           const existingSubs = await client.execute({ sql: 'SELECT title FROM topic_subtopics WHERE topic_id=?', args: [topic.id] });
@@ -117,6 +118,12 @@ module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToke
             if (dryRun) {
               summary.would_create_subtopics++;
               subTitles.add(sub.title.toLowerCase());
+              let previewTopic = summary.preview.find(item => item.material_id === String(material.id) && item.topic_title.toLowerCase() === candidate.title.toLowerCase());
+              if (!previewTopic) {
+                previewTopic = { course_code: String(material.course_code || ''), material_id: String(material.id), storage_key: String(material.storage_key), source_etag: String(material.source_etag || ''), topic_title: candidate.title, topic_evidence: candidate.evidence, subtopics: [] };
+                summary.preview.push(previewTopic);
+              }
+              previewTopic.subtopics.push({ title: sub.title, evidence: sub.evidence, order: sub.order });
               continue;
             }
             await client.execute({

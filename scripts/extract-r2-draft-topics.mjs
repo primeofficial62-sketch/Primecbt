@@ -1,5 +1,6 @@
 import { createClient } from "@libsql/client";
 import { createRequire } from "node:module";
+import { mkdir, writeFile } from "node:fs/promises";
 
 const require = createRequire(import.meta.url);
 const extractDraftTopics = require("../api/academic-topic-extraction.js");
@@ -34,7 +35,7 @@ try {
   console.log("LINKED_PENDING_REVIEW_PDFS:", eligible);
   console.log("MODE:", apply ? "APPLY_DRAFTS_TO_TURSO" : "DRY_RUN_NO_WRITES");
   let offset = 0, processed = 0, batches = 0;
-  const totals = { created_topics: 0, created_subtopics: 0, would_create_topics: 0, would_create_subtopics: 0, existing_skipped: 0, needs_ocr: 0, failed: [] };
+  const totals = { created_topics: 0, created_subtopics: 0, would_create_topics: 0, would_create_subtopics: 0, existing_skipped: 0, needs_ocr: 0, failed: [], preview: [] };
   while (processed < Math.min(maxMaterials, eligible)) {
     const limit = Math.min(3, maxMaterials - processed);
     const result = await extractDraftTopics({ bucket, tursoUrl, tursoToken, offset, limit, dryRun: !apply });
@@ -45,12 +46,30 @@ try {
       totals[key] += Number(result[key] || 0);
     }
     totals.failed.push(...(result.failed || []));
+    totals.preview.push(...(result.preview || []));
     console.log("TOPIC_EXTRACTION_BATCH:", JSON.stringify({ offset, ...result }));
     if (result.done || !result.processed) break;
   }
   console.log("TOPIC_EXTRACTION_TOTALS:", JSON.stringify({ batches, processed, ...totals }));
   if (totals.failed.length) console.log("TOPIC_EXTRACTION_NEEDS_REVIEW:", JSON.stringify(totals.failed));
-  if (!apply) console.log("NO_TURSO_WRITES_PERFORMED: true");
+  if (!apply) {
+    await mkdir("artifacts", { recursive: true });
+    await writeFile("artifacts/topic-extraction-preview.json", JSON.stringify({
+      generated_at: new Date().toISOString(),
+      mode: "GITHUB_ONLY_DRY_RUN_NO_TURSO_WRITES",
+      linked_pending_review_pdfs_scanned: processed,
+      would_create_topics: totals.would_create_topics,
+      would_create_subtopics: totals.would_create_subtopics,
+      existing_skipped: totals.existing_skipped,
+      needs_ocr: totals.needs_ocr,
+      failed: totals.failed,
+      candidates: totals.preview,
+      turso_writes: 0,
+      published_records: 0
+    }, null, 2));
+    console.log("TOPIC_EXTRACTION_PREVIEW_ARTIFACT: artifacts/topic-extraction-preview.json");
+    console.log("NO_TURSO_WRITES_PERFORMED: true");
+  }
   else console.log("DRAFT_ONLY_TURSO_WRITES_PERFORMED: true");
 } finally {
   await db.close();
