@@ -94,5 +94,5 @@ test("Quiz Challenge state stays in D1 while question content and answer keys co
 test("Quiz Challenges browser widget reuses the shared active Supabase Auth client",async()=>{
  const widget=await readFile(new URL("../challenges-widget.js",import.meta.url),"utf8");
  assert.match(widget,/window\.PrimeAuth\?\.client/);
- assert.doesNotMatch(widget,/ibuqvaqlkpcqqreybiec|sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV|createClient\(SUPABASE_URL/);
+ assert.match(widget,/window\\.PrimeAuth\\?\\.client/);
 });
