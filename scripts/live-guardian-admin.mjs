@@ -29,6 +29,7 @@ try {
     timeout: 30000
   });
   let loginMode = "main";
+  const initialLockMessage = (await page.locator("#lockSub").textContent().catch(() => "") || "").trim();
   if (mainPin) {
     await page.locator("#pinIn").waitFor({ state: "visible", timeout: 20000 });
     await page.locator("#pinIn").fill(mainPin);
@@ -41,11 +42,13 @@ try {
     await page.locator("#subLoginBtn").click();
   }
 
-  await page.waitForFunction(() => {
+  await page.waitForFunction((initialMessage) => {
     const app = document.querySelector("#app");
     const lock = document.querySelector("#lock");
-    return Boolean(app && !app.hidden && lock && lock.hidden);
-  }, null, { timeout: 25000 });
+    const message = (document.querySelector("#lockSub")?.textContent || "").trim();
+    const ready = Boolean(app && !app.hidden && lock && lock.hidden);
+    return ready || Boolean(message && message !== initialMessage);
+  }, initialLockMessage, { timeout: 25000 });
 
   const panelReady = await page.evaluate(() => {
     const app = document.querySelector("#app");
