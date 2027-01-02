@@ -584,8 +584,6 @@ async function init(){
   session=x.data?.session||null;
   if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}
   user=session.user;learnResourcesAllowed=true;
-  // Show the full R2 PDF catalogue independently of course lookup.
-  await loadGeneralPdfMaterials();
   // Keep the level selector immediate; course PDFs load only after a course is opened.
   // Premium lesson tools remain hidden until their entitlement API is migrated to D1.
   $('learnSummaryToolPanel').hidden=true;$('learnFlashcardToolPanel').hidden=true;
