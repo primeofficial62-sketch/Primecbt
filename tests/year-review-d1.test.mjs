@@ -6,7 +6,7 @@ import { handleYearReview } from "../src/handlers/year-review.mjs";
 const userId="00000000-0000-4000-8000-000000000001";
 function envMock(){
  const queries=[];
- return {queries,DB:{prepare(sql){return{bind(...args){return{async first(){queries.push({sql,args});if(sql.includes("FROM prime_year_review_editions"))return{review_year:2026,status:"published",admin_message:"A year of progress",published_at:"2027-01-01T00:00:00Z"};if(sql.includes("FROM prime_year_review_snapshots"))return{payload_json:JSON.stringify({year:2026,name:"Student",tests_completed:4}),viewed_at:null,dismissed_at:null};if(sql.includes("FROM prime_student_award_visibility"))return{allow_public_recognition:0};return null;},async run(){queries.push({sql,args});return{success:true};}};}};}};}
+ return {queries,SUPABASE_AUTH_PUBLISHABLE_KEY:"sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y",DB:{prepare(sql){return{bind(...args){return{async first(){queries.push({sql,args});if(sql.includes("FROM prime_year_review_editions"))return{review_year:2026,status:"published",admin_message:"A year of progress",published_at:"2027-01-01T00:00:00Z"};if(sql.includes("FROM prime_year_review_snapshots"))return{payload_json:JSON.stringify({year:2026,name:"Student",tests_completed:4}),viewed_at:null,dismissed_at:null};if(sql.includes("FROM prime_student_award_visibility"))return{allow_public_recognition:0};return null;},async run(){queries.push({sql,args});return{success:true};}};}};}};}
 async function withAuth(fn){
  const original=globalThis.fetch;
  globalThis.fetch=async url=>{assert.equal(String(url),"https://ndwoatgzmrsvedvgbrpe.supabase.co/auth/v1/user");return new Response(JSON.stringify({id:userId,email:"student@example.com",user_metadata:{name:"Student"}}),{status:200});};
