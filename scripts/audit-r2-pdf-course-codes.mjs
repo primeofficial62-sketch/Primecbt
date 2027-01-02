@@ -96,7 +96,9 @@ for (const object of unique.values()) {
       etag: object.etag || null,
       size_bytes: Number(object.size || 0),
       parsed_pages: Number(data.numpages || 0),
-      candidates
+      candidates,
+      // Bounded text excerpts are used only to manually classify still-unassigned PDFs.
+      text_preview: text.slice(0, 12000)
     });
     parsed++;
   } catch (error) {
