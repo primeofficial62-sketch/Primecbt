@@ -84,9 +84,18 @@ test("admin adapter exposes existing operational cutover tables without inventin
 test("admin operational sections map to additive D1 tables while Paystack records stay outside this adapter", async () => {
   const source = await readFile(new URL("../api/admin-d1.js", import.meta.url), "utf8");
   for (const table of [
-    "achievements","discussion_posts","discussion_replies","connect_live_classes","connect_campus_events",
+    "achievements","discussion_posts","discussion_replies","connect_live_classes","connect_campus_events","pro_waitlist",
     "community_categories","community_opportunity_sources","community_rejected_items",
     "support_tickets","reviews","pro_packages","site_settings"
   ]) assert.ok(source.includes("  " + table + ": ["), table);
   assert.doesNotMatch(source, /^  pro_payments: \[/m);
+});
+
+
+test("admin Supabase access is restricted to Auth and Paystack ledger tables", async () => {
+  const source = await readFile(new URL("../api/admin.js", import.meta.url), "utf8");
+  assert.match(source, /const authPath = String\(path \|\| ''\)\.startsWith\('\/auth\/v1\/'\)/);
+  assert.match(source, /const paymentPath = \/\^\\\/rest\\\/v1\\\//);
+  assert.match(source, /pro_payments\|payment_refunds\|payment_webhook_events/);
+  assert.match(source, /if \(!authPath && !paymentPath\)/);
 });
