@@ -26,6 +26,7 @@ test("national course catalogue audit requires official course-level evidence, n
   assert.match(script, /official_programme_scope/);
   assert.match(script, /placeholder_course_titles/);
   assert.match(script, /national_course_catalogue_complete/);
+  for (const check of ["duplicate_institution_ids","courses_with_unknown_institution","courses_missing_code_or_title","duplicate_course_codes_within_institution","course_metadata_parse_errors","official_level_code_valid","active_unverified_course_rows"]) assert.match(script, new RegExp(check));
   assert.match(script, /GITHUB_BACKUP_SNAPSHOT_AUDIT_NO_DATABASE_WRITES/);
 });
 

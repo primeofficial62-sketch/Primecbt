@@ -98,6 +98,13 @@ try {
   await mkdir("artifacts", { recursive: true });
   await writeFile(outputPath, JSON.stringify(summary, null, 2));
   console.log("R2_MATERIAL_REVIEW_PLAN:", outputPath);
+  console.log("MANUAL_REVIEW_DETAIL:", JSON.stringify(documents
+    .filter(item => item.decision !== "single_course_candidate")
+    .map(item => ({
+      material_id: item.material_id, r2_key: item.r2_key, filename: item.filename,
+      decision: item.decision, reason: item.reason, unresolved_codes: item.unresolved_codes || [],
+      evidence: item.evidence || [], text_preview: item.text_preview || ""
+    }))));
   console.log("R2_MATERIAL_REVIEW_SUMMARY:", JSON.stringify({
     unlinked_pending_review_rows: summary.unlinked_pending_review_rows,
     fresh_r2_evidence_documents: summary.fresh_r2_evidence_documents,

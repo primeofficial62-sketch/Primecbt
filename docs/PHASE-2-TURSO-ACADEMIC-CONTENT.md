@@ -59,7 +59,7 @@ These sources are historical snapshots (the calendar is 2019–2022 and OpenCour
 
 The 377-institution directory is not a 377-institution course catalogue. The committed academic snapshot contains 174 course rows associated with FUNAAB; it does not establish official course lists for all 377 institutions. Course titles, programme/department relationships, level and semester assignments must be backed by institution-published sources. Placeholder course titles and unsupported mappings remain inactive/pending review.
 
-The latest coverage report found course rows for only **1 of 377 institutions**; **376 institutions have no course catalogue** in the committed snapshot. Of the 174 FUNAAB course rows, only 10 have verified official-scope source evidence, 101 have placeholder titles, and 164 lack official level or programme-scope evidence. No institution currently has a fully verified course catalogue.
+The latest coverage report found course rows for only **1 of 377 institutions**; **376 institutions have no course catalogue** in the committed snapshot. Of the 174 FUNAAB course rows, only 10 have verified official-scope source evidence, 101 have placeholder titles, and 164 lack official level or programme-scope evidence. No institution currently has a fully verified course catalogue. The coverage validator also rejects duplicate institution IDs, course rows linked to unknown institutions, duplicate course codes within an institution, missing course codes/titles, malformed metadata, invalid undergraduate level codes and active courses without complete official evidence.
 
 The national coverage audit emits an institution-by-institution report showing:
 - institutions with any course rows versus institutions without a course catalogue;
