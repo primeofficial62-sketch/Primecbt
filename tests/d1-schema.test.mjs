@@ -11,6 +11,7 @@ const connectMigration = await readFile(new URL('../migrations/0027_prime_connec
 const connectSafetyMigration = await readFile(new URL('../migrations/0028_prime_connect_safety_and_collaboration.sql', import.meta.url), 'utf8');
 const operationalCutoverMigration = await readFile(new URL('../migrations/0032_operational_cutover_tables.sql', import.meta.url), 'utf8');
 const adminSectionsMigration = await readFile(new URL('../migrations/0033_admin_section_operational_tables.sql', import.meta.url), 'utf8');
+const growthAdminMigration = await readFile(new URL('../migrations/0034_growth_admin_d1.sql', import.meta.url), 'utf8');
 const tursoOwnership = await readFile(new URL('../turso/README.md', import.meta.url), 'utf8');
 
 test('D1 migration creates the agreed application data domains', () => {
@@ -117,4 +118,12 @@ test('admin section migration adds operational metadata tables without moving ac
   assert.doesNotMatch(adminSectionsMigration, /DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE/i);
   const withoutDefaultSettingsSeed = adminSectionsMigration.replace(/INSERT OR IGNORE INTO site_settings\(id,maintenance_mode,message,allowed_emails\) VALUES\(1,0,'','\[\]'\);/g, '');
   assert.doesNotMatch(withoutDefaultSettingsSeed, /INSERT INTO|UPDATE [a-z_]+ SET/i);
+});
+
+
+test('Growth admin migration adds only check-in award and audit support tables', () => {
+  assert.ok(growthAdminMigration.includes('CREATE TABLE IF NOT EXISTS daily_checkin_reward_awards'));
+  assert.ok(growthAdminMigration.includes('CREATE TABLE IF NOT EXISTS growth_admin_audit'));
+  assert.ok(growthAdminMigration.includes('REFERENCES student_profiles(auth_user_id)'));
+  assert.doesNotMatch(growthAdminMigration, /DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE/i);
 });
