@@ -336,24 +336,43 @@ async function enrichThumbnails(items) {
   });
   await Promise.all(workers);
 }
-async function saveItems(env, items) {
-  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
-  if (!items.length) return { inserted: 0, updated: 0, skipped: 0 };
-  // One database round-trip handles source deduplication, enrichment and inserts.
-  const response = await fetch(base + "/rest/v1/rpc/prime_community_sync_upsert", {
-    method: "POST",
-    headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_items: items }),
-    signal: AbortSignal.timeout(20000)
-  });
-  if (!response.ok) throw new Error("Could not save Community feed batch (" + response.status + "): " + (await response.text()).slice(0, 500));
-  const result = await response.json();
+export async function saveCommunityNewsItems(env, items) {
+  if(!env.DB||typeof env.DB.prepare!=="function"||typeof env.DB.batch!=="function")throw new Error("D1 Community storage is not configured.");
+  if(!items.length)return {inserted:0,updated:0,skipped:0};
+  const prepared=[];
+  for(let offset=0;offset<items.length;offset+=100){
+    const batch=items.slice(offset,offset+100);
+    const placeholders=batch.map(()=>"?").join(",");
+    const existingRows=await env.DB.prepare("SELECT source_url FROM connect_campus_posts WHERE source_url IN ("+placeholders+")")
+      .bind(...batch.map(item=>String(item.sourceUrl))).all();
+    const existing=new Set((existingRows.results||[]).map(row=>String(row.source_url)));
+    for(const item of batch){
+      const sourceUrl=String(item.sourceUrl||"");
+      if(!sourceUrl)continue;
+      const expired=item.opportunityStatus==="expired";
+      const wasExisting=existing.has(sourceUrl);
+      if(expired&&!wasExisting){prepared.push({skipped:true});continue;}
+      const tags=Array.isArray(item.tags)?item.tags:[];
+      const createdAt=Number.isFinite(Date.parse(item.publishedAt||""))?new Date(item.publishedAt).toISOString():new Date().toISOString();
+      prepared.push({statement:env.DB.prepare(
+        "INSERT INTO connect_campus_posts (id,title,body,full_content,application_steps_json,application_url,image_url,category,created_by,audience_scope,source_tag,content_tags_json,is_published,source_url,application_deadline,opportunity_status,source_verified,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(source_url) DO UPDATE SET title=excluded.title,body=excluded.body,full_content=excluded.full_content,application_steps_json=excluded.application_steps_json,application_url=excluded.application_url,image_url=excluded.image_url,category=excluded.category,source_tag=excluded.source_tag,content_tags_json=excluded.content_tags_json,is_published=excluded.is_published,application_deadline=excluded.application_deadline,opportunity_status=excluded.opportunity_status,source_verified=excluded.source_verified,updated_at=excluded.updated_at"
+      ).bind(
+        crypto.randomUUID(),String(item.title||"").slice(0,240),String(item.description||"").slice(0,3000),
+        item.fullContent?String(item.fullContent).slice(0,14000):null,
+        JSON.stringify(Array.isArray(item.applicationSteps)?item.applicationSteps.slice(0,10):[]),
+        item.applicationUrl||null,item.imageUrl||null,String(item.category||"Education News").slice(0,80),
+        "PRIME CBT • Automatic update","global",String(item.sourceName||"").slice(0,120),
+        JSON.stringify(tags.slice(0,20)),1,sourceUrl,item.applicationDeadline||null,item.opportunityStatus||null,
+        item.sourceTier==="official"?1:0,createdAt,new Date().toISOString()
+      ),wasExisting});
+    }
+  }
+  const statements=prepared.filter(item=>item.statement).map(item=>item.statement);
+  for(let offset=0;offset<statements.length;offset+=50)await env.DB.batch(statements.slice(offset,offset+50));
   return {
-    inserted: Number(result?.inserted) || 0,
-    updated: Number(result?.updated) || 0,
-    skipped: Number(result?.skipped) || 0
+    inserted:prepared.filter(item=>item.statement&&!item.wasExisting).length,
+    updated:prepared.filter(item=>item.statement&&item.wasExisting).length,
+    skipped:prepared.filter(item=>item.skipped).length
   };
 }
 
@@ -407,7 +426,7 @@ export async function runCommunityNewsSync(env) {
   const canonical = [...new Map(unique.filter(item => !item.rejectedByContentPolicy).map(item => [item.sourceUrl, item])).values()]
     .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MAX_TOTAL_ITEMS);
-  const saved = canonical.length ? await saveItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };
+  const saved = canonical.length ? await saveCommunityNewsItems(env, canonical) : { inserted: 0, updated: 0, skipped: 0 };
   const result = { sources: activeFeeds.length, sourceBatch: sourceBatch + 1, sourceBatches: 2, refreshIntervalMinutes: 10, registeredSources: FEEDS.length, referenceDirectorySources: SOURCE_DIRECTORY.length, collected: canonical.length, withThumbnails: canonical.filter(item => item.imageUrl).length, ...saved, failedSources: failures.length, failures };
   console.log("[community-news] completed scheduled cycle:", JSON.stringify({ at: new Date().toISOString(), ...result }));
   return result;
@@ -415,49 +434,26 @@ export async function runCommunityNewsSync(env) {
 
 
 export async function startCommunityNewsSyncRun(env, startedAt) {
-  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) return null;
+  if(!env.DB||typeof env.DB.prepare!=="function")return null;
+  const id=crypto.randomUUID();
   try {
-    const response = await fetch(base + "/rest/v1/community_news_sync_runs", {
-      method: "POST",
-      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
-      body: JSON.stringify({ started_at: startedAt, status: "running" })
-    });
-    if (!response.ok) throw new Error("sync run start log HTTP " + response.status);
-    const rows = await response.json();
-    return rows[0]?.id ?? null;
-  } catch (error) {
-    console.error("[community-news] could not start sync monitor row:", error?.message || String(error));
+    await env.DB.prepare("INSERT INTO community_news_sync_runs (id,started_at,status) VALUES (?,?, 'running')")
+      .bind(id,startedAt||new Date().toISOString()).run();
+    return id;
+  } catch(error) {
+    console.error("[community-news] could not start D1 sync monitor row:",error?.message||String(error));
     return null;
   }
 }
-export async function finishCommunityNewsSyncRun(env, runId, result, error) {
-  if (!runId) return;
-  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) return;
-  const failedSources = result?.failures || [];
-  const payload = {
-    finished_at: new Date().toISOString(),
-    status: error ? "failed" : failedSources.length ? "partial" : "success",
-    sources_checked: result?.sources || 0,
-    registered_sources: result?.registeredSources || 0,
-    collected: result?.collected || 0,
-    inserted: result?.inserted || 0,
-    skipped: result?.skipped || 0,
-    failed_sources: failedSources,
-    error_message: error ? String(error?.message || error).slice(0, 1000) : null
-  };
+export async function finishCommunityNewsSyncRun(env,runId,result,error) {
+  if(!runId||!env.DB||typeof env.DB.prepare!=="function")return;
+  const failedSources=result?.failures||[];
+  const status=error?"failed":failedSources.length?"partial":"success";
   try {
-    const response = await fetch(base + "/rest/v1/community_news_sync_runs?id=eq." + encodeURIComponent(runId), {
-      method: "PATCH",
-      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify(payload)
-    });
-    if (!response.ok) throw new Error("sync run finish log HTTP " + response.status);
-  } catch (logError) {
-    console.error("[community-news] could not finish sync monitor row:", logError?.message || String(logError));
+    await env.DB.prepare("UPDATE community_news_sync_runs SET finished_at=?,status=?,sources_checked=?,registered_sources=?,collected=?,inserted=?,skipped=?,failed_sources_json=?,error_message=? WHERE id=?")
+      .bind(new Date().toISOString(),status,Number(result?.sources)||0,Number(result?.registeredSources)||0,Number(result?.collected)||0,Number(result?.inserted)||0,Number(result?.skipped)||0,JSON.stringify(failedSources),error?String(error?.message||error).slice(0,1000):null,runId).run();
+  } catch(logError) {
+    console.error("[community-news] could not finish D1 sync monitor row:",logError?.message||String(logError));
   }
 }
 
