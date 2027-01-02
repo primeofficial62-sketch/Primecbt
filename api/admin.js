@@ -1164,7 +1164,7 @@ async function askGroqUnqueued(prompt, customBody, requestSignal, diagnosticCont
       }
       if (response.status === 429 && /tokens per minute|\\bTPM\\b/i.test(groqErrorMessage)) {
         const retryHeader = Number(response.headers.get('retry-after') || 0);
-        const retryText = groqErrorMessage.match(/try again in\\s+(\d+(?:\.\d+)?)\\s*s/i);
+        const retryText = groqErrorMessage.match(/try again in\s+(\d+(?:\.\d+)?)\s*s/i);
         const resetText = String(response.headers.get('x-ratelimit-reset-tokens') || '').match(/([\d.]+)s?/i);
         const retrySeconds = Math.max(1, retryHeader, retryText ? Number(retryText[1]) : 0, resetText ? Number(resetText[1]) : 0);
         groqCooldownUntil = Math.max(groqCooldownUntil, Date.now() + Math.min(30, retrySeconds) * 1000);
@@ -1638,7 +1638,7 @@ async function ocrPiece(bytes, mime) {
     generationConfig: { temperature: 0, maxOutputTokens: 24000 }
   };
   const transcript = String(await askGemini('', body, { pdfOcr: true }) || '').trim();
-  const readable = transcript.replace(/\\s+/g, '').replace(/[^\\p{L}\\p{N}]/gu, '');
+  const readable = transcript.replace(/\s+/g, '').replace(/[^\\p{L}\\p{N}]/gu, '');
   if (readable.length < 20) {
     throw new HttpError(502, 'Gemini vision returned no usable OCR text for this scanned PDF page group. Check the Gemini vision model quota/access or upload a clearer scan.');
   }
@@ -1785,7 +1785,7 @@ async function loadMaterialTextUncached(mat, fallback) {
   if (mat && mat.id && sourceSignature) {
     try {
       const rows = (await sb('/rest/v1/material_processing_cache?material_id=eq.' + enc(mat.id) + '&select=source_signature,extracted_text&limit=1')).data || [];
-      if (rows[0] && rows[0].source_signature === sourceSignature && String(rows[0].extracted_text || '').replace(/\\s+/g, '').length >= 80) {
+      if (rows[0] && rows[0].source_signature === sourceSignature && String(rows[0].extracted_text || '').replace(/\s+/g, '').length >= 80) {
         const durableText = String(rows[0].extracted_text).slice(0, MAX_TEXT);
         materialTextCache.set(cacheKey, { at: Date.now(), text: durableText });
         return durableText;
@@ -3802,7 +3802,7 @@ async function processPastQuestionImportJobs(limit) {
       const course = ((await sb('/rest/v1/courses?id=eq.'+enc(job.course_id)+'&select=id,title,code&limit=1')).data||[])[0];
       if (!course) throw new Error('The selected course no longer exists.');
       const sourceText = String(await withStageTimeout(loadMaterialText(material),120000,'past-question PDF extraction')||'').slice(0,MAX_TEXT);
-      if (sourceText.replace(/\\s/g,'').length < 100) throw new Error('Not enough readable question text was extracted. A clearer PDF or scan is required.');
+      if (sourceText.replace(/\s/g,'').length < 100) throw new Error('Not enough readable question text was extracted. A clearer PDF or scan is required.');
       const chunks = splitText(sourceText,Math.max(1,Math.ceil(sourceText.length/6500)));
       const totalChunks = chunks.length;
       let nextChunk = Math.min(totalChunks,Math.max(0,Number(job.next_chunk)||0));
@@ -4869,7 +4869,7 @@ const actions = {
     if (message.length > 1000) throw new HttpError(400, 'The maintenance message must be 1,000 characters or fewer.');
     if (!Array.isArray(b.p_emails) || b.p_emails.length > 100) throw new HttpError(400, 'Enter no more than 100 allowed email addresses.');
     const emails = Array.from(new Set(b.p_emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean)));
-    if (emails.some(function (email) { return email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email); })) {
+    if (emails.some(function (email) { return email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) {
       throw new HttpError(400, 'One or more allowed email addresses are invalid.');
     }
     const db = req.workerEnv && req.workerEnv.DB;
@@ -6790,24 +6790,24 @@ const actions = {
     const byCode={},byTitle={},codeMatchers=[];
     function courseKey(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
     function addIndex(index,key,course){if(!key)return;(index[key]||(index[key]=[])).push(course);}
-    courses.forEach(function(course){addIndex(byCode,courseKey(course.code),course);addIndex(byTitle,normText(course.title),course);const parts=String(course.code||'').trim().split(/[^A-Za-z0-9]+/).filter(Boolean);if(parts.length){const pattern=parts.join('[\\s._/-]*');codeMatchers.push({course:course,regex:new RegExp('(^|[^A-Za-z0-9])('+pattern+')(?![A-Za-z0-9])','i')});}});
+    courses.forEach(function(course){addIndex(byCode,courseKey(course.code),course);addIndex(byTitle,normText(course.title),course);const parts=String(course.code||'').trim().split(/[^A-Za-z0-9]+/).filter(Boolean);if(parts.length){const pattern=parts.join('[\s._/-]*');codeMatchers.push({course:course,regex:new RegExp('(^|[^A-Za-z0-9])('+pattern+')(?![A-Za-z0-9])','i')});}});
     const groups=[],unmatched=[];let current=null;
     function startGroup(course,code){current={code:String(code||course&&course.code||'').trim()||'Unlabelled course',topics:[],course:course||null};groups.push(current);}
     for(const raw of source.split(/\\r?\\n/)){
-      let line=raw.replace(/^\\s*(?:[-*•]|\\d+[.)])\\s*/,'').replace(/\\s+/g,' ').trim();
-      if(!line||/^page\\s+\\d+(?:\\s+of\\s+\\d+)?$/i.test(line)||/^course\\s*title\\s*:/i.test(line))continue;
-      const explicit=line.match(/^(?:course(?:\\s*code)?|subject)\\s*[:#-]\\s*/i);const candidate=explicit?line.slice(explicit[0].length).trim():line;
+      let line=raw.replace(/^\s*(?:[-*•]|\\d+[.)])\s*/,'').replace(/\s+/g,' ').trim();
+      if(!line||/^page\s+\\d+(?:\s+of\s+\\d+)?$/i.test(line)||/^course\s*title\s*:/i.test(line))continue;
+      const explicit=line.match(/^(?:course(?:\s*code)?|subject)\s*[:#-]\s*/i);const candidate=explicit?line.slice(explicit[0].length).trim():line;
       const exactTitle=byTitle[normText(candidate)]||byTitle[normText(line)]||[];if(exactTitle.length){if(exactTitle.length===1)startGroup(exactTitle[0],exactTitle[0].code||exactTitle[0].title);else{current={code:candidate,topics:[],course:null,titleMatches:exactTitle};groups.push(current);}continue;}
       let found=null;for(const item of codeMatchers){const match=item.regex.exec(candidate);if(match&&(explicit||match.index===0||candidate.slice(0,match.index).trim().length===0)){found={course:item.course,match:match};break;}}
       if(found){startGroup(found.course,found.course.code||found.match[2]);
         // Course code and course title may share a PDF line. The remainder is metadata, not a topic.
         continue;}
-      const generic=candidate.match(/^([A-Za-z][A-Za-z0-9&/._ -]{0,24}?\\s*\\d{2,4}[A-Za-z]?)\\b(?:\\s*[:|—–-].*)?$/);if(generic&&/\\d/.test(generic[1])){startGroup(null,generic[1].trim().replace(/\\s+/g,' '));continue;}
+      const generic=candidate.match(/^([A-Za-z][A-Za-z0-9&/._ -]{0,24}?\s*\\d{2,4}[A-Za-z]?)\\b(?:\s*[:|—–-].*)?$/);if(generic&&/\\d/.test(generic[1])){startGroup(null,generic[1].trim().replace(/\s+/g,' '));continue;}
       if(current)current.topics.push(line);else unmatched.push(line);
     }
     const output=[];
     for(const group of groups){const matches=group.titleMatches||byCode[courseKey(group.code)]||[];const matchedCourse=group.course||(matches.length===1?matches[0]:null);const seen={},titles=[];
-      group.topics.forEach(function(topic){const title=String(topic||'').replace(/^\\s*(?:[-*•]|\\d+[.)])\\s*/,'').trim(),key=normQ(title);if(title.length>2&&title.length<=180&&!seen[key]){seen[key]=1;titles.push(title);}});
+      group.topics.forEach(function(topic){const title=String(topic||'').replace(/^\s*(?:[-*•]|\\d+[.)])\s*/,'').trim(),key=normQ(title);if(title.length>2&&title.length<=180&&!seen[key]){seen[key]=1;titles.push(title);}});
       const existing=matchedCourse?await db.prepare('SELECT title FROM course_syllabus_topics WHERE course_id = ? LIMIT 5000').bind(matchedCourse.id).all():{results:[]};const known=new Set((existing.results||[]).map(function(topic){return normQ(topic.title);}));
       output.push({code:group.code,course:matchedCourse?{id:matchedCourse.id,title:matchedCourse.title,code:matchedCourse.code}:null,ambiguous:matches.length>1?matches.map(function(course){return{id:course.id,title:course.title,code:course.code};}):[],unknown:matches.length===0,topics:titles.map(function(title){return{title:title,duplicate:known.has(normQ(title))};})});}
     return {groups:output,unmatched:unmatched,total_topics:output.reduce(function(total,group){return total+group.topics.length;},0)};
