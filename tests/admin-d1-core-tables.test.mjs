@@ -30,11 +30,12 @@ test("D1 notifications support read/update through the typed adapter while prese
   assert.match(source, /send_email: false/);
 });
 
-test("academic question and PDF records are not moved into the operational D1 admin adapter", async () => {
+test("academic questions remain outside D1 while R2 material metadata uses the D1 registry", async () => {
   const source = await readFile(new URL("../api/admin-d1.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /^  questions: \[/m);
   assert.doesNotMatch(source, /^  question_bank: \[/m);
-  assert.doesNotMatch(source, /^  materials: \[/m);
+  assert.match(source, /table === 'materials' \? 'material_registry'/);
+  assert.match(source, /materials: \['id','course_id','title','course','category','material_type','file_url'/);
 });
 
 
@@ -77,4 +78,15 @@ test("admin adapter exposes existing operational cutover tables without inventin
   for (const table of tables) assert.ok(source.includes("  " + table + ": ["), table);
   assert.ok(source.includes("staff_role_applications: ['requested_course_ids_json','requested_course_names_json']"));
   assert.ok(source.includes("connect_campus_posts: ['application_steps_json','content_tags_json']"));
+});
+
+
+test("admin operational sections map to additive D1 tables while Paystack records stay outside this adapter", async () => {
+  const source = await readFile(new URL("../api/admin-d1.js", import.meta.url), "utf8");
+  for (const table of [
+    "achievements","discussion_posts","discussion_replies","connect_live_classes","connect_campus_events",
+    "community_categories","community_opportunity_sources","community_rejected_items",
+    "support_tickets","reviews","pro_packages","site_settings"
+  ]) assert.ok(source.includes("  " + table + ": ["), table);
+  assert.doesNotMatch(source, /^  pro_payments: \[/m);
 });
