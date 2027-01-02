@@ -45,7 +45,7 @@ test("maintenance and staff admin actions use D1, not the retired generic databa
 
 test("Quiz Challenge admin uses Turso questions and D1 student profiles without hard-coded test users", async () => {
   const api = await readFile(new URL("../api/admin.js", import.meta.url), "utf8");
-  const start = api.indexOf("async quiz_challenge_control_room(req, res, b)");
+  const start = api.indexOf("async quiz_challenge_courses(req)");
   const end = api.indexOf("async turso_academic_extract_draft_topics", start);
   const quiz = api.slice(start, end);
   assert.match(quiz, /@libsql\/client\/web/);
