@@ -51,7 +51,7 @@ export async function handleMaterialsCatalog(request,env){
     const secret=String(env.ADMIN_SESSION_SECRET||"");
     if(!secret)throw new HttpError(503,"PDF access is temporarily unavailable.");
     const bucket=env.PDF_BUCKET;
-    if(!bucket||typeof bucket.head!=="function")throw new HttpError(503,"PDF storage is temporarily unavailable.");
+    if(!bucket||typeof bucket.list!=="function")throw new HttpError(503,"PDF storage is temporarily unavailable.");
     const databaseUrl=String(env.TURSO_DATABASE_URL||""),authToken=String(env.TURSO_AUTH_TOKEN||"");
     if(!databaseUrl.startsWith("libsql://")||!authToken)throw new HttpError(503,"The academic materials database is not configured.");
     client=createClient({url:databaseUrl,authToken});
