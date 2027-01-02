@@ -93,12 +93,12 @@ export async function handleAcademicCourses(request, env) {
     const materialsScope = url.searchParams.get("scope") === "materials";
 
     if (courseId) {
-      const courseResult = await client.execute({
-        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND LOWER(COALESCE(c.status,'inactive')) NOT IN ('archived','deleted','rejected') LIMIT 1",
-        args: [courseId]
-      });
-      if (!courseResult.rows?.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
-      const row = courseResult.rows[0];
+      const courseRows = await d1All(env,
+        "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND LOWER(COALESCE(c.status,'inactive')) NOT IN ('archived','deleted','rejected') LIMIT 1",
+        [courseId]
+      );
+      if (!courseRows.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
+      const row = courseRows[0];
       const eligible = await eligibleCourseIds(client, [courseId]);
       if (!eligible.has(courseId)) throw new HttpError(403, "This course is not offered to your registered programme and academic level.");
       const [questionCount, topics, subtopics] = await Promise.all([
