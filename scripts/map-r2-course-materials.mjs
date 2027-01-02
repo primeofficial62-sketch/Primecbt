@@ -193,6 +193,7 @@ const courseByCode=new Map();
    candidate_codes:(()=>{try{return JSON.parse(row.course_code_candidates_json||"[]");}catch(_){return [];}})(),
    parsed:!doc.parse_error,
    parse_error:doc.parse_error||null,
+   content_preview:String(doc.text_preview||"").slice(0,12000),
    size_bytes:Number(doc.size_bytes||0)
   };
  });
