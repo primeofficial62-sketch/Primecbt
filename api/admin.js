@@ -4863,35 +4863,27 @@ const actions = {
 
   async maintenance_get(req) {
     await requireAuth(req);
-    const workerEnv=configCtx.getStore()||{};
-    if(!workerEnv.DB)throw new HttpError(503,'D1 is not available for maintenance settings.');
-    let row=await workerEnv.DB.prepare('SELECT id,maintenance_mode,message,allowed_emails,updated_at FROM site_settings WHERE id=1 LIMIT 1').first();
-    if(!row){
-      await workerEnv.DB.prepare("INSERT INTO site_settings (id,maintenance_mode,message,allowed_emails,updated_at) VALUES (1,0,'','[]',?) ON CONFLICT(id) DO NOTHING").bind(new Date().toISOString()).run();
-      row=await workerEnv.DB.prepare('SELECT id,maintenance_mode,message,allowed_emails,updated_at FROM site_settings WHERE id=1 LIMIT 1').first();
-    }
-    let emails=[];
-    try{emails=Array.isArray(row&&row.allowed_emails)?row.allowed_emails:JSON.parse(String(row&&row.allowed_emails||'[]'));}catch(_){emails=[];}
-    return {ok:true,maintenance_mode:!!(row&&row.maintenance_mode),message:String(row&&row.message||''),allowed_emails:Array.isArray(emails)?emails:[]};
+    const db = req.workerEnv && req.workerEnv.DB;
+    if (!db || typeof db.prepare !== 'function') throw new HttpError(503, 'Cloudflare D1 is not available for maintenance settings.');
+    const row = await db.prepare("SELECT value FROM admin_settings WHERE key='site_access_config' LIMIT 1").first();
+    let config = {};
+    try { config = row && row.value ? (typeof row.value === 'string' ? JSON.parse(row.value) : row.value) : {}; } catch (_) {}
+    return { ok:true, maintenance_mode:config.maintenance===true, message:String(config.message||''), allowed_emails:Array.isArray(config.allowed_emails)?config.allowed_emails:[] };
   },
 
-  async maintenance_set(req,res,b) {
+  async maintenance_set(req, res, b) {
     await requireAuth(req);
-    if(typeof b.p_enabled!=='boolean')throw new HttpError(400,'Choose whether maintenance mode is on or off.');
-    const message=String(b.p_message==null?'':b.p_message).trim();
-    if(message.length>1000)throw new HttpError(400,'The maintenance message must be 1,000 characters or fewer.');
-    if(!Array.isArray(b.p_emails)||b.p_emails.length>100)throw new HttpError(400,'Enter no more than 100 allowed email addresses.');
-    const emails=[...new Set(b.p_emails.map(function(email){return String(email||'').trim().toLowerCase();}).filter(Boolean))];
-    if(emails.some(function(email){return email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);}))throw new HttpError(400,'One or more allowed email addresses are invalid.');
-    const workerEnv=configCtx.getStore()||{};
-    if(!workerEnv.DB)throw new HttpError(503,'D1 is not available for maintenance settings.');
-    const now=new Date().toISOString();
-    await workerEnv.DB.prepare(`
-      INSERT INTO site_settings (id,maintenance_mode,message,allowed_emails,updated_at)
-      VALUES (1,?,?,?,?)
-      ON CONFLICT(id) DO UPDATE SET maintenance_mode=excluded.maintenance_mode,message=excluded.message,allowed_emails=excluded.allowed_emails,updated_at=excluded.updated_at
-    `).bind(b.p_enabled?1:0,message,JSON.stringify(emails),now).run();
-    return {ok:true,maintenance_mode:b.p_enabled,message:message,allowed_emails:emails};
+    const db = req.workerEnv && req.workerEnv.DB;
+    if (!db || typeof db.prepare !== 'function') throw new HttpError(503, 'Cloudflare D1 is not available for maintenance settings.');
+    if (typeof b.p_enabled !== 'boolean') throw new HttpError(400, 'Choose whether maintenance mode is on or off.');
+    const message = String(b.p_message == null ? '' : b.p_message).trim();
+    if (message.length > 1000) throw new HttpError(400, 'The maintenance message must be 1,000 characters or fewer.');
+    if (!Array.isArray(b.p_emails) || b.p_emails.length > 100) throw new HttpError(400, 'Enter no more than 100 allowed email addresses.');
+    const emails = [...new Set(b.p_emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean))];
+    if (emails.some(function (email) { return email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) throw new HttpError(400, 'One or more allowed email addresses are invalid.');
+    const config = JSON.stringify({maintenance:b.p_enabled,message,allowed_emails:emails});
+    await db.prepare("INSERT INTO admin_settings (key,value,updated_at) VALUES ('site_access_config',?,datetime('now')) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(config).run();
+    return {ok:true,maintenance_mode:b.p_enabled};
   },
 
   async subadmin_lookup(req, res, b) {
