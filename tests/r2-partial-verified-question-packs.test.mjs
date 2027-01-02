@@ -17,6 +17,9 @@ test("partial R2 question importer is evidence-limited and draft-only", async ()
   assert.match(script, /question_set_status: "draft"/);
   assert.match(script, /official_past_paper: false/);
   assert.match(script, /PUBLISHED_QUESTIONS/);
+  assert.match(script, /R2_PARTIAL_QUESTION_PACK_REVIEW/);
+  assert.match(script, /report\.failed_packs/);
+  assert.match(script, /valid\.length > pack\.expectedAnswers/);
   assert.doesNotMatch(script, /UPDATE questions SET status|UPDATE question_sets SET status/);
 });
 

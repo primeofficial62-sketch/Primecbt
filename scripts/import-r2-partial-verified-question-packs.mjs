@@ -106,6 +106,7 @@ async function fetchPdf(key) {
 try {
   const report = { generated_at: new Date().toISOString(), mode: apply ? "TURSO_DRAFT_IMPORT_ONLY" : "READ_ONLY_DRY_RUN", packs: [], inserted_questions: 0, inserted_options: 0, inserted_sets: 0, published_records: 0 };
   for (const pack of packs) {
+    try {
     const course = await db.execute({
       sql: "SELECT id FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code=?",
       args: [pack.code]
@@ -190,7 +191,21 @@ try {
     report.inserted_questions += inserted;
     if (apply && inserted > 0) report.inserted_sets++;
     console.log("R2_PARTIAL_QUESTION_PACK:", JSON.stringify(report.packs[report.packs.length - 1]));
+    } catch (error) {
+      const failure = {
+        course_code: pack.code,
+        mode: apply ? "draft_import" : "dry_run",
+        status: "review",
+        reason: String(error?.message || error).slice(0, 500),
+        inserted_question_rows: 0,
+        question_set_status: "draft",
+        official_past_paper: false
+      };
+      report.packs.push(failure);
+      console.log("R2_PARTIAL_QUESTION_PACK_REVIEW:", JSON.stringify(failure));
+    }
   }
+  report.failed_packs = report.packs.filter(item => item.reason).length;
   await mkdir("artifacts", { recursive: true });
   const path = apply ? "artifacts/r2-partial-question-import-report.json" : "artifacts/r2-partial-question-import-preview.json";
   await writeFile(path, JSON.stringify(report, null, 2));
