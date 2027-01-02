@@ -103,6 +103,6 @@ test('admin notification D1 adapter supports reads and rejects unsupported metho
   const read = await adminD1('/rest/v1/notifications?select=*', { method: 'GET' }, db);
   assert.equal(read.res.status, 200);
   assert.deepEqual(read.data, []);
-  await assert.rejects(() => adminD1('/rest/v1/notifications', { method: 'PUT' }, db), /Unsupported D1 method/);
+  await assert.rejects(() => adminD1('/rest/v1/notifications', { method: 'PUT' }, db), /Unsupported D1 Admin API method/);
   await assert.rejects(() => adminD1('/rest/v1/notifications', { method: 'POST', body: [{ title: 'Missing recipient' }] }, db), /invalid/);
 });
