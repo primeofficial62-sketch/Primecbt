@@ -2309,7 +2309,29 @@ resendResetLink.addEventListener('click', async (e) => {
       window.location.replace('staff-register.html?role=' + encodeURIComponent(requestedStaffRole));
       return;
     }
-    if (needsProfileSetup(session.user)) {
+    // D1 is authoritative for academic profile completion. Do not trust
+    // user-editable Auth metadata for institution, department or level.
+    try {
+      const profileResponse = await fetch('/api/student-profile', {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      const profileResult = await profileResponse.json().catch(() => ({}));
+      if (!profileResponse.ok || profileResult.source !== 'd1') {
+        throw new Error(profileResult.error || 'Your D1 student profile could not be verified.');
+      }
+      const profile = profileResult.profile || {};
+      const profileComplete = !!(
+        profile.institution_id && profile.faculty_id && profile.department_id &&
+        profile.academic_level_id && profile.display_name && profile.phone_number
+      );
+      if (!profileComplete) {
+        window.location.replace('profile-setup.html');
+        return;
+      }
+    } catch (profileError) {
+      console.error('[auth] D1 profile completion check failed:', profileError);
       window.location.replace('profile-setup.html');
       return;
     }
