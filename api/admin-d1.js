@@ -179,6 +179,7 @@ function decodeRows(table, data) {
     for (const key of jsonColumns) if (typeof out[key] === 'string') { try { out[key] = JSON.parse(out[key]); } catch { /* preserve malformed legacy values for diagnosis */ } }
     if (table === 'courses' && out.course_code != null) out.code = out.course_code;
     if (table === 'community_news_sync_runs' && out.failed_sources == null && typeof out.failed_sources_json === 'string') { try { out.failed_sources = JSON.parse(out.failed_sources_json); } catch { out.failed_sources = []; } }
+    if (table === 'staff_role_applications') { if (out.requested_course_ids == null) out.requested_course_ids = out.requested_course_ids_json || []; if (out.requested_course_names == null) out.requested_course_names = out.requested_course_names_json || []; }
     if (table === 'app_settings') {
       if (out.setting_key != null) out.id = out.setting_key;
       if (Object.prototype.hasOwnProperty.call(out, 'setting_value_json')) out.value = out.setting_value_json;
