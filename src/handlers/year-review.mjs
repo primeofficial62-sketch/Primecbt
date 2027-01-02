@@ -2,9 +2,9 @@ const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:
 const validYear=value=>Number.isInteger(value)&&value>=2020&&value<=2100;
 function parse(value,fallback){try{return value==null?fallback:typeof value==="string"?JSON.parse(value):value;}catch{return fallback;}}
 async function authenticate(request,env){
- const token=(request.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"");
+ const token=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
  if(!token)return null;
- const url=String(env.SUPABASE_AUTH_URL||"https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\\/$/,"");
+ const url=String(env.SUPABASE_AUTH_URL||"https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/,"");
  const key=env.SUPABASE_AUTH_PUBLISHABLE_KEY||env.SUPABASE_PUBLISHABLE_KEY||"";
  if(url!=="https://ndwoatgzmrsvedvgbrpe.supabase.co"||!key)return null;
  const response=await fetch(url+"/auth/v1/user",{headers:{apikey:key,authorization:"Bearer "+token},signal:AbortSignal.timeout(7000)});
