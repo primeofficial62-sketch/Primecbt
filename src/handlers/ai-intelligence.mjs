@@ -139,42 +139,62 @@ function bytesToBase64(bytes) {
 }
 
 async function saveKnowledgeText(env,url,key,token,userId,options) {
+  if (!env.DB || typeof env.DB.prepare !== "function") throw new Error("The application database is not configured.");
   const parts=chunkText(options.content);
   if(!parts.length) throw new Error("No readable text was extracted from this material.");
+  const kind=options.kind||"course_material";
   const rows=[];
   for(let i=0;i<parts.length;i+=3) {
     const batch=await Promise.all(parts.slice(i,i+3).map(async(part,j)=>({
-      owner_id:userId,kind:options.kind||"course_material",source_id:options.source_id,source_title:options.title,
-      course_code:options.course_code||null,topic:options.topic||null,page_number:options.page_number||null,
-      chunk_index:i+j,content:part,embedding:await embed(env,url,part,"RETRIEVAL_DOCUMENT"),
-      metadata:options.metadata||{}
+      id:crypto.randomUUID(),owner_id:userId,kind,source_id:String(options.source_id),
+      chunk_index:i+j,content:part,
+      embedding_json:JSON.stringify(await embed(env,url,part,"RETRIEVAL_DOCUMENT")),
+      metadata_json:JSON.stringify({
+        source_title:options.title||"",course_code:options.course_code||null,
+        topic:options.topic||null,page_number:options.page_number||null,
+        ...(options.metadata||{})
+      })
     })));
     rows.push(...batch);
   }
-  const saved=await supa(url,key,token,"/rest/v1/ai_knowledge_chunks?on_conflict=owner_id,kind,source_id,chunk_index",{
-    method:"POST",prefer:"resolution=merge-duplicates,return=representation",timeoutMs:25000,body:rows
-  });
-  if(!saved.ok) throw new Error(errorText(saved,"Could not save the indexed material."));
-  const stale=await supa(url,key,token,"/rest/v1/ai_knowledge_chunks?owner_id=eq."+userId+"&kind=eq."+encodeURIComponent(options.kind||"course_material")+"&source_id=eq."+encodeURIComponent(options.source_id)+"&chunk_index=gte."+parts.length,{
-    method:"DELETE",prefer:"return=minimal",timeoutMs:10000
-  });
-  if(!stale.ok) console.warn("PRIME could not remove stale semantic chunks:",errorText(stale,"stale chunk cleanup failed"));
+  for(const row of rows) {
+    await env.DB.prepare(
+      "INSERT INTO ai_knowledge_chunks (id,owner_id,kind,source_id,chunk_index,content,embedding_json,metadata_json) VALUES (?,?,?,?,?,?,?,?) " +
+      "ON CONFLICT(owner_id,kind,source_id,chunk_index) DO UPDATE SET content=excluded.content,embedding_json=excluded.embedding_json,metadata_json=excluded.metadata_json,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+    ).bind(row.id,row.owner_id,row.kind,row.source_id,row.chunk_index,row.content,row.embedding_json,row.metadata_json).run();
+  }
+  await env.DB.prepare("DELETE FROM ai_knowledge_chunks WHERE owner_id=? AND kind=? AND source_id=? AND chunk_index>=?")
+    .bind(userId,kind,String(options.source_id),parts.length).run();
   return {chunks:rows.length};
 }
 
-async function semanticSearch(env, url, key, token, userId, query, options = {}) {
-  const vector = await embed(env, url, query, "RETRIEVAL_QUERY");
-  const result = await supa(url, key, token, "/rest/v1/rpc/match_ai_knowledge_chunks", {
-    method: "POST", timeoutMs: 20000,
-    body: {
-      query_embedding: "[" + vector.join(",") + "]",
-      match_count: Math.min(20, Math.max(1, Number(options.limit) || 8)),
-      filter_kind: options.kind || null,
-      filter_course_code: options.course_code || null
-    }
-  });
-  if (!result.ok) throw new Error(errorText(result, "Semantic retrieval failed."));
-  return (result.data || []).filter(row => row && typeof row.content === "string" && row.content.trim());
+function cosineSimilarity(a,b) {
+  if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length||!a.length)return 0;
+  let dot=0,aa=0,bb=0;
+  for(let i=0;i<a.length;i++){const x=Number(a[i]),y=Number(b[i]);if(!Number.isFinite(x)||!Number.isFinite(y))return 0;dot+=x*y;aa+=x*x;bb+=y*y;}
+  return aa&&bb?dot/(Math.sqrt(aa)*Math.sqrt(bb)):0;
+}
+async function semanticSearch(env,url,key,token,userId,query,options={}) {
+  if (!env.DB || typeof env.DB.prepare !== "function") throw new Error("The application database is not configured.");
+  const vector=await embed(env,url,query,"RETRIEVAL_QUERY");
+  const kind=options.kind||null;
+  const rows=await d1All(env,
+    "SELECT id,kind,source_id,content,embedding_json,metadata_json,chunk_index FROM ai_knowledge_chunks WHERE owner_id=? AND (? IS NULL OR kind=?) ORDER BY updated_at DESC LIMIT 600",
+    [userId,kind,kind]);
+  const matches=[];
+  for(const row of rows) {
+    let metadata={},embedding=[];
+    try{metadata=JSON.parse(row.metadata_json||"{}");}catch{}
+    try{embedding=JSON.parse(row.embedding_json||"[]");}catch{}
+    if(options.course_code&&String(metadata.course_code||"").toLowerCase()!==String(options.course_code).toLowerCase())continue;
+    const similarity=cosineSimilarity(vector,embedding);
+    if(similarity>0)matches.push({
+      id:row.id,kind:row.kind,source_id:row.source_id,content:row.content,similarity,
+      source_title:metadata.source_title||"",course_code:metadata.course_code||null,
+      topic:metadata.topic||null,page_number:metadata.page_number||null,metadata
+    });
+  }
+  return matches.sort((a,b)=>b.similarity-a.similarity).slice(0,Math.min(20,Math.max(1,Number(options.limit)||8)));
 }
 
 export { semanticSearch as retrieveCourseKnowledge };
