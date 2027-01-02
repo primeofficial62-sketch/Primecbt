@@ -68,6 +68,7 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          R2_ONLY_KEY: course-materials/1797407884627-315e9d06865988268089b74e-PDF_Phoenix_20261216_085544.pdf
         run: node scripts/audit-r2-pdf-course-codes.mjs
       - name: Build review-only plan for live unlinked Turso material rows
         env:
