@@ -3,8 +3,9 @@ const $=id=>document.getElementById(id);let db=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalizeLevel=value=>{const m=String(value||'').match(/(?:^|\D)([1-6])00(?:\s*(?:L|LEVEL))?(?:$|\D)/i);return m?Number(m[1])*100:0;};
 const levelOf=c=>{const levels=Array.isArray(c.offering_levels)?c.offering_levels.map(normalizeLevel).filter(Boolean):[];if(levels.length)return levels[0];const m=String(c.code||c.title||'').match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);return m?Number(m[1])*100:0;};
+const courseLevels=c=>{const levels=Array.isArray(c?.offering_levels)?[...new Set(c.offering_levels.map(normalizeLevel).filter(Boolean))]:[];if(levels.length)return levels;const one=levelOf(c);return one?[one]:[];};
 const cacheKey=(c,t)=>'primecbt_learn_lesson_v2:'+String(c||'')+':'+String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
-let user=null,session=null,courses=[],levelCourses=[],selectedCourse=null,departmentCourse=null,topics=[],selectedTopic=null,courseMaterials=[],materialTopics=new Map(),lesson=null,lessonText='',chatHistory=[],answerText='',bookmarked=false,lessonCompleted=false,progressTimer=null,currentLevel=100,pdfExtractionRun=0,learnResourcesAllowed=false,learnResourcesCheckError='',learnAudioAllowed=false,learnAudioCheckError='';
+let user=null,session=null,courses=[],levelCourses=[],generalPdfMaterials=[],selectedCourse=null,departmentCourse=null,topics=[],selectedTopic=null,courseMaterials=[],materialTopics=new Map(),lesson=null,lessonText='',chatHistory=[],answerText='',bookmarked=false,lessonCompleted=false,progressTimer=null,currentLevel=100,pdfExtractionRun=0,learnResourcesAllowed=false,learnResourcesCheckError='',learnAudioAllowed=false,learnAudioCheckError='';
 let savedCourseIds=new Set(),savedCourseKeys=new Set(),courseScope='saved',courseScopeTouched=false,courseScopeReady=false;
 function setLessonGenerating(active,message){const el=$('learnGenerationStatus');if(!el)return;el.hidden=!active;if(message){const label=el.querySelector('.learn-generation-label');if(label)label.textContent=message;}}
 
@@ -36,7 +37,7 @@ async function restoreLearnRoute(route){
  currentLevel=[100,200,300,400,500,600].includes(Number(target.level))?Number(target.level):100;
  selectedCourse=null;selectedTopic=null;
  if(target.page==='learnLevels'){show('learnLevels',{historyMode:'none'});renderLevels();return;}
- levelCourses=courses.slice();renderCourses();
+ levelCourses=courses.filter(c=>courseLevels(c).includes(currentLevel));renderCourses();
  if(target.courseId){const course=courses.find(c=>String(c.id)===String(target.courseId));if(course){await openCourse(course.id,{historyMode:'none'});
   if(target.page==='learnReaderSection'&&target.topicId){await openTopic(target.topicId,{historyMode:'none'});return;}
   if(target.page==='learnCourses'){selectedCourse=null;selectedTopic=null;show('learnCourses',{historyMode:'none'});renderCourses();return;}
@@ -135,7 +136,65 @@ async function generateLessonImages(root){
   }catch(e){slot.textContent='This illustration could not be generated right now.';slot.classList.add('is-unavailable');console.warn('Lesson illustration:',e.message);}
  }));
 }
-function renderLevels(){const q=$('searchInput').value.trim().toLowerCase(),a=[100,200,300,400,500,600].filter(n=>!q||(String(n)+' level').includes(q));$('learnLevelGrid').innerHTML=a.map(n=>'<article class="learn-choice-card level-card" data-open-level="'+n+'" role="button" tabindex="0" aria-label="Open '+n+' Level courses"><span class="learn-choice-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h5a4 4 0 0 1 4 4v11a3.5 3.5 0 0 0-3.5-3H3z"/><path d="M21 4.5h-5a4 4 0 0 0-4 4v11a3.5 3.5 0 0 1 3.5-3H21z"/></svg></span><span class="learn-choice-copy"><strong>'+n+' Level</strong><small>Explore courses and detailed lessons</small></span></article>').join('')||'<div class="learn-status">No matching level.</div>';document.querySelectorAll('[data-open-level]').forEach(card=>{const open=()=>openLevel(Number(card.dataset.openLevel));card.onclick=open;card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};});}
+function materialLevels(material){
+ const explicit=Array.isArray(material.levels)?material.levels.map(normalizeLevel).filter(Boolean):[];
+ if(explicit.length)return [...new Set(explicit)];
+ const course=courses.find(item=>String(item.id)===String(material.course_id||''));
+ return course?courseLevels(course):[];
+}
+function renderLevels(){
+ const q=$('searchInput').value.trim().toLowerCase(),grid=$('learnLevelGrid');
+ const levels=[100,200,300,400,500,600].filter(n=>{
+  const matching=generalPdfMaterials.some(m=>materialLevels(m).includes(n)&&[m.title,m.course,m.course_title].join(' ').toLowerCase().includes(q));
+  return !q||(String(n)+' level').includes(q)||matching;
+ });
+ grid.replaceChildren();
+ levels.forEach(n=>{
+  const levelMaterials=generalPdfMaterials.filter(m=>materialLevels(m).includes(n));
+  const visibleMaterials=levelMaterials.filter(m=>!q||[m.title,m.course,m.course_title].join(' ').toLowerCase().includes(q));
+  const groups=new Map();
+  visibleMaterials.forEach(m=>{
+   const course=courses.find(item=>String(item.id)===String(m.course_id||''));
+   const key=course?String(course.id):String(m.course||'unassigned:'+m.id);
+   if(!groups.has(key))groups.set(key,{course,items:[]});
+   groups.get(key).items.push(m);
+  });
+  const card=document.createElement('article');card.className='learn-choice-card level-card';card.dataset.openLevel=String(n);card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Open '+n+' Level courses');
+  const icon=document.createElement('span');icon.className='learn-choice-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h5a4 4 0 0 1 4 4v11a3.5 3.5 0 0 0-3.5-3H3z"/><path d="M21 4.5h-5a4 4 0 0 0-4 4v11a3.5 3.5 0 0 1 3.5-3H21z"/></svg>';
+  const copy=document.createElement('span');copy.className='learn-choice-copy';
+  const heading=document.createElement('strong');heading.textContent=n+' Level';
+  const courseCount=courses.filter(c=>courseLevels(c).includes(n)).length;
+  const sub=document.createElement('small');sub.textContent=courseCount+' courses · '+levelMaterials.length+' PDFs';
+  copy.append(heading,sub);card.append(icon,copy);
+  if(groups.size){
+   const wrap=document.createElement('div');wrap.className='learn-level-pdf-groups';
+   groups.forEach(group=>{
+    const details=document.createElement('details');details.className='learn-level-pdf-course';
+    const summary=document.createElement('summary');
+    const courseName=group.course?(group.course.code||group.course.title):String(group.items[0]?.course||'Course review required');
+    summary.textContent=courseName+' · '+group.items.length+' PDF'+(group.items.length===1?'':'s');
+    summary.addEventListener('click',event=>event.stopPropagation());details.append(summary);
+    group.items.forEach(material=>{
+     const row=document.createElement('div');row.className='learn-pdf-card';
+     const head=document.createElement('div');head.className='learn-pdf-head';
+     const title=document.createElement('b');title.className='learn-pdf-title';title.textContent=String(material.title||'PDF material');
+     const open=document.createElement('button');open.type='button';open.className='learn-pdf-open';open.textContent='Open PDF';
+     open.setAttribute('aria-label','Open '+String(material.title||'PDF material'));
+     open.addEventListener('click',event=>{event.stopPropagation();location.href='pdf-reader.html?id='+encodeURIComponent(material.id);});
+     head.append(title,open);row.append(head);
+     if(material.review_status==='pending_review'){const status=document.createElement('small');status.textContent='Pending academic review';row.append(status);}
+     details.append(row);
+    });
+    wrap.append(details);
+   });
+   wrap.addEventListener('click',event=>event.stopPropagation());card.append(wrap);
+  }
+  card.addEventListener('click',()=>openLevel(n));
+  card.addEventListener('keydown',event=>{if(event.target!==card)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();openLevel(n);}});
+  grid.append(card);
+ });
+ if(!levels.length)grid.innerHTML='<div class="learn-status">No matching level or PDF.</div>';
+}
 function normalCourseKey(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,'');}
 async function getLocalCachedValue(namespace,key,loader,ttlMs,ownerId){
  const cache=window.PrimeLocalStore;
@@ -273,36 +332,12 @@ async function loadGeneralPdfMaterials(){
  try{
   const result=await getCourseMaterialsCatalog(String(user.id));
   if(result.error)throw result.error;
-  const query=$('searchInput')?.value.trim().toLowerCase()||'';
-  // Show every verified R2 PDF on the Materials landing view, including PDFs
-  // already linked to a course. Review state remains visible on each card.
-  const pdfs=(result.data||[]).filter(isPdfMaterial)
-   .filter(m=>!query||[m.title,m.course].join(' ').toLowerCase().includes(query))
-   .sort((a,b)=>String(a.course||'').localeCompare(String(b.course||''))||String(a.title||'').localeCompare(String(b.title||''),undefined,{numeric:true,sensitivity:'base'}));
-  box.replaceChildren();
-  if(!pdfs.length){section.hidden=true;return;}
-  section.hidden=false;
-  pdfs.forEach(m=>{
-   const card=document.createElement('article');card.className='learn-pdf-card';
-   const head=document.createElement('div');head.className='learn-pdf-head';
-   const title=document.createElement('b');title.className='learn-pdf-title';title.textContent=String(m.title||'PDF material').trim();
-   const open=document.createElement('button');open.type='button';open.className='learn-pdf-open';open.textContent='Open PDF';
-   open.setAttribute('aria-label','Open '+String(m.title||'PDF material'));
-   open.addEventListener('click',()=>{location.href='pdf-reader.html?id='+encodeURIComponent(m.id);});
-   head.append(title,open);card.append(head);
-   const status=document.createElement('small');
-   const linked=String(m.course||'').trim();
-   const review=m.review_status==='pending_review'?' · pending academic review':m.review_status==='duplicate'?' · duplicate R2 copy':m.review_status==='unregistered'?' · metadata not registered yet':'';
-   status.textContent=(linked?'Course: '+linked:'Not linked to a course yet')+review;
-   status.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';
-   card.append(status);box.append(card);
-  });
+  generalPdfMaterials=(result.data||[]).filter(isPdfMaterial);
+  // PDFs live inside their official level and course groups, not in a detached list.
+  section.hidden=true;box.replaceChildren();renderLevels();
  }catch(error){
   console.warn('PDF resources could not be loaded:',error);
-  box.replaceChildren();
-  const message=document.createElement('p');message.className='learn-status';message.textContent='Could not load PDF resources. Check your connection and try again.';
-  const retry=document.createElement('button');retry.type='button';retry.className='course-library-tab';retry.textContent='Retry';retry.addEventListener('click',()=>loadGeneralPdfMaterials());
-  box.append(message,retry);section.hidden=false;
+  generalPdfMaterials=[];section.hidden=true;box.replaceChildren();
  }
 }
 const materialsCatalogRequests=new Map();
@@ -321,7 +356,7 @@ async function getCourseMaterialsCatalog(ownerId){
    const payload=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(payload.error||'The PDF catalogue could not be loaded.');
    const data=(Array.isArray(payload.materials)?payload.materials:[]).map(item=>({
-    id:String(item.id),title:String(item.title||'PDF learning resource'),course:String(item.course||''),course_id:String(item.course_id||''),level:String(item.level||''),
+    id:String(item.id),title:String(item.title||'PDF learning resource'),course:String(item.course||''),course_id:String(item.course_id||''),course_title:String(item.course_title||''),level:String(item.level||''),levels:Array.isArray(item.levels)?item.levels.map(String):[],
     file_url:String(item.file_url||''),file_type:String(item.file_type||'application/pdf'),
     category:'PDF',topic:'',created_at:item.created_at||null,
     course_code_candidates:Array.isArray(item.course_code_candidates)?item.course_code_candidates:[],
