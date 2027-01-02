@@ -38,7 +38,12 @@ try{
   question_sets:"SELECT COUNT(*) AS n FROM question_sets",
   draft_sets:"SELECT COUNT(*) AS n FROM question_sets WHERE status='draft'",
   published_sets:"SELECT COUNT(*) AS n FROM question_sets WHERE status='published'",
-  question_set_items:"SELECT COUNT(*) AS n FROM question_set_items"
+  question_set_items:"SELECT COUNT(*) AS n FROM question_set_items",
+  phy103_partial_questions:"SELECT COUNT(*) AS n FROM questions q JOIN courses c ON c.id=q.course_id WHERE c.course_code='PHY 103' AND q.source_id LIKE 'src_r2_partial_PHY103_%' AND q.status='review'",
+  geo101_partial_questions:"SELECT COUNT(*) AS n FROM questions q JOIN courses c ON c.id=q.course_id WHERE c.course_code='GEO 101' AND q.source_id LIKE 'src_r2_partial_GEO101_%' AND q.status='review'",
+  chm101_partial_questions:"SELECT COUNT(*) AS n FROM questions q JOIN courses c ON c.id=q.course_id WHERE c.course_code='CHM 101' AND q.source_id LIKE 'src_r2_partial_CHM101_%' AND q.status='review'",
+  partial_draft_sets:"SELECT COUNT(*) AS n FROM question_sets WHERE id LIKE 'set_r2_partial_%' AND status='draft'",
+  partial_published_questions:"SELECT COUNT(*) AS n FROM questions WHERE source_id LIKE 'src_r2_partial_%' AND status='published'"
  };
  const result={};
  for(const [key,sql] of Object.entries(queries)){const r=await db.execute(sql);result[key]=Number(r.rows[0].n);}
@@ -86,7 +91,10 @@ try{
  console.log("ACADEMIC_CONTENT_INTEGRITY_PASSED:",integrityOk);
  console.log("TOPIC_SUBTOPIC_DRAFT_IMPORT_PASSED:",topicCoverageOk);
  console.log("TOPIC_SUBTOPIC_COUNTS:",JSON.stringify({topics:result.topics,subtopics:result.subtopics,draft_topics:result.draft_topics,draft_subtopics:result.draft_subtopics,published_topics:result.published_topics,published_subtopics:result.published_subtopics,malformed_subtopic_titles:result.malformed_subtopic_titles}));
- const ok=integrityOk&&topicCoverageOk&&result.funaab_courses===174&&result.inactive_funaab_courses===173&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===39&&result.inactive_course_offerings===26&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===109&&result.duplicate_materials===29&&result.unlinked_pending_review_materials===1&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
+ const questionCoverageOk=result.questions>=450&&result.review_questions>=420&&result.published_questions===30&&result.options>=1800&&result.question_sets>=7&&result.draft_sets>=6&&result.published_sets===1&&result.question_set_items>=450&&result.phy103_partial_questions===20&&result.geo101_partial_questions===19&&result.chm101_partial_questions===81&&result.partial_draft_sets===3&&result.partial_published_questions===0;
+ console.log("R2_PARTIAL_QUESTION_DRAFT_IMPORT_PASSED:",questionCoverageOk);
+ console.log("R2_PARTIAL_QUESTION_COUNTS:",JSON.stringify({phy103:result.phy103_partial_questions,geo101:result.geo101_partial_questions,chm101:result.chm101_partial_questions,draft_sets:result.partial_draft_sets,published_partial_questions:result.partial_published_questions}));
+ const ok=integrityOk&&topicCoverageOk&&questionCoverageOk&&result.funaab_courses===174&&result.inactive_funaab_courses===173&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===39&&result.inactive_course_offerings===26&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===109&&result.duplicate_materials===29&&result.unlinked_pending_review_materials===1&&result.questions>=450&&result.review_questions>=420&&result.published_questions===30&&result.options>=1800&&result.question_sets>=7&&result.draft_sets>=6&&result.published_sets===1&&result.question_set_items>=450&&setsOk;
  console.log("OFFERING_SCOPE_AUDIT_PASSED:",offeringScopeOk);
  console.log("IMPORT_AUDIT_PASSED:",ok);
  console.log("FUNAAB_PROGRAMMES_VERIFIED: 58");
