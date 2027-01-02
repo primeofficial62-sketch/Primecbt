@@ -11,14 +11,6 @@ function jsonColumns(source, table) {
   return [...list.matchAll(/'([^']+)'/g)].map((item) => item[1]);
 }
 
-function jsonColumns(source, table) {
-  const block = source.match(/const JSON_COLUMNS = Object\\.freeze\\(\\{([\\s\\S]*?)\\}\\);/);
-  assert.ok(block, "JSON_COLUMNS declaration missing");
-  const line = block[1].split("\\n").find((entry) => new RegExp("^\\\\s*" + table + ":").test(entry));
-  assert.ok(line, "JSON mapping missing for " + table);
-  const list = line.slice(line.indexOf("[") + 1, line.lastIndexOf("]"));
-  return [...list.matchAll(/'([^']+)'/g)].map((item) => item[1]);
-}
 
 test("Admin D1 adapter exposes the core operational tables already defined in D1", async () => {
   const source = await readFile(new URL("../api/admin-d1.js", import.meta.url), "utf8");
