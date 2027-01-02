@@ -111,7 +111,7 @@ try{
    note:"Course identity matched to official FUNAAB catalogue evidence and PRIME CBT material evidence. Imported inactive pending academic placement and programme-offering review; Practice remains locked until verified questions and the D1/Turso CBT runner are ready."
   };
   const description="Course identity matched to official FUNAAB catalogue evidence and PRIME CBT material evidence; academic placement and programme offering remain pending review.";
-  planned.push({ ...course,id,institutionId,departmentId,levelCode,levelId,metadata,description,d1Action:d1Prior?"existing":"insert",tursoAction:tursoPrior?"existing":"insert" });
+  planned.push({ ...course,id,institutionId,departmentId,metadata,description,d1Action:d1Prior?"existing":"insert",tursoAction:tursoPrior?"existing":"insert" });
  }
 
  // Validate all natural keys and IDs before the first write.
