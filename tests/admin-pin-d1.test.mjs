@@ -20,8 +20,8 @@ test('PIN status/login/logout bypass the retired Supabase API-key precondition',
   assert.match(api, /Cloudflare D1 binding missing/);
   assert.match(api, /Admin session signing is not configured/);
   assert.match(api, /else if \(!adminSecret\(\) \|\| adminSecret\(\)\.length < 20\)/);
-  assert.match(api, /PRIME admin application data is D1-only/);
-  assert.match(api, /Supabase database access is disabled/);
+  assert.match(api, /D1 owns operational admin data/);
+  assert.match(api, /Supabase access is restricted to Auth and Paystack payment records/);
   assert.ok(!api.includes('else if (!supabaseUrl() || !serviceKey())'));
 });
 
