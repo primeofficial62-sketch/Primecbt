@@ -59,7 +59,7 @@ export async function handleMaterialsCatalog(request,env){
     if(requestedId&&!/^[A-Za-z0-9_-]{8,100}$/.test(requestedId))throw new HttpError(400,"Invalid material ID.");
     const [registryResult,objects]=await Promise.all([
       client.execute({
-        sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.course_code_candidates_json,m.created_at,m.course_id,m.status,c.course_code,c.title AS course_title FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.storage_key LIKE 'course-materials/%' ORDER BY CASE WHEN m.status='mapped' THEN 0 WHEN m.status='pending_review' THEN 1 ELSE 2 END,COALESCE(c.course_code,''),m.title COLLATE NOCASE,m.id LIMIT 5000",
+        sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.course_code_candidates_json,m.created_at,m.course_id,m.status,c.course_code,c.title AS course_title,c.metadata_json,GROUP_CONCAT(DISTINCT al.level_code) AS offering_levels FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id LEFT JOIN course_offerings co ON co.course_id=c.id LEFT JOIN academic_levels al ON al.id=co.academic_level_id WHERE m.storage_key LIKE 'course-materials/%' GROUP BY m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.course_code_candidates_json,m.created_at,m.course_id,m.status,c.course_code,c.title,c.metadata_json ORDER BY CASE WHEN m.status='mapped' THEN 0 WHEN m.status='pending_review' THEN 1 ELSE 2 END,COALESCE(c.course_code,''),m.title COLLATE NOCASE,m.id LIMIT 5000",
         args:[]
       }),
       listCoursePdfs(bucket)
@@ -69,12 +69,17 @@ export async function handleMaterialsCatalog(request,env){
     const materials=available.map(({row,key,object})=>{
       let candidates=[];try{const parsed=JSON.parse(row?.course_code_candidates_json||"[]");if(Array.isArray(parsed))candidates=parsed.filter(v=>typeof v==="string").slice(0,12);}catch(_){}
       const id=String(row?.id||("r2-"+crypto.createHash("sha256").update(key).digest("hex").slice(0,32)));
+      let metadata={};try{metadata=JSON.parse(row?.metadata_json||"{}");}catch(_){}
+      const levels=new Set(String(row?.offering_levels||"").split(",").map(value=>String(value||"").trim()).filter(value=>/^[1-6]00$/.test(value)));
+      if(Array.isArray(metadata.offering_levels))for(const value of metadata.offering_levels){const match=String(value||"").match(/(?:^|\D)([1-6])00(?:\s*(?:L|LEVEL))?(?:$|\D)/i);if(match)levels.add(String(Number(match[1])*100));}
+      const codeMatch=String(row?.course_code||"").match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);if(!levels.size&&codeMatch)levels.add(String(Number(codeMatch[1])*100));
       return {
         id,title:String(row?.title||displayTitle(key)).replace(/\s+/g," ").trim().slice(0,180),
         file_url:"/api/material-pdf/"+encodeURIComponent(key)+"?s="+signRead(secret,key),
         file_type:String(row?.content_type||object.httpMetadata?.contentType||"application/pdf"),size_bytes:Number(object.size??row?.file_size_bytes??0),
         course_code_candidates:candidates,created_at:row?.created_at||object.uploaded||null,
         course:String(row?.course_code||""),course_id:String(row?.course_id||""),course_title:String(row?.course_title||""),
+        levels:[...levels].sort((a,b)=>Number(a)-Number(b)),level:[...levels].sort((a,b)=>Number(a)-Number(b))[0]||"",
         review_status:String(row?.status||(row?"pending_review":"unregistered"))
       };
     }).sort((a,b)=>String(a.course||"").localeCompare(String(b.course||""))||String(a.title||"").localeCompare(String(b.title||""),undefined,{numeric:true,sensitivity:"base"}));
