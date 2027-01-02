@@ -1,0 +1,59 @@
+name: PRIME CBT Durable Object Live Session Verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src/durable-objects/**
+      - src/handlers/practice-questions.mjs
+      - wrangler.jsonc
+      - tests/durable-object-live-session-phase3.test.mjs
+      - tests/practice-attempt-service.test.mjs
+      - .github/workflows/verify-durable-object-live-session.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - src/durable-objects/**
+      - src/handlers/practice-questions.mjs
+      - wrangler.jsonc
+      - tests/durable-object-live-session-phase3.test.mjs
+      - tests/practice-attempt-service.test.mjs
+      - .github/workflows/verify-durable-object-live-session.yml
+
+permissions:
+  contents: read
+
+jobs:
+  lifecycle-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - name: Verify live session lifecycle and D1 result integration
+        run: node --test tests/durable-object-live-session-phase3.test.mjs tests/practice-attempt-service.test.mjs
+
+  production-binding-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify deployed Durable Object SQLite binding
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://prime-cbt.name.ng/api/internal/durable-object-health"
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error "$url" -o /tmp/durable-object-health.json; then
+              break
+            fi
+            if [ "$attempt" -eq 6 ]; then
+              echo "Durable Object health endpoint did not respond successfully."
+              exit 1
+            fi
+            sleep 10
+          done
+          node -e 'const p=require("/tmp/durable-object-health.json"); if(p.ok!==true || p.status!=="connected" || p.integration!=="session-core-ready") { console.error(p); process.exit(1); } console.log("Durable Object binding and SQLite health verified:", p);'
