@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);let db=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalizeLevel=value=>{const m=String(value||'').match(/(?:^|\D)([1-6])00(?:\s*(?:L|LEVEL))?(?:$|\D)/i);return m?Number(m[1])*100:0;};
-const levelOf=c=>{const levels=Array.isArray(c.offering_levels)?c.offering_levels.map(normalizeLevel).filter(Boolean):[];if(levels.length)return levels[0];const m=String(c.code||c.title||'').match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);return m?Number(m[1])*100:0;};
+const levelOf=c=>{const levels=Array.isArray(c?.offering_levels)?c.offering_levels.map(normalizeLevel).filter(Boolean):[];return levels[0]||0;};
 const courseLevels=c=>{const levels=Array.isArray(c?.offering_levels)?[...new Set(c.offering_levels.map(normalizeLevel).filter(Boolean))]:[];if(levels.length)return levels;const one=levelOf(c);return one?[one]:[];};
 const cacheKey=(c,t)=>'primecbt_learn_lesson_v2:'+String(c||'')+':'+String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
 let user=null,session=null,courses=[],levelCourses=[],generalPdfMaterials=[],selectedCourse=null,departmentCourse=null,topics=[],selectedTopic=null,courseMaterials=[],materialTopics=new Map(),lesson=null,lessonText='',chatHistory=[],answerText='',bookmarked=false,lessonCompleted=false,progressTimer=null,currentLevel=100,pdfExtractionRun=0,learnResourcesAllowed=false,learnResourcesCheckError='',learnAudioAllowed=false,learnAudioCheckError='';
