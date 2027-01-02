@@ -1890,7 +1890,7 @@ const meta = {
         document.getElementById('verifySubtext').textContent = `We sent a ${CODE_LENGTH}-digit code to ${email}.`;
         setMode('verify');
         buildOtpInputs();
-        runCooldown(document.getElementById('resendCodeLink'), 30, 'Resend code');
+        runCooldown(document.getElementById('resendCodeLink'), 60, 'Resend code');
         showToast('Check your email for your code!', 'success');
       }
       return;
@@ -1970,20 +1970,16 @@ const meta = {
 
     if (error) {
       if (/not confirmed/i.test(error.message)) {
-        const { error: resendError } = await authRequest(() =>
-          supabaseClient.auth.resend({ type: 'signup', email: email })
-        );
-        if (resendError) {
-          showToast(friendlyError(resendError.message), 'error', 6500);
-          return;
-        }
+        // Do not automatically resend here: every resend invalidates the previous
+        // OTP, which can make a code already in the student's inbox appear expired.
         pendingVerifyEmail = email;
         saveProgress({ verifyEmail: email });
-        document.getElementById('verifySubtext').textContent = `Your email isn't verified yet. We sent a ${CODE_LENGTH}-digit code to ${email}.`;
+        document.getElementById('verifySubtext').textContent =
+          `Your email isn't verified yet. Enter the latest 6-digit code sent to ${email}. Requesting another code invalidates earlier codes.`;
         setMode('verify');
         buildOtpInputs();
-        runCooldown(document.getElementById('resendCodeLink'), 30, 'Resend code');
-        showToast('Verification code sent. Check your inbox and spam folder.', 'success');
+        stopCooldown(document.getElementById('resendCodeLink'), 'Resend code');
+        showToast('Enter the latest code already in your inbox. Resend only if you no longer have it.', 'info', 6500);
         return;
       }
       if (/invalid login/i.test(error.message)) {
@@ -2090,13 +2086,14 @@ const meta = {
   resendCodeLink.addEventListener('click', async (e) => {
     e.preventDefault();
     if (!pendingVerifyEmail || isCooling(resendCodeLink)) return;
-    runCooldown(resendCodeLink, 30, 'Resend code');
+    runCooldown(resendCodeLink, 60, 'Resend code');
     const { error } = await authRequest(() => supabaseClient.auth.resend({ type: 'signup', email: pendingVerifyEmail }));
     if (error) {
       stopCooldown(resendCodeLink, 'Resend code');
       showToast(friendlyError(error.message), 'error');
     } else {
-      showToast('New code sent! Check spam too.', 'success');
+      document.getElementById('verifySubtext').textContent = `A fresh code was requested for ${pendingVerifyEmail}. Use only the newest email; earlier codes are no longer valid.`;
+      showToast('New code sent. Use only the newest email.', 'success');
       buildOtpInputs();
     }
   });
