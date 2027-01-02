@@ -10,6 +10,7 @@ const pdfCacheMigration = await readFile(new URL('../migrations/0017_pdf_page_ex
 const connectMigration = await readFile(new URL('../migrations/0027_prime_connect_d1_core.sql', import.meta.url), 'utf8');
 const connectSafetyMigration = await readFile(new URL('../migrations/0028_prime_connect_safety_and_collaboration.sql', import.meta.url), 'utf8');
 const operationalCutoverMigration = await readFile(new URL('../migrations/0032_operational_cutover_tables.sql', import.meta.url), 'utf8');
+const adminSectionsMigration = await readFile(new URL('../migrations/0033_admin_section_operational_tables.sql', import.meta.url), 'utf8');
 const tursoOwnership = await readFile(new URL('../turso/README.md', import.meta.url), 'utf8');
 
 test('D1 migration creates the agreed application data domains', () => {
@@ -101,4 +102,19 @@ test('additive operational cutover migration creates missing D1 feature tables a
     'email_prefs_optout_idx','material_reading_progress_user_updated_idx','connect_campus_posts_feed_idx'
   ]) assert.ok(operationalCutoverMigration.includes('CREATE INDEX IF NOT EXISTS ' + index), 'missing index: ' + index);
   assert.doesNotMatch(operationalCutoverMigration, /DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE|INSERT INTO|UPDATE /i);
+});
+
+
+test('admin section migration adds operational metadata tables without moving academic content or payment records', () => {
+  for (const table of [
+    'connect_live_classes','connect_campus_events','community_categories','community_opportunity_sources',
+    'community_rejected_items','achievements','discussion_posts','discussion_replies',
+    'support_tickets','reviews','pro_packages','site_settings'
+  ]) assert.ok(adminSectionsMigration.includes('CREATE TABLE IF NOT EXISTS ' + table + ' ('), 'missing admin table: ' + table);
+  assert.ok(adminSectionsMigration.includes('ALTER TABLE connect_campus_posts ADD COLUMN moderation_status'));
+  assert.ok(adminSectionsMigration.includes('ALTER TABLE material_registry ADD COLUMN file_url'));
+  assert.ok(adminSectionsMigration.includes("VALUES(1,0,'','[]')"));
+  assert.doesNotMatch(adminSectionsMigration, /DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE/i);
+  const withoutDefaultSettingsSeed = adminSectionsMigration.replace(/INSERT OR IGNORE INTO site_settings\(id,maintenance_mode,message,allowed_emails\) VALUES\(1,0,'','\[\]'\);/g, '');
+  assert.doesNotMatch(withoutDefaultSettingsSeed, /INSERT INTO|UPDATE [a-z_]+ SET/i);
 });
