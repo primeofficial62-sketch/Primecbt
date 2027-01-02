@@ -1,6 +1,4 @@
 (()=>{'use strict';
-const SUPABASE_URL='https://ibuqvaqlkpcqqreybiec.supabase.co';
-const SUPABASE_KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
 const $=id=>document.getElementById(id);
 const tabs=[...document.querySelectorAll('[data-tab]')].filter(tab=>!tab.hidden);
 const copy={
@@ -581,8 +579,9 @@ function bindDialogs(){
 }
 async function refreshFeed(){if(refreshing)return;refreshing=true;try{await loadFeed();toast('Community feed updated.')}finally{refreshing=false}}
 async function initialiseAuth(){
- if(!window.supabase||typeof window.supabase.createClient!=='function'){toast('Community could not connect. Check your connection and try again.');$('feedLoading').hidden=true;$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community could not connect';$('emptyDescription').textContent='Check your internet connection and reopen Community.';return}
- db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);window.primeCommunityDb=db;
+ db=window.PrimeAuth?.client||window.supabaseClient||null;
+ if(!db?.auth?.getSession){toast('Community sign-in is unavailable. Please refresh and try again.');$('feedLoading').hidden=true;$('feedEmpty').hidden=false;$('emptyTitle').textContent='Community could not connect';$('emptyDescription').textContent='The PRIME CBT sign-in service did not load. Refresh the page to retry.';return}
+ window.primeCommunityDb=db;
  const {data,error}=await db.auth.getSession();
  if(error||!data?.session){const next=location.pathname+location.search;location.replace('auth.html?mode=login&next='+encodeURIComponent(next));return;}
  session=data.session;window.primeCommunitySession=session;window.dispatchEvent(new Event('prime-community-ready'));feedCacheKey=FEED_CACHE_PREFIX+session.user.id;
