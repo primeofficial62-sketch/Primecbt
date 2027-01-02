@@ -16,6 +16,7 @@ import { handleStudyTools } from "./handlers/study-tools.mjs";
 import { handleLearningIntelligence } from "./handlers/learning-intelligence.mjs";
 import { handleAIIntelligence } from "./handlers/ai-intelligence.mjs";
 import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
+import { handleAIChatHistory } from "./handlers/ai-chat-history.mjs";
 import { handleR2UserFiles } from "./handlers/r2-user-files.mjs";
 import { handleConnect, getPublicConnectInvitePreview } from "./handlers/connect.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
@@ -313,6 +314,7 @@ export default {
     }
 
     if (incomingUrl.pathname === "/api/ai-attachments" || incomingUrl.pathname.startsWith("/api/ai-attachments/")) return handleAIAttachments(request, env);
+    if (incomingUrl.pathname === "/api/ai-chat-history") return handleAIChatHistory(request, env);
     if (incomingUrl.pathname === "/api/connect") return handleConnect(request, env);
     if (incomingUrl.pathname === "/api/connect-attachments" || incomingUrl.pathname === "/api/avatar-upload" || incomingUrl.pathname.startsWith("/api/avatar/")) return handleR2UserFiles(request, env);
     if (incomingUrl.pathname === "/api/assistant") {
