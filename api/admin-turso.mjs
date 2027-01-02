@@ -125,6 +125,8 @@ async function writeCourse(db, method, params, body) {
   if (!id) fail(400, 'A course ID is required.');
   if (method === 'PATCH') {
     const sets = [], args = [];
+    if (body.institution_id != null) { sets.push('institution_id = ?'); args.push(String(body.institution_id)); }
+    if (body.department_id !== undefined) { sets.push('department_id = ?'); args.push(body.department_id || null); }
     if (body.title != null) { sets.push('title = ?'); args.push(String(body.title).trim()); }
     if (body.code != null || body.course_code != null) { sets.push('course_code = ?'); args.push(String(body.code || body.course_code).trim().toUpperCase()); }
     if (body.description !== undefined) { sets.push('description = ?'); args.push(body.description || null); }
