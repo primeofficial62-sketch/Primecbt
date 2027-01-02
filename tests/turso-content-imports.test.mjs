@@ -17,7 +17,16 @@ test("Turso content audit reflects the verified ANP 101 release and current R2 m
   assert.match(script, /anp101_bagric_offerings===13/);
   assert.match(script, /linked_materials===109/);
   assert.match(script, /unlinked_pending_review_materials===1/);
-  assert.match(script, /questions===330/);
+  assert.match(script, /result\.questions>=450/);
+  assert.match(script, /result\.options>=1800/);
+  assert.match(script, /result\.question_sets>=7/);
+  assert.match(script, /result\.question_set_items>=450/);
+  assert.match(script, /result\.phy103_partial_questions===20/);
+  assert.match(script, /result\.geo101_partial_questions===19/);
+  assert.match(script, /result\.chm101_partial_questions===81/);
+  assert.match(script, /result\.partial_draft_sets===3/);
+  assert.match(script, /result\.partial_published_questions===0/);
+  assert.match(script, /R2_PARTIAL_QUESTION_DRAFT_IMPORT_PASSED/);
   assert.match(script, /published_questions===30/);
   assert.match(script, /published_sets===1/);
   assert.match(script, /"ANP 101":\{count:30,status:"published"\}/);
