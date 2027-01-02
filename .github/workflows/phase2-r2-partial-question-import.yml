@@ -1,0 +1,73 @@
+name: PRIME CBT Phase 2 R2 Partial Verified Question Import
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - phase2/turso-academic-content-completion
+    paths:
+      - "scripts/import-r2-partial-verified-question-packs.mjs"
+      - ".github/workflows/phase2-r2-partial-question-import.yml"
+      - "tests/r2-partial-verified-question-packs.test.mjs"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/import-r2-partial-verified-question-packs.mjs"
+      - ".github/workflows/phase2-r2-partial-question-import.yml"
+      - "tests/r2-partial-verified-question-packs.test.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase2-turso-partial-question-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APPLY: ${{ github.event_name == 'push' && github.ref_name == 'phase2/turso-academic-content-completion' && contains(github.event.head_commit.message, '[import-partial-question-packs]') && 'true' || 'false' }}
+      IMPORT_DRAFTS_APPROVED: ${{ github.event_name == 'push' && github.ref_name == 'phase2/turso-academic-content-completion' && contains(github.event.head_commit.message, '[import-partial-question-packs]') && 'true' || 'false' }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund --no-package-lock
+      - name: Validate partial question importer
+        run: |
+          node --check scripts/import-r2-partial-verified-question-packs.mjs
+          node --test tests/r2-partial-verified-question-packs.test.mjs
+      - name: Validate read credentials
+        run: |
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$TURSO_DATABASE_URL"
+          test -n "$TURSO_AUTH_TOKEN"
+      - name: Enforce draft-only approval boundary
+        run: |
+          if [ "$APPLY" = "true" ]; then
+            test "$GITHUB_EVENT_NAME" = "push"
+            test "$GITHUB_REF_NAME" = "phase2/turso-academic-content-completion"
+            test "$IMPORT_DRAFTS_APPROVED" = "true"
+            echo "Approved to import only answer-key-verified partial sets as review/draft."
+          else
+            echo "Read-only dry run; no Turso writes."
+          fi
+      - name: Parse and import only structurally verified items
+        run: node scripts/import-r2-partial-verified-question-packs.mjs
+      - name: Preserve import report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-r2-partial-question-report
+          path: artifacts/r2-partial-question-import-*.json
+          if-no-files-found: error
+          retention-days: 30
