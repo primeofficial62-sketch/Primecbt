@@ -280,7 +280,7 @@ async function sb(path, opts) {
   // D1 owns operational admin data. The new Supabase project is used only for
   // Auth identity and the explicitly payment-specific Paystack ledger tables.
   const authPath = String(path || '').startsWith('/auth/v1/');
-  const paymentPath = /^\\/rest\\/v1\\/(pro_payments|payment_refunds|payment_webhook_events)(?:\\?|$)/.test(String(path || ''));
+  const paymentPath = /^\/rest\/v1\/(pro_payments|payment_refunds|payment_webhook_events)(?:\?|$)/.test(String(path || ''));
   if (!authPath && !paymentPath) {
     throw new HttpError(503, 'This admin database operation has no D1/Turso/R2 adapter yet. Supabase access is restricted to Auth and Paystack payment records.');
   }
