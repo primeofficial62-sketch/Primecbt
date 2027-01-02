@@ -122,51 +122,53 @@
     }).join('');
   }
 
-  // ---------- saved chat (Supabase table ai_messages) ----------
+  // ---------- saved chat (D1 operational records; Supabase Auth only) ----------
   function persistFailed(err) {
     var msg = (err && err.message) || '';
-    if (err && (err.code === '42P01' || err.code === 'PGRST205' || /does not exist|schema cache/i.test(msg))) persist = false;
+    if (err && (err.status === 404 || /D1 AI Tutor history is not configured/i.test(msg))) persist = false;
   }
   function conversationTitle(value) {
     var title = String(value || '').replace(/\s+/g, ' ').replace(/^\[(?:Photo|File):?[^\]]*\]\s*/i, '').trim();
     if (!title) return 'New chat';
     return title.length > 64 ? title.slice(0, 61).trim() + '…' : title;
   }
+  async function historyRequest(action, payload) {
+    var token = await getToken();
+    if (!token) throw new Error('Your session has expired.');
+    var response = await fetch('/api/ai-chat-history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+    });
+    var result = await response.json().catch(function () { return {}; });
+    if (!response.ok) {
+      var error = new Error(result.error || 'AI Tutor history request failed.');
+      error.status = response.status;
+      throw error;
+    }
+    return result;
+  }
   async function ensureConversation(firstMessage) {
     if (!persist || !userId) return null;
     if (activeConversationId) return activeConversationId;
-    var created = await sb.from('ai_conversations').insert({
-      user_id: userId,
+    var created = await historyRequest('create', {
       title: conversationTitle(firstMessage),
       metadata: activeCourseContext ? { course_context: activeCourseContext } : {}
-    }).select('id').single();
-    if (created.error) throw created.error;
-    activeConversationId = created.data.id;
+    });
+    activeConversationId = created.id;
     return activeConversationId;
   }
   async function saveMessage(role, content) {
     if (!persist || !userId || !activeConversationId) return null;
-    try {
-      var r = await sb.from('ai_messages').insert({
-        user_id: userId, conversation_id: activeConversationId, role: role, content: content
-      }).select('id').single();
-      if (r.error) { persistFailed(r.error); return null; }
-      await sb.from('ai_conversations').update({
-        updated_at: new Date().toISOString(), last_message_at: new Date().toISOString()
-      }).eq('id', activeConversationId).eq('user_id', userId);
-      return r.data.id;
-    } catch (e) { return null; }
+    try { return (await historyRequest('save_message', { conversation_id: activeConversationId, role: role, content: content })).id; }
+    catch (e) { persistFailed(e); return null; }
   }
   async function persistChatAttachment(messageId, file, data) {
     var token = await getToken();
     if (!token) throw new Error('Your session has expired.');
     var response = await fetch('/api/ai-attachments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({
-        conversation_id: activeConversationId, message_id: messageId,
-        file_name: file.name, mime_type: file.mime, size_bytes: file.size, data: data
-      })
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ conversation_id: activeConversationId, message_id: messageId, file_name: file.name, mime_type: file.mime, size_bytes: file.size, data: data })
     });
     var result = await response.json().catch(function () { return {}; });
     if (!response.ok) throw new Error(result.error || 'Could not save this attachment.');
@@ -183,90 +185,43 @@
     if (!id || !userId) return;
     var token = await getToken();
     if (!token) throw new Error('Your session has expired.');
-    var response = await fetch('/api/ai-attachments?' + filterName + '=' + encodeURIComponent(id), {
-      method: 'DELETE', headers: { Authorization: 'Bearer ' + token }
-    });
+    var response = await fetch('/api/ai-attachments?' + filterName + '=' + encodeURIComponent(id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
     if (!response.ok) throw new Error('Could not clean up saved attachments.');
   }
   async function deleteMessage(id) {
     if (!persist || !id) return;
     try {
       await cleanupStoredAttachments('message_id', id);
-      await sb.from('ai_messages').delete().eq('id', id).eq('user_id', userId);
+      await historyRequest('delete_message', { id: id });
     } catch (e) { console.warn('Could not fully remove message attachments:', e); }
   }
   async function getConversations(includeArchived) {
     if (!persist || !userId) return [];
-    var query = sb.from('ai_conversations').select('id,title,is_archived,created_at,updated_at,last_message_at,metadata')
-      .eq('user_id', userId).order('last_message_at', { ascending: false }).limit(100);
-    query = query.eq('is_archived', !!includeArchived);
-    var result = await query;
-    if (result.error) { persistFailed(result.error); throw result.error; }
-    conversationCache = result.data || [];
+    var result = await historyRequest('list', { archived: !!includeArchived });
+    conversationCache = result.conversations || [];
     return conversationCache;
   }
   async function searchConversations(term, includeArchived) {
-    var q = String(term || '').trim();
-    var titleRows = await getConversations(includeArchived);
-    if (!q) return titleRows;
-    var matches = titleRows.filter(function (row) { return String(row.title || '').toLowerCase().includes(q.toLowerCase()); });
-    if (persist && userId && q.length >= 2) {
-      var messageMatches = await sb.from('ai_messages').select('conversation_id')
-        .eq('user_id', userId).ilike('content', '%' + q.replace(/[%,]/g, ' ') + '%').limit(100);
-      if (!messageMatches.error) {
-        var ids = Array.from(new Set((messageMatches.data || []).map(function (m) { return m.conversation_id; }).filter(Boolean)));
-        var known = new Set(matches.map(function (row) { return row.id; }));
-        var missing = ids.filter(function (id) { return !known.has(id); });
-        if (missing.length) {
-          var byMessage = await sb.from('ai_conversations').select('id,title,is_archived,created_at,updated_at,last_message_at,metadata')
-            .eq('user_id', userId).eq('is_archived', !!includeArchived).in('id', missing);
-          if (!byMessage.error) matches = matches.concat(byMessage.data || []);
-        }
-      }
-    }
-    return matches.sort(function (a, b) {
+    var result = await historyRequest('search', { term: String(term || '').trim(), archived: !!includeArchived });
+    var rows = result.conversations || [];
+    return rows.sort(function (a, b) {
       var ap = a.metadata && a.metadata.pinned ? 1 : 0, bp = b.metadata && b.metadata.pinned ? 1 : 0;
       return bp - ap || new Date(b.last_message_at || b.updated_at) - new Date(a.last_message_at || a.updated_at);
     });
   }
   async function pinConversation(id, pinned) {
     if (!persist || !userId || !id) return false;
-    var current = await sb.from('ai_conversations').select('metadata').eq('id', id).eq('user_id', userId).maybeSingle();
-    if (current.error || !current.data) throw current.error || new Error('Conversation not found.');
-    var metadata = Object.assign({}, current.data.metadata || {}, { pinned: !!pinned });
-    var result = await sb.from('ai_conversations').update({ metadata: metadata, updated_at: new Date().toISOString() })
-      .eq('id', id).eq('user_id', userId);
-    if (result.error) throw result.error;
+    await historyRequest('pin', { id: id, pinned: !!pinned });
     return true;
   }
   async function loadConversation(id) {
     if (!persist || !userId || !id) return false;
-    var selected = await sb.from('ai_conversations').select('id,title,is_archived,metadata')
-      .eq('id', id).eq('user_id', userId).maybeSingle();
-    if (selected.error || !selected.data) return false;
-    var savedCourseContext = selected.data.metadata && selected.data.metadata.course_context;
-    activeCourseContext = savedCourseContext && typeof savedCourseContext === 'object' && typeof savedCourseContext.course_code === 'string'
-      ? savedCourseContext : null;
-
-    // Fetch the newest 100 messages first, then restore their chronological display order.
-    // Ascending + limit(100) silently returned the oldest messages in long conversations.
-    var result = await sb.from('ai_messages').select('id,role,content,created_at')
-      .eq('user_id', userId).eq('conversation_id', id)
-      .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100);
-    if (result.error) { persistFailed(result.error); return false; }
-    var messages = (result.data || []).slice().reverse();
-    var messageIds = messages.map(function (message) { return message.id; });
-    var attachmentRows = [];
-    if (messageIds.length) {
-      var attachmentResult = await sb.from('ai_message_attachments')
-        .select('id,message_id,file_name,mime_type,size_bytes')
-        .eq('user_id', userId).eq('conversation_id', id).in('message_id', messageIds)
-        .order('created_at', { ascending: true });
-      if (attachmentResult.error) {
-        console.warn('Could not load PRIME AI attachment metadata:', attachmentResult.error);
-      } else attachmentRows = attachmentResult.data || [];
-    }
-    var attachmentMap = {};
+    var loaded = await historyRequest('load', { id: id });
+    var selected = loaded.conversation;
+    if (!selected) return false;
+    var savedCourseContext = selected.metadata && selected.metadata.course_context;
+    activeCourseContext = savedCourseContext && typeof savedCourseContext === 'object' && typeof savedCourseContext.course_code === 'string' ? savedCourseContext : null;
+    var messages = loaded.messages || [], attachmentRows = loaded.attachments || [], attachmentMap = {};
     attachmentRows.forEach(function (attachment) {
       if (!attachmentMap[attachment.message_id]) attachmentMap[attachment.message_id] = [];
       attachmentMap[attachment.message_id].push(attachment);
@@ -275,48 +230,27 @@
       var attachments = attachmentMap[message.id] || [];
       return { id: message.id, role: message.role, content: message.content, attachments: attachments, hasAttachment: attachments.length > 0 };
     });
-
-    // Restore every attachment in the recent model context, not only the newest
-    // student file and newest generated image. Older file text is already kept in
-    // the saved user message; restoring its binary keeps images/PDF references usable.
-    var restoreWindow = entries.slice(-20);
-    var restoreFailures = 0;
-    var token = await getToken();
+    var restoreWindow = entries.slice(-20), restoreFailures = 0, token = await getToken();
     for (var entryIndex = 0; entryIndex < restoreWindow.length; entryIndex++) {
       var entry = restoreWindow[entryIndex];
       for (var attachmentIndex = 0; attachmentIndex < entry.attachments.length; attachmentIndex++) {
         var file = entry.attachments[attachmentIndex];
         try {
           if (!token) throw new Error('Session unavailable');
-          var response = await fetch('/api/ai-attachments/' + encodeURIComponent(file.id), {
-            headers: { Authorization: 'Bearer ' + token }
-          });
+          var response = await fetch('/api/ai-attachments/' + encodeURIComponent(file.id), { headers: { Authorization: 'Bearer ' + token } });
           if (!response.ok) throw new Error('Attachment fetch failed (' + response.status + ')');
           var dataUrl = await blobToDataUrl(await response.blob());
-          if (entry.role === 'assistant' && file.mime_type.indexOf('image/') === 0) {
-            entry.generatedImage = dataUrl;
-          } else if (entry.role === 'user' && file.mime_type.indexOf('image/') === 0) {
-            entry.image = dataUrl;
-          } else if (entry.role === 'user') {
-            entry.documentContext = true;
-            if (file.mime_type === 'application/pdf') entry.document = dataUrl;
-          }
-        } catch (error) {
-          restoreFailures++;
-          console.warn('Could not restore a saved chat attachment:', error);
-        }
+          if (entry.role === 'assistant' && file.mime_type.indexOf('image/') === 0) entry.generatedImage = dataUrl;
+          else if (entry.role === 'user' && file.mime_type.indexOf('image/') === 0) entry.image = dataUrl;
+          else if (entry.role === 'user') { entry.documentContext = true; if (file.mime_type === 'application/pdf') entry.document = dataUrl; }
+        } catch (error) { restoreFailures++; console.warn('Could not restore a saved chat attachment:', error); }
       }
     }
-
     if (controller) controller.abort();
     activeConversationId = id;
     var setupPanel = $('tutorSetup'); if (setupPanel) setupPanel.hidden = true;
     var actionPanel = $('tutorActions'); if (actionPanel) actionPanel.hidden = true;
-    history = entries;
-    chatStream.innerHTML = '';
-    clearPhoto();
-    clearDocument();
-    showIntro(false);
+    history = entries; chatStream.innerHTML = ''; clearPhoto(); clearDocument(); showIntro(false);
     entries.forEach(function (entry) {
       if (entry.role === 'user') addUser(entry.content, entry.image || null, entry);
       else {
@@ -328,38 +262,28 @@
         }
       }
     });
-    refreshActions();
-    scrollToBottom();
+    refreshActions(); scrollToBottom();
     if (restoreFailures) note(restoreFailures + ' previous attachment' + (restoreFailures === 1 ? ' could' : 's could') + ' not be restored. The saved message text is still available.');
     return true;
   }
   async function renameConversation(id, title) {
     var clean = conversationTitle(title);
     if (!persist || !userId || !id || !clean) return false;
-    var result = await sb.from('ai_conversations').update({ title: clean, updated_at: new Date().toISOString() })
-      .eq('id', id).eq('user_id', userId);
-    if (result.error) throw result.error;
-    return true;
+    await historyRequest('rename', { id: id, title: clean }); return true;
   }
   async function archiveConversation(id) {
-    var result = await sb.from('ai_conversations').update({ is_archived: true, updated_at: new Date().toISOString() })
-      .eq('id', id).eq('user_id', userId);
-    if (result.error) throw result.error;
+    await historyRequest('archive', { id: id });
     if (activeConversationId === id) await newChat();
     return true;
   }
   async function deleteConversation(id) {
     await cleanupStoredAttachments('conversation_id', id);
-    var result = await sb.from('ai_conversations').delete().eq('id', id).eq('user_id', userId);
-    if (result.error) throw result.error;
+    await historyRequest('delete', { id: id });
     if (activeConversationId === id) await newChat();
     return true;
   }
   async function restoreConversation(id) {
-    var result = await sb.from('ai_conversations').update({ is_archived: false, updated_at: new Date().toISOString() })
-      .eq('id', id).eq('user_id', userId);
-    if (result.error) throw result.error;
-    return true;
+    await historyRequest('restore', { id: id }); return true;
   }
   window.PRIMEAI = {
     getConversations: getConversations,
