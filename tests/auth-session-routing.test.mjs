@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import vm from "node:vm";
 
 const read = (name) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const authPages = ["auth.html", "login.html", "signup.html"];
@@ -31,13 +32,6 @@ test("new University accounts receive permanent university pathway metadata", ()
   assert.match(source, /auth\.signUp\(/);
 });
 
-test("signup email verification returns through the shared auth callback page", () => {
-  const signup = read("signup.html");
-  const auth = read("auth.html");
-  assert.match(signup, /emailRedirectTo: window\.location\.origin \+ '\/auth\.html\?mode=login'/);
-  assert.match(auth, /urlParams\.has\('code'\)/);
-  assert.match(auth, /routeAfterAuth\(session\)/);
-});
 
 test("Google sign-in from login always clears stale next destinations and opens the dashboard", () => {
   const login = read("login.html");
@@ -120,65 +114,74 @@ test("OAuth callback pages hide the sign-in UI until callback routing completes"
 });
 
 
-test("legacy existing users are provisioned with the entered password and must verify email", () => {
-  const login = read("login.html");
-  assert.match(login, /Existing students are being onboarded to the fresh Auth project/);
-  assert.match(login, /supabaseClient\.auth\.signUp\(\{/);
-  assert.match(login, /options: \{ emailRedirectTo: window\.location\.origin \+ '\/auth\.html\?mode=login' \}/);
-  assert.match(login, /We created your new PRIME CBT login/);
-  assert.match(login, /verifyOtp\(\{[\s\S]*?type: 'signup'/);
-});
 
-test("an existing Auth identity is never mistaken for a newly provisioned legacy account", () => {
-  const login = read("login.html");
-  assert.match(login, /data\.user && Array\.isArray\(data\.user\.identities\) && data\.user\.identities\.length === 0/);
-  assert.match(login, /resetPasswordForEmail\(email\)/);
-  assert.match(login, /type: 'recovery'/);
-});
 
-test("new email registrations require OTP verification before entering the app", () => {
-  const signup = read("signup.html");
-  assert.match(signup, /auth\.signUp\(\{/);
-  assert.match(signup, /data\.session[\s\S]*?Email confirmation is required/);
-  assert.match(signup, /verifyOtp\(\{[\s\S]*?type: 'signup'/);
-});
 
-test("email verification routes immediately after Supabase returns a verified session", () => {
-  for (const name of ["login.html", "signup.html"]) {
+
+
+
+
+
+test("email/password signup has no verification step and returns users to login", () => {
+  for (const name of ["login.html", "signup.html", "auth.html"]) {
     const source = read(name);
-    assert.match(source, /verifyOtp\(\{[\s\S]*?type: 'signup'/);
-    assert.doesNotMatch(source, /setTimeout\(\(\) => routeAfterAuth\(verifiedData\.session\), 700\)/);
+    assert.ok(source.includes("supabaseClient.auth.signUp({"), name);
+    assert.ok(source.includes("signOut({ scope: 'local' })"), name);
+    assert.ok(source.includes("/login.html?mode=login&registered=1"), name);
+    for (const term of ["panel-verify", "pendingVerifyEmail", "verifyEmail", "type: 'signup'", "auth.resend(", "emailRedirectTo"]) {
+      assert.ok(!source.includes(term), name + " contains removed signup verification: " + term);
+    }
   }
 });
 
-test("unconfirmed sign-in never auto-resends and invalidates the code already in the inbox", () => {
-  for (const name of authPages) {
+test("legacy email/password login provisions a missing Auth identity without verification", () => {
+  for (const name of ["login.html", "signup.html", "auth.html"]) {
     const source = read(name);
-    const start = source.indexOf("if (/not confirmed/i.test(error.message))");
-    assert.ok(start >= 0, name + " must handle unconfirmed sign-in");
-    const end = source.indexOf("\n      }", start);
-    const branch = source.slice(start, end);
-    assert.doesNotMatch(branch, /auth\.resend\(/, name + " must not auto-resend");
-    assert.match(branch, /pendingVerifyEmail = email/, name);
-    assert.match(branch, /stopCooldown\(/, name);
-    assert.match(branch, /Requesting another code invalidates earlier codes/, name);
+    assert.ok(source.includes("signInWithPassword"), name);
+    assert.ok(source.includes("account_recovered_from_legacy: true"), name);
+    assert.ok(source.includes("created && created.session"), name);
+    assert.ok(!source.includes("type: 'signup'"), name);
+    assert.ok(!source.includes("auth.resend("), name);
   }
 });
 
-test("manual OTP resend tells students to use only the newest code", () => {
-  for (const name of authPages) {
+test("password recovery is the only email-code flow and Google OAuth remains present", () => {
+  for (const name of ["login.html", "signup.html", "auth.html"]) {
     const source = read(name);
-    assert.match(source, /Use only the newest email; earlier codes are no longer valid\./, name);
-    assert.match(source, /runCooldown\(resendCodeLink, 60, 'Resend code'\)/, name);
+    assert.ok(source.includes("resetPasswordForEmail"), name);
+    assert.ok(source.includes("type: 'recovery'"), name);
+    assert.ok(source.includes("PrimeAuth.signInWithGoogle"), name);
+    assert.ok(!source.includes("type: 'signup'"), name);
+    assert.ok(!source.includes("auth.resend("), name);
+    assert.ok(!source.includes("emailRedirectTo"), name);
   }
 });
 
-test("all email verification pages route immediately and explain superseded OTP codes", () => {
-  for (const name of authPages) {
+
+test("all inline JavaScript on authentication pages parses without syntax errors", () => {
+  for (const name of ["login.html", "signup.html", "auth.html", "settings.html"]) {
     const source = read(name);
-    assert.match(source, /verifyOtp\(\{[\s\S]*?type: 'signup'/);
-    assert.doesNotMatch(source, /setTimeout\(\(\) => routeAfterAuth\(verifiedData\.session\), 700\)/);
-    assert.match(source, /This code has expired or was replaced by a newer code/);
-    assert.match(source, /Tap Resend code once, then use only the newest email/);
+    const scriptChunks = source.split("<script").slice(1);
+    let parsed = 0;
+    for (const chunk of scriptChunks) {
+      const open = chunk.indexOf(">");
+      const close = chunk.indexOf("</script>");
+      if (open < 0 || close < 0) continue;
+      const attrs = chunk.slice(0, open);
+      const body = chunk.slice(open + 1, close);
+      if (!body.trim() || attrs.includes("application/json") || attrs.includes("importmap")) continue;
+      new vm.Script(body, { filename: name });
+      parsed++;
+    }
+    assert.ok(parsed > 0, name + " must contain inline JavaScript");
   }
+});
+
+
+test("account settings cannot trigger a non-recovery email confirmation", () => {
+  const settings = read("settings.html");
+  assert.ok(settings.includes('id="ecEmail"'));
+  assert.ok(settings.includes("readonly aria-readonly="));
+  assert.ok(!settings.includes("auth.updateUser({ email })"));
+  assert.ok(settings.includes("Password recovery is the only email-code flow."));
 });

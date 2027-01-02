@@ -2,6 +2,12 @@ name: PRIME CBT Turso Content Import Verification
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - scripts/verify-turso-content-imports.mjs
+      - .github/workflows/verify-turso-content-imports.yml
   push:
     branches:
       - main

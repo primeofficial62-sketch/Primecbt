@@ -299,31 +299,6 @@
 
     </div>
 
-    <!-- ==================== VERIFY CODE ==================== -->
-    <div class="panel" id="panel-verify">
-      <h2 class="headline sm">Enter your<br><span class="accent">code.</span></h2>
-      <p class="subtext" id="verifySubtext">We sent a verification code to your email.</p>
-
-      <form id="verifyForm" novalidate style="margin-top:26px">
-        <div class="otp-row" id="otpRow" role="group" aria-label="Verification code"></div>
-        <span class="field-error" id="otpError" role="alert" style="display:none;margin-top:10px">That code is incorrect or expired</span>
-
-        <button type="submit" class="cta" id="verifyBtn" style="margin-top:22px">
-          <span class="spinner" aria-hidden="true"></span>
-          <span class="cta-text">Verify account</span>
-        </button>
-      </form>
-
-      <p class="switch-line" style="margin-top:18px">
-        Didn't get it? <a href="#" id="resendCodeLink">Resend code</a>
-      </p>
-      <p class="hint">The resend countdown does not expire your code. Enter the latest code you received. Only requesting a new code replaces the previous one. If you cannot find the email, check spam or promotions.</p>
-
-      <p class="switch-line" style="margin-top:12px">
-        <a href="/login.html">Back to Sign In</a>
-      </p>
-    </div>
-
     <div class="panel" id="panel-forgot">
   <h2 class="headline sm">Reset your<br><span class="accent">password.</span></h2>
   <p class="subtext">Enter the email you signed up with and we'll send you a 6-digit code.</p>
@@ -923,12 +898,10 @@ window.PRIME_INSTITUTIONS = { data: {"university":[["Abdulkadir Kure University,
   const initialMode = 'register';
   
   // ========== MODE SWITCHING ==========
-  let pendingVerifyEmail = null;
   const switcher = document.getElementById('switcher');
   const switchBtns = document.querySelectorAll('.switch-btn');
   const panelRegister = document.getElementById('panel-register');
   const panelLogin = document.getElementById('panel-login');
-  const panelVerify = document.getElementById('panel-verify');
   const panelForgot = document.getElementById('panel-forgot');
   const panelReset = document.getElementById('panel-reset');
   const headlineRegister = document.getElementById('headlineRegister');
@@ -936,10 +909,8 @@ window.PRIME_INSTITUTIONS = { data: {"university":[["Abdulkadir Kure University,
   
   function setMode(mode) {
     document.body.dataset.authMode = mode;
-    // The verify panel has no headline/switcher tab of its own — it just
-    // replaces whichever panel is showing, keeping the switcher on
-    // whatever it was last set to.
-    const special = { verify: panelVerify, forgot: panelForgot, reset: panelReset };
+    // Password recovery is the only email-code flow.
+    const special = { forgot: panelForgot, reset: panelReset };
 if (special[mode]) {
   panelRegister.classList.remove('active');
   panelLogin.classList.remove('active');
@@ -1789,16 +1760,16 @@ const meta = {
 
       setLoading(stepNext, true);
 
-      const { data, error } = await authRequest(() => supabaseClient.auth.signUp({
+            const { data, error } = await authRequest(() => supabaseClient.auth.signUp({
         email: email,
         password: password,
-        options: { data: meta, emailRedirectTo: window.location.origin + '/auth.html?mode=login' }
+        options: { data: meta }
       }));
 
       setLoading(stepNext, false);
 
       if (error) {
-        if (/already (been )?registered/i.test(error.message)) {
+        if (/already (been )?registered|already exists/i.test(error.message)) {
           go('account');
           const em = document.getElementById('regEmail');
           em.closest('.field').querySelector('.field-error').textContent = 'This email already has an account. Sign in instead.';
@@ -1809,57 +1780,27 @@ const meta = {
         return;
       }
 
-      // Email already registered (e.g. via Google): Supabase fakes success
-      // and sends NO code. Instead of a dead end, send a reset code and take
-      // the user to the "set password" screen, pre-filled with the password
-      // they just typed.
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-        clearProgress();
-        setLoading(stepNext, true);
-        const { error: rErr } = await supabaseClient.auth.resetPasswordForEmail(email);
-        setLoading(stepNext, false);
-
-        if (rErr) {
-          document.getElementById('loginEmail').value = email;
-          setMode('login');
-          showToast('This email already has an account. Use "Continue with Google", or tap "Forgot password".', 'error', 7000);
-          return;
-        }
-
-        resetEmail = email;
-        resetVerified = false;
-        resetPwInput.value = password;
-        document.getElementById('resetSubtext').textContent =
-          `This email already has an account. Enter the ${CODE_LENGTH}-digit code we sent to ${email} to set your password.`;
-        setMode('reset');
-        buildResetOtp();
-        runCooldown(document.getElementById('resendResetLink'), 60, 'Resend code');
-        showToast('Account exists. We sent a code to set your password.', 'success', 6000);
+        document.getElementById('loginEmail').value = email;
+        setMode('login');
+        showToast('This email already has an account. Please sign in or use Forgot Password.', 'error', 7000);
         return;
       }
 
-      // Do not let a new email account enter without completing the
-      // configured email OTP verification flow.
-      if (data.session) {
-        await supabaseClient.auth.signOut();
-        setLoading(stepNext, false);
-        showToast('Email verification is required before entering PRIME CBT. Please check the Auth email OTP configuration and try again.', 'error', 8000);
+      if (!data.session) {
+        showToast('Account creation did not return a session. Confirm Email must be OFF in the new Supabase project.', 'error', 7000);
         return;
       }
 
-      // Account now exists — next visit should open on Sign In
       markReturningUser();
-
-      {
-        // Email confirmation is required — show the "check your email" panel
-        pendingVerifyEmail = email;
-        saveProgress({ verifyEmail: email });
-        document.getElementById('verifySubtext').textContent = `We sent a ${CODE_LENGTH}-digit code to ${email}.`;
-        setMode('verify');
-        buildOtpInputs();
-        runCooldown(document.getElementById('resendCodeLink'), 60, 'Resend code');
-        showToast('Check your email for your code!', 'success');
+      clearProgress();
+      showToast('Account created successfully. Please sign in.', 'success');
+      const { error: signOutError } = await authRequest(() => supabaseClient.auth.signOut({ scope: 'local' }));
+      if (signOutError) {
+        showToast('Your account was created, but sign-out did not finish. Return to Sign In.', 'error', 7000);
+        return;
       }
+      window.location.replace('/login.html?mode=login&registered=1');
       return;
     }
 
@@ -1928,28 +1869,40 @@ const meta = {
 
     setLoading(btn, true);
 
-    const { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
+    let { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
       email: email,
       password: password
     }));
 
+    if (error && /invalid login credentials|invalid credentials/i.test(String(error.message || ''))) {
+      // Legacy PRIME CBT users have no identity in the new Auth project.
+      const { data: created, error: createError } = await authRequest(() => supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: email.split('@')[0], account_recovered_from_legacy: true } }
+      }));
+      if (!createError && created && created.session) {
+        data = created;
+        error = null;
+      } else {
+        setLoading(btn, false);
+        form.password.closest('.field').querySelector('.field-error').textContent = 'Wrong email or password';
+        setFieldError(form.password, true);
+        form.password.focus();
+        showToast(createError ? friendlyError(createError.message) :
+          'No new account was created. Check your password, or use Forgot Password if this email already has an account.', 'error', 7000);
+        return;
+      }
+    }
+
     setLoading(btn, false);
 
     if (error) {
-      if (/not confirmed/i.test(error.message)) {
-        // Do not automatically resend here: every resend invalidates the previous
-        // OTP, which can make a code already in the student's inbox appear expired.
-        pendingVerifyEmail = email;
-        saveProgress({ verifyEmail: email });
-        document.getElementById('verifySubtext').textContent =
-          `Your email isn't verified yet. Enter the latest 6-digit code sent to ${email}. Requesting another code invalidates earlier codes.`;
-        setMode('verify');
-        buildOtpInputs();
-        stopCooldown(document.getElementById('resendCodeLink'), 'Resend code');
-        showToast('Enter the latest code already in your inbox. Resend only if you no longer have it.', 'info', 6500);
+      if (/not confirmed/i.test(String(error.message || ''))) {
+        showToast('Email confirmation must be disabled for PRIME CBT. Please contact support.', 'error', 7000);
         return;
       }
-      if (/invalid login/i.test(error.message)) {
+      if (/invalid login/i.test(String(error.message || ''))) {
         form.password.closest('.field').querySelector('.field-error').textContent = 'Wrong email or password';
         setFieldError(form.password, true);
         form.password.focus();
@@ -1964,110 +1917,7 @@ const meta = {
     setTimeout(() => routeAfterAuth(data.session), 700);
   });
   
-  // ========== EMAIL VERIFICATION CODE ==========
-  // Must match Supabase Dashboard > Authentication > Email > "Email OTP Length"
-  // (Supabase's minimum is 6).
-  const CODE_LENGTH = 6;
-  const otpRow = document.getElementById('otpRow');
-  const otpError = document.getElementById('otpError');
-  let otpInputs = [];
-
-  function buildOtpInputs() {
-    otpRow.innerHTML = '';
-    otpRow.classList.remove('error');
-    otpError.style.display = 'none';
-    otpInputs = [];
-    for (let i = 0; i < CODE_LENGTH; i++) {
-      const inp = document.createElement('input');
-      inp.type = 'text';
-      inp.inputMode = 'numeric';
-      inp.maxLength = 1;
-      inp.autocomplete = i === 0 ? 'one-time-code' : 'off';
-      inp.setAttribute('aria-label', `Digit ${i + 1}`);
-      inp.addEventListener('input', () => {
-        inp.value = inp.value.replace(/\D/g, '').slice(0, 1);
-        otpRow.classList.remove('error');
-        otpError.style.display = 'none';
-        if (inp.value && i < CODE_LENGTH - 1) otpInputs[i + 1].focus();
-        if (getCode().length === CODE_LENGTH) verifyForm.requestSubmit();
-      });
-      inp.addEventListener('keydown', (e) => {
-        if (e.key === 'Backspace' && !inp.value && i > 0) otpInputs[i - 1].focus();
-      });
-      inp.addEventListener('paste', (e) => {
-        e.preventDefault();
-        const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, CODE_LENGTH);
-        digits.split('').forEach((d, k) => { otpInputs[k].value = d; });
-        otpInputs[Math.min(digits.length, CODE_LENGTH - 1)].focus();
-        if (digits.length === CODE_LENGTH) verifyForm.requestSubmit();
-      });
-      otpRow.appendChild(inp);
-      otpInputs.push(inp);
-    }
-    otpInputs[0].focus();
-  }
-
-  function getCode() { return otpInputs.map(i => i.value).join(''); }
-
-  const verifyForm = document.getElementById('verifyForm');
-  verifyForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('verifyBtn');
-    if (btn.classList.contains('loading') || !pendingVerifyEmail) return;
-
-    const code = getCode();
-    if (code.length !== CODE_LENGTH) {
-      otpRow.classList.add('error');
-      otpError.textContent = `Enter the ${CODE_LENGTH}-digit code`;
-      otpError.style.display = 'block';
-      return;
-    }
-
-    setLoading(btn, true);
-    const { data: verifiedData, error } = await authRequest(() => supabaseClient.auth.verifyOtp({
-      email: pendingVerifyEmail,
-      token: code,
-      type: 'signup'
-    }));
-    setLoading(btn, false);
-
-    if (error) {
-      otpRow.classList.add('error');
-      const verificationMessage = String(error.message || '');
-      otpError.textContent = /expired|otp_expired|already been used|invalid token/i.test(verificationMessage)
-        ? 'This code has expired or was replaced by a newer code. Tap Resend code once, then use only the newest email.'
-        : 'We could not verify that code. Check the digits or request one fresh code.';
-      otpError.style.display = 'block';
-      otpInputs.forEach(i => { i.value = ''; });
-      otpInputs[0].focus();
-      return;
-    }
-
-    // verifyOtp signs the user in, so go straight to the app
-    if (window.PrimeAnalytics) PrimeAnalytics.track('sign_up', { method: 'email' });
-    markReturningUser();
-    clearProgress();
-    showToast('Account verified!', 'success');
-    routeAfterAuth(verifiedData.session);
-  });
-
-  // ========== RESEND CODE ==========
-  const resendCodeLink = document.getElementById('resendCodeLink');
-  resendCodeLink.addEventListener('click', async (e) => {
-    e.preventDefault();
-    if (!pendingVerifyEmail || isCooling(resendCodeLink)) return;
-    runCooldown(resendCodeLink, 60, 'Resend code');
-    const { error } = await authRequest(() => supabaseClient.auth.resend({ type: 'signup', email: pendingVerifyEmail }));
-    if (error) {
-      stopCooldown(resendCodeLink, 'Resend code');
-      showToast(friendlyError(error.message), 'error');
-    } else {
-      document.getElementById('verifySubtext').textContent = `A fresh code was requested for ${pendingVerifyEmail}. Use only the newest email; earlier codes are no longer valid.`;
-      showToast('New code sent. Use only the newest email.', 'success');
-      buildOtpInputs();
-    }
-  });
-
+  // ========== FORGOT PASSWORD ==========
   // ========== FORGOT PASSWORD ==========
 let resetEmail = null;
 let resetVerified = false;
@@ -2243,14 +2093,7 @@ resendResetLink.addEventListener('click', async (e) => {
 
     // The email-verification screen is a separate post-submission state;
     // preserve it so a user who already created an account can enter the code.
-    if (p.verifyEmail) {
-      // They had already signed up and were on the "enter code" screen
-      pendingVerifyEmail = p.verifyEmail;
-      document.getElementById('verifySubtext').textContent =
-        `We sent a ${CODE_LENGTH}-digit code to ${p.verifyEmail}.`;
-      setMode('verify');
-      buildOtpInputs();
-    } else if (v.fullname || v.email) {
+    if (v.fullname || v.email) {
       showToast('Welcome back! Re-enter your password to continue.', 'success');
     }
   })();
