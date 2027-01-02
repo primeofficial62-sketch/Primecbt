@@ -269,7 +269,7 @@ export default {
     const incomingUrl = new URL(request.url);
 
     // Public invite previews use the D1 Connect invite registry; Supabase remains Auth-only.
-    const inviteMatch = incomingUrl.pathname.match(/^\\/community-invite\\/([0-9a-f]{64})\\/?$/i);
+    const inviteMatch = incomingUrl.pathname.match(/^\/community-invite\/([0-9a-f]{64})\/?$/i);
     if (inviteMatch) {
       const token = inviteMatch[1];
       if (!env.DB || typeof env.DB.prepare !== "function") {
@@ -284,7 +284,7 @@ export default {
         const escapeMeta = (value) => String(value || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const title = escapeMeta(group.name + " | PRIME CBT Community");
         const description = escapeMeta(group.description || "Join this student community on PRIME CBT.");
-        const imageUrl = /^https?:\\/\\//i.test(String(group.image || "")) ? String(group.image) : "";
+        const imageUrl = /^https?:\/\//i.test(String(group.image || "")) ? String(group.image) : "";
         const imageTag = imageUrl ? '<meta property="og:image" content="' + escapeMeta(imageUrl) + '">' : "";
         const metadata = '<meta property="og:type" content="website"><meta property="og:title" content="' + title + '"><meta property="og:description" content="' + description + '"><meta property="og:url" content="' + escapeMeta(incomingUrl.href) + '">' + imageTag + '<meta name="twitter:card" content="' + (imageUrl ? "summary_large_image" : "summary") + '"><meta name="twitter:title" content="' + title + '"><meta name="twitter:description" content="' + description + '">';
         return new HTMLRewriter()
