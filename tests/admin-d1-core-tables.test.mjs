@@ -84,7 +84,7 @@ test("admin adapter exposes existing operational cutover tables without inventin
 test("admin operational sections map to additive D1 tables while Paystack records stay outside this adapter", async () => {
   const source = await readFile(new URL("../api/admin-d1.js", import.meta.url), "utf8");
   for (const table of [
-    "achievements","discussion_posts","discussion_replies","connect_live_classes","connect_campus_events","pro_waitlist",
+    "achievements","discussion_posts","discussion_replies","connect_live_classes","connect_campus_events","pro_waitlist","daily_checkins","daily_checkin_reward_awards","growth_admin_audit",
     "community_categories","community_opportunity_sources","community_rejected_items",
     "support_tickets","reviews","pro_packages","site_settings","premium_admin_audit"
   ]) assert.ok(source.includes("  " + table + ": ["), table);
