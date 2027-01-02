@@ -4166,30 +4166,65 @@ async function primeCommandAiReply(history, message) {
   return parts && parts.parts ? parts.parts.map(function (p) { return p.text || ''; }).join('').trim() : '';
 }
 async function collectStorageUsage() {
-  const measured = (await sb('/rest/v1/rpc/admin_storage_usage_snapshot', { method: 'POST', body: {} })).data || {};
-  if (!measured.database_bytes && measured.database_bytes !== 0) throw new HttpError(502, 'Supabase did not return database storage usage.');
-  const latest = ((await sb('/rest/v1/admin_storage_usage_history?select=recorded_at,database_bytes,storage_bytes,storage_object_count&order=recorded_at.desc&limit=1')).data || [])[0];
-  const lastAt = latest ? Date.parse(latest.recorded_at) : 0;
-  if (!latest || !Number.isFinite(lastAt) || Date.now() - lastAt >= 20 * 60 * 60 * 1000) {
-    await sb('/rest/v1/admin_storage_usage_history?on_conflict=recorded_at', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
-      body: {
-        recorded_at: measured.measured_at || new Date().toISOString(),
-        database_bytes: Number(measured.database_bytes || 0),
-        storage_bytes: Number(measured.storage_bytes || 0),
-        storage_object_count: Number(measured.storage_object_count || 0)
-      }
-    });
-  }
-  const since = new Date(Date.now() - 90 * 86400000).toISOString();
-  const history = (await sb('/rest/v1/admin_storage_usage_history?select=recorded_at,database_bytes,storage_bytes,storage_object_count&recorded_at=gte.' + enc(since) + '&order=recorded_at.asc&limit=120')).data || [];
-  const setting = ((await sb('/rest/v1/admin_settings?select=value&key=eq.storage_quota_config&limit=1')).data || [])[0];
-  const defaults = { plan_label: 'Free-tier reference (editable)', database_quota_bytes: 524288000, storage_quota_bytes: 1073741824 };
-  const quota = Object.assign({}, defaults, setting && setting.value && typeof setting.value === 'object' ? setting.value : {});
-  return { current: measured, history: history, quota: quota, sampled_at: measured.measured_at || new Date().toISOString() };
-}
+  const workerEnv = configCtx.getStore() || {};
+  const db = workerEnv.DB;
+  const bucket = workerEnv.PDF_BUCKET;
+  if (!db || typeof db.prepare !== 'function') throw new HttpError(503, 'Cloudflare D1 is not available for storage usage.');
+  if (!bucket || typeof bucket.list !== 'function') throw new HttpError(503, 'The R2 PDF_BUCKET binding is not available for storage usage.');
 
+  let pageCount = 0, pageSize = 0;
+  try {
+    const page = await db.prepare('PRAGMA page_count').first();
+    const size = await db.prepare('PRAGMA page_size').first();
+    pageCount = Number(page && (page.page_count ?? Object.values(page)[0])) || 0;
+    pageSize = Number(size && (size.page_size ?? Object.values(size)[0])) || 0;
+  } catch (error) {
+    throw new HttpError(502, 'Could not measure the D1 database: ' + String(error && error.message || error).slice(0, 180));
+  }
+  if (!pageCount || !pageSize) throw new HttpError(502, 'D1 did not return a valid page count and page size.');
+
+  let storageBytes = 0, objectCount = 0, cursor;
+  try {
+    do {
+      const page = await bucket.list({ limit: 1000, cursor });
+      for (const object of page.objects || []) {
+        storageBytes += Number(object.size) || 0;
+        objectCount++;
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+  } catch (error) {
+    throw new HttpError(502, 'Could not measure the R2 PDF bucket: ' + String(error && error.message || error).slice(0, 180));
+  }
+
+  let quota = { plan_label: 'Cloudflare Free-tier reference (editable)', database_quota_bytes: 524288000, storage_quota_bytes: 1073741824 };
+  try {
+    const saved = await db.prepare("SELECT value FROM admin_settings WHERE key='storage_quota_config' LIMIT 1").first();
+    if (saved && saved.value) {
+      const parsed = typeof saved.value === 'string' ? JSON.parse(saved.value) : saved.value;
+      if (parsed && typeof parsed === 'object') quota = Object.assign({}, quota, parsed);
+    }
+  } catch (error) {
+    throw new HttpError(502, 'Could not read D1 storage quota settings: ' + String(error && error.message || error).slice(0, 180));
+  }
+
+  const measuredAt = new Date().toISOString();
+  return {
+    current: {
+      database_bytes: pageCount * pageSize,
+      database_page_count: pageCount,
+      database_page_size: pageSize,
+      storage_bytes: storageBytes,
+      storage_object_count: objectCount,
+      measured_at: measuredAt,
+      database_source: 'Cloudflare D1',
+      file_source: 'Cloudflare R2'
+    },
+    history: [],
+    quota: quota,
+    sampled_at: measuredAt
+  };
+}
 
 async function findLearningTopicDuplicateGroups() {
   const topics=[];
