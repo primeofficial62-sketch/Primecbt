@@ -102,16 +102,18 @@ test("PRIME Intelligence API is protected and routed through the Worker", async 
   }
 });
 
-test("semantic knowledge and durable task storage are owner-scoped with vector search", async () => {
-  const sql = await read("supabase/migrations/20261216200923_prime_ai_intelligence_engine.sql");
-  for (const table of ["ai_knowledge_chunks", "ai_agent_tasks"]) {
-    assert.ok(sql.includes("create table if not exists public." + table));
-    assert.ok(sql.includes("alter table public." + table + " enable row level security"));
-  }
-  assert.ok(sql.includes("auth.uid()"));
-  assert.ok(sql.includes("extensions.vector(768)"));
-  assert.ok(sql.includes("match_ai_knowledge_chunks"));
-  assert.ok(sql.includes("security invoker"));
+test("semantic knowledge and durable AI tasks are owner-scoped in D1", async () => {
+  const migration = await read("migrations/0032_operational_cutover_tables.sql");
+  const handler = await read("src/handlers/ai-intelligence.mjs");
+  assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS ai_knowledge_chunks"));
+  assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS ai_agent_tasks"));
+  assert.ok(migration.includes("ai_knowledge_chunks_owner_source_idx"));
+  assert.ok(migration.includes("ai_agent_tasks_owner_created_idx"));
+  assert.ok(handler.includes("embedding_json"));
+  assert.ok(handler.includes("cosineSimilarity"));
+  assert.ok(handler.includes("WHERE owner_id=?"));
+  assert.ok(handler.includes("updateD1Task"));
+  assert.doesNotMatch(handler, /\\/rest\\/v1\\/|match_ai_knowledge_chunks|SUPABASE_SERVICE_ROLE_KEY/);
 });
 
 test("AI Intelligence workspace exposes semantic search, memory, tasks and safe maths", async () => {
@@ -177,4 +179,16 @@ test("AI Tutor carries selected course identity into semantic retrieval and lear
   assert.ok(chatHistory.includes('metadata_json'));
   assert.ok(chatHistory.includes('ai_conversations'));
   assert.match(chat, /learnerCourseCode/);
+});
+
+
+test("AI Intelligence reads mapped course material metadata from Turso and keeps binary content in R2", async () => {
+  const handler = await read("src/handlers/ai-intelligence.mjs");
+  const study = await read("src/handlers/study-tools.mjs");
+  assert.ok(handler.includes("FROM course_materials m LEFT JOIN courses c"));
+  assert.ok(handler.includes("m.status='mapped'"));
+  assert.ok(handler.includes("api/material-pdf/"));
+  assert.ok(handler.includes("HMAC"));
+  assert.ok(study.includes("env.PDF_BUCKET.get"));
+  assert.doesNotMatch(handler, /\\/rest\\/v1\\/|ibuqvaqlkpcqqreybiec/);
 });
