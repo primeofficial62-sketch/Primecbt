@@ -1842,8 +1842,6 @@ const meta = {
     // Wait for persisted-session restoration before starting a new password sign-in.
     await window.PrimeAuth.waitForInitialSession();
 
-        await window.PrimeAuth.waitForInitialSession();
-
     let { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
       email: email,
       password: password
