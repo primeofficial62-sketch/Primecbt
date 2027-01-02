@@ -196,6 +196,49 @@ function setTypingPresence(typing){if(!active)return Promise.resolve();return co
 
 async function loadSharedItems(kind){if(!active||active.kind!=='group')return;const host=$('connectSharedItems');host.replaceChildren();try{const result=await connectRequest('shared_items',{group_id:active.id});let rows=result.data||[];if(kind==='media')rows=rows.filter(m=>(m.attachment_type||'').startsWith('image/')||(m.attachment_type||'').startsWith('video/'));else if(kind==='documents')rows=rows.filter(m=>m.attachment_url&&!['image/','video/','audio/'].some(x=>(m.attachment_type||'').startsWith(x)));else rows=rows.filter(m=>(m.body||'').includes('https://')||(m.body||'').includes('http://'));if(!rows.length){host.textContent='No '+kind+' shared yet.';return}for(const m of rows){const href=m.attachment_url?await signedAttachment(m.attachment_url):'';const item=document.createElement('a');item.className='connect-shared-item';if(href){item.href=href;item.target='_blank';item.rel='noopener'}else{const url=(m.body||'').split(/\\s+/).find(x=>x.startsWith('http://')||x.startsWith('https://'));item.href=url||'#';item.target='_blank';item.rel='noopener'}const title=document.createElement('span');title.textContent=m.attachment_name||((m.body||'').split(/\\s+/).find(x=>x.startsWith('http://')||x.startsWith('https://'))||m.body||'Shared item').slice(0,90);const meta=document.createElement('small');meta.textContent=new Date(m.created_at).toLocaleDateString();title.append(meta);item.append(title);host.append(item)}}catch(error){host.textContent=error.message||'Shared items could not be loaded.'}}
 
+function openPeopleDirectory(){
+ const panel=$('connectDirectoryPanel');if(!panel)return;
+ panel.hidden=false;$('connectHome').classList.add('connect-directory-open');
+ if(!directoryLoading)loadDirectory(true).catch(error=>{$('connectDirectoryState').textContent=error.message||'Could not load students.'});
+}
+function closePeopleDirectory(){
+ const panel=$('connectDirectoryPanel');if(!panel)return;
+ panel.hidden=true;$('connectHome').classList.remove('connect-directory-open');
+ clearTimeout(searchTimer);
+}
+async function loadDirectory(reset=false){
+ if(directoryLoading){directoryReloadPending=directoryReloadPending||reset;return}
+ if(reset){directoryOffset=0;directoryHasMore=false;$('connectDirectoryList').replaceChildren()}
+ if(!reset&&!directoryHasMore&&directoryOffset>0)return;
+ directoryLoading=true;
+ const state=$('connectDirectoryState'),more=$('connectDirectoryMore');
+ state.hidden=false;state.textContent='Loading students…';more.disabled=true;
+ try{
+  const result=await connectRequest('directory',{query:directoryQuery,limit:40,offset:directoryOffset});
+  const rows=(result.data||[]).filter(p=>(p.profile_id||p.id)!==me?.id);
+  const total=Number(rows[0]?.total_count)||directoryOffset+rows.length;
+  for(const person of rows){
+   const id=person.profile_id||person.id;if(!id)continue;
+   const item=document.createElement('button');item.type='button';item.className='connect-directory-row';
+   item.append(imageNode(person.avatar_url,'connect-directory-avatar',person.full_name));
+   const copy=document.createElement('span');copy.className='connect-directory-copy';
+   const name=document.createElement('strong');name.textContent=person.full_name||'PRIME CBT Student';
+   const meta=document.createElement('span');meta.textContent=[person.department,person.institution].filter(Boolean).join(' · ')||'PRIME CBT student';
+   copy.append(name,meta);item.append(copy);
+   item.addEventListener('click',()=>openDM(person).catch(error=>toast(error.message||'Could not start conversation.')));
+   $('connectDirectoryList').append(item);
+  }
+  directoryOffset+=rows.length;directoryHasMore=directoryOffset<total&&rows.length>0;
+  state.textContent=directoryOffset?('Showing '+directoryOffset.toLocaleString()+' of '+total.toLocaleString()+' students.'):'No students found.';
+  state.hidden=!directoryHasMore&&directoryOffset>0;
+  more.hidden=!directoryHasMore;
+ }catch(error){state.hidden=false;state.textContent=error.message||'Could not load students.';throw error}
+ finally{
+  directoryLoading=false;more.disabled=false;
+  if(directoryReloadPending){directoryReloadPending=false;await loadDirectory(true)}
+ }
+}
+
 async function searchGroupMembers(q,append=false){if(!active||!canManageActiveGroup)return;const box=$('connectAddMembersResults');if(!append){memberSearchOffset=0;memberSearchTotal=0;memberSearchHasMore=false;memberSearchResults=[];box.replaceChildren()}$('connectAddMembersStatus').textContent='Loading students…';try{const result=await connectRequest('directory',{query:q||'',limit:200,offset:memberSearchOffset});const rows=(result.data||[]).filter(p=>p.profile_id!==me.id);memberSearchResults.push(...rows);memberSearchOffset+=rows.length;memberSearchTotal=Number(rows[0]?.total_count)||memberSearchOffset;memberSearchHasMore=memberSearchOffset<memberSearchTotal;box.append(...rows.map(p=>{const label=document.createElement('label');label.className='connect-add-member-row';const input=document.createElement('input');input.type='checkbox';input.value=p.profile_id;input.addEventListener('change',updateSelectedMemberCount);const name=document.createElement('span');name.textContent=p.full_name||'PRIME CBT Student';label.append(input,name);return label}));$('connectAddMembersMore').hidden=!memberSearchHasMore;updateSelectedMemberCount();$('connectAddMembersStatus').textContent='Showing '+memberSearchOffset.toLocaleString()+' of '+memberSearchTotal.toLocaleString()+' students.'}catch(error){$('connectAddMembersStatus').textContent=error.message||'Could not load students.'}}
 
 function updateSelectedMemberCount(){$('connectSelectedCount').textContent=$('connectAddMembersResults').querySelectorAll('input:checked').length+' selected';}
