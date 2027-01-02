@@ -22,7 +22,9 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(config,/"\*\/5 \* \* \* \*"/);
  assert.match(sync,/myschool\.ng/);
  assert.match(sync,/campusportalng\.com/);
- assert.doesNotMatch(sync,/https:\/\/fmino\.gov\.ng\/feed/);
+ assert.ok(!sync.includes("SUPABASE_SERVICE_ROLE_KEY"));
+ assert.ok(!sync.includes("/rest/v1/"));
+ assert.ok(!sync.includes("prime_community_sync_upsert"));
  assert.match(sync,/scholarshipregion\.com/);
  assert.match(sync,/unesco\.org/);
  assert.match(sync,/MAX_AGE_DAYS = 30/);
@@ -48,7 +50,11 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/length: 5/);
  assert.match(sync,/activeFeeds = FEEDS\.filter/);
  assert.match(sync,/sourceBatches: 2/);
- assert.match(sync,/prime_community_sync_upsert/);
+ assert.match(sync,/saveCommunityNewsItems/);
+ assert.match(sync,/INSERT INTO connect_campus_posts/);
+ assert.ok(!sync.includes("SUPABASE_SERVICE_ROLE_KEY"));
+ assert.ok(!sync.includes("/rest/v1/"));
+ assert.ok(!sync.includes("prime_community_sync_upsert"));
  assert.match(sync,/category: "Grant"/);
  assert.match(sync,/category: "Tech"/);
  assert.match(sync,/TechCabal/);
