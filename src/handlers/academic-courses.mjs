@@ -89,7 +89,7 @@ export async function handleAcademicCourses(request, env) {
 
     if (courseId) {
       const courseResult = await client.execute({
-        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND c.status IN ('active','inactive') LIMIT 1",
+        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND LOWER(COALESCE(c.status,'inactive')) NOT IN ('archived','deleted','rejected') LIMIT 1",
         args: [courseId]
       });
       if (!courseResult.rows?.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
@@ -130,7 +130,7 @@ export async function handleAcademicCourses(request, env) {
     let result;
     try {
       result = await client.execute({
-        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.status IN ('active','inactive') ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
+        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE LOWER(COALESCE(c.status,'inactive')) NOT IN ('archived','deleted','rejected') ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
         args: []
       });
     } catch (error) {
@@ -138,7 +138,7 @@ export async function handleAcademicCourses(request, env) {
       // browsing an existing course record. Fall back to the course catalogue.
       console.warn("PRIME institution-filtered course catalogue unavailable; using course records:", error?.message || String(error));
       result = await client.execute({
-        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json FROM courses c WHERE c.status IN ('active','inactive') ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
+        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json FROM courses c WHERE LOWER(COALESCE(c.status,'inactive')) NOT IN ('archived','deleted','rejected') ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
         args: []
       });
     }
