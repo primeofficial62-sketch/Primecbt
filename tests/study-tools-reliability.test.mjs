@@ -16,7 +16,7 @@ test("study-tools API generates and validates material flashcards", async () => 
   assert.match(handler, /if \(action === "flashcards"\)/);
   assert.match(handler, /Create 8 to 12 high-quality active-recall flashcards/);
   assert.match(handler, /flashcards\.length < 4/);
-  assert.match(handler, /return json\(\{ title: mat\.title \|\| "Material", clipped: materialText\.length >= MAX_CHARS, flashcards \}\)/);
+  assert.match(handler, /return await reply\(\{ title: mat\.title \|\| "Material", clipped: materialText\.length >= MAX_CHARS, flashcards \}\)/);
 });
 
 test("study-tools API recognises extensionless and signed R2 PDFs by content", async () => {
@@ -33,7 +33,8 @@ test("study-tools API recognises extensionless and signed R2 PDFs by content", a
 test("AI Learning Tools supports extensionless R2 materials and its clean Cloudflare route", async () => {
   const page = await read("ai-learning-tools.html");
   const worker = await read("src/index.mjs");
-  assert.match(page, /sb\.from\("materials"\)\.select\("\*"\)/);
+  assert.match(page, /fetch\("\/api\/materials"/);
+  assert.doesNotMatch(page, /sb\.from\("materials"\)/);
   assert.match(page, /m\.file_type\|\|m\.mime_type/);
   assert.match(worker, /Let Cloudflare Assets resolve clean URLs itself/);
   assert.match(worker, /assetResponse = await env\.ASSETS\.fetch\(request\)/);
