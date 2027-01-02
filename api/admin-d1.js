@@ -83,7 +83,7 @@ const TABLES = Object.freeze({
   lesson_reading_progress: ['id','user_id','lesson_id','last_position','completed','updated_at'],
   connect_campus_posts: ['id','title','body','full_content','application_steps_json','application_steps','application_url','image_url','category','created_by','audience_scope','school_id','source_tag','content_tags_json','content_tags','is_published','source_url','application_deadline','opportunity_status','source_verified','attachment_url','attachment_name','attachment_type','attachment_size','is_pinned','employer_name','job_location','job_state','job_type','job_work_mode','job_industry','job_qualifications','job_experience','salary_range','eligibility_text','offer_business_name','offer_discount','offer_valid_until','offer_terms','offer_status','moderation_status','moderation_note','created_at','updated_at'],
   community_news_sync_runs: ['id','started_at','finished_at','status','sources_checked','registered_sources','collected','inserted','skipped','failed_sources_json','failed_sources','error_message'],
-  materials: ['id','course_id','title','course','category','material_type','file_url','page_count','size_bytes','file_hash','content_fingerprint','drive_file_id','source_url','file_type','duplicate_flag','duplicate_candidates','created_at','updated_at'],
+  materials: ['id','course_id','title','course','category','material_type','file_url','page_count','size_bytes','file_hash','content_fingerprint','drive_file_id','source_url','file_type','duplicate_flag','duplicate_candidates','storage_bucket','storage_key','content_type','source_etag','course_code_candidates_json','status','source_system','duplicate_of_id','created_at','updated_at'],
   achievements: ['id','title','slug','description','icon','metric','threshold','sort_order','created_at','updated_at'],
   discussion_posts: ['id','author_id','course','title','body','is_pinned','created_at','updated_at'],
   discussion_replies: ['id','post_id','author_id','body','created_at'],
@@ -168,6 +168,23 @@ function normalizeRow(table, row) {
       } else normalized.setting_value_json = value;
       delete normalized.value;
     }
+  }
+  if (table === 'materials') {
+    if (!normalized.id) normalized.id = crypto.randomUUID();
+    let storageKey = String(normalized.storage_key || '').trim();
+    if (!storageKey && normalized.file_url) {
+      try {
+        const materialUrl = new URL(String(normalized.file_url), 'https://prime-cbt.name.ng');
+        if (materialUrl.pathname.startsWith('/api/material-pdf/')) storageKey = decodeURIComponent(materialUrl.pathname.slice('/api/material-pdf/'.length));
+      } catch (_) { /* invalid file URL is rejected below */ }
+    }
+    if (!storageKey || !storageKey.startsWith('course-materials/') || storageKey.includes('..')) fail('Material metadata must point to an existing R2 course-material object.');
+    normalized.storage_key = storageKey;
+    normalized.storage_bucket = 'prime-cbt-pdfs';
+    normalized.content_type = normalized.content_type || (String(normalized.file_type || '').toLowerCase() === 'pdf' ? 'application/pdf' : 'application/octet-stream');
+    normalized.status = normalized.status || 'pending_review';
+    normalized.source_system = 'cloudflare_r2';
+    if (normalized.size_bytes != null) normalized.size_bytes = Math.max(0, Number(normalized.size_bytes) || 0);
   }
   if (table === 'courses' && !normalized.id) normalized.id = crypto.randomUUID();
   if (table === 'courses' && Object.prototype.hasOwnProperty.call(normalized, 'code')) {
