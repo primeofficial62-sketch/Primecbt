@@ -1,38 +1,52 @@
 name: PRIME CBT R2 Course Material Mapping
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - scripts/map-r2-course-materials.mjs
-      - .github/workflows/map-r2-course-materials.yml
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - PRIME CBT R2 D1 Registry Synchronization
-      - PRIME CBT Evidence-backed FUNAAB Course Import
-      - PRIME CBT R2 PDF Course Code Inventory
-    types:
-      - completed
-    branches:
-      - main
+    inputs:
+      apply:
+        description: "Apply evidence-backed course links to D1/Turso (requires owner gate)"
+        required: true
+        type: choice
+        options:
+          - "false"
+          - "true"
+        default: "false"
 
 permissions:
   contents: read
 
 jobs:
+  dry-run:
+    if: inputs.apply != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep material mapping read-only
+        run: |
+          echo "::notice::No R2 course links were written. Use the Phase 2 evidence artifact for review."
+          echo "Database reads and writes are disabled in the default mode."
+
+  blocked:
+    if: inputs.apply == 'true' && vars.PRIME_CBT_ALLOW_R2_COURSE_LINK_WRITES != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require explicit repository owner gate
+        run: |
+          echo "::error::R2 course-link writes are disabled. The PRIME_CBT_ALLOW_R2_COURSE_LINK_WRITES repository variable is not enabled."
+          exit 1
+
   map:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: inputs.apply == 'true' && vars.PRIME_CBT_ALLOW_R2_COURSE_LINK_WRITES == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      APPLY_R2_COURSE_LINKS: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
       - run: npm install --no-audit --no-fund
-      - name: Install PDF OCR tools for scanned uploads
+      - name: Install PDF OCR tools
         run: |
           sudo apt-get update
           sudo apt-get install -y poppler-utils tesseract-ocr
@@ -48,6 +62,7 @@ jobs:
           PRIME_CBT_D1_ID: 05d9fd38-018b-49a8-b58c-4667b656ad29
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          APPLY_R2_COURSE_LINKS: "true"
         run: node scripts/map-r2-course-materials.mjs
       - name: Preserve unmatched material review report
         uses: actions/upload-artifact@v4

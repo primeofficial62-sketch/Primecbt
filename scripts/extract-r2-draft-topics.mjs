@@ -8,7 +8,8 @@ const apiToken = process.env.CLOUDFLARE_API_TOKEN;
 const tursoUrl = process.env.TURSO_DATABASE_URL;
 const tursoToken = process.env.TURSO_AUTH_TOKEN;
 const bucketName = process.env.R2_BUCKET_NAME || "prime-cbt-pdfs";
-const apply = process.env.APPLY === "true";
+if (process.env.APPLY === "true") throw new Error("Turso topic/subtopic writes are disabled during GitHub-only Phase 2 work.");
+const apply = false;
 const maxMaterials = Math.max(1, Math.min(Number(process.env.MAX_MATERIALS || 139), 139));
 if (!accountId || !apiToken || !tursoUrl?.startsWith("libsql://") || !tursoToken) {
   throw new Error("Missing Cloudflare R2 read or Turso credentials.");

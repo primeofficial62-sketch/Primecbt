@@ -1,47 +1,80 @@
 # PRIME CBT Phase 2 — Turso Academic Content Completion
 
 ## Execution boundary
-- Work is staged in GitHub only until the all-phase release window.
-- Do not merge or deploy this phase before the user's explicit release approval and Cloudflare D1 quota reset.
-- Do not query or mutate Cloudflare D1 during Phase 2 validation.
+- All changes in this phase are staged and tested in GitHub only.
+- Keep PR #766 open and unmerged. Do not deploy or merge until the user explicitly authorizes a later release.
+- Do not query or mutate Cloudflare D1 during this phase.
+- Do not write to Turso during GitHub-only validation. R2 and Turso access is read-only.
 - Turso owns academic catalogue, offerings, topics/subtopics, question sources, questions/options/answers/explanations, question sets and past-question metadata.
 - R2 remains the sole byte store for PDFs and course materials. Do not copy, move, rename or delete R2 objects.
 - New Supabase remains Auth/Identity and Paystack only. Never access the retired Supabase project.
 - External Exams are out of scope.
 
-## Live baseline observed on 2 January 2027
+## Latest verified live baseline — 2 January 2027
 
-A read-only GitHub Actions audit completed at 12:44 UTC and observed:
+The read-only Turso audit on the current PR head reported:
 - 377 institutions and 58 FUNAAB programmes.
-- 174 FUNAAB course records: 1 active and 173 inactive pending review.
+- 174 FUNAAB course rows: 1 active and 173 inactive pending review.
 - 39 evidence-backed FUNAAB programme/level offerings.
-- 139 R2 course-material metadata rows: 109 linked, 29 marked duplicate, 30 unlinked.
-- 330 questions, 1,320 options, 300 questions in review and 30 published.
+- 139 R2 course-material metadata rows: 109 linked, 29 duplicates, 30 unlinked.
+- 330 questions and 1,320 options; 300 questions in review and 30 published.
 - Four question sets: one published and three draft.
-- **0 course topics and 0 subtopics**; the active ANP 101 course has published questions but no published topic mapping.
-- The R2 registry reconciliation found 148 total R2 objects (139 course-material PDFs), 139 matching D1/Turso registry rows, valid duplicate links and no missing R2 objects. It also reported 0 student-catalog-eligible material rows.
+- Question/source/option/set integrity checks passed: zero orphan questions, zero invalid multiple-choice answer/option sets, zero question-set count mismatches, and zero published sets containing unpublished questions.
+- 0 topics and 0 subtopics were present in the live Turso snapshot at the time of that audit.
 
-The audit was read-only. It did not modify D1, Turso or R2. These observed values are a dated snapshot and must be refreshed before release.
+A separate R2 extraction dry-run previously identified **45 topic candidates and 44 subtopic candidates** from linked PDFs. These are candidates only: they have not been inserted into Turso. The extraction workflow is now hard-locked to GitHub-only dry-run mode. The user requested bringing these into the academic catalogue, but insertion is intentionally not performed during this GitHub-only phase.
+
+The earlier R2 registry audit found 148 total R2 objects (139 course-material PDFs), 139 matching D1/Turso registry rows, valid duplicate links and no missing R2 object references. This does not mean all 139 PDFs are correctly mapped to a course: the latest audit still reports 30 unlinked metadata rows.
+
+## R2 course-material reconciliation
+
+- R2 PDF bytes remain in `prime-cbt-pdfs`; only metadata and course links are considered.
+- The read-only evidence workflow extracts full-document course-code evidence and OCRs scanned PDFs where possible.
+- A GitHub-only planner compares that evidence with the committed academic catalogue snapshot and emits a review artifact.
+- A single-course candidate is not automatically assigned; every proposed link remains subject to human review.
+- Ambiguous, multi-course, missing-catalogue and OCR/manual-review files remain unassigned.
+- The legacy D1/Turso mapping workflow is now manual-dispatch only, defaults to no writes, and requires both an explicit input and a repository owner gate before it can write. Do not enable that gate in this phase.
+
+## National course catalogue
+
+The 377-institution directory is not a 377-institution course catalogue. The committed academic snapshot contains 174 course rows associated with FUNAAB; it does not establish official course lists for all 377 institutions. Course titles, programme/department relationships, level and semester assignments must be backed by institution-published sources. Placeholder course titles and unsupported mappings remain inactive/pending review.
+
+The national coverage audit emits an institution-by-institution report showing:
+- institutions with any course rows versus institutions without a course catalogue;
+- course rows with verified official scope sources;
+- placeholder course titles;
+- missing official level and programme-scope evidence.
+
+Do not claim national course-catalogue completion until every institution in scope has an authoritative course list and every imported course/offering passes the evidence checks. Do not fabricate course rows or infer level from course-code prefixes.
+
+## Topics and subtopics
+
+- The R2 dry-run found 45 topic candidates and 44 subtopic candidates.
+- Keep all candidates as uncommitted/uninserted review output during this GitHub-only phase.
+- No topic or subtopic may be auto-published.
+- Require source PDF key, ETag, course identity and extracted heading evidence for every candidate before a future controlled Turso draft import.
 
 ## Phase 2 acceptance checks
+
 1. Verify schema, table presence, row totals and foreign-key relationships in Turso.
 2. Verify every topic belongs to a valid course; every subtopic belongs to a topic; every question's optional topic/subtopic/source references are valid and course-consistent.
 3. Verify every multiple-choice question has exactly four options and a correct-answer key matching one of those options.
 4. Verify published questions meet the same answer/option requirements.
 5. Verify each question set's declared count equals its actual items; published sets contain only published questions.
-6. **Deferred by product decision:** do not extract, create, import, or validate topics/subtopics in Phase 2. This will be a separate later phase after PDF syllabus processing is authorised.
-7. Keep all evidence-incomplete courses inactive and all unreviewed question packs in draft/review.
-8. Reconcile official institution, faculty, department, programme, course, level and semester evidence before creating additional course offerings.
-9. Expand course/topic/question coverage beyond FUNAAB only from verified source material; never fabricate catalogue rows or infer levels from course-code prefixes.
-10. Confirm student-facing Practice/Mock/Materials/question-generation handlers use only reconciled content and preserve the current launch safety gate.
-11. Run the focused academic tests and the read-only Turso verification workflow; attach results to the Phase 2 PR.
+6. Produce a fresh R2 evidence report and a review-only mapping plan for every course-material PDF.
+7. Review all 30 currently unlinked R2 metadata rows; do not assign ambiguous files.
+8. Produce a national course-catalogue coverage report for all 377 institutions; verified course data for every institution remains an outstanding release gate.
+9. Preserve all evidence-incomplete courses as inactive and all unreviewed question packs as draft/review.
+10. Keep Practice, Mock Exams, Materials navigation and question generation restricted to reconciled content.
+11. Run the focused academic tests and read-only GitHub Actions audits; attach artifacts to PR #766.
 
-## Known content gaps
-- A full verified course catalogue for all 377 Nigerian institutions is not yet evidenced by the current repository audit.
-- Topic/subtopic creation is intentionally deferred; zero topics and zero subtopics are expected at this stage.
-- The current question bank is only a small subset of the target national content inventory.
-- Unlinked R2 material metadata must be reviewed and mapped from evidence; R2 bytes are not a migration task.
-- Production acceptance must confirm student-facing reads and Admin academic-content workflows without opening unverified content.
+## Current outstanding items
+
+- 30 R2 course-material metadata rows remain unlinked in the last live audit; the new evidence artifact must be reviewed before any mapping is applied.
+- The 45/44 topic/subtopic candidates have not been inserted into Turso.
+- The national course catalogue is not complete: the institution directory has 377 entries, but the current committed course snapshot does not provide verified course catalogues for all 377.
+- Only 1 of 174 FUNAAB course rows is active in the latest live audit; 173 remain inactive pending official evidence review.
+- Student-facing and Admin academic-content release acceptance remains gated on the reconciled dataset and a later authorized release.
 
 ## Safety
-The Phase 2 Turso verifier uses read-only queries. Topic/subtopic extraction is disabled for this phase and must not be run. It will be reintroduced only when separately authorised. The existing all-PR R2 registry reconciliation workflow was found to run D1 read-only checks automatically; its trigger is being narrowed so future Phase 2 PR checks do not consume D1 quota. No D1 production migrations, D1 queries, Cloudflare deployments, payment operations, Auth changes or R2 object mutations are part of this phase.
+No D1 reads or writes, no Turso writes, no Cloudflare deployments, no payment operations, no Auth changes, no R2 object mutations, and no merge are performed by this GitHub-only phase. The retired Supabase project is never accessed.

@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
+
+test("R2 material review planner is GitHub-artifact-only and never writes database links", async () => {
+  const script = await read("scripts/build-r2-material-review-plan.mjs");
+  assert.match(script, /GITHUB_ARTIFACT_ONLY_NO_DATABASE_WRITES/);
+  assert.match(script, /auto_assignments: 0/);
+  assert.match(script, /database_writes: 0/);
+  assert.doesNotMatch(script, /@libsql\/client|CLOUDFLARE_API_TOKEN|TURSO_AUTH_TOKEN|UPDATE\s+course_materials|INSERT\s+INTO/i);
+  assert.match(script, /single_course_candidate/);
+  assert.match(script, /multi_course_document/);
+  assert.match(script, /course_missing_from_catalogue/);
+});
+
+test("national course catalogue audit requires official course-level evidence, not just an institution directory", async () => {
+  const script = await read("scripts/validate-national-course-catalogue.mjs");
+  assert.match(script, /institutions_without_course_rows/);
+  assert.match(script, /official_scope_verified/);
+  assert.match(script, /official_scope_source/);
+  assert.match(script, /official_level_code/);
+  assert.match(script, /official_programme_scope/);
+  assert.match(script, /placeholder_course_titles/);
+  assert.match(script, /national_course_catalogue_complete/);
+  assert.match(script, /GITHUB_BACKUP_SNAPSHOT_AUDIT_NO_DATABASE_WRITES/);
+});
+
+test("R2 course mapping workflow cannot run automatically or write without explicit gates", async () => {
+  const workflow = await read(".github/workflows/map-r2-course-materials.yml");
+  const script = await read("scripts/map-r2-course-materials.mjs");
+  assert.match(workflow, /workflow_dispatch/);
+  assert.match(workflow, /apply:\s*false/);
+  assert.match(workflow, /PRIME_CBT_ALLOW_R2_COURSE_LINK_WRITES/);
+  assert.doesNotMatch(workflow, /workflow_run:|branches:\s*\n\s*- main/);
+  assert.match(script, /APPLY_R2_COURSE_LINKS/);
+});
