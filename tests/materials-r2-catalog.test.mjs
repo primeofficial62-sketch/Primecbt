@@ -37,7 +37,7 @@ test("Materials landing page shows all R2 PDFs independently of course selection
   assert.ok(auth >= 0 && pdfLoad > auth && courses > pdfLoad);
   assert.match(html, /id="learnGeneralPdfMaterials"/);
   assert.match(html, /All available course PDFs/);
-  assert.match(html, /learn\.js\?v=20270102-level-course-pdf-groups-v5/);
+  assert.match(html, /learn\.js\?v=20270102-level-course-pdf-groups-v7/);
   assert.ok(learn.includes("async function loadCoursePdfMaterials()"));
   assert.ok(learn.includes("courseMaterials=(result.data||[]).filter"));
   assert.doesNotMatch(learn, /db\.from\(|db\.rpc\(/);
