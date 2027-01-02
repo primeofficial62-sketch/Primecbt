@@ -5936,7 +5936,7 @@ const actions = {
 
     const profiles = [];
     for (let offset = 0; offset < 5000; offset += 500) {
-      const page = (await sb('/rest/v1/subscriptions?select=auth_user_id,plan_code,ends_at,status,created_at&plan_code=in.(pro,elite)&order=created_at.desc&limit=500&offset=' + offset)).data || [];
+      const page = (await sb('/rest/v1/subscriptions?select=auth_user_id,plan_code,ends_at,status,created_at,metadata_json&plan_code=in.(pro,elite)&order=created_at.desc&limit=500&offset=' + offset)).data || [];
       profiles.push.apply(profiles, page.map(function (row) { return { id:row.auth_user_id, plan:'pro', plan_code:(row.metadata_json && row.metadata_json.package_code) || (row.plan_code === 'elite' ? 'premium_3m' : 'pro_1m'), plan_expires_at:row.ends_at, status:row.status }; }));
       if (page.length < 500) break;
     }
@@ -6025,7 +6025,7 @@ const actions = {
     }
     const subscriptions = [];
     for (let offset = 0; offset < 5000; offset += 500) {
-      const page = (await sb('/rest/v1/subscriptions?select=auth_user_id,plan_code,ends_at,status,created_at&plan_code=in.(pro_1m,premium_3m)&order=created_at.desc&limit=500&offset=' + offset)).data || [];
+      const page = (await sb('/rest/v1/subscriptions?select=auth_user_id,plan_code,ends_at,status,created_at,metadata_json&plan_code=in.(pro,elite)&order=created_at.desc&limit=500&offset=' + offset)).data || [];
       subscriptions.push.apply(subscriptions, page);
       if (page.length < 500) break;
     }
