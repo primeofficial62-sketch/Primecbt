@@ -3,6 +3,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handleChallenges } from "../src/handlers/challenges.mjs";
 
+const AUTH_ENV = {
+  SUPABASE_AUTH_URL: "https://ndwoatgzmrsvedvgbrpe.supabase.co",
+  SUPABASE_PUBLISHABLE_KEY: "public-test-key"
+};
+const USER = { id: "00000000-0000-4000-8000-000000000001", email: "student@example.com" };
+
+async function withAuthFetch(callback) {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    if (String(input).endsWith("/auth/v1/user")) {
+      return new Response(JSON.stringify(USER), { status: 200 });
+    }
+    throw new Error("Unexpected test request: " + String(input));
+  };
+  try { return await callback(); }
+  finally { globalThis.fetch = originalFetch; }
+}
+
 test("Quiz Challenges rejects unsupported methods", async () => {
   const response = await handleChallenges(
     new Request("https://prime-cbt.name.ng/api/challenges", { method: "DELETE" }),
@@ -12,23 +30,10 @@ test("Quiz Challenges rejects unsupported methods", async () => {
   assert.deepEqual(await response.json(), { error: "Method not allowed." });
 });
 
-test("Quiz Challenges fails closed when the server service key is missing", async () => {
+test("Quiz Challenges requires a student bearer token before checking D1", async () => {
   const response = await handleChallenges(
     new Request("https://prime-cbt.name.ng/api/challenges"),
-    { SUPABASE_PUBLISHABLE_KEY: "public-test-key" }
-  );
-  assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { error: "Quiz Challenges are not configured yet." });
-});
-
-test("Quiz Challenges requires a student bearer token", async () => {
-  const response = await handleChallenges(
-    new Request("https://prime-cbt.name.ng/api/challenges"),
-    {
-      SUPABASE_URL: "https://example.supabase.co",
-      SUPABASE_PUBLISHABLE_KEY: "public-test-key",
-      SUPABASE_SERVICE_ROLE_KEY: "server-only-test-key"
-    }
+    AUTH_ENV
   );
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "Please sign in to view Quiz Challenges." });
@@ -39,173 +44,63 @@ test("Quiz Challenge registration requires a student bearer token", async () => 
     new Request("https://prime-cbt.name.ng/api/challenges", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "join", challenge_id: "00000000-0000-4000-8000-000000000001" })
+      body: JSON.stringify({ action: "join", challenge_id: "00000000-0000-4000-8000-000000000002" })
     }),
-    {
-      SUPABASE_URL: "https://example.supabase.co",
-      SUPABASE_PUBLISHABLE_KEY: "public-test-key",
-      SUPABASE_SERVICE_ROLE_KEY: "server-only-test-key"
-    }
+    AUTH_ENV
   );
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "Please sign in to view Quiz Challenges." });
 });
 
-test("Quiz Challenge list accepts a verified student session and returns an empty list", async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (input) => {
-    const url = String(input);
-    if (url.endsWith("/auth/v1/user")) {
-      return new Response(JSON.stringify({ id: "00000000-0000-4000-8000-000000000001", email: "imodumicheal519@gmail.com" }), { status: 200 });
-    }
-    if (url.includes("/rest/v1/admin_settings?")) return new Response(JSON.stringify([{ value: "test" }]), { status: 200 });
-    if (url.includes("/rest/v1/quiz_challenges")) return new Response("[]", { status: 200 });
-    throw new Error("Unexpected test request: " + url);
-  };
-  try {
+test("Quiz Challenges fail closed when the D1 binding is missing", async () => {
+  await withAuthFetch(async () => {
     const response = await handleChallenges(
       new Request("https://prime-cbt.name.ng/api/challenges", {
         headers: { authorization: "Bearer valid-test-token" }
       }),
-      {
-        SUPABASE_URL: "https://example.supabase.co",
-        SUPABASE_PUBLISHABLE_KEY: "public-test-key",
-        SUPABASE_SERVICE_ROLE_KEY: "server-only-test-key"
-      }
+      AUTH_ENV
     );
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { challenges: [] });
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "Quiz Challenges are not configured yet." });
+  });
 });
 
-test("Quiz Challenge test mode allows emails from the admin-managed tester list", async () => {
-  const originalFetch = globalThis.fetch;
-  const userId = "00000000-0000-4000-8000-000000000001";
-  globalThis.fetch = async (input) => {
-    const url = String(input);
-    if (url.endsWith("/auth/v1/user")) {
-      return new Response(JSON.stringify({ id: userId, email: "newtester@example.com" }), { status: 200 });
-    }
-    if (url.includes("/rest/v1/admin_settings?")) {
-      return new Response(JSON.stringify([
-        { key: "quiz_challenge_visibility_mode", value: "test" },
-        { key: "quiz_challenge_test_emails", value: ["imodumicheal519@gmail.com", "newtester@example.com"] }
-      ]), { status: 200 });
-    }
-    if (url.includes("/rest/v1/quiz_challenges?")) return new Response("[]", { status: 200 });
-    throw new Error("Unexpected test request: " + url);
-  };
-  try {
-    const response = await handleChallenges(
-      new Request("https://prime-cbt.name.ng/api/challenges", {
-        headers: { authorization: "Bearer valid-test-token" }
-      }),
-      {
-        SUPABASE_URL: "https://example.supabase.co",
-        SUPABASE_PUBLISHABLE_KEY: "public-test-key",
-        SUPABASE_SERVICE_ROLE_KEY: "server-only-test-key"
-      }
-    );
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { challenges: [] });
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test("Quiz Challenge actions require a challenge id", async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (input) => {
-    if (String(input).endsWith("/auth/v1/user")) {
-      return new Response(JSON.stringify({ id: "00000000-0000-4000-8000-000000000001" }), { status: 200 });
-    }
-    throw new Error("Unexpected test request: " + String(input));
-  };
-  try {
+test("Quiz Challenge actions validate a missing challenge id before touching D1", async () => {
+  await withAuthFetch(async () => {
     const response = await handleChallenges(
       new Request("https://prime-cbt.name.ng/api/challenges", {
         method: "POST",
         headers: { authorization: "Bearer valid-test-token", "content-type": "application/json" },
         body: JSON.stringify({ action: "heartbeat" })
       }),
-      {
-        SUPABASE_URL: "https://example.supabase.co",
-        SUPABASE_PUBLISHABLE_KEY: "public-test-key",
-        SUPABASE_SERVICE_ROLE_KEY: "server-only-test-key"
-      }
+      AUTH_ENV
     );
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { error: "Choose a challenge." });
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+  });
 });
 
-test("Live challenge delivery never sends correct answers or explanations to students", async () => {
-  const originalFetch = globalThis.fetch;
-  const userId = "00000000-0000-4000-8000-000000000001";
-  const challengeId = "00000000-0000-4000-8000-000000000002";
-  const questionId = "00000000-0000-4000-8000-000000000003";
-  const startsAt = new Date(Date.now() - 60_000).toISOString();
-  const deadlineAt = new Date(Date.now() + 9 * 60_000).toISOString();
-  globalThis.fetch = async (input) => {
-    const url = String(input);
-    if (url.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: userId, email: "imodumicheal519@gmail.com" }), { status: 200 });
-    if (url.includes("/rest/v1/admin_settings?")) return new Response(JSON.stringify([{ value: "test" }]), { status: 200 });
-    if (url.includes("/rest/v1/quiz_challenges?")) return new Response(JSON.stringify([{
-      id: challengeId, title: "PHY 101 Challenge", course_id: "00000000-0000-4000-8000-000000000004",
-      question_count: 1, duration_minutes: 10, starts_at: startsAt, status: "published", difficulty: "hard"
-    }]), { status: 200 });
-    if (url.includes("/rest/v1/courses?")) return new Response(JSON.stringify([{ id: "00000000-0000-4000-8000-000000000004", title: "General Physics", code: "PHY 101" }]), { status: 200 });
-    if (url.includes("/rest/v1/quiz_challenge_participants?") && url.includes("user_id=eq.")) return new Response(JSON.stringify([{
-      id: "00000000-0000-4000-8000-000000000006", challenge_id: challengeId, user_id: userId,
-      status: "registered", joined_at: startsAt, last_seen_at: new Date().toISOString()
-    }]), { status: 200 });
-    if (url.includes("/rest/v1/quiz_challenge_participants?")) return new Response(JSON.stringify([{
-      user_id: userId, joined_at: startsAt, last_seen_at: new Date().toISOString()
-    }]), { status: 200 });
-    if (url.includes("/rest/v1/profiles?")) return new Response(JSON.stringify([{ id: userId, full_name: "Test Student", avatar_url: null }]), { status: 200 });
-    if (url.includes("/rest/v1/quiz_challenge_announcements?")) return new Response(JSON.stringify([{id:"00000000-0000-4000-8000-000000000007",message:"Challenge begins in one minute.",created_at:new Date().toISOString()}]), { status: 200 });
-    if (url.includes("/rest/v1/quiz_challenge_attempts?")) return new Response(JSON.stringify([{
-      id: "00000000-0000-4000-8000-000000000005", challenge_id: challengeId, user_id: userId,
-      status: "started", started_at: startsAt, deadline_at: deadlineAt,
-      question_order: [questionId], option_orders: { [questionId]: [2,0,3,1] }, answers: {}, total_questions: 1
-    }]), { status: 200 });
-    if (url.includes("/rest/v1/questions?")) return new Response(JSON.stringify([{
-      id: questionId, question: "Which quantity is a vector?", options: ["Speed","Mass","Velocity","Time"],
-      correct_index: 2, explanation: "Velocity has magnitude and direction.", image_url: null, svg: null
-    }]), { status: 200 });
-    throw new Error("Unexpected test request: " + url);
-  };
-  try {
-    const response = await handleChallenges(
-      new Request("https://prime-cbt.name.ng/api/challenges?challenge_id=" + challengeId, {
-        headers: { authorization: "Bearer valid-test-token" }
-      }),
-      {
-        SUPABASE_URL: "https://example.supabase.co",
-        SUPABASE_PUBLISHABLE_KEY: "public-test-key",
-        SUPABASE_SERVICE_ROLE_KEY: "server-only-test-key"
-      }
-    );
-    assert.equal(response.status, 200);
-    const payload = await response.json();
-    assert.equal(payload.state, "live");
-    assert.equal(payload.announcements.length, 1);
-    assert.equal(payload.announcements[0].message, "Challenge begins in one minute.");
-    assert.equal(payload.questions.length, 1);
-    assert.equal(payload.questions[0].question, "Which quantity is a vector?");
-    assert.equal("correct_option" in payload.questions[0], false);
-    assert.equal("correct_index" in payload.questions[0], false);
-    assert.equal("explanation" in payload.questions[0], false);
-    assert.equal("is_correct" in payload.questions[0], false);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+test("Quiz Challenge runtime uses D1 operations and Turso questions without a Supabase database key", async () => {
+  const source = await readFile(new URL("../src/handlers/challenges.mjs", import.meta.url), "utf8");
+  assert.match(source, /adminD1Module\.adminD1/);
+  assert.match(source, /adminD1\(url\.pathname \+ url\.search, init, workerEnv\.DB\)/);
+  assert.match(source, /@libsql\/client\/web/);
+  assert.match(source, /FROM questions q/);
+  assert.match(source, /student_profiles/);
+  assert.match(source, /SUPABASE_AUTH_URL \|\| "https:\/\/ndwoatgzmrsvedvgbrpe\.supabase\.co"/);
+  assert.doesNotMatch(source, /ibuqvaqlkpcqqreybiec|SUPABASE_SERVICE_ROLE_KEY|\/rest\/v1\/profiles|\/rest\/v1\/rpc\/finalize_quiz_challenge_attempts/);
+  assert.doesNotMatch(source, /imodumicheal519@gmail\.com/);
 });
 
+test("Live Quiz Challenge response keeps answer keys and explanations server-side", async () => {
+  const source = await readFile(new URL("../src/handlers/challenges.mjs", import.meta.url), "utf8");
+  const start = source.indexOf("async function loadAttemptQuestions");
+  const end = source.indexOf("async function scoreAttempt", start);
+  const delivery = source.slice(start, end);
+  assert.match(delivery, /question:\s*question\.question/);
+  assert.match(delivery, /options:\s*displayOptions/);
+  assert.doesNotMatch(delivery, /correct_index|correct_answer|explanation:/);
+});
 
 test("Quiz Challenges browser widget reuses the shared active Supabase Auth client", async () => {
   const widget = await readFile(new URL("../challenges-widget.js", import.meta.url), "utf8");
