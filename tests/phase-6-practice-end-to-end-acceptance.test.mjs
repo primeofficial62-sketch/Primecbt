@@ -15,7 +15,7 @@ test('Practice starts with six academic levels and renders level-specific course
   assert.match(practice, /const levels = \[100,\s*200,\s*300,\s*400,\s*500,\s*600\]/);
   assert.match(practice, /data-level="100"/);
   assert.match(practice, /data-level="600"/);
-  assert.match(practice, /groupByCode\(catalogueCourses\.filter\(c => courseLevel\(c\) === level\)\)/);
+  assert.match(practice, /groupByCode\(catalogueCourses\.filter\(c => courseLevels\(c\)\.includes\(level\)\)\)/);
 });
 
 test('Level → courses → course navigation preserves course ID and selected level', () => {
