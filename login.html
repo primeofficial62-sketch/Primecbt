@@ -2098,7 +2098,10 @@ const meta = {
 
     if (error) {
       otpRow.classList.add('error');
-      otpError.textContent = 'That code is incorrect or expired';
+      const verificationMessage = String(error.message || '');
+      otpError.textContent = /expired|otp_expired|already been used|invalid token/i.test(verificationMessage)
+        ? 'This code has expired or was replaced by a newer code. Tap Resend code once, then use only the newest email.'
+        : 'We could not verify that code. Check the digits or request one fresh code.';
       otpError.style.display = 'block';
       otpInputs.forEach(i => { i.value = ''; });
       otpInputs[0].focus();
