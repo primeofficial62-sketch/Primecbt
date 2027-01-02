@@ -48,8 +48,9 @@ test("Materials page displays R2 PDFs and clearly labels pending academic review
   assert.match(learn,/fetch\('\/api\/materials'/);
   assert.match(learn,/review_status:String\(item\.review_status/);
   assert.match(learn,/PDF resource · pending academic review/);
-  assert.match(page,/All available course PDFs|learnGeneralPdfMaterials/);
-  assert.match(page,/id="learnGeneralPdfMaterials"/);
+  assert.doesNotMatch(page,/All available course PDFs|learnGeneralPdfMaterials/);
+  assert.doesNotMatch(learn,/loadGeneralPdfMaterials|generalPdfMaterials/);
+  assert.match(learn,/async function loadCoursePdfMaterials\(\)/);
 });
 
 test("PDF headings can populate a local topic list without writing to retired database tables", async () => {
