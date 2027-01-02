@@ -217,10 +217,7 @@ async function loadCourses() {
   // This makes level counts available immediately on repeat visits while the
   // live D1 catalogue is revalidated in the background below.
   try {
-    const cache = window.PrimeLocalStore;
-    const cached = cache && typeof cache.get === 'function'
-      ? await cache.get('catalog', 'courses-d1-v1')
-      : null;
+    const cached = await getLocalCachedValue('catalog', 'courses-d1-v1', async () => null, 2 * 60 * 1000);
     if (Array.isArray(cached) && cached.length) {
       catalogueCourses = normalizeCatalogue(cached);
       loaded = true;
