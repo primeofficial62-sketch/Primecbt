@@ -43,8 +43,11 @@ const courseRows = courses.map(course => {
   }) || "";
   let officialSourceValid = false;
   try { const parsed = new URL(source); officialSourceValid = parsed.protocol === "https:" && Boolean(parsed.hostname); } catch {}
-  const level = String(metadata.official_level_code || "");
-  const programmeScope = metadata.official_programme_scope;
+  const level = String(metadata.official_level_code || (Array.isArray(metadata.offering_levels) ? metadata.offering_levels[0] : "") || "");
+  const programmeScope = metadata.official_programme_scope || metadata.programme_scope || metadata.common_course_for_award;
+  const scopeVerified = metadata.official_scope_verified === true ||
+    (metadata.course_title_verified === true && metadata.department_verified === true &&
+      metadata.programme_verified === true && metadata.offering_level_verified === true && sourceCandidates.length > 0);
   const programmeScopeValid = (typeof programmeScope === "string" && programmeScope.trim().length > 0) ||
     (Array.isArray(programmeScope) && programmeScope.length > 0 && programmeScope.every(x => typeof x === "string" && x.trim().length > 0));
   const fullyVerified = scopeVerified && officialSourceValid && !placeholder &&
