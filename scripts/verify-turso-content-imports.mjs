@@ -23,7 +23,7 @@ try{
   draft_topics:"SELECT COUNT(*) AS n FROM course_topics WHERE status='draft'",
   draft_subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics WHERE status='draft'",
   published_topics:"SELECT COUNT(*) AS n FROM course_topics WHERE status='published'",
-  published_subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics WHERE status='published',
+  published_subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics WHERE status='published'",
   orphan_questions:"SELECT COUNT(*) AS n FROM questions q LEFT JOIN courses c ON c.id=q.course_id LEFT JOIN course_topics t ON t.id=q.topic_id LEFT JOIN topic_subtopics st ON st.id=q.subtopic_id LEFT JOIN question_sources s ON s.id=q.source_id WHERE c.id IS NULL OR (q.topic_id IS NOT NULL AND (t.id IS NULL OR t.course_id<>q.course_id)) OR (q.subtopic_id IS NOT NULL AND (st.id IS NULL OR t.id IS NULL OR st.topic_id<>t.id)) OR (q.source_id IS NOT NULL AND s.id IS NULL)",
   invalid_multiple_choice_questions:"SELECT COUNT(*) AS n FROM questions q WHERE q.question_type='multiple_choice' AND ((SELECT COUNT(*) FROM question_options o WHERE o.question_id=q.id)<>4 OR q.correct_answer IS NULL OR NOT EXISTS (SELECT 1 FROM question_options o WHERE o.question_id=q.id AND o.option_key=q.correct_answer))",
   published_unverified_questions:"SELECT COUNT(*) AS n FROM questions q WHERE q.status='published' AND q.question_type='multiple_choice' AND (q.correct_answer IS NULL OR (SELECT COUNT(*) FROM question_options o WHERE o.question_id=q.id)<>4 OR NOT EXISTS (SELECT 1 FROM question_options o WHERE o.question_id=q.id AND o.option_key=q.correct_answer))",
