@@ -18,7 +18,7 @@ async function tursoQuestionRows(env, path) {
   const ids = idsMatch ? idsMatch[1].split(",").map((value) => decodeURIComponent(value.trim())).filter(Boolean) : [];
   const courseFilter = params.get("course_id") || "";
   const difficultyFilter = params.get("difficulty") || "";
-  const where = [];
+  const where = ["LOWER(COALESCE(q.status,'')) IN ('published','approved','active')"];
   const args = [];
   if (ids.length) {
     where.push("q.id IN (" + ids.map(() => "?").join(",") + ")");
