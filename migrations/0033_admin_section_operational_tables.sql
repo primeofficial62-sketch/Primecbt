@@ -215,3 +215,18 @@ CREATE TABLE IF NOT EXISTS pro_waitlist (
   metadata_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(metadata_json))
 );
 CREATE INDEX IF NOT EXISTS pro_waitlist_notified_idx ON pro_waitlist(notified_at,created_at);
+
+CREATE TABLE IF NOT EXISTS premium_admin_audit (
+  id TEXT PRIMARY KEY,
+  actor_email TEXT NOT NULL DEFAULT '',
+  actor_role TEXT NOT NULL DEFAULT 'admin',
+  action TEXT NOT NULL,
+  category TEXT NOT NULL,
+  target_type TEXT NOT NULL,
+  target_id TEXT NOT NULL DEFAULT '',
+  previous_state TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(previous_state)),
+  new_state TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(new_state)),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS premium_admin_audit_target_time_idx ON premium_admin_audit(target_type,target_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS premium_admin_audit_time_idx ON premium_admin_audit(created_at DESC);
