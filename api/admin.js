@@ -8258,18 +8258,9 @@ const actions = {
   // Official Quiz Challenges — admin-session protected. Questions are selected only from the existing bank.
   async quiz_challenge_visibility_get(req) {
     await requireAuth(req);
-    // All PRIME CBT test-account controls share the Premium-approved allowlist.
-    // Keep the legacy Quiz Challenges key in sync, but never fall back to a hard-coded email.
-    const keys = 'premium_preview_emails,quiz_challenge_visibility_mode';
-    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
-    const values = {}; rows.forEach(function (row) { values[row.key] = row.value; });
-    const mode = values.quiz_challenge_visibility_mode === 'test' ? 'test' : 'live';
-    const test_emails = Array.from(new Set([].concat(
-      values.premium_preview_emails || []
-    ).map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(function (email) {
-      return email && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-    })));
-    return { mode: mode, test_emails: test_emails, test_email: test_emails[0] || '' };
+    const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=eq.quiz_challenge_visibility_mode&limit=1')).data || [];
+    const mode = rows[0] && rows[0].value === 'test' ? 'test' : 'live';
+    return { mode: mode, test_emails: [], test_email: '' };
   },
 
   async quiz_challenge_visibility_set(req, res, b) {
