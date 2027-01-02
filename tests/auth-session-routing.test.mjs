@@ -32,12 +32,36 @@ test("new University accounts receive permanent university pathway metadata", ()
   assert.match(source, /auth\.signUp\(/);
 });
 
-test("signup email verification returns through the shared auth callback page", () => {
+test("email/password signup requires no verification and returns the user to login", () => {
   const signup = read("signup.html");
-  const auth = read("auth.html");
-  assert.match(signup, /emailRedirectTo: window\.location\.origin \+ '\/auth\.html\?mode=login'/);
-  assert.match(auth, /urlParams\.has\('code'\)/);
-  assert.match(auth, /routeAfterAuth\(session\)/);
+  assert.match(signup, /supabaseClient\.auth\.signUp/);
+  assert.match(signup, /options: \{ data: meta \}/);
+  assert.match(signup, /signOut\(\{ scope: 'local' \}\)/);
+  assert.match(signup, /window\.location\.replace\('\/login\.html\?mode=login&registered=1'\)/);
+  assert.doesNotMatch(signup, /emailRedirectTo/);
+  assert.doesNotMatch(signup, /type: ['"]signup['"]/);
+});
+
+test("legacy users without a new Auth identity are provisioned only after invalid password login", () => {
+  for (const name of ["login.html", "signup.html"]) {
+    const source = read(name);
+    assert.match(source, /signInWithPassword/);
+    assert.match(source, /invalid login credentials/);
+    assert.match(source, /account_recovered_from_legacy: true/);
+    assert.match(source, /created && created\.session/);
+    assert.doesNotMatch(source, /auth\.resend\(\s*\{\s*type: ['"]signup['"]/);
+  }
+});
+
+test("password recovery is the only email-code verification flow", () => {
+  for (const name of ["login.html", "signup.html"]) {
+    const source = read(name);
+    assert.match(source, /resetPasswordForEmail/);
+    assert.match(source, /type: ['"]recovery['"]/);
+    assert.doesNotMatch(source, /type: ['"]signup['"]/);
+    assert.doesNotMatch(source, /auth\.resend\(/);
+    assert.doesNotMatch(source, /panel-verify|pendingVerifyEmail|verifyEmail/);
+  }
 });
 
 test("Google sign-in redirects back to the page that initiated authentication", () => {
