@@ -2,6 +2,7 @@ import { listD1ProviderKeys, updateD1ProviderKey } from "../lib/d1-provider-keys
 import { groqChat, groqText as providerGroqText } from "../lib/ai-provider.mjs";
 import { PRIME_AI_INTELLIGENCE_STANDARD } from "../lib/prime-ai-standard.mjs";
 import { extractOfficeText, readMaterialBytes } from "./study-tools.mjs";
+import { createClient } from "@libsql/client/web";
 
 const groqText = (env, url, system, prompt, options = {}) => providerGroqText(env, url, PRIME_AI_INTELLIGENCE_STANDARD + "\n\n" + system, prompt, options);
 
@@ -10,23 +11,6 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 });
 const text = (value, max = 5000) => String(value || "").trim().slice(0, max);
 const iso = () => new Date().toISOString();
-
-async function supa(url, key, token, path, options = {}) {
-  const response = await fetch(url + path, {
-    method: options.method || "GET",
-    headers: {
-      apikey: key, authorization: "Bearer " + token, "content-type": "application/json",
-      ...(options.prefer ? { Prefer: options.prefer } : {})
-    },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    signal: AbortSignal.timeout(options.timeoutMs || 15000)
-  });
-  const raw = await response.text();
-  let data = null;
-  try { data = raw ? JSON.parse(raw) : null; } catch {}
-  return { ok: response.ok, status: response.status, data };
-}
-const errorText = (r, fallback) => r?.data?.message || r?.data?.details || r?.data?.hint || fallback;
 
 async function activeGeminiKeys(env, url) {
   const keys = [];
@@ -106,45 +90,44 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
-async function saveKnowledgeText(env,url,key,token,userId,options) {
+async function saveKnowledgeText(env,userId,options) {
+  if(!env.DB||typeof env.DB.prepare!=="function"||typeof env.DB.batch!=="function")throw new Error("D1 AI knowledge storage is not configured.");
   const parts=chunkText(options.content);
-  if(!parts.length) throw new Error("No readable text was extracted from this material.");
+  if(!parts.length)throw new Error("No readable text was extracted from this material.");
   const rows=[];
-  for(let i=0;i<parts.length;i+=3) {
+  for(let i=0;i<parts.length;i+=3){
     const batch=await Promise.all(parts.slice(i,i+3).map(async(part,j)=>({
-      owner_id:userId,kind:options.kind||"course_material",source_id:options.source_id,source_title:options.title,
-      course_code:options.course_code||null,topic:options.topic||null,page_number:options.page_number||null,
-      chunk_index:i+j,content:part,embedding:await embed(env,url,part,"RETRIEVAL_DOCUMENT"),
-      metadata:options.metadata||{}
+      owner_id:userId,kind:options.kind||"course_material",source_id:options.source_id,chunk_index:i+j,content:part,
+      embedding_json:JSON.stringify(await embed(env,"",part,"RETRIEVAL_DOCUMENT")),
+      metadata_json:JSON.stringify({source_title:options.title,course_code:options.course_code||null,topic:options.topic||null,page_number:options.page_number||null,...(options.metadata||{})})
     })));
     rows.push(...batch);
   }
-  const saved=await supa(url,key,token,"/rest/v1/ai_knowledge_chunks?on_conflict=owner_id,kind,source_id,chunk_index",{
-    method:"POST",prefer:"resolution=merge-duplicates,return=representation",timeoutMs:25000,body:rows
-  });
-  if(!saved.ok) throw new Error(errorText(saved,"Could not save the indexed material."));
-  const stale=await supa(url,key,token,"/rest/v1/ai_knowledge_chunks?owner_id=eq."+userId+"&kind=eq."+encodeURIComponent(options.kind||"course_material")+"&source_id=eq."+encodeURIComponent(options.source_id)+"&chunk_index=gte."+parts.length,{
-    method:"DELETE",prefer:"return=minimal",timeoutMs:10000
-  });
-  if(!stale.ok) console.warn("PRIME could not remove stale semantic chunks:",errorText(stale,"stale chunk cleanup failed"));
+  const statements=rows.map(row=>env.DB.prepare("INSERT INTO ai_knowledge_chunks (id,owner_id,kind,source_id,chunk_index,content,embedding_json,metadata_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(owner_id,kind,source_id,chunk_index) DO UPDATE SET content=excluded.content,embedding_json=excluded.embedding_json,metadata_json=excluded.metadata_json,updated_at=excluded.updated_at")
+    .bind(crypto.randomUUID(),row.owner_id,row.kind,row.source_id,row.chunk_index,row.content,row.embedding_json,row.metadata_json,iso(),iso()));
+  for(let offset=0;offset<statements.length;offset+=100)await env.DB.batch(statements.slice(offset,offset+100));
+  await env.DB.prepare("DELETE FROM ai_knowledge_chunks WHERE owner_id=? AND kind=? AND source_id=? AND chunk_index>=?")
+    .bind(userId,options.kind||"course_material",options.source_id,parts.length).run();
   return {chunks:rows.length};
 }
-
-async function semanticSearch(env, url, key, token, userId, query, options = {}) {
-  const vector = await embed(env, url, query, "RETRIEVAL_QUERY");
-  const result = await supa(url, key, token, "/rest/v1/rpc/match_ai_knowledge_chunks", {
-    method: "POST", timeoutMs: 20000,
-    body: {
-      query_embedding: "[" + vector.join(",") + "]",
-      match_count: Math.min(20, Math.max(1, Number(options.limit) || 8)),
-      filter_kind: options.kind || null,
-      filter_course_code: options.course_code || null
-    }
-  });
-  if (!result.ok) throw new Error(errorText(result, "Semantic retrieval failed."));
-  return (result.data || []).filter(row => row && typeof row.content === "string" && row.content.trim());
+function cosineSimilarity(left,right){
+  if(!Array.isArray(left)||!Array.isArray(right)||left.length!==right.length||!left.length)return 0;
+  let dot=0,a=0,b=0;
+  for(let i=0;i<left.length;i++){const x=Number(left[i])||0,y=Number(right[i])||0;dot+=x*y;a+=x*x;b+=y*y;}
+  return a&&b?dot/(Math.sqrt(a)*Math.sqrt(b)):0;
 }
-
+async function semanticSearch(env,userId,query,options={}){
+  if(!env.DB||typeof env.DB.prepare!=="function")throw new Error("D1 AI knowledge storage is not configured.");
+  const vector=await embed(env,"",query,"RETRIEVAL_QUERY");
+  const result=await env.DB.prepare("SELECT source_id,content,embedding_json,metadata_json FROM ai_knowledge_chunks WHERE owner_id=? AND kind=? ORDER BY updated_at DESC LIMIT 2000")
+    .bind(userId,options.kind||"course_material").all();
+  const rows=(result.results||[]).map(row=>{
+    let metadata={},embedding=[];try{metadata=JSON.parse(row.metadata_json||"{}");}catch{}try{embedding=JSON.parse(row.embedding_json||"[]");}catch{}
+    return {source_id:row.source_id,source_title:metadata.source_title||"Saved PRIME source",course_code:metadata.course_code||null,topic:metadata.topic||null,page_number:metadata.page_number||null,content:row.content,similarity:cosineSimilarity(vector,embedding)};
+  }).filter(row=>row.content&&(!options.course_code||String(row.course_code||"").trim().toLowerCase()===String(options.course_code).trim().toLowerCase()));
+  rows.sort((x,y)=>y.similarity-x.similarity);
+  return rows.slice(0,Math.min(20,Math.max(1,Number(options.limit)||8))).filter(row=>row.similarity>0);
+}
 export { semanticSearch as retrieveCourseKnowledge };
 
 
@@ -154,7 +137,7 @@ async function extractVisualText(env, dataUrl, prompt) {
   const mimeType = match[1].toLowerCase();
   const defaultInstruction = mimeType.startsWith("audio/") ? "Transcribe the audio faithfully. Preserve speaker turns when distinguishable, meaningful pauses, technical terms and numbers. Add timestamps at clear topic or speaker changes when possible. Mark uncertain words instead of guessing; do not summarise in place of transcription." : mimeType.startsWith("video/") ? "Analyze this short video lecture in time order. Transcribe spoken content where possible, capture on-screen text, explain visible diagrams and charts, and attach approximate timestamps to key points. Separate what is visible from what is inferred; mark uncertain speech instead of guessing." : "Transcribe all readable text faithfully. Preserve headings, numbered lists, equations, tables, labels, units and page order. For handwriting, mark uncertain words rather than guessing. Describe charts, diagrams and figures with their visible labels and relationships. Do not add facts that are not visible. Add page markers only when the source makes page boundaries clear.";
   const instruction = text(prompt, 1800) || defaultInstruction;
-  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""));
+  const keys = await activeGeminiKeys(env, "");
   if (!keys.length) throw new Error("Visual document extraction needs an active Gemini key in PRIME's existing key pool.");
   const model = env.GEMINI_VISION_MODEL || env.GEMINI_MODEL || "gemini-3.8-flash";
   let lastStatus = 0;
@@ -175,10 +158,10 @@ async function extractVisualText(env, dataUrl, prompt) {
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
         const output = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
-        if (output) { await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, false, ""); return output; }
+        if (output) { await updateGeminiKey(env, "", key, false, ""); return output; }
       }
       lastStatus = response.status;
-      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, true, data?.error?.message || "");
+      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, "", key, true, data?.error?.message || "");
       if (![403,429,503].includes(response.status)) break;
     } catch (error) { console.warn("PRIME visual extraction request failed:", error?.message || String(error)); }
   }
@@ -251,21 +234,54 @@ async function groqResearchText(env, url, input) {
   return typeof answer === "string" && answer.trim() ? answer.trim() : null;
 }
 
+
+async function loadTursoCourseMaterial(env,materialId){
+  const databaseUrl=String(env.TURSO_DATABASE_URL||""),authToken=String(env.TURSO_AUTH_TOKEN||"");
+  if(!databaseUrl.startsWith("libsql://")||!authToken)throw new Error("Turso academic materials are not configured.");
+  if(!env.ADMIN_SESSION_SECRET)throw new Error("Private R2 material access is not configured.");
+  const client=createClient({url:databaseUrl,authToken});
+  try{
+    const result=await client.execute({sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.course_id,m.status,c.course_code,c.title AS course_title FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.id=? AND m.status='mapped' LIMIT 1",args:[materialId]});
+    const row=result.rows?.[0];if(!row?.storage_key)return null;
+    const storageKey=String(row.storage_key);
+    if(!/^course-materials\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt)$/i.test(storageKey))throw new Error("The material has an unsupported R2 storage key.");
+    const cryptoKey=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(env.ADMIN_SESSION_SECRET)),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+    const digest=new Uint8Array(await crypto.subtle.sign("HMAC",cryptoKey,new TextEncoder().encode("read|"+storageKey)));
+    const signature=Array.from(digest,value=>value.toString(16).padStart(2,"0")).join("");
+    const fileUrl="https://prime-cbt.name.ng/api/material-pdf/"+storageKey.split("/").map(encodeURIComponent).join("/")+"?s="+signature;
+    return {id:String(row.id),title:String(row.title||"Course material"),course:String(row.course_code||""),topic:"",file_url:fileUrl,status:String(row.status||"")};
+  }finally{try{await client.close();}catch{}}
+}
+async function updateD1Task(env,userId,taskId,patch){
+  const current=await env.DB.prepare("SELECT plan_json,result_json,error_message,completed_at FROM ai_agent_tasks WHERE id=? AND owner_id=? LIMIT 1").bind(taskId,userId).first();
+  if(!current)return false;
+  let state={input:{},steps:[]};try{const parsed=JSON.parse(current.plan_json||"{}");if(Array.isArray(parsed))state.steps=parsed;else if(parsed&&typeof parsed==="object")state={...state,...parsed};}catch{}
+  if(Array.isArray(patch.plan))state.steps=patch.plan;
+  const resultJson=patch.result===undefined?current.result_json:(patch.result===null?null:JSON.stringify(patch.result));
+  const errorMessage=patch.error_message===undefined?current.error_message:patch.error_message;
+  const completedAt=patch.completed_at===undefined?current.completed_at:patch.completed_at;
+  const updated=await env.DB.prepare("UPDATE ai_agent_tasks SET status=?,plan_json=?,result_json=?,error_message=?,completed_at=?,updated_at=? WHERE id=? AND owner_id=?")
+    .bind(patch.status||"running",JSON.stringify(state),resultJson,errorMessage,completedAt,iso(),taskId,userId).run();
+  return Number(updated.meta?.changes??updated.changes??0)>0;
+}
+
 export async function handleAIIntelligence(request, env) {
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 12000000) return json({error:"This file is too large. Use a supported PDF, image, audio or video file smaller than 8 MB."},413);
   if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const url = String(env.SUPABASE_AUTH_URL || env.SUPABASE_URL || "").replace(/\/$/, "");
+  const key = env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || "";
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return json({ error: "Please sign in to use PRIME Intelligence." }, 401);
-  const auth = await supa(url, key, token, "/auth/v1/user");
-  if (!auth.ok || !auth.data?.id) return json({ error: "Your session has expired. Please sign in again." }, 401);
-  const userId = auth.data.id;
+  if (!url || !key) return json({ error: "The current Auth service is not configured." }, 503);
+  if (!env.DB || typeof env.DB.prepare !== "function") return json({ error: "D1 AI Intelligence storage is not configured." }, 503);
+  const authResponse=await fetch(url+"/auth/v1/user",{headers:{apikey:key,authorization:"Bearer "+token},signal:AbortSignal.timeout(8000)});
+  const authUser=authResponse.ok?await authResponse.json().catch(()=>null):null;
+  if(!authUser?.id)return json({error:"Your session has expired. Please sign in again."},401);
+  const userId=authUser.id;
   if (request.method === "GET") {
-    const tasks = await supa(url,key,token,"/rest/v1/ai_agent_tasks?select=id,task_type,title,status,created_at,updated_at,completed_at&owner_id=eq."+userId+"&order=created_at.desc&limit=30");
-    if (!tasks.ok) return json({error:errorText(tasks,"Could not load your AI task history.")},tasks.status);
-    return json({tasks:tasks.data||[]});
+    const tasks=await env.DB.prepare("SELECT id,task_type,title,status,created_at,updated_at,completed_at FROM ai_agent_tasks WHERE owner_id=? ORDER BY created_at DESC LIMIT 30").bind(userId).all();
+    return json({tasks:tasks.results||[]});
   }
   let body;
   try { body = await request.json(); } catch { return json({error:"Invalid request."},400); }
@@ -290,7 +306,7 @@ export async function handleAIIntelligence(request, env) {
       if (!title) return json({error:"A source title is required."},400);
       const sourceId = text(body.source_id || (isMemory ? "memory-" + crypto.randomUUID() : ""), 120);
       if (!sourceId) return json({error:"A source ID is required."},400);
-      const saved = await saveKnowledgeText(env,url,key,token,userId,{
+      const saved = await saveKnowledgeText(env,userId,{
         kind:isMemory?"conversation_memory":"course_material",source_id:sourceId,title,content,
         course_code:text(body.course_code,80)||null,topic:text(body.topic,160)||null,
         page_number:Number.isInteger(Number(body.page_number))&&Number(body.page_number)>0?Number(body.page_number):null,
@@ -302,9 +318,7 @@ export async function handleAIIntelligence(request, env) {
     if (action === "index_existing_material") {
       const materialId=text(body.material_id,64);
       if(!/^[0-9a-zA-Z_-]{1,64}$/.test(materialId)) return json({error:"Select a valid course material."},400);
-      const record=await supa(url,key,token,"/rest/v1/materials?select=id,title,course,topic,file_url&id=eq."+encodeURIComponent(materialId)+"&limit=1");
-      if(!record.ok) return json({error:errorText(record,"Could not load that course material.")},record.status);
-      const material=record.data?.[0];
+      const material=await loadTursoCourseMaterial(env,materialId);
       if(!material?.file_url) return json({error:"That course material has no downloadable file."},404);
       let fileUrl;
       try { fileUrl=new URL(material.file_url); } catch { return json({error:"The material file link is invalid."},400); }
@@ -344,9 +358,7 @@ export async function handleAIIntelligence(request, env) {
       const indexed = [], failures = [];
       for (const materialId of materialIds) {
         try {
-          const record = await supa(url,key,token,"/rest/v1/materials?select=id,title,course,topic,file_url&id=eq."+encodeURIComponent(materialId)+"&limit=1");
-          if (!record.ok) throw new Error(errorText(record,"Could not load this course material."));
-          const material = record.data?.[0];
+          const material = await loadTursoCourseMaterial(env,materialId);
           if (!material?.file_url) throw new Error("This material has no downloadable file.");
           if (String(material.course||"").trim().toLowerCase() !== courseCode.trim().toLowerCase()) throw new Error("This material does not belong to the selected course.");
           const fileUrl = new URL(material.file_url);
@@ -380,7 +392,7 @@ export async function handleAIIntelligence(request, env) {
       }
       if (!indexed.length) return json({error:"PRIME could not read any materials for "+courseCode+". "+failures.map(item=>item.message).join(" "),scanned:0,failures},422);
       const query = "Extract all verifiable formulas, equations, numerical methods, statistics and calculation rules for "+courseCode+" from the course materials.";
-      const retrieved = await semanticSearch(env,url,key,token,userId,query,{kind:"course_material",course_code:courseCode,limit:20});
+      const retrieved = await semanticSearch(env,userId,query,{kind:"course_material",course_code:courseCode,limit:20});
       if (!retrieved.length) return json({error:"The materials were indexed, but PRIME could not retrieve formula evidence for "+courseCode+". Try again after checking the course materials.",scanned:indexed.length,failures},422);
       const sourceContext = retrieved.map((item,index)=>"SOURCE "+(index+1)+": "+item.source_title+(item.page_number?" · page "+item.page_number:"")+(item.topic?" · "+item.topic:"")+"\n"+item.content).join("\n\n");
       const deliverable = await groqText(env,url,
@@ -394,7 +406,7 @@ export async function handleAIIntelligence(request, env) {
     if (action === "search_materials" || action === "recall") {
       const query = text(body.query,1500);
       if (!query) return json({error:"Enter what PRIME should search for."},400);
-      const matches = await semanticSearch(env,url,key,token,userId,query,{
+      const matches = await semanticSearch(env,userId,query,{
         kind:action==="recall"?"conversation_memory":"course_material",
         course_code:text(body.course_code,80)||null,limit:body.limit
       });
@@ -410,22 +422,18 @@ export async function handleAIIntelligence(request, env) {
       const goal = text(body.goal,3000);
       const context = text(body.context,12000);
       if (!goal) return json({error:"Describe what you want PRIME to complete."},400);
-      const retrieved = await semanticSearch(env,url,key,token,userId,goal,{kind:"course_material",course_code:text(body.course_code,80)||null,limit:8}).catch(error=>{console.warn("Optional task retrieval skipped:",error.message);return[];});
+      const retrieved = await semanticSearch(env,userId,goal,{kind:"course_material",course_code:text(body.course_code,80)||null,limit:8}).catch(error=>{console.warn("Optional task retrieval skipped:",error.message);return[];});
       const taskTitle = text(body.title || goal,180);
-      const created = await supa(url,key,token,"/rest/v1/ai_agent_tasks",{
-        method:"POST",prefer:"return=representation",body:{owner_id:userId,task_type:taskType,title:taskTitle,status:"queued",input:{goal,context,course_code:text(body.course_code,80)||null}}
-      });
-      if(!created.ok||!created.data?.[0]?.id) return json({error:errorText(created,"Could not create the AI task.")},created.status||500);
-      const taskId = created.data[0].id;
-      const update = (patch) => supa(url,key,token,"/rest/v1/ai_agent_tasks?id=eq."+encodeURIComponent(taskId)+"&owner_id=eq."+userId,{
-        method:"PATCH",prefer:"return=minimal",body:{...patch,updated_at:iso()}
-      });
-      await update({status:"running",started_at:iso(),plan:[
+      const taskId=crypto.randomUUID();
+      const initialPlan=[
         {step:1,name:"Retrieve relevant PRIME course knowledge",status:retrieved.length?"completed":"no_matches"},
         {step:2,name:"Create independent specialist analyses",status:"running"},
         {step:3,name:"Review evidence and reconcile findings",status:"pending"},
         {step:4,name:"Save the completed task",status:"pending"}
-      ]});
+      ];
+      await env.DB.prepare("INSERT INTO ai_agent_tasks (id,owner_id,task_type,title,status,plan_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)")
+        .bind(taskId,userId,taskType,taskTitle,"running",JSON.stringify({input:{goal,context,course_code:text(body.course_code,80)||null},steps:initialPlan}),iso(),iso()).run();
+      const update=(patch)=>updateD1Task(env,userId,taskId,patch);
       const sourceContext = retrieved.map((r,i)=>"SOURCE "+(i+1)+": "+r.source_title+(r.page_number?" · page "+r.page_number:"")+(r.topic?" · "+r.topic:"")+"\n"+r.content).join("\n\n");
       const shared = JSON.stringify({goal,student_context:context||"No extra context supplied.",course_material:sourceContext||"No matching indexed course material was found."});
       const agents = [
@@ -470,10 +478,12 @@ export async function handleAIIntelligence(request, env) {
     if (action === "get_task") {
       const id=text(body.task_id,64);
       if(!id) return json({error:"Task ID is required."},400);
-      const task=await supa(url,key,token,"/rest/v1/ai_agent_tasks?select=id,task_type,title,status,plan,result,error_message,created_at,completed_at&owner_id=eq."+userId+"&id=eq."+encodeURIComponent(id)+"&limit=1");
-      if(!task.ok) return json({error:errorText(task,"Could not load the task.")},task.status);
-      if(!task.data?.length) return json({error:"Task not found."},404);
-      return json({task:task.data[0]});
+      const task=await env.DB.prepare("SELECT id,task_type,title,status,plan_json,result_json,error_message,created_at,completed_at FROM ai_agent_tasks WHERE owner_id=? AND id=? LIMIT 1").bind(userId,id).first();
+      if(!task)return json({error:"Task not found."},404);
+      let planState={input:{},steps:[]},result=null;
+      try{const parsed=JSON.parse(task.plan_json||"{}");if(Array.isArray(parsed))planState.steps=parsed;else if(parsed&&typeof parsed==="object")planState={...planState,...parsed};}catch{}
+      try{result=task.result_json?JSON.parse(task.result_json):null;}catch{}
+      return json({task:{id:task.id,task_type:task.task_type,title:task.title,status:task.status,plan:planState.steps||[],input:planState.input||{},result,error_message:task.error_message,created_at:task.created_at,completed_at:task.completed_at}});
     }
 
     return json({error:"Unknown PRIME Intelligence action."},400);
