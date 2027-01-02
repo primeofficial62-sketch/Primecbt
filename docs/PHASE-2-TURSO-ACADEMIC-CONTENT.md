@@ -17,10 +17,10 @@ The read-only Turso audit on the current PR head reported:
 - 174 FUNAAB course rows: 1 active and 173 inactive pending review.
 - 39 evidence-backed FUNAAB programme/level offerings.
 - 139 R2 course-material metadata rows: 109 linked, 29 duplicates, and 1 unlinked pending-review record. The 29 duplicate rows are not actionable unlinked materials.
-- 330 questions and 1,320 options; 300 questions in review and 30 published.
-- Four question sets: one published and three draft.
+- 450 questions and 1,800 options after the approved partial R2 import; 420 questions in review and 30 published.
+- Seven question sets: one published and six draft.
 - Question/source/option/set integrity checks passed: zero orphan questions, zero invalid multiple-choice answer/option sets, zero question-set count mismatches, and zero published sets containing unpublished questions.
-- 0 topics and 0 subtopics were present in the live Turso snapshot at the time of that audit.
+- The pre-import snapshot had 0 topics and 0 subtopics; the controlled R2 import has since inserted 43 topics and 39 subtopics as drafts.
 
 A controlled R2 extraction scanned 109 linked, pending-review PDFs and identified 45 topic candidates and 44 subtopic candidates. The explicitly approved draft-only import inserted **43 topics and 39 subtopics** into Turso. Nine duplicate/existing records were skipped. All inserted records remain drafts and none were published. Twelve PDFs need OCR/manual review and 85 PDFs did not yield reliably numbered headings.
 
@@ -41,7 +41,9 @@ A GitHub-only dry-run inspected three R2 practice PDFs:
 - PHY 103: 20 structurally valid items with answer-key entries; all 20 passed.
 - GEO 101: 19 valid items; question 4 was rejected because its stem/four-option structure was incomplete.
 - CHM 101: 81 structurally valid items from 86 answer-key entries; five items were rejected for incomplete stem/four-option structure. The inspected answer-key baseline was updated to 86 after review.
-- This run was read-only: 120 structurally valid question candidates across the three packs were reported, zero question rows were inserted and zero were published. No question-pack import has been approved; all candidates remain review-only.
+- The dry-run validated 120 items: PHY 103 (20), GEO 101 (19) and CHM 101 (81).
+- The explicitly approved staging import completed: **120 questions and 480 options inserted as review/draft records across three draft question sets**.
+- Zero questions were published. Five CHM 101 items and one GEO 101 item were excluded because their stem/four-option structure was incomplete.
 
 ## Official FUNAAB source references
 
@@ -98,4 +100,4 @@ Do not claim national course-catalogue completion until every institution in sco
 - Student-facing and Admin academic-content release acceptance remains gated on the reconciled dataset and a later authorized release.
 
 ## Safety
-No D1 reads or writes, no Cloudflare Worker deployments, no payment operations, no Auth changes, no R2 object mutations, and no merge are performed by this phase. The authorized Turso operation was limited to inserting draft topics/subtopics. The retired Supabase project is never accessed.
+No D1 reads or writes, no Cloudflare Worker deployments, no payment operations, no R2 object mutations, and no merge were performed by this phase. The explicitly authorized Turso operations inserted only draft topics/subtopics and review-only question records; no academic record was published. The retired Supabase project is never accessed.
