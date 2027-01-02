@@ -16,7 +16,7 @@ The read-only Turso audit on the current PR head reported:
 - 377 institutions and 58 FUNAAB programmes.
 - 174 FUNAAB course rows: 1 active and 173 inactive pending review.
 - 39 evidence-backed FUNAAB programme/level offerings.
-- 139 R2 course-material metadata rows: 109 linked, 29 duplicates, 30 unlinked.
+- 139 R2 course-material metadata rows: 109 linked, 29 duplicates, and 1 unlinked pending-review record. The 29 duplicate rows are not actionable unlinked materials.
 - 330 questions and 1,320 options; 300 questions in review and 30 published.
 - Four question sets: one published and three draft.
 - Question/source/option/set integrity checks passed: zero orphan questions, zero invalid multiple-choice answer/option sets, zero question-set count mismatches, and zero published sets containing unpublished questions.
@@ -24,13 +24,13 @@ The read-only Turso audit on the current PR head reported:
 
 A controlled R2 extraction scanned 109 linked, pending-review PDFs and identified 45 topic candidates and 44 subtopic candidates. The explicitly approved draft-only import inserted **43 topics and 39 subtopics** into Turso. Nine duplicate/existing records were skipped. All inserted records remain drafts and none were published. Twelve PDFs need OCR/manual review and 85 PDFs did not yield reliably numbered headings.
 
-The earlier R2 registry audit found 148 total R2 objects (139 course-material PDFs), 139 matching D1/Turso registry rows, valid duplicate links and no missing R2 object references. This does not mean all 139 PDFs are correctly mapped to a course: the latest audit still reports 30 unlinked metadata rows.
+The earlier R2 registry audit found 148 total R2 objects (139 course-material PDFs), 139 matching D1/Turso registry rows, valid duplicate links and no missing R2 object references. This does not mean all 139 PDFs are correctly mapped to a course: the latest live review found 1 pending-review metadata row with no course link; 29 other rows are classified as duplicates.
 
 ## R2 course-material reconciliation
 
 - R2 PDF bytes remain in `prime-cbt-pdfs`; only metadata and course links are considered.
 - The read-only evidence workflow extracts full-document course-code evidence and OCRs scanned PDFs where possible.
-- A GitHub-only planner compares that evidence with the committed academic catalogue snapshot and emits a review artifact.
+- A GitHub Actions planner compares fresh R2 evidence with live read-only Turso material/course rows and emits a review artifact. The latest run found 1 actionable unlinked pending-review row with insufficient evidence for automatic mapping.
 - A single-course candidate is not automatically assigned; every proposed link remains subject to human review.
 - Ambiguous, multi-course, missing-catalogue and OCR/manual-review files remain unassigned.
 - The legacy D1/Turso mapping workflow is now manual-dispatch only, defaults to no writes, and requires both an explicit input and a repository owner gate before it can write. Do not enable that gate in this phase.
@@ -63,7 +63,7 @@ Do not claim national course-catalogue completion until every institution in sco
 4. Verify published questions meet the same answer/option requirements.
 5. Verify each question set's declared count equals its actual items; published sets contain only published questions.
 6. Produce a fresh R2 evidence report and a review-only mapping plan for every course-material PDF.
-7. Review all 30 currently unlinked R2 metadata rows; do not assign ambiguous files.
+7. Review the 1 currently unlinked pending-review R2 metadata row; do not assign it without strong course-code evidence. Keep the 29 duplicate rows classified as duplicates.
 8. Produce a national course-catalogue coverage report for all 377 institutions; verified course data for every institution remains an outstanding release gate.
 9. Preserve all evidence-incomplete courses as inactive and all unreviewed question packs as draft/review.
 10. Keep Practice, Mock Exams, Materials navigation and question generation restricted to reconciled content.
@@ -71,7 +71,7 @@ Do not claim national course-catalogue completion until every institution in sco
 
 ## Current outstanding items
 
-- 30 R2 course-material metadata rows remain unlinked in the last live audit; the new evidence artifact must be reviewed before any mapping is applied.
+- 1 R2 course-material metadata row remains unlinked and pending review; the fresh evidence plan found insufficient evidence for automatic mapping.
 - The first controlled R2 import inserted 43 topics and 39 subtopics as drafts; the live post-import audit must confirm counts and relationships.
 - The national course catalogue is not complete: the institution directory has 377 entries, but the current committed course snapshot does not provide verified course catalogues for all 377.
 - Only 1 of 174 FUNAAB course rows is active in the latest live audit; 173 remain inactive pending official evidence review.

@@ -16,6 +16,7 @@ try{
   course_materials:"SELECT COUNT(*) AS n FROM course_materials",
   linked_materials:"SELECT COUNT(*) AS n FROM course_materials WHERE course_id IS NOT NULL",
   duplicate_materials:"SELECT COUNT(*) AS n FROM course_materials WHERE status='duplicate'",
+  unlinked_pending_review_materials:"SELECT COUNT(*) AS n FROM course_materials WHERE status='pending_review' AND course_id IS NULL",
   orphan_topics:"SELECT COUNT(*) AS n FROM course_topics t LEFT JOIN courses c ON c.id=t.course_id WHERE c.id IS NULL",
   orphan_subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics st LEFT JOIN course_topics t ON t.id=st.topic_id WHERE t.id IS NULL",
   topics:"SELECT COUNT(*) AS n FROM course_topics",
@@ -84,14 +85,14 @@ try{
  console.log("ACADEMIC_CONTENT_INTEGRITY_PASSED:",integrityOk);
  console.log("TOPIC_SUBTOPIC_DRAFT_IMPORT_PASSED:",topicCoverageOk);
  console.log("TOPIC_SUBTOPIC_COUNTS:",JSON.stringify({topics:result.topics,subtopics:result.subtopics,draft_topics:result.draft_topics,draft_subtopics:result.draft_subtopics,published_topics:result.published_topics,published_subtopics:result.published_subtopics}));
- const ok=integrityOk&&topicCoverageOk&&result.funaab_courses===174&&result.inactive_funaab_courses===173&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===39&&result.inactive_course_offerings===26&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===109&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
+ const ok=integrityOk&&topicCoverageOk&&result.funaab_courses===174&&result.inactive_funaab_courses===173&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===39&&result.inactive_course_offerings===26&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===109&&result.duplicate_materials===29&&result.unlinked_pending_review_materials===1&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
  console.log("OFFERING_SCOPE_AUDIT_PASSED:",offeringScopeOk);
  console.log("IMPORT_AUDIT_PASSED:",ok);
  console.log("FUNAAB_PROGRAMMES_VERIFIED: 58");
  console.log("COURSE_CATALOGUE_ACTIVE_VERIFIED: 1");
  console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW:",result.inactive_funaab_courses);
  console.log("EVIDENCE_BACKED_PROGRAMME_OFFERINGS: 39");
- console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW:",result.course_materials-result.linked_materials);
+ console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW:",result.unlinked_pending_review_materials);
  console.log("NO_STUDENT_AUTH_PAYMENT_DATA_TOUCHED: true");
  if(!ok)throw new Error("Turso import audit did not match expected counts.");
 }finally{await db.close();}
