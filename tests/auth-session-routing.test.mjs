@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import vm from "node:vm";
 
 const read = (name) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const authPages = ["auth.html", "login.html", "signup.html"];
@@ -153,5 +154,18 @@ test("password recovery is the only email-code flow and Google OAuth remains pre
     assert.ok(!source.includes("type: 'signup'"), name);
     assert.ok(!source.includes("auth.resend("), name);
     assert.ok(!source.includes("emailRedirectTo"), name);
+  }
+});
+
+
+test("all inline JavaScript on authentication pages parses without syntax errors", () => {
+  for (const name of ["login.html", "signup.html", "auth.html"]) {
+    const source = read(name);
+    const scripts = [...source.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+    for (const [, attrs, body] of scripts) {
+      if (!body.trim() || /type=["'](?:application\\/json|importmap)["']/i.test(attrs)) continue;
+      new vm.Script(body, { filename: name });
+    }
+    assert.ok(scripts.length > 0, name + " must contain the expected inline scripts");
   }
 });
