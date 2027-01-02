@@ -9,6 +9,11 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
+async function d1All(env, sql, args = []) {
+  const statement = env.DB.prepare(sql);
+  const result = args.length ? await statement.bind(...args).all() : await statement.all();
+  return Array.isArray(result?.results) ? result.results : [];
+}
 async function authenticate(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) throw new HttpError(401, "Sign in to view academic courses.");
