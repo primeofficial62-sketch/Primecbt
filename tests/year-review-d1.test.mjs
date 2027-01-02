@@ -77,8 +77,8 @@ test("Year Review handlers contain no retired Supabase data calls", async () => 
   assert.match(admin, /INSERT INTO prime_year_review_snapshots/);
   assert.match(admin, /FROM permanent_exam_attempts/);
   assert.match(admin, /FROM material_reading_progress/);
-  assert.match(admin, /pdfs_opened:openedPdfs\\.size/);
-  assert.match(admin, /pdfs_completed:completedPdfs\\.size/);
+  assert.match(admin, /pdfs_opened:openedPdfs\.size/);
+  assert.match(admin, /pdfs_completed:completedPdfs\.size/);
   // D1 currently stores aggregate reader progress, not historical page events.
   assert.match(admin, /pdf_pages_read:0/);
 });
