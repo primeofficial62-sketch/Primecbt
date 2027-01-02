@@ -6089,44 +6089,60 @@ const actions = {
     }
     if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new HttpError(400, 'Choose a valid subscriber account.');
     if (!['assign','extend','revoke'].includes(action)) throw new HttpError(400, 'Choose assign, extend or revoke.');
-    const current = ((await sb('/rest/v1/profiles?select=id,plan,plan_code,plan_expires_at&id=eq.' + enc(userId) + '&limit=1')).data || [])[0];
-    if (!current) throw new HttpError(404, 'Student profile not found.');
+    const profile = (await listD1StudentProfilesByIds([userId]))[0];
+    if (!profile) throw new HttpError(404, 'Student profile not found.');
+    const rows = (await sb('/rest/v1/subscriptions?select=id,auth_user_id,plan_code,status,starts_at,ends_at,source,metadata_json,created_at&auth_user_id=eq.' + enc(userId) + '&plan_code=in.(pro,elite)&order=created_at.desc&limit=20')).data || [];
+    const current = rows.find(function (row) { return ['active','expired','past_due'].includes(row.status); }) || rows[0] || null;
     const now = new Date();
-    let next = { plan: current.plan || 'basic', plan_code: current.plan_code || null, plan_expires_at: current.plan_expires_at || null };
+    const nowIso = now.toISOString();
+    const currentMeta = current && current.metadata_json && typeof current.metadata_json === 'object' ? current.metadata_json : {};
+    const previousState = current ? {
+      plan: current.plan_code, plan_code: currentMeta.package_code || (current.plan_code === 'elite' ? 'premium_3m' : 'pro_1m'),
+      status: current.status, plan_expires_at: current.ends_at || null
+    } : { plan:'basic', plan_code:null, status:'inactive', plan_expires_at:null };
+    let nextState;
     if (action === 'assign') {
-      const code = String(b.plan_code || '');
-      const months = code === 'pro_1m' ? 1 : code === 'premium_3m' ? 3 : 0;
+      const packageCode = String(b.plan_code || '');
+      const months = packageCode === 'pro_1m' ? 1 : packageCode === 'premium_3m' ? 3 : 0;
       if (!months) throw new HttpError(400, 'Choose the existing Pro (1 month) or Elite (3 months) package.');
-      next = { plan: 'pro', plan_code: code, plan_expires_at: new Date(now.getTime() + months * 30 * 86400000).toISOString(), plan_semester_id: null };
+      const planCode = packageCode === 'pro_1m' ? 'pro' : 'elite';
+      const expiry = new Date(now.getTime() + months * 30 * 86400000).toISOString();
+      if (current && current.status === 'active') {
+        await sb('/rest/v1/subscriptions?id=eq.' + enc(current.id), { method:'PATCH', body:{ status:'cancelled', ends_at:nowIso, updated_at:nowIso } });
+      }
+      const metadata = { package_code:packageCode, assigned_by:String(actor.email || actor.name || 'administrator').slice(0,254), assigned_at:nowIso, assignment_source:'admin' };
+      await sb('/rest/v1/subscriptions', { method:'POST', body:{
+        id:crypto.randomUUID(), auth_user_id:userId, plan_code:planCode, status:'active',
+        starts_at:nowIso, ends_at:expiry, source:'admin', external_reference:null,
+        created_at:nowIso, updated_at:nowIso, metadata_json:metadata
+      }});
+      nextState = { plan:planCode, plan_code:packageCode, status:'active', plan_expires_at:expiry };
     } else if (action === 'extend') {
       const days = Number(b.days);
-      if (current.plan !== 'pro' || !['pro_1m','premium_3m'].includes(current.plan_code)) throw new HttpError(409, 'Only an existing Pro or Elite subscription can be extended. Assign a package to reactivate access.');
+      if (!current || !['pro','elite'].includes(current.plan_code)) throw new HttpError(409, 'Only an existing Pro or Elite subscription can be extended. Assign a package to reactivate access.');
       if (!Number.isInteger(days) || days < 1 || days > 3650) throw new HttpError(400, 'Enter an extension between 1 and 3650 days.');
-      const base = current.plan_expires_at && new Date(current.plan_expires_at).getTime() > now.getTime() ? new Date(current.plan_expires_at) : now;
-      next.plan_expires_at = new Date(base.getTime() + days * 86400000).toISOString();
-      next.plan_semester_id = null;
+      const base = current.ends_at && new Date(current.ends_at).getTime() > now.getTime() ? new Date(current.ends_at) : now;
+      const expiry = new Date(base.getTime() + days * 86400000).toISOString();
+      await sb('/rest/v1/subscriptions?id=eq.' + enc(current.id), { method:'PATCH', body:{ status:'active', ends_at:expiry, updated_at:nowIso } });
+      nextState = { plan:current.plan_code, plan_code:currentMeta.package_code || (current.plan_code === 'elite' ? 'premium_3m' : 'pro_1m'), status:'active', plan_expires_at:expiry };
     } else {
-      if (current.plan !== 'pro' && !['pro_1m','premium_3m'].includes(current.plan_code)) throw new HttpError(409, 'This account does not have a Pro or Elite subscription to revoke.');
-      next = { plan: 'basic', plan_code: null, plan_expires_at: null, plan_semester_id: null };
+      if (!current || !['pro','elite'].includes(current.plan_code)) throw new HttpError(409, 'This account does not have a Pro or Elite subscription to revoke.');
+      await sb('/rest/v1/subscriptions?id=eq.' + enc(current.id), { method:'PATCH', body:{ status:'revoked', ends_at:nowIso, updated_at:nowIso } });
+      nextState = { plan:'basic', plan_code:null, status:'revoked', plan_expires_at:null };
     }
-    await sb('/rest/v1/profiles?id=eq.' + enc(userId), { method: 'PATCH', body: next });
     const authUsers = await sb('/auth/v1/admin/users?per_page=1000&page=1');
-    const target = (authUsers.data && authUsers.data.users || []).find(function (u) { return u.id === userId; });
+    const target = (authUsers.data && authUsers.data.users || []).find(function (user) { return user.id === userId; });
     await sb('/rest/v1/premium_subscription_audit', {
-      method: 'POST',
-      body: {
-        actor_email: String(actor.email || actor.name || (actor.role === 'main' ? 'Main administrator' : 'Sub-admin')).slice(0,254),
-        actor_role: String(actor.role || 'admin').slice(0,40),
-        action: action,
-        target_user_id: userId,
-        target_email: String(target && target.email || '').slice(0,254),
-        previous_state: { plan: current.plan || 'basic', plan_code: current.plan_code || null, plan_expires_at: current.plan_expires_at || null },
-        new_state: { plan: next.plan, plan_code: next.plan_code, plan_expires_at: next.plan_expires_at }
+      method:'POST', body:{
+        id:crypto.randomUUID(),
+        actor_email:String(actor.email || actor.name || (actor.role === 'main' ? 'Main administrator' : 'Sub-admin')).slice(0,254),
+        actor_role:String(actor.role || 'admin').slice(0,40), action:action,
+        target_user_id:userId, target_email:String(target && target.email || '').slice(0,254),
+        previous_state:previousState, new_state:nextState, created_at:nowIso
       }
     });
-    return { ok: true, operation: action, user_id: userId, subscription: next };
+    return { ok:true, operation:action, user_id:userId, subscription:nextState };
   },
-
   async premium_unlimited_list(req) {
     await requireAuth(req);
     const rows = (await sb('/rest/v1/premium_unlimited_users?select=user_id,email,granted_at&order=granted_at.desc&limit=500')).data || [];
