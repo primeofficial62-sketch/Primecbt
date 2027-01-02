@@ -29,7 +29,7 @@ The audit was read-only. It did not modify D1, Turso or R2. These observed value
 3. Verify every multiple-choice question has exactly four options and a correct-answer key matching one of those options.
 4. Verify published questions meet the same answer/option requirements.
 5. Verify each question set's declared count equals its actual items; published sets contain only published questions.
-6. Extract topic/subtopic candidates from linked R2 PDFs into draft-only Turso records; manually review and publish only verified syllabus headings. The phase remains blocked while the active course has no published topic coverage.
+6. **Deferred by product decision:** do not extract, create, import, or validate topics/subtopics in Phase 2. This will be a separate later phase after PDF syllabus processing is authorised.
 7. Keep all evidence-incomplete courses inactive and all unreviewed question packs in draft/review.
 8. Reconcile official institution, faculty, department, programme, course, level and semester evidence before creating additional course offerings.
 9. Expand course/topic/question coverage beyond FUNAAB only from verified source material; never fabricate catalogue rows or infer levels from course-code prefixes.
@@ -38,10 +38,10 @@ The audit was read-only. It did not modify D1, Turso or R2. These observed value
 
 ## Known content gaps
 - A full verified course catalogue for all 377 Nigerian institutions is not yet evidenced by the current repository audit.
-- Complete course topic/subtopic coverage is not yet established.
+- Topic/subtopic creation is intentionally deferred; zero topics and zero subtopics are expected at this stage.
 - The current question bank is only a small subset of the target national content inventory.
 - Unlinked R2 material metadata must be reviewed and mapped from evidence; R2 bytes are not a migration task.
 - Production acceptance must confirm student-facing reads and Admin academic-content workflows without opening unverified content.
 
 ## Safety
-The Phase 2 Turso verifier uses read-only queries. Topic extraction reads existing PDF objects from R2 and writes only draft topic/subtopic rows to Turso when explicitly run with apply enabled. It never changes R2 objects or D1 records. The existing all-PR R2 registry reconciliation workflow was found to run D1 read-only checks automatically; its trigger is being narrowed so future Phase 2 PR checks do not consume D1 quota. No D1 production migrations, D1 queries, Cloudflare deployments, payment operations, Auth changes or R2 object mutations are part of this phase.
+The Phase 2 Turso verifier uses read-only queries. Topic/subtopic extraction is disabled for this phase and must not be run. It will be reintroduced only when separately authorised. The existing all-PR R2 registry reconciliation workflow was found to run D1 read-only checks automatically; its trigger is being narrowed so future Phase 2 PR checks do not consume D1 quota. No D1 production migrations, D1 queries, Cloudflare deployments, payment operations, Auth changes or R2 object mutations are part of this phase.

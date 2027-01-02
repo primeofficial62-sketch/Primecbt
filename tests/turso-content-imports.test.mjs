@@ -27,7 +27,7 @@ test("Turso content audit reflects the verified ANP 101 release and current R2 m
 test("Turso content verification checks topic, question, option and set relationships", async () => {
   const script = await readFile(new URL("../scripts/verify-turso-content-imports.mjs", import.meta.url), "utf8");
   for (const key of [
-    "orphan_topics", "orphan_subtopics", "orphan_questions",
+    "orphan_questions",
     "invalid_multiple_choice_questions", "published_unverified_questions",
     "set_item_count_mismatches", "published_set_unpublished_questions"
   ]) assert.ok(script.includes(key), key + " integrity check");
@@ -36,13 +36,13 @@ test("Turso content verification checks topic, question, option and set relation
 });
 
 
-test("Turso audit uses the live catalogue baseline and blocks missing topic coverage", async () => {
+test("Turso audit uses the live catalogue baseline and defers topic coverage", async () => {
   const script = await readFile(new URL("../scripts/verify-turso-content-imports.mjs", import.meta.url), "utf8");
   assert.match(script, /funaab_courses===174/);
   assert.match(script, /inactive_funaab_courses===173/);
   assert.match(script, /linked_materials===109/);
-  assert.match(script, /active_courses_without_published_topics/);
-  assert.match(script, /TOPIC_COVERAGE_PASSED/);
+  assert.match(script, /TOPICS_AND_SUBTOPICS_DEFERRED_BY_USER/);
+  assert.doesNotMatch(script, /active_courses_without_published_topics/);
 });
 
 
