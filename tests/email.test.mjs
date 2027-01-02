@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { handleEmail } from "../src/handlers/email.mjs";
 
 const env = {
-  SUPABASE_URL: "https://example.supabase.co",
-  SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
-  CRON_SECRET: "test-cron-secret"
+  SUPABASE_AUTH_URL: "https://auth.example.test",
+  SUPABASE_AUTH_PUBLISHABLE_KEY: "test-public-key",
+  CRON_SECRET: "test-cron-secret",
+  DB: { prepare() { return { bind() { return this; }, async first() { return null; }, async all() { return { results: [] }; }, async run() { return { success: true }; } }; } }
 };
 
 test("email daily action rejects requests without the cron bearer secret", async () => {
