@@ -12,12 +12,13 @@ Deno.serve(async(req)=>{
  const raw=new Uint8Array(await req.arrayBuffer());let evt:any;try{evt=JSON.parse(new TextDecoder().decode(raw));}catch{return new Response("bad json",{status:400});}
  if(!evt?.event)return new Response("bad event",{status:400});const d=evt.data||{},ref=d.reference||d.transaction_reference||d.transaction?.reference||null;
  let mode=configured;if(typeof ref==="string"){const {data:p}=await admin.from("pro_payments").select("raw").eq("reference",ref).maybeSingle();if(p?.raw?.gateway_environment==="test"||p?.raw?.gateway_environment==="live")mode=p.raw.gateway_environment;}
- const psk=mode==="test"?Deno.env.get("PAYSTACK_TEST_SECRET_KEY")||"":Deno.env.get("PAYSTACK_SECRET_KEY")||"";
+ const paymentMode = mode;
+ const psk = paymentMode === "test" ? Deno.env.get("PAYSTACK_TEST_SECRET_KEY") || "" : Deno.env.get("PAYSTACK_SECRET_KEY") || "";
  if(!psk||(mode==="test"&&!psk.startsWith("sk_test_"))||(mode==="live"&&!psk.startsWith("sk_live_")))return new Response("not configured",{status:503});
  const modernHeader = req.headers.get("paystack-signature") || "";
  const timestamp = req.headers.get("paystack-timestamp") || req.headers.get("x-paystack-timestamp") || "";
  const seconds = Number(timestamp);
- const signingSecrets = [Deno.env.get("PAYSTACK_WEBHOOK_SECRET") || "", Deno.env.get("PAYSTACK_WEBHOOK_SECRET_OLD") || ""].filter(Boolean);
+ const signingSecrets = [(paymentMode === "test" ? Deno.env.get("PAYSTACK_TEST_WEBHOOK_SECRET") : Deno.env.get("PAYSTACK_WEBHOOK_SECRET")) || "", Deno.env.get("PAYSTACK_WEBHOOK_SECRET_OLD") || ""].filter(Boolean);
  let signatureValid = false;
  if (modernHeader && signingSecrets.length) {
   if (!Number.isFinite(seconds) || Math.abs(Math.floor(Date.now() / 1000) - seconds) > 300) return new Response("expired signature", { status: 401 });
