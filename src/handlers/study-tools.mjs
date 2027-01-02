@@ -1,10 +1,12 @@
 import { listD1ProviderKeys, updateD1ProviderKey } from "../lib/d1-provider-keys.mjs";
 import { groqText } from "../lib/ai-provider.mjs";
 import { PRIME_AI_INTELLIGENCE_STANDARD } from "../lib/prime-ai-standard.mjs";
+import { reserveAiUsage, settleAiUsageResponse } from "./ai-usage.mjs";
 // Cloudflare Worker implementation of /api/study-tools.
 // PDF files are passed directly to Gemini's document input; DOCX/PPTX text is
 // extracted from their ZIP/XML structure. No Node Buffer, pdf-parse or Vercel runtime.
 import JSZip from "jszip";
+import { createClient } from "@libsql/client/web";
 
 const MAX_FILE_BYTES = 14 * 1024 * 1024;
 const MAX_CHARS = 60000;
@@ -58,8 +60,17 @@ export async function extractOfficeText(bytes) {
   throw new HttpError(400, "This file could not be read. Use a PDF, PowerPoint (.pptx) or Word (.docx) file.");
 }
 export async function readMaterialBytes(mat, env) {
+  const storageKey = String(mat && mat.storage_key || "").trim();
+  if (storageKey) {
+    const validKey = storageKey.startsWith("course-materials/") && !storageKey.includes("..") && /\.(pdf|pptx?|docx?|txt)$/i.test(storageKey);
+    if (!validKey) throw new HttpError(403, "This material does not have a valid R2 storage key.");
+    if (!env.PDF_BUCKET || typeof env.PDF_BUCKET.get !== "function") throw new HttpError(503, "PDF storage is temporarily unavailable.");
+    const object = await env.PDF_BUCKET.get(storageKey);
+    if (!object) throw new HttpError(404, "The PDF file could not be found in R2 storage.");
+    return { bytes: new Uint8Array(await object.arrayBuffer()), contentType: object.httpMetadata?.contentType || "application/octet-stream" };
+  }
   const rawUrl = String(mat && mat.file_url || "").trim();
-  if (!rawUrl) throw new HttpError(404, "This material has no file URL.");
+  if (!rawUrl) throw new HttpError(404, "This material has no R2 file.");
   const fileUrl = new URL(rawUrl);
   const materialPath = "/api/material-pdf/";
   if (fileUrl.pathname.startsWith(materialPath)) {
@@ -90,6 +101,20 @@ export async function readMaterialBytes(mat, env) {
   return { bytes: new Uint8Array(await response.arrayBuffer()), contentType: String(response.headers.get("content-type") || "") };
 }
 
+async function getTursoMaterial(env,id) {
+  const url=String(env.TURSO_DATABASE_URL||""),authToken=String(env.TURSO_AUTH_TOKEN||"");
+  if(!url.startsWith("libsql://")||!authToken)throw new HttpError(503,"The academic materials database is temporarily unavailable.");
+  const client=createClient({url,authToken});
+  try {
+    const result=await client.execute({sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.status,c.course_code,c.title AS course_title,c.metadata_json FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.id=? AND m.storage_key LIKE 'course-materials/%' LIMIT 1",args:[id]});
+    const row=result.rows?.[0];
+    if(!row||row.status!=="mapped"||!row.storage_key)return null;
+    const key=String(row.storage_key);
+    if(!key.startsWith("course-materials/")||key.includes("..")||!/\.(pdf|pptx?|docx?|txt)$/i.test(key))return null;
+    const metadata=parseJson(row.metadata_json)||{};
+    return {id:String(row.id),title:String(row.title||"Course material"),storage_key:key,storage_provider:"r2",material_type:String(row.content_type||"application/pdf"),course:String(row.course_code||row.course_title||""),topic:String(metadata.topic_title||metadata.topic||""),metadata};
+  } finally { try { await client.close(); } catch {} }
+}
 function parseJson(value) {
   const clean = String(value || "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
   const start = clean.indexOf("{"), end = clean.lastIndexOf("}");
@@ -306,11 +331,14 @@ async function generateStudyJson(env, url, parts, system, materialText, prompt) 
 }
 
 export async function handleStudyTools(request, env) {
+  let usageAccess = null;
+  const reply = async (body,status=200) => settleAiUsageResponse(json(body,status),usageAccess,request,env);
   try {
     if (request.method !== "POST") throw new HttpError(405, "Method not allowed.");
-    const url = (env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
-    const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "";
-    if (!url || !publicKey) throw new HttpError(500, "The assistant is not configured yet.");
+    const url = "https://ndwoatgzmrsvedvgbrpe.supabase.co";
+    const configuredAuthUrl = String(env.SUPABASE_AUTH_URL || url).replace(/\/$/, "");
+    const publicKey = env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || "";
+    if (configuredAuthUrl !== url || !publicKey) throw new HttpError(503, "The current PRIME CBT Auth service is not configured.");
     const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) throw new HttpError(401, "Please sign in to use study tools.");
     const auth = await supabase(url, publicKey, token, "/auth/v1/user");
@@ -318,13 +346,15 @@ export async function handleStudyTools(request, env) {
     const body = await request.json().catch(() => ({}));
     const action = body.action;
     if (!["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan", "compare_documents", "learn_summary", "learn_flashcards"].includes(action)) throw new HttpError(400, "Unknown action.");
+    const featureForAction = {
+      summary:"ai_summaries",flashcards:"ai_flashcards",quiz:"ai_quiz_me",mind_map:"ai_mind_maps",
+      mastery_test:"learn_mastery_tests",exam_insights:"learn_exam_insights",audio_explainer:"audio_explainer",
+      video_recommendations:"ai_video_recommendations",personalised_plan:"learn_personalised_learning",
+      compare_documents:"ai_pdf_explanations",learn_summary:"learn_ai_summaries",learn_flashcards:"learn_ai_flashcards"
+    };
+    usageAccess = await reserveAiUsage(request,env,featureForAction[action],crypto.randomUUID());
+    if(usageAccess.denied)return usageAccess.denied;
     if (action === "learn_summary") {
-      const access = await supabase(url, publicKey, token, "/rest/v1/rpc/prime_premium_feature_allowed", {
-        method: "POST", body: { p_feature_key: "learn_ai_summaries" }
-      });
-      if (!access.ok || access.data !== true) {
-        throw new HttpError(403, "AI lesson summaries are not included in your current plan, or this feature has been switched off.");
-      }
       const lessonText = String(body.lesson_text || "").replace(/\0/g, "").trim().slice(0, 16000);
       if (lessonText.length < 80) throw new HttpError(400, "Open a lesson with enough content before generating a summary.");
       const title = String(body.lesson_title || "PRIME Learn lesson").slice(0, 180);
@@ -337,7 +367,7 @@ export async function handleStudyTools(request, env) {
         "<lesson>\n" + lessonText + "\n</lesson>";
       const output = await generateStudyJson(env, url, [], SYSTEM, lessonText, prompt);
       if (!output?.summary) throw new HttpError(502, "The assistant sent an unreadable summary. Please try again.");
-      return json({
+      return await reply({
         title, clipped: String(body.lesson_text || "").length > lessonText.length,
         summary: String(output.summary).slice(0, 9000),
         key_points: Array.isArray(output.key_points) ? output.key_points.map(String).slice(0, 12) : [],
@@ -346,12 +376,6 @@ export async function handleStudyTools(request, env) {
     }
 
     if (action === "learn_flashcards") {
-      const access = await supabase(url, publicKey, token, "/rest/v1/rpc/prime_premium_feature_allowed", {
-        method: "POST", body: { p_feature_key: "learn_ai_flashcards" }
-      });
-      if (!access.ok || access.data !== true) {
-        throw new HttpError(403, "AI lesson flashcards are not included in your current plan, or this feature has been switched off.");
-      }
       const lessonText = String(body.lesson_text || "").replace(/\0/g, "").trim().slice(0, 16000);
       if (lessonText.length < 80) throw new HttpError(400, "Open a lesson with enough content before creating flashcards.");
       const title = String(body.lesson_title || "PRIME Learn lesson").slice(0, 180);
@@ -363,25 +387,25 @@ export async function handleStudyTools(request, env) {
           .map(card => ({ front: String(card.front).slice(0, 600), back: String(card.back).slice(0, 900) })).slice(0, 12)
         : [];
       if (flashcards.length < 4) throw new HttpError(502, "The assistant could not create enough reliable flashcards. Please try again.");
-      return json({ title, clipped: String(body.lesson_text || "").length > lessonText.length, flashcards });
+      return await reply({ title, clipped: String(body.lesson_text || "").length > lessonText.length, flashcards });
     }
 
     // Existing document study tools remain separate from PRIME Learn feature entitlements.
     if (action === "compare_documents") {
       const ids = Array.isArray(body.material_ids) ? [...new Set(body.material_ids.map(String))].slice(0,4) : [];
       if (ids.length < 2) throw new HttpError(400, "Select at least two course materials to compare.");
-      const records = await Promise.all(ids.map(id => supabase(url,publicKey,token,"/rest/v1/materials?select=id,title,course,topic,file_url&id=eq."+encodeURIComponent(id)+"&limit=1")));
-      const materials = records.map(r => r.ok ? r.data?.[0] : null);
+      const records = await Promise.all(ids.map(id => getTursoMaterial(env,id)));
+      const materials = records;
       if (materials.some(m => !m)) throw new HttpError(404, "One or more selected materials could not be found.");
       const parts = [], textSections = [];
       let totalBytes = 0, hasPdf = false;
       for (const mat of materials) {
-        if (!/\.(pdf|pptx|docx|txt)(\?|#|$)/i.test(mat.file_url || "")) throw new HttpError(400, "Every selected file must be PDF, PowerPoint, Word or TXT.");
-        const download = await fetch(mat.file_url,{signal:AbortSignal.timeout(20000)});
-        if (!download.ok) throw new HttpError(502,"Could not open "+(mat.title||"a selected material")+".");
-        const bytes = new Uint8Array(await download.arrayBuffer()); totalBytes += bytes.byteLength;
+        const materialFile = await readMaterialBytes(mat,env);
+        const bytes = materialFile.bytes; totalBytes += bytes.byteLength;
+        const fileRef = String(mat.storage_key || "");
+        if (!/\.(pdf|pptx|docx|txt)$/i.test(fileRef)) throw new HttpError(400, "Every selected file must be PDF, PowerPoint, Word or TXT.");
         if (bytes.byteLength > MAX_FILE_BYTES || totalBytes > 24*1024*1024) throw new HttpError(400,"The selected documents exceed the 24 MB comparison limit.");
-        const fileUrl = new URL(mat.file_url), ext=(fileUrl.pathname.match(/\.([^.]+)$/)?.[1]||"").toLowerCase();
+        const ext=(fileRef.match(/\.([^.]+)$/)?.[1]||"").toLowerCase();
         const label = (mat.course ? mat.course+" — " : "")+(mat.title||"Untitled material")+(mat.topic?" ("+mat.topic+")":"");
         if (ext === "pdf") {
           if (bytes[0]!==0x25||bytes[1]!==0x50||bytes[2]!==0x44||bytes[3]!==0x46) throw new HttpError(400,label+" is not a valid PDF.");
@@ -407,7 +431,7 @@ export async function handleStudyTools(request, env) {
         output=await generateStudyJson(env,url,[],SYSTEM,materialText,prompt);
       }
       if(!output?.overall_summary) throw new HttpError(502,"The AI could not produce a reliable comparison. Please try again.");
-      return json({comparison:output,documents:materials.map(m=>({id:m.id,title:m.title,course:m.course,topic:m.topic})),clipped:textSections.some(x=>x.length>=18000)});
+      return await reply({comparison:output,documents:materials.map(m=>({id:m.id,title:m.title,course:m.course,topic:m.topic})),clipped:textSections.some(x=>x.length>=18000)});
     }
 
     const materialId = String(body.material_id || "");
@@ -415,13 +439,10 @@ export async function handleStudyTools(request, env) {
 
     // Premium study tools are on-demand and have no daily student cap.
 
-    const material = await supabase(url, publicKey, token,
-      "/rest/v1/materials?select=id,title,course,topic,file_url&id=eq." +
-      encodeURIComponent(materialId) + "&limit=1");
-    const mat = material.ok && material.data?.[0];
+    const mat = await getTursoMaterial(env,materialId);
     if (!mat) throw new HttpError(404, "Material not found.");
-    const fileUrl = new URL(mat.file_url);
-    const extension = (fileUrl.pathname.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
+    const fileRef = String(mat.storage_key || "");
+    const extension = (fileRef.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
     const materialFile = await readMaterialBytes(mat, env);
     const bytes = materialFile.bytes;
     if (bytes.byteLength > MAX_FILE_BYTES) throw new HttpError(400, "This file is too large for study tools (over 14 MB).");
@@ -465,7 +486,7 @@ export async function handleStudyTools(request, env) {
         head + "Write a revision summary of the attached PDF/material. Use only the supplied material.\n" +
         "Return JSON in this shape: {\"summary\":\"3 to 5 short paragraphs in plain markdown\",\"key_points\":[\"8 to 12 short bullet points\"],\"likely_questions\":[\"5 to 8 questions a lecturer could ask in an exam\"]}" + tail);
       if (!output?.summary) throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
-      return json({
+      return await reply({
         title: mat.title || "Material",
         clipped: materialText.length >= MAX_CHARS,
         summary: String(output.summary),
@@ -482,7 +503,7 @@ export async function handleStudyTools(request, env) {
           .map((card) => ({ front: String(card.front).slice(0, 600), back: String(card.back).slice(0, 900) })).slice(0, 12)
         : [];
       if (flashcards.length < 4) throw new HttpError(502, "The assistant could not create enough reliable flashcards. Please try again.");
-      return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, flashcards });
+      return await reply({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, flashcards });
     }
 
     if (action === "quiz") {
@@ -499,7 +520,7 @@ export async function handleStudyTools(request, env) {
           })).slice(0, 12)
         : [];
       if (questions.length < 5) throw new HttpError(502, "The assistant could not create a reliable quiz from this material. Please try another material.");
-      return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, questions });
+      return await reply({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, questions });
     }
 
     if (action === "mind_map") {
@@ -511,7 +532,7 @@ export async function handleStudyTools(request, env) {
           .slice(0, 8)
         : [];
       if (!output?.central_topic || branches.length < 3) throw new HttpError(502, "The assistant could not create a clear mind map from this material. Please try again.");
-      return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, central_topic: String(output.central_topic).slice(0, 180), branches });
+      return await reply({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, central_topic: String(output.central_topic).slice(0, 180), branches });
     }
 
     if (action === "mastery_test") {
@@ -519,7 +540,7 @@ export async function handleStudyTools(request, env) {
         head + "Create a 10-question university-level mastery assessment based strictly on the supplied material. Mix recall, understanding, application and analysis. Four distinct options per question, exactly one correct answer, vary answer positions, and provide a useful explanation. Return JSON: {\"questions\":[{\"question\":\"\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"explanation\":\"\",\"difficulty\":\"understanding\"}]}" + tail);
       const questions = Array.isArray(output?.questions) ? output.questions.filter((q) => q && q.question && Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(q.answer_index) && q.answer_index >= 0 && q.answer_index <= 3).map((q) => ({ question:String(q.question).slice(0,1000), options:q.options.map((v)=>String(v).slice(0,500)), answer_index:q.answer_index, explanation:String(q.explanation||"").slice(0,1500), difficulty:String(q.difficulty||"application").slice(0,40) })).slice(0,10) : [];
       if (questions.length < 8) throw new HttpError(502, "A complete mastery test could not be created from this material. Please try again.");
-      return json({ title:mat.title||"Mastery test", questions });
+      return await reply({ title:mat.title||"Mastery test", questions });
     }
 
     if (action === "exam_insights") {
@@ -527,14 +548,14 @@ export async function handleStudyTools(request, env) {
         head + "Analyse the supplied study material to create responsible exam-preparation insights. Do not claim to predict an actual paper or know a lecturer's questions. Identify core themes, concepts that depend on each other, commonly confused ideas, and a practical revision order. Give 5 to 8 topic areas with evidence-based reasons and confidence labels. Return JSON: {\"overview\":\"\",\"priority_topics\":[{\"topic\":\"\",\"reason\":\"\",\"priority\":\"high\"}],\"key_connections\":[\"\",\"\"],\"common_confusions\":[\"\",\"\"],\"revision_steps\":[\"\"]}" + tail);
       const topics = Array.isArray(output?.priority_topics) ? output.priority_topics.filter(x=>x&&x.topic&&x.reason).map(x=>({topic:String(x.topic).slice(0,160),reason:String(x.reason).slice(0,500),priority:["high","medium","low"].includes(String(x.priority).toLowerCase())?String(x.priority).toLowerCase():"medium"})).slice(0,8) : [];
       if (!output?.overview || topics.length < 3) throw new HttpError(502, "Exam insights could not be prepared from this material.");
-      return json({title:mat.title||"Exam insights",overview:String(output.overview).slice(0,1200),priority_topics:topics,key_connections:Array.isArray(output.key_connections)?output.key_connections.map(String).slice(0,8):[],common_confusions:Array.isArray(output.common_confusions)?output.common_confusions.map(String).slice(0,8):[],revision_steps:Array.isArray(output.revision_steps)?output.revision_steps.map(String).slice(0,8):[]});
+      return await reply({title:mat.title||"Exam insights",overview:String(output.overview).slice(0,1200),priority_topics:topics,key_connections:Array.isArray(output.key_connections)?output.key_connections.map(String).slice(0,8):[],common_confusions:Array.isArray(output.common_confusions)?output.common_confusions.map(String).slice(0,8):[],revision_steps:Array.isArray(output.revision_steps)?output.revision_steps.map(String).slice(0,8):[]});
     }
 
     if (action === "audio_explainer") {
       output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
         head + "Write a clear spoken teaching script of about 3 to 5 minutes that explains the material naturally to a university student. Start with a brief orientation, explain the main ideas in a logical sequence, use simple analogies only when supported, and finish with a short recap. Avoid markdown tables, citations not present in the material, stage directions and claims beyond the source. Return JSON: {\"title\":\"\",\"script\":\"\",\"key_takeaways\":[\"\"]}" + tail);
       if (!output?.script || String(output.script).length < 250) throw new HttpError(502, "The audio explanation could not be prepared. Please try again.");
-      return json({title:String(output.title||mat.title||"Audio explainer").slice(0,180),script:String(output.script).slice(0,14000),key_takeaways:Array.isArray(output.key_takeaways)?output.key_takeaways.map(String).slice(0,8):[]});
+      return await reply({title:String(output.title||mat.title||"Audio explainer").slice(0,180),script:String(output.script).slice(0,14000),key_takeaways:Array.isArray(output.key_takeaways)?output.key_takeaways.map(String).slice(0,8):[]});
     }
 
     if (action === "video_recommendations") {
@@ -542,23 +563,23 @@ export async function handleStudyTools(request, env) {
         head + "Suggest 4 to 6 precise educational video search topics that would help a student understand this material. Do not invent video titles, channels, creators, URLs or claim that a particular video exists. Provide search phrases only, plus what each search should teach. Return JSON: {\"recommendations\":[{\"search_query\":\"\",\"learning_goal\":\"\"}]}" + tail);
       const recommendations = Array.isArray(output?.recommendations) ? output.recommendations.filter(x=>x&&x.search_query&&x.learning_goal).map(x=>({search_query:String(x.search_query).slice(0,180),learning_goal:String(x.learning_goal).slice(0,350)})).slice(0,6) : [];
       if (recommendations.length < 3) throw new HttpError(502, "Video search suggestions could not be prepared.");
-      return json({title:mat.title||"Video recommendations",recommendations});
+      return await reply({title:mat.title||"Video recommendations",recommendations});
     }
 
     if (action === "personalised_plan") {
-      const [lessonProgress, materialProgress] = await Promise.all([
-        supabase(url, publicKey, token, "/rest/v1/learning_progress?select=lesson_id,last_position,completed,updated_at&user_id=eq."+encodeURIComponent(auth.data.id)+"&order=updated_at.desc&limit=40"),
-        supabase(url, publicKey, token, "/rest/v1/material_reading_progress?select=material_id,material_title,course,progress_percent,total_pages,completed_at,updated_at&user_id=eq."+encodeURIComponent(auth.data.id)+"&order=updated_at.desc&limit=40")
+      const [lessonProgress,materialProgress]=await Promise.all([
+        env.DB.prepare("SELECT lesson_id,last_position,completed,updated_at FROM lesson_reading_progress WHERE user_id=? ORDER BY updated_at DESC LIMIT 40").bind(auth.data.id).all(),
+        env.DB.prepare("SELECT material_id,material_title,course,progress_percent,total_pages,completed_at,updated_at FROM material_reading_progress WHERE user_id=? ORDER BY updated_at DESC LIMIT 40").bind(auth.data.id).all()
       ]);
-      const progressContext = JSON.stringify({
-        lesson_progress: lessonProgress.ok && Array.isArray(lessonProgress.data) ? lessonProgress.data : [],
-        material_reading_progress: materialProgress.ok && Array.isArray(materialProgress.data) ? materialProgress.data : []
+      const progressContext=JSON.stringify({
+        lesson_progress:Array.isArray(lessonProgress?.results)?lessonProgress.results:[],
+        material_reading_progress:Array.isArray(materialProgress?.results)?materialProgress.results:[]
       }).slice(0,12000);
       output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
         head + "Create a practical personalised 7-day study plan for this course material, using the student's saved learning progress below. If progress is missing, explicitly describe this as a starter plan rather than pretending to know their weaknesses. Balance reading, active recall, practice, spaced revision and rest. Keep daily tasks realistic. Return JSON: {\"student_context\":\"\",\"days\":[{\"day\":1,\"focus\":\"\",\"tasks\":[\"\",\"\"],\"time_minutes\":45}],\"study_advice\":[\"\"]}\nSTUDENT SAVED PROGRESS: "+progressContext+tail);
       const days = Array.isArray(output?.days) ? output.days.filter(x=>x&&x.focus&&Array.isArray(x.tasks)).map(x=>({day:Math.max(1,Math.min(7,Number(x.day)||1)),focus:String(x.focus).slice(0,180),tasks:x.tasks.map(String).slice(0,5),time_minutes:Math.max(10,Math.min(180,Number(x.time_minutes)||45))})).slice(0,7) : [];
       if (days.length < 5) throw new HttpError(502, "A complete study plan could not be created. Please try again.");
-      return json({title:mat.title||"Your personalised study plan",student_context:String(output.student_context||"Starter plan based on the selected material.").slice(0,500),days,study_advice:Array.isArray(output.study_advice)?output.study_advice.map(String).slice(0,8):[]});
+      return await reply({title:mat.title||"Your personalised study plan",student_context:String(output.student_context||"Starter plan based on the selected material.").slice(0,500),days,study_advice:Array.isArray(output.study_advice)?output.study_advice.map(String).slice(0,8):[]});
     }
 
     output = await generateStudyJson(env, url, parts, SYSTEM, materialText,
@@ -569,10 +590,10 @@ export async function handleStudyTools(request, env) {
         .map((card) => ({ front: String(card.front), back: String(card.back) })).slice(0, 30)
       : [];
     if (!cards.length) throw new HttpError(502, "The assistant sent an unreadable answer. Please try again.");
-    return json({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, cards });
+    return await reply({ title: mat.title || "Material", clipped: materialText.length >= MAX_CHARS, cards });
   } catch (error) {
-    if (error instanceof HttpError) return json({ error: error.message }, error.status);
+    if (error instanceof HttpError) return await reply({ error: error.message }, error.status);
     console.error("study-tools handler failed:", error?.message || String(error));
-    return json({ error: "Something went wrong on the server." }, 500);
+    return await reply({ error: "Something went wrong on the server." }, 500);
   }
 }
