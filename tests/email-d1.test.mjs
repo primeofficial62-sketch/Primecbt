@@ -77,7 +77,9 @@ test("staff application retry is cron-protected and reads pending D1 rows",async
 
 test("email handler contains no Supabase service-role or PostgREST database calls",async()=>{
   const source=await readFile(new URL("../src/handlers/email.mjs",import.meta.url),"utf8");
+  const migration=await readFile(new URL("../migrations/0033_email_welcome_preference.sql",import.meta.url),"utf8");
   assert.doesNotMatch(source,/SUPABASE_SERVICE_ROLE_KEY|\/rest\/v1\/|auth\/v1\/admin\/users/);
   assert.match(source,/INSERT INTO email_prefs/);
   assert.match(source,/FROM staff_role_applications/);
+  assert.match(migration,/ALTER TABLE email_prefs ADD COLUMN welcomed/);
 });
