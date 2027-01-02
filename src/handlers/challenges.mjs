@@ -228,9 +228,11 @@ export async function processEndedChallenges(env){
     completed++;
     const participants=await all(env.DB,"SELECT user_id FROM quiz_challenge_participants WHERE challenge_id=? AND status='registered' LIMIT 20000",[challenge.id]);
     for(const participant of participants){
-      const delivery=await run(env.DB,"INSERT OR IGNORE INTO quiz_challenge_notification_deliveries(challenge_id,user_id,event_key) VALUES(?,?,'ended')",[challenge.id,participant.user_id]);
-      if(Number(delivery?.meta?.changes||0)>0){
-        await run(env.DB,"INSERT INTO notifications(id,recipient_auth_user_id,notification_type,title,body,metadata_json) VALUES(?,?,?,?,?,?)",[crypto.randomUUID(),participant.user_id,"exam","Quiz Challenge Ended",challenge.title+" has ended. Your results are now available in PRIME-CBT.",JSON.stringify({challenge_id:challenge.id,action_url:"/practice"})]);
+      const delivered=await first(env.DB,"SELECT 1 AS sent FROM quiz_challenge_notification_deliveries WHERE challenge_id=? AND user_id=? AND event_key='ended' LIMIT 1",[challenge.id,participant.user_id]);
+      if(!delivered){
+        const notificationId="quiz-challenge-"+challenge.id+"-"+participant.user_id+"-ended";
+        await run(env.DB,"INSERT OR IGNORE INTO notifications(id,recipient_auth_user_id,notification_type,title,body,metadata_json) VALUES(?,?,?,?,?,?)",[notificationId,participant.user_id,"exam","Quiz Challenge Ended",challenge.title+" has ended. Your results are now available in PRIME-CBT.",JSON.stringify({challenge_id:challenge.id,action_url:"/practice"})]);
+        await run(env.DB,"INSERT OR IGNORE INTO quiz_challenge_notification_deliveries(challenge_id,user_id,event_key) VALUES(?,?,'ended')",[challenge.id,participant.user_id]);
         notifications++;
       }
     }
