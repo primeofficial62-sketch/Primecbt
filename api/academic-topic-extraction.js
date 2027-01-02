@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 
 function cleanLine(value) {
-  return String(value || '').replace(/\s+/g, ' ').replace(/[•·]+$/g, '').trim();
+  return String(value || '').replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').replace(/\s+/g, ' ').replace(/[•·]+$/g, '').trim();
 }
 
 function extractOutline(text) {

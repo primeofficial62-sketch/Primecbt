@@ -26,6 +26,7 @@ test("R2 topic extraction is scheduled, resumable and restricted to draft conten
   assert.doesNotMatch(extractor, /UPDATE questions|INSERT INTO questions/);
   assert.match(extractor, /preview: \[\]/);
   assert.match(extractor, /topic_evidence/);
+  assert.match(extractor, /\\u0000-\\u001F\\u007F-\\u009F/);
   assert.match(extractor, /source_etag/);
   const runner = await read("scripts/extract-r2-draft-topics.mjs");
   assert.match(runner, /const apply = process\.env\.APPLY === "true"/);
