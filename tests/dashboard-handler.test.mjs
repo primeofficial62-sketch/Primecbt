@@ -57,12 +57,16 @@ test('Shared navigation never creates or reads a session for the retired Supabas
   assert.doesNotMatch(nav, /ibuqvaqlkpcqqreybiec|sb_publishable_N2zd|createClient\(/);
 });
 
-test('D1-backed profile, academic directory and referral APIs verify only the current Auth project', () => {
-  for (const source of [studentProfile, academicDirectory, referrals]) {
+test('D1-backed profile and referral APIs verify the current Auth project while academic directory stays public', () => {
+  for (const source of [studentProfile, referrals]) {
     assert.match(source, /ndwoatgzmrsvedvgbrpe\.supabase\.co/);
     assert.match(source, /SUPABASE_AUTH_URL \|\| AUTH_URL/);
     assert.doesNotMatch(source, /env\.SUPABASE_URL|env\.SUPABASE_PUBLISHABLE_KEY|ibuqvaqlkpcqqreybiec/);
   }
+  assert.match(academicDirectory, /request.method !== "GET"/);
+  assert.match(academicDirectory, /env.DB.prepare/);
+  assert.match(academicDirectory, /FROM institutions WHERE status='active'/);
+  assert.doesNotMatch(academicDirectory, /SUPABASE|supabase\.co|authenticate\(request, env\)/);
 });
 
 test('Academic, Materials and Practice D1 APIs cannot use retired project URL or publishable-key fallbacks', () => {
