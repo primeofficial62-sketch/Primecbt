@@ -8,7 +8,7 @@ The Supabase Edge Functions use separate server-only credentials: `PAYSTACK_SECR
 
 Register this HTTPS endpoint in the **Live** Paystack dashboard:
 
-`https://ibuqvaqlkpcqqreybiec.supabase.co/functions/v1/paystack-webhook`
+`https://ndwoatgzmrsvedvgbrpe.supabase.co/functions/v1/paystack-webhook`
 
 Subscribe to at least `charge.success` and `refund.processed`.
 
