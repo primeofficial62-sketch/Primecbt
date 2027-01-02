@@ -5940,6 +5940,10 @@ const actions = {
       profiles.push.apply(profiles, page.map(function (row) { return { id:row.auth_user_id, plan:'pro', plan_code:(row.metadata_json && row.metadata_json.package_code) || (row.plan_code === 'elite' ? 'premium_3m' : 'pro_1m'), plan_expires_at:row.ends_at, status:row.status }; }));
       if (page.length < 500) break;
     }
+    const latestProfiles = new Map();
+    profiles.forEach(function (profile) { if (profile.id && !latestProfiles.has(profile.id)) latestProfiles.set(profile.id, profile); });
+    profiles.length = 0;
+    profiles.push.apply(profiles, Array.from(latestProfiles.values()));
     let activeSubscribers = 0, expiredSubscribers = 0;
     profiles.forEach(function (profile) {
       const expiry = profile.plan_expires_at ? Date.parse(profile.plan_expires_at) : 0;
@@ -6035,7 +6039,7 @@ const actions = {
       const subscription = latestSubscription.get(profile.auth_user_id);
       return {
         id:profile.auth_user_id, full_name:profile.display_name || '', plan:subscription ? 'pro' : 'basic',
-        plan_code:subscription ? subscription.plan_code : '', plan_expires_at:subscription ? subscription.ends_at : null,
+        plan_code:subscription ? ((subscription.metadata_json && subscription.metadata_json.package_code) || (subscription.plan_code === 'elite' ? 'premium_3m' : 'pro_1m')) : '', plan_expires_at:subscription ? subscription.ends_at : null,
         student_id:profile.matriculation_number || '', department:profile.department_id || '',
         institution:profile.institution_id || '', created_at:profile.created_at || null
       };
