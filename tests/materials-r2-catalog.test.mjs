@@ -36,6 +36,6 @@ test("Materials landing page keeps PDFs inside their verified course groups", as
   assert.match(learn, /async function loadCoursePdfMaterials\(\)/);
   assert.match(learn, /courseMaterials=\(result\.data\|\|\[\]\)\.filter/);
   assert.match(learn, /levelCourses=courses\.filter\(c=>courseLevels\(c\)\.includes\(n\)\)/);
-  assert.match(html, /learn\.js\?v=20270102-level-course-pdf-groups-v5/);
+  assert.match(html, /learn\.js\?v=20270102-level-course-pdf-groups-v7/);
   assert.doesNotMatch(learn, /db\.from\(|db\.rpc\(/);
 });
