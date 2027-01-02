@@ -4,7 +4,7 @@ import { PrimeCBT } from "../src/durable-objects/prime-cbt.mjs";
 
 // Small SQLite-compatible adapter for the exact SQL statements used by PrimeCBT.
 // This executes the real Durable Object class logic deterministically in Node;
-// production SQLite/Cloudflare runtime checks remain a separate live acceptance gate.
+// production SQLite/Cloudflare runtime checks remain a separate live acceptance gate and must pass before sign-off.
 class MemorySql {
   constructor(shared = { sessions: new Map() }) { this.shared = shared; }
   exec(sql, ...args) {
