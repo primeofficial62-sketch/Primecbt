@@ -67,6 +67,31 @@ try {
   if (!sessionAfterReload.present || !sessionAfterReload.accountMatches) {
     throw new Error("The dedicated Guardian student's current Supabase Auth session did not persist after reload.");
   }
+  const d1ProfileCheck = await page.evaluate(async (expectedEmail) => {
+    const raw = window.localStorage.getItem("sb-ndwoatgzmrsvedvgbrpe-auth-token");
+    if (!raw) return { ok: false, reason: "No current Auth session was available for the D1 profile read." };
+    let session;
+    try { session = JSON.parse(raw); } catch { return { ok: false, reason: "The current Auth session could not be parsed." }; }
+    if (!session.access_token || String(session.user?.email || "").toLowerCase() !== String(expectedEmail).toLowerCase()) {
+      return { ok: false, reason: "The current Auth session did not match the dedicated test student." };
+    }
+    const response = await fetch("/api/student-profile", {
+      method: "GET",
+      headers: { Authorization: "Bearer " + session.access_token, Accept: "application/json" },
+      cache: "no-store"
+    });
+    const body = await response.json().catch(() => ({}));
+    return {
+      ok: response.ok && body.source === "d1" && Boolean(body.profile),
+      status: response.status,
+      source: body.source || null,
+      profilePresent: Boolean(body.profile),
+      error: body.error || null
+    };
+  }, email);
+  if (!d1ProfileCheck.ok) {
+    throw new Error("Authenticated student profile did not verify against D1: " + JSON.stringify(d1ProfileCheck));
+  }
   const journey = [];
   for (const path of ["/home", "/practice", "/materials"]) {
     const response = await page.goto(new URL(path, base).toString(), { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -76,10 +101,11 @@ try {
     if (!ok) throw new Error("Authenticated student route failed: " + path + " (HTTP " + (response?.status() || 0) + ", final " + finalPath + ")");
   }
   lines.push("- Result: PASS");
+  lines.push("- Authenticated GET /api/student-profile returned source=d1 with a profile row.");
   lines.push("- Login, persisted Supabase session for the dedicated test account, session persistence after reload, and Home / Practice / Materials route access passed.");
   lines.push("- Routes: " + journey.map(x => x.path + " (" + x.status + ")").join(", "));
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=passed\n");
-  console.log(JSON.stringify({ result: "PASS", journey, pageErrors: errors }));
+  console.log(JSON.stringify({ result: "PASS", d1ProfileCheck, journey, pageErrors: errors }));
   if (errors.length) throw new Error("Uncaught browser exceptions during student session: " + errors.join(" | "));
 } catch (error) {
   if (error instanceof VerificationRequired) {
