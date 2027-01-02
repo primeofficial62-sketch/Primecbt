@@ -6,7 +6,7 @@ const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 test("R2 material review planner is GitHub-artifact-only and never writes database links", async () => {
   const script = await read("scripts/build-r2-material-review-plan.mjs");
-  assert.match(script, /GITHUB_ARTIFACT_ONLY_NO_DATABASE_WRITES/);
+  assert.match(script, /LIVE_TURSO_READ_ONLY_GITHUB_ARTIFACT_NO_WRITES/);
   assert.match(script, /auto_assignments: 0/);
   assert.match(script, /database_writes: 0/);
   assert.match(script, /@libsql\/client/);
