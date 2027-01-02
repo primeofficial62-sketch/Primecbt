@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+const execFileAsync = promisify(execFile);
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
@@ -14,7 +18,7 @@ test("R2 material review planner is GitHub-artifact-only and never writes databa
   assert.doesNotMatch(script, /CLOUDFLARE_API_TOKEN|PRIME_CBT_D1_ID|INSERT\s+INTO|UPDATE\s+course_materials|DELETE\s+FROM/i);
   assert.match(script, /single_course_candidate/);
   assert.match(script, /multi_course_document/);
-  assert.match(script, /course_missing_from_catalogue/);
+  assert.match(script, /course_missing_from_catalogue/);\n  assert.match(script, /MANUAL_REVIEW_DETAIL/);\n  assert.match(script, /r2_key/);
 });
 
 test("national course catalogue audit requires official course-level evidence, not just an institution directory", async () => {
@@ -50,4 +54,53 @@ test("R2 course mapping workflow cannot run automatically or write without expli
   assert.ok(!workflow.includes("workflow_run:"));
   assert.ok(!workflow.includes("push:"));
   assert.ok(script.includes("APPLY_R2_COURSE_LINKS"));
+});
+
+
+test("national catalogue validator accepts verified university, polytechnic and college level systems", async () => {
+  const directory = await mkdtemp(new URL("file://" + tmpdir() + "/prime-catalogue-"));
+  try {
+    const backupPath = new URL("./backup.json", "file://" + directory + "/").pathname;
+    const reportPath = new URL("./report.json", "file://" + directory + "/").pathname;
+    const institutions = [
+      { id: "uni", name: "Test University" },
+      { id: "poly", name: "Test Polytechnic" },
+      { id: "college", name: "Test College" }
+    ];
+    const makeCourse = (institution_id, course_code, level) => ({
+      institution_id, course_code, title: course_code + " verified title", status: "inactive",
+      metadata_json: JSON.stringify({
+        official_scope_verified: true,
+        official_scope_source: "https://example.edu.ng/academic-calendar.pdf",
+        official_level_code: level,
+        official_programme_scope: ["programme-1"]
+      })
+    });
+    const backup = { tables: { institutions, courses: [
+      makeCourse("uni", "BIO 101", "100"),
+      makeCourse("poly", "NDM 101", "ND II"),
+      makeCourse("college", "EDU 101", "NCE III")
+    ] } };
+    await writeFile(backupPath, JSON.stringify(backup));
+    await execFileAsync(process.execPath, ["scripts/validate-national-course-catalogue.mjs"], {
+      cwd: process.cwd(),
+      env: { ...process.env, ACADEMIC_BACKUP_PATH: backupPath, NATIONAL_CATALOGUE_REPORT_PATH: reportPath }
+    });
+    const report = JSON.parse(await readFile(reportPath, "utf8"));
+    assert.equal(report.course_rows_with_invalid_official_level, 0);
+    assert.equal(report.institutions_with_all_courses_officially_scope_verified, 3);
+    assert.equal(report.national_course_catalogue_complete, true);
+    backup.tables.courses.push(makeCourse("unknown", "BIO 101", "700"));
+    await writeFile(backupPath, JSON.stringify(backup));
+    await execFileAsync(process.execPath, ["scripts/validate-national-course-catalogue.mjs"], {
+      cwd: process.cwd(),
+      env: { ...process.env, ACADEMIC_BACKUP_PATH: backupPath, NATIONAL_CATALOGUE_REPORT_PATH: reportPath }
+    });
+    const rejected = JSON.parse(await readFile(reportPath, "utf8"));
+    assert.equal(rejected.courses_with_unknown_institution, 1);
+    assert.equal(rejected.course_rows_with_invalid_official_level, 1);
+    assert.equal(rejected.national_course_catalogue_complete, false);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });

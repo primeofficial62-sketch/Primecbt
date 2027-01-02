@@ -94,10 +94,10 @@ Do not claim national course-catalogue completion until every institution in sco
 ## Current outstanding items
 
 - 1 R2 course-material metadata row remains unlinked and pending review; the fresh evidence plan found insufficient evidence for automatic mapping.
-- The first controlled R2 import inserted 43 topics and 39 subtopics as drafts; the live post-import audit must confirm counts and relationships.
+- The post-import read-only Turso audit passed: 43 topics and 39 subtopics are drafts, with zero malformed titles, zero orphan topic/subtopic relationships and zero published topic/subtopic records.
 - The national course catalogue is not complete: the institution directory has 377 entries, but the current committed course snapshot does not provide verified course catalogues for all 377.
-- Only 1 of 174 FUNAAB course rows is active in the latest live audit; 173 remain inactive pending official evidence review.
-- Student-facing and Admin academic-content release acceptance remains gated on the reconciled dataset and a later authorized release.
+- Of 174 FUNAAB course rows, 173 remain inactive pending official evidence review. Do not activate rows without verified title, programme scope and level evidence.
+- The 377-institution course catalogue remains the principal Phase 2 blocker: only FUNAAB currently has course rows, and no institution has a fully verified catalogue.\n- Twelve PDFs still need OCR/manual review and 85 PDFs need reliable topic-outline evidence; no further extraction will run automatically.\n- Student-facing and Admin academic-content release acceptance remains gated on the reconciled dataset and a later authorized release.
 
 ## Safety
 No D1 reads or writes, no Cloudflare Worker deployments, no payment operations, no R2 object mutations, and no merge were performed by this phase. The explicitly authorized Turso operations inserted only draft topics/subtopics and review-only question records; no newly imported academic record was published. The retired Supabase project is never accessed.

@@ -10,6 +10,7 @@ if (!Array.isArray(institutions) || !Array.isArray(courses)) {
 }
 const norm = value => String(value || "").trim().toLowerCase();
 const codeNorm = value => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const validLevelCode = value => /^(?:[1-6]00|ND\\s?(?:1|2|I|II)|HND\\s?(?:1|2|I|II)|NCE\\s?(?:1|2|3|I|II|III))$/i.test(String(value || "").trim());
 const institutionIds = new Set(institutions.map(row => String(row.id)));
 const duplicateInstitutionIds = institutions.length - institutionIds.size;
 const coursesWithUnknownInstitution = courses.filter(course => !institutionIds.has(String(course.institution_id || ""))).length;
@@ -41,7 +42,7 @@ const courseRows = courses.map(course => {
   const programmeScopeValid = (typeof programmeScope === "string" && programmeScope.trim().length > 0) ||
     (Array.isArray(programmeScope) && programmeScope.length > 0 && programmeScope.every(x => typeof x === "string" && x.trim().length > 0));
   const fullyVerified = metadata.official_scope_verified === true && officialSourceValid && !placeholder &&
-    ["100","200","300","400","500","600"].includes(level) && programmeScopeValid && !metadataParseError;
+    validLevelCode(level) && programmeScopeValid && !metadataParseError;
   return {
     institution_id: String(course.institution_id || ""),
     course_code: String(course.course_code || ""),
@@ -50,7 +51,7 @@ const courseRows = courses.map(course => {
     official_scope_verified: metadata.official_scope_verified === true,
     official_scope_source_present: officialSourceValid,
     official_level_code: level || null,
-    official_level_code_valid: ["100","200","300","400","500","600"].includes(level),
+    official_level_code_valid: validLevelCode(level),
     official_programme_scope_present: programmeScopeValid,
     metadata_parse_error: metadataParseError,
     active_unverified: String(course.status || "").toLowerCase() === "active" && !fullyVerified
