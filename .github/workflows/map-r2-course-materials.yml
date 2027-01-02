@@ -32,6 +32,10 @@ jobs:
         with:
           node-version: "20"
       - run: npm install --no-audit --no-fund
+      - name: Install PDF OCR tools for scanned uploads
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils tesseract-ocr
       - name: Generate fresh full-document R2 course-code evidence
         env:
           CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
