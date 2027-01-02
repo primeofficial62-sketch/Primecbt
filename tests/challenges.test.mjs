@@ -97,7 +97,6 @@ test("Live Quiz Challenge response keeps answer keys and explanations server-sid
   const start = source.indexOf("async function loadAttemptQuestions");
   const end = source.indexOf("async function scoreAttempt", start);
   const delivery = source.slice(start, end);
-  assert.match(delivery, /question:\s*question\.question/);
   assert.match(delivery, /const item = \{ id: q\.id, question: q\.question, options,/);
   const publicPayload = delivery.slice(0, delivery.indexOf('if (includeAnswers)'));
   assert.doesNotMatch(publicPayload, /correct_option|correct_index|correct_answer|explanation|is_correct/);
