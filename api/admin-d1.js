@@ -71,7 +71,7 @@ function fail(message, status = 400) { const e = new Error(message); e.status = 
 function parseFilter(value) {
   if (value.startsWith('eq.')) return { op: '=', value: value.slice(3) };
   if (value.startsWith('lt.')) return { op: '<', value: value.slice(3) };
-  if (value.startsWith('ilike.')) return { op: 'LIKE', value: value.slice(7).replace(/\\*/g, '%') };
+  if (value.startsWith('ilike.')) return { op: 'LIKE', value: value.slice(7).replace(/\*/g, '%') };
   if (value === 'is.null') return { op: 'IS NULL' };
   if (value === 'not.is.null') return { op: 'IS NOT NULL' };
   if (value.startsWith('in.(') && value.endsWith(')')) {
@@ -86,11 +86,11 @@ function whereClause(params, columns) {
   for (const [key, raw] of params.entries()) {
     if (['select','order','limit','offset','on_conflict'].includes(key)) continue;
     if (key === 'or') {
-      const alternatives = raw.replace(/^\\(|\\)$/g, '').split(',');
+      const alternatives = raw.replace(/^\(|\)$/g, '').split(',');
       if (!alternatives.length || alternatives.length > 12) fail('Invalid D1 OR filter.');
       const parts = [];
       for (const item of alternatives) {
-        const m = item.match(/^([a-z_]+)\\.(is\\.null|not\\.is\\.null|eq\\..+|lt\\..+|ilike\\..+)$/);
+        const m = item.match(/^([a-z_]+)\.(is\.null|not\.is\.null|eq\..+|lt\..+|ilike\..+)$/);
         if (!m || !columns.includes(m[1])) fail('Unsupported D1 OR filter.');
         const f = parseFilter(m[2]);
         if (f.op === 'IS NULL' || f.op === 'IS NOT NULL') parts.push(m[1] + ' ' + f.op);
@@ -203,7 +203,7 @@ async function adminD1(path, opts, db) {
   const params = url.searchParams;
   if (table === 'courses') {
     if (params.has('code')) { params.set('course_code', params.get('code')); params.delete('code'); }
-    if (params.has('or')) params.set('or', params.get('or').replace(/(^|,)code\\./g, '$1course_code.'));
+    if (params.has('or')) params.set('or', params.get('or').replace(/(^|,)code\./g, '$1course_code.'));
   }
   if (table === 'app_settings') {
     if (params.has('id')) { params.set('setting_key', params.get('id')); params.delete('id'); }
@@ -222,7 +222,7 @@ async function adminD1(path, opts, db) {
     const terms = order.split(',');
     if (!terms.length || terms.length > 5) fail('Unsupported D1 order clause.');
     const parsed = terms.map(term => {
-      const m = term.match(/^([a-z_]+)(?:\\.(asc|desc))?(?:\\.(nullsfirst|nullslast))?$/i);
+      const m = term.match(/^([a-z_]+)(?:\.(asc|desc))?(?:\.(nullsfirst|nullslast))?$/i);
       const column = table === 'courses' && m && m[1] === 'code' ? 'course_code' : m && m[1];
       if (!m || !columns.includes(column)) fail('Unsupported D1 order clause.');
       return column + ' ' + String(m[2] || 'asc').toUpperCase() + (m[3] ? ' NULLS ' + (m[3].toLowerCase() === 'nullsfirst' ? 'FIRST' : 'LAST') : '');
