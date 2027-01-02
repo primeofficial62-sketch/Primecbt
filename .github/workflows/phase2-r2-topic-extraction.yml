@@ -1,0 +1,95 @@
+name: PRIME CBT Phase 2 R2 Topic Extraction
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Insert extracted topics/subtopics into Turso as drafts (never publish)"
+        required: true
+        type: choice
+        options:
+          - "false"
+          - "true"
+        default: "false"
+      max_materials:
+        description: "Maximum linked pending-review PDFs to scan (1–139)"
+        required: true
+        type: number
+        default: 139
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "api/academic-topic-extraction.js"
+      - "scripts/extract-r2-draft-topics.mjs"
+      - ".github/workflows/phase2-r2-topic-extraction.yml"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prime-cbt-phase2-r2-topic-extraction-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  extract-and-verify:
+    name: R2 extraction dry-run and safeguards
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      APPLY: ${{ github.event_name == 'workflow_dispatch' && inputs.apply == 'true' && 'true' || 'false' }}
+      MAX_MATERIALS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_materials || 139 }}
+      R2_BUCKET_NAME: prime-cbt-pdfs
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate extraction scripts
+        run: |
+          node --check api/academic-topic-extraction.js
+          node --check scripts/extract-r2-draft-topics.mjs
+
+      - name: Run extraction safeguards tests
+        run: node --test tests/turso-content-imports.test.mjs
+
+      - name: Validate required read credentials
+        shell: bash
+        run: |
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1; }
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN secret"; exit 1; }
+          test -n "$TURSO_DATABASE_URL" || { echo "::error::Missing TURSO_DATABASE_URL secret"; exit 1; }
+          test -n "$TURSO_AUTH_TOKEN" || { echo "::error::Missing TURSO_AUTH_TOKEN secret"; exit 1; }
+
+      - name: Enforce dry-run for pull requests
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "PR validation is always dry-run. No Turso writes are permitted."
+          echo "APPLY=false"
+
+      - name: Run R2-to-Turso extraction
+        run: node scripts/extract-r2-draft-topics.mjs
+
+      - name: Verify draft-only mode and report result
+        if: always()
+        run: |
+          if [ "$APPLY" = "true" ]; then
+            echo "Mode: explicit manual dispatch; inserts are restricted to status=draft."
+            echo "No publish operation is implemented by this workflow."
+          else
+            echo "Mode: dry-run; no Turso writes are performed."
+          fi
