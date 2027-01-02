@@ -5847,50 +5847,52 @@ const actions = {
     const period=String(b.period||new Date().toISOString().slice(0,7)+'-01');
     if(!/^\\d{4}-\\d{2}-01$/.test(period))throw new HttpError(400,'Choose a valid month.');
     const periodStart=new Date(period+'T00:00:00.000Z');
-    const periodEnd=new Date(Date.UTC(periodStart.getUTCFullYear(),periodStart.getUTCMonth()+1,1));
-    const last30=new Date(periodEnd.getTime()-30*86400000).toISOString().slice(0,10);
+    if(!Number.isFinite(periodStart.getTime())||periodStart.toISOString().slice(0,10)!==period)throw new HttpError(400,'Choose a valid month.');
+    const periodEnd=new Date(Date.UTC(periodStart.getUTCFullYear(),periodStart.getUTCMonth()+1,1)).toISOString().slice(0,10);
+    const last30=new Date(new Date(periodEnd+'T00:00:00.000Z').getTime()-30*86400000).toISOString().slice(0,10);
     const queryStart=period<last30?period:last30;
-    const checkins=[];
-    for(let offset=0;offset<10000;offset+=500){
-      const page=(await sb('/rest/v1/daily_checkins?select=auth_user_id,checkin_date,points_awarded,created_at&checkin_date=gte.'+enc(queryStart)+'&order=checkin_date.desc&limit=500&offset='+offset)).data||[];
-      checkins.push.apply(checkins,page);
-      if(page.length<500)break;
-    }
+    const workerEnv=configCtx.getStore()||{};
+    if(!workerEnv.DB)throw new HttpError(503,'D1 is not available for check-in analytics.');
+    const statsRow=await workerEnv.DB.prepare(`
+      SELECT
+        SUM(CASE WHEN checkin_date >= ? AND checkin_date < ? THEN 1 ELSE 0 END) AS total_checkins,
+        COALESCE(SUM(CASE WHEN checkin_date >= ? AND checkin_date < ? THEN points_awarded ELSE 0 END),0) AS total_points,
+        COUNT(DISTINCT CASE WHEN checkin_date >= ? AND checkin_date < ? THEN auth_user_id END) AS active_users,
+        SUM(CASE WHEN checkin_date >= ? AND checkin_date < ? THEN 1 ELSE 0 END) AS checkins_30_days,
+        COUNT(DISTINCT CASE WHEN checkin_date >= ? AND checkin_date < ? THEN auth_user_id END) AS active_users_30_days
+      FROM daily_checkins
+      WHERE checkin_date >= ? AND checkin_date < ?
+    `).bind(period,periodEnd,period,periodEnd,period,periodEnd,last30,periodEnd,last30,periodEnd,queryStart,periodEnd).first();
+    const leaderboardResult=await workerEnv.DB.prepare(`
+      SELECT auth_user_id AS user_id, COUNT(*) AS checkins,
+             COALESCE(SUM(points_awarded),0) AS points, MAX(checkin_date) AS last_checkin
+      FROM daily_checkins
+      WHERE checkin_date >= ? AND checkin_date < ?
+      GROUP BY auth_user_id
+      ORDER BY checkins DESC, points DESC
+      LIMIT 100
+    `).bind(period,periodEnd).all();
+    const leaderboard=leaderboardResult.results||[];
     const [awardResult,configResult]=await Promise.all([
       sb('/rest/v1/daily_checkin_reward_awards?select=id,user_id,reward_period,reward_title,notes,status,created_by,created_at,delivered_at&reward_period=eq.'+enc(period)+'&order=created_at.desc&limit=500'),
       sb('/rest/v1/admin_settings?select=value&key=eq.daily_checkin_config&limit=1')
     ]);
-    const monthRows=checkins.filter(function(row){return row.checkin_date>=period&&row.checkin_date<periodEnd.toISOString().slice(0,10);});
-    const last30Rows=checkins.filter(function(row){return row.checkin_date>=last30&&row.checkin_date<periodEnd.toISOString().slice(0,10);});
-    const leaderboardMap=new Map();
-    monthRows.forEach(function(row){
-      const id=row.auth_user_id;
-      if(!id)return;
-      const entry=leaderboardMap.get(id)||{user_id:id,checkins:0,points:0,last_checkin:null};
-      entry.checkins+=1;entry.points+=Number(row.points_awarded)||0;
-      if(!entry.last_checkin||row.checkin_date>entry.last_checkin)entry.last_checkin=row.checkin_date;
-      leaderboardMap.set(id,entry);
-    });
-    const leaderboard=[...leaderboardMap.values()].sort(function(a,b){return b.checkins-a.checkins||b.points-a.points;}).slice(0,100);
     const userIds=[...new Set(leaderboard.map(function(row){return row.user_id;}))];
     const profiles=[];
     for(let offset=0;offset<userIds.length;offset+=100){
       const batch=userIds.slice(offset,offset+100);
-      const page=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id&auth_user_id=in.('+batch.map(enc).join(',')+')&limit=200')).data||[];
+      const page=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,email,matriculation_number,department_id,academic_level_id&auth_user_id=in.('+batch.map(enc).join(',')+')&limit=200')).data||[];
       profiles.push.apply(profiles,page);
     }
     const profileMap=new Map(profiles.map(function(row){return[row.auth_user_id,row];}));
-    const emailMap=new Map(profiles.map(function(profile){return[profile.auth_user_id,profile.email||''];}));
     const rows=leaderboard.map(function(entry){
       const profile=profileMap.get(entry.user_id)||{};
-      return Object.assign({},entry,{name:profile.display_name||'Student',student_id:profile.matriculation_number||'',department:profile.department_id||'',level:profile.academic_level_id||'',email:emailMap.get(entry.user_id)||''});
+      return Object.assign({},entry,{name:profile.display_name||'Student',student_id:profile.matriculation_number||'',department:profile.department_id||'',level:profile.academic_level_id||'',email:profile.email||''});
     });
-    const monthActive=new Set(monthRows.map(function(row){return row.auth_user_id;}));
-    const recentActive=new Set(last30Rows.map(function(row){return row.auth_user_id;}));
     const configRow=(configResult.data||[])[0]||{};
     return {
-      config:configRow.value||{enabled:true,points_per_checkin:10,monthly_reward_enabled:false,monthly_reward_title:'Monthly consistency reward'},
-      stats:{total_checkins:monthRows.length,total_points:monthRows.reduce(function(sum,row){return sum+(Number(row.points_awarded)||0);},0),active_users:monthActive.size,checkins_30_days:last30Rows.length,active_users_30_days:recentActive.size},
+      config:configRow.value||{enabled:true,points_per_checkin:10,monthly_rewards_enabled:false,monthly_reward_description:'Monthly consistency reward'},
+      stats:{total_checkins:Number(statsRow&&statsRow.total_checkins)||0,total_points:Number(statsRow&&statsRow.total_points)||0,active_users:Number(statsRow&&statsRow.active_users)||0,checkins_30_days:Number(statsRow&&statsRow.checkins_30_days)||0,active_users_30_days:Number(statsRow&&statsRow.active_users_30_days)||0},
       leaderboard:rows,
       awards:awardResult.data||[]
     };
