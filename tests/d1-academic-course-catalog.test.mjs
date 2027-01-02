@@ -10,7 +10,7 @@ test("student academic catalogue authenticates with the new Auth project and rea
   assert.match(handler, /sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y/);
   assert.match(handler, /env\.DB\.prepare/);
   assert.match(handler, /FROM courses c LEFT JOIN institutions i/);
-  assert.match(handler, /WHERE c\.id=\? AND c\.status IN/);
+  assert.match(handler, /WHERE c\.id=\? AND LOWER\(COALESCE\(c\.status,'inactive'\)\) NOT IN \('archived','deleted','rejected'\)/);
   assert.doesNotMatch(handler, /loadStudentProfile|student_profiles/);
   assert.match(handler, /eligibleCourseIds/);
   assert.match(handler, /Course visibility is independent of student profile completion/);
