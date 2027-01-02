@@ -13,7 +13,7 @@ test("partial R2 question importer is evidence-limited and draft-only", async ()
   assert.match(script, /if \(apply &&/);
   assert.match(script, /GITHUB_EVENT_NAME/);
   assert.match(script, /IMPORT_DRAFTS_APPROVED/);
-  assert.match(script, /status, "review"/);
+  assert.match(script, /status: "review"/);
   assert.match(script, /question_set_status: "draft"/);
   assert.match(script, /official_past_paper: false/);
   assert.match(script, /PUBLISHED_QUESTIONS/);
