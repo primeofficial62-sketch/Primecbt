@@ -446,33 +446,36 @@ async function handlePost(url, key, challenge, user, body) {
   }
 }
 export async function processEndedChallenges(env) {
-  const url = (env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_SERVICE_ROLE_KEY || "";
-  if (!url || !key) throw new Error("Quiz challenge service credentials are missing.");
+  if (!env || !env.DB) throw new Error("Cloudflare D1 is unavailable for Quiz Challenges.");
   const now = nowIso();
-  const due = await dbRequest(url, key,
+  const due = await dbRequest(env, null,
     "/rest/v1/quiz_challenges?select=id,title,starts_at,duration_minutes,status&status=eq.published&limit=200") || [];
   let completed = 0, notifications = 0;
   for (const challenge of due) {
     if (Date.now() < challengeDeadline(challenge)) continue;
-    await dbRequest(url, key, "/rest/v1/quiz_challenges?id=eq." + encodeURIComponent(challenge.id) + "&status=eq.published", {
+    await dbRequest(env, null,
+      "/rest/v1/quiz_challenge_attempts?challenge_id=eq." + encodeURIComponent(challenge.id) +
+      "&status=eq.started&deadline_at=lte." + encodeURIComponent(now), {
+        method: "PATCH", body: { status: "expired", submitted_at: now, updated_at: now }
+      });
+    await dbRequest(env, null, "/rest/v1/quiz_challenges?id=eq." + encodeURIComponent(challenge.id) + "&status=eq.published", {
       method: "PATCH", body: { status: "completed", updated_at: now }
     });
     completed++;
-    const participants = await dbRequest(url, key,
+    const participants = await dbRequest(env, null,
       "/rest/v1/quiz_challenge_participants?select=user_id&challenge_id=eq." +
       encodeURIComponent(challenge.id) + "&status=eq.registered&limit=20000") || [];
     const userIds = [...new Set(participants.map((row) => row.user_id).filter(Boolean))];
     for (let offset = 0; offset < userIds.length; offset += 500) {
       const batch = userIds.slice(offset, offset + 500);
-      const claimed = await dbRequest(url, key,
+      const claimed = await dbRequest(env, null,
         "/rest/v1/quiz_challenge_notification_deliveries?on_conflict=challenge_id%2Cuser_id%2Cevent_key", {
           method: "POST",
           headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
           body: batch.map((userId) => ({ challenge_id: challenge.id, user_id: userId, event_key: "ended" }))
         }) || [];
       if (claimed.length) {
-        await dbRequest(url, key, "/rest/v1/notifications", {
+        await dbRequest(env, null, "/rest/v1/notifications", {
           method: "POST",
           body: claimed.map((row) => ({
             user_id: row.user_id, title: "Quiz Challenge Ended",
@@ -490,21 +493,21 @@ export async function processEndedChallenges(env) {
 export async function handleChallenges(request, env) {
   try {
     if (request.method !== "GET" && request.method !== "POST") throw new HttpError(405, "Method not allowed.");
-    const url = (env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-    const publicKey = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
-    const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY || "";
-    if (!url || !publicKey || !serviceKey) throw new HttpError(503, "Quiz Challenges are not configured yet.");
-    const user = await authenticate(request, url, publicKey);
+    const authUrl = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+    const publicKey = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
+    if (!env.DB || !authUrl || !publicKey) throw new HttpError(503, "Quiz Challenges are not configured yet.");
+    const user = await authenticate(request, authUrl, publicKey);
+    const db = env;
     const requestUrl = new URL(request.url);
     const challengeId = requestUrl.searchParams.get("challenge_id") || "";
-    const challenge = challengeId ? await getChallenge(url, serviceKey, challengeId, user) : null;
+    const challenge = challengeId ? await getChallenge(db, null, challengeId, user) : null;
     if (request.method === "GET") {
-      if (challenge) return json(await getRoom(url, serviceKey, challenge, user.id));
-      return json(await listChallenges(url, serviceKey, user));
+      if (challenge) return json(await getRoom(db, null, challenge, user.id));
+      return json(await listChallenges(db, null, user));
     }
     const body = await request.json().catch(() => ({}));
-    if (body.action === "join") return json(await handlePost(url, serviceKey, null, user, body));
-    return json(await handlePost(url, serviceKey, challenge, user, body));
+    if (body.action === "join") return json(await handlePost(db, null, null, user, body));
+    return json(await handlePost(db, null, challenge, user, body));
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500;
     if (status === 500) console.error("Quiz Challenge API error:", error?.message || String(error));
