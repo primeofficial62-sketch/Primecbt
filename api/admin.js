@@ -3,8 +3,8 @@ const { adminPinD1 } = require('./admin-pin-d1');
 const { adminD1 } = require('./admin-d1');
 const extractDraftTopics = require('./academic-topic-extraction');
 // Keep all secrets in Cloudflare Worker Secrets; never commit keys to this file.
-//   SUPABASE_URL                 e.g. https://ibuqvaqlkpcqqreybiec.supabase.co
-//   SUPABASE_SERVICE_ROLE_KEY    Supabase > Settings > API Keys > secret / service_role key
+//   SUPABASE_URL                 URL of the current Auth-only Supabase project
+//   SUPABASE_SERVICE_ROLE_KEY    current Auth project's service-role key (Auth Admin API only)
 //   ADMIN_SESSION_SECRET         any long random text (40+ characters)
 //   CRON_SECRET                  secret that lets the Supabase every-minute schedule start background question writing
 //   GEMINI_API_KEY               (optional now) last-resort fallback key. Your main keys live in Admin > API Keys.
