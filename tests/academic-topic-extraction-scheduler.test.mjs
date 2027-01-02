@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const root = new URL("../", import.meta.url);
+const read = path => readFile(new URL(path, root), "utf8");
+
+test("R2 topic extraction is scheduled, resumable and restricted to draft content", async () => {
+  const admin = await read("api/admin.js");
+  const worker = await read("src/index.mjs");
+  const wrangler = await read("wrangler.jsonc");
+  const extractor = await read("api/academic-topic-extraction.js");
+  const migration = await read("migrations/0029_academic_topic_extraction_state.sql");
+  assert.match(wrangler, /"\*\/10 \* \* \* \*"/);
+  assert.match(worker, /controller\.cron === "\*\/10 \* \* \* \*"/);
+  assert.match(worker, /action: "turso_academic_extract_draft_topics", limit: 1/);
+  assert.match(admin, /turso_academic_extract_draft_topics'\]\.includes\(b\.action\).*req\.internalCron/);
+  assert.match(admin, /if \(!req\.cronOk\) \{ const actor=await requireAuth\(req\); requireMain\(actor\); \}/);
+  assert.match(admin, /academic_topic_extraction_state/);
+  assert.match(migration, /next_offset INTEGER NOT NULL DEFAULT 0/);
+  assert.match(migration, /status TEXT NOT NULL DEFAULT 'pending'/);
+  assert.match(extractor, /status='pending_review' AND course_id IS NOT NULL/);
+  assert.match(extractor, /'draft'/);
+  assert.match(extractor, /INSERT INTO course_topics/);
+  assert.match(extractor, /INSERT INTO topic_subtopics/);
+  assert.doesNotMatch(extractor, /UPDATE questions|INSERT INTO questions/);
+});

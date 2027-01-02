@@ -8478,11 +8478,29 @@ const actions = {
 
 
   async turso_academic_extract_draft_topics(req,res,b) {
-    const actor=await requireAuth(req);requireMain(actor);
+    if (!req.cronOk) { const actor=await requireAuth(req); requireMain(actor); }
     const bucket=setting('PDF_BUCKET',null);
     const tursoUrl=String(setting('TURSO_DATABASE_URL',''));
     const tursoToken=String(setting('TURSO_AUTH_TOKEN',''));
-    return await extractDraftTopics({bucket,tursoUrl,tursoToken,offset:b.offset||0,limit:b.limit||3});
+    const db=req.workerEnv && req.workerEnv.DB;
+    if (!db || typeof db.prepare !== 'function') throw new HttpError(503,'D1 topic-extraction progress store is unavailable.');
+    const state=await db.prepare('SELECT * FROM academic_topic_extraction_state WHERE id=1').first();
+    if (req.cronOk && state && state.status === 'completed') {
+      return {processed:0,created_topics:0,created_subtopics:0,existing_skipped:0,needs_ocr:0,failed:[],done:true,skipped:true,cumulative:state};
+    }
+    const offset=req.cronOk ? Math.max(0,Number(state && state.next_offset)||0) : Math.max(0,Number(b.offset)||0);
+    const limit=Math.max(1,Math.min(Number(b.limit)||3,5));
+    const summary=await extractDraftTopics({bucket,tursoUrl,tursoToken,offset,limit});
+    if (req.cronOk) {
+      const nextOffset=summary.next_offset==null?offset:Number(summary.next_offset);
+      const status=summary.done?'completed':'running';
+      const now=new Date().toISOString();
+      await db.prepare("UPDATE academic_topic_extraction_state SET next_offset=?,processed_materials=processed_materials+?,created_topics=created_topics+?,created_subtopics=created_subtopics+?,existing_skipped=existing_skipped+?,needs_ocr=needs_ocr+?,failed_count=failed_count+?,status=?,last_run_at=?,completed_at=?,last_summary_json=?,updated_at=? WHERE id=1")
+        .bind(nextOffset,Number(summary.processed)||0,Number(summary.created_topics)||0,Number(summary.created_subtopics)||0,Number(summary.existing_skipped)||0,Number(summary.needs_ocr)||0,(summary.failed||[]).length,status,now,summary.done?now:null,JSON.stringify(summary),now).run();
+      const cumulative=await db.prepare('SELECT * FROM academic_topic_extraction_state WHERE id=1').first();
+      return Object.assign({},summary,{offset,next_offset:nextOffset,cumulative});
+    }
+    return summary;
   },
   async turso_academic_r2_inventory(req,res,b) {
     const actor=await requireAuth(req);requireMain(actor);
@@ -8778,13 +8796,13 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
       // Only the Worker adapter can mark its private scheduled invocation as internal.
       // Public requests still need a valid admin session; optional CRON_SECRET remains
       // supported for a separately configured trusted scheduler.
-      if (['run_jobs','run_pdf_question_banks','run_past_question_imports'].includes(b.action) && req.internalCron === true) req.cronOk = true;
+      if (['run_jobs','run_pdf_question_banks','run_past_question_imports','turso_academic_extract_draft_topics'].includes(b.action) && req.internalCron === true) req.cronOk = true;
       else if (b.action === 'run_jobs' && cronSecret()) {
         const got = Buffer.from(String(req.headers['x-cron-secret'] || '')), want = Buffer.from(cronSecret());
         if (got.length === want.length && crypto.timingSafeEqual(got, want)) req.cronOk = true;
       }
       const publicAdminActions = ['status','setup','login','logout','subadmin_login','subadmin_invite_info','subadmin_send_otp','subadmin_verify_otp','subadmin_set_pin'];
-      if (publicAdminActions.indexOf(b.action) < 0 && !(['run_jobs','run_pdf_question_banks','run_past_question_imports'].includes(b.action) && req.cronOk) && !(b.action === 'storage_usage_snapshot' && req.internalCron === true)) {
+      if (publicAdminActions.indexOf(b.action) < 0 && !(['run_jobs','run_pdf_question_banks','run_past_question_imports','turso_academic_extract_draft_topics'].includes(b.action) && req.cronOk) && !(b.action === 'storage_usage_snapshot' && req.internalCron === true)) {
         const actor = await requireAuth(req);
         await authorizeSubadmin(actor,b);
       }
