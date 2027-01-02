@@ -48,7 +48,7 @@ jobs:
           esac
 
       - name: Run PRIME CBT backend and frontend contract tests
-        run: node --test tests/durable-object-live-session-phase3.test.mjs tests/practice-attempt-service.test.mjs tests/practice-experience.test.mjs tests/phase-6-practice-end-to-end-acceptance.test.mjs tests/backend-contract.test.mjs tests/d1-schema.test.mjs tests/ai-attachments-d1.test.mjs tests/ai-chat-history-d1.test.mjs tests/referrals-d1.test.mjs tests/student-profile-d1.test.mjs tests/admin-pin-d1.test.mjs tests/shared-navigation-accessibility.test.mjs tests/auth-session-routing.test.mjs tests/turso-academic-admin.test.mjs tests/topic-mapping-admin.test.mjs tests/topic-practice-phase7.test.mjs tests/phase-6-materials-pdf-reliability.test.mjs tests/materials-r2-catalog.test.mjs tests/r2-materials.test.mjs tests/d1-academic-course-catalog.test.mjs
+        run: node --test tests/durable-object-live-session-phase3.test.mjs tests/practice-attempt-service.test.mjs tests/practice-experience.test.mjs tests/phase-6-practice-end-to-end-acceptance.test.mjs tests/backend-contract.test.mjs tests/d1-schema.test.mjs tests/ai-attachments-d1.test.mjs tests/ai-chat-history-d1.test.mjs tests/ai-intelligence-d1.test.mjs tests/referrals-d1.test.mjs tests/student-profile-d1.test.mjs tests/admin-pin-d1.test.mjs tests/shared-navigation-accessibility.test.mjs tests/auth-session-routing.test.mjs tests/turso-academic-admin.test.mjs tests/topic-mapping-admin.test.mjs tests/topic-practice-phase7.test.mjs tests/phase-6-materials-pdf-reliability.test.mjs tests/materials-r2-catalog.test.mjs tests/r2-materials.test.mjs tests/d1-academic-course-catalog.test.mjs
 
       - name: Stage public website assets without server files or repository metadata
         run: |
