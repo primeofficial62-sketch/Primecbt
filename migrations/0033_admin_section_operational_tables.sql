@@ -193,3 +193,12 @@ CREATE TABLE IF NOT EXISTS pro_packages (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
+
+CREATE TABLE IF NOT EXISTS site_settings (
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  maintenance_mode INTEGER NOT NULL DEFAULT 0,
+  message TEXT NOT NULL DEFAULT '',
+  allowed_emails TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(allowed_emails)),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+INSERT OR IGNORE INTO site_settings(id,maintenance_mode,message,allowed_emails) VALUES(1,0,'','[]');
