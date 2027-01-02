@@ -277,11 +277,12 @@ async function sb(path, opts) {
   }
   const d1Result = await adminD1(path, opts, workerEnv.DB);
   if (d1Result) return d1Result;
-  // PRIME admin application data is D1-only. Supabase is retained solely as
-  // the Auth identity provider; never fall back to Supabase PostgREST/Storage
-  // for admin records when a D1 adapter does not recognize a resource.
-  if (!String(path || '').startsWith('/auth/v1/')) {
-    throw new HttpError(503, 'This admin database operation has no D1 adapter yet. Supabase database access is disabled; complete the D1 mapping for this feature.');
+  // D1 owns operational admin data. The new Supabase project is used only for
+  // Auth identity and the explicitly payment-specific Paystack ledger tables.
+  const authPath = String(path || '').startsWith('/auth/v1/');
+  const paymentPath = /^\\/rest\\/v1\\/(pro_payments|payment_refunds|payment_webhook_events)(?:\\?|$)/.test(String(path || ''));
+  if (!authPath && !paymentPath) {
+    throw new HttpError(503, 'This admin database operation has no D1/Turso/R2 adapter yet. Supabase access is restricted to Auth and Paystack payment records.');
   }
   if (!supabaseUrl() || !serviceKey()) {
     throw new HttpError(503, 'Supabase Auth identity lookup is not configured.');
