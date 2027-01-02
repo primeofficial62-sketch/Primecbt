@@ -38,6 +38,7 @@ const { AsyncLocalStorage } = require('async_hooks');
 // Time budget for one question-writing run. The Worker execution budget is bounded, so a run stops starting
 // new work after 150 seconds, saves what it has, and the next run writes only what is still missing.
 const runCtx = new AsyncLocalStorage();
+let adminTursoModulePromise = null;
 const INTERNAL_JOB_GENERATION = Symbol('prime-cbt-internal-job-generation');
 const executionCtx = new AsyncLocalStorage();
 const RUN_BUDGET_MS = 150000;
@@ -269,6 +270,11 @@ async function sb(path, opts) {
   const workerEnv = configCtx.getStore() || {};
   const pinD1Result = await adminPinD1(path, opts, workerEnv.DB);
   if (pinD1Result) return pinD1Result;
+  if (/^\\/rest\\/v1\\/(courses|questions)(?:\\?|$)/.test(String(path || ''))) {
+    adminTursoModulePromise = adminTursoModulePromise || import('./admin-turso.mjs');
+    const tursoResult = await (await adminTursoModulePromise).handleAdminTurso(path, opts, workerEnv);
+    if (tursoResult) return tursoResult;
+  }
   const d1Result = await adminD1(path, opts, workerEnv.DB);
   if (d1Result) return d1Result;
   // PRIME admin application data is D1-only. Supabase is retained solely as
