@@ -21,7 +21,7 @@ function persistLearnRoute(page,mode='push'){
  if(mode==='push')history.pushState(state,'',u.pathname+u.search+u.hash);
  else if(mode==='replace')history.replaceState(state,'',u.pathname+u.search+u.hash);
 }
-function show(id,options={}){['learnLevels','learnCourses','learnTopics','learnReaderSection'].forEach(x=>$(x).hidden=x!==id);$('learnState').hidden=true;if(options.historyMode!=='none')persistLearnRoute(id,options.historyMode||'push');scrollLearnToTop();}
+function show(id,options={}){['learnLevels','learnCourses','learnTopics','learnReaderSection'].forEach(x=>{const section=$(x),active=x===id;section.hidden=!active;section.style.display=active?'block':'none';});$('learnState').hidden=true;if(options.historyMode!=='none')persistLearnRoute(id,options.historyMode||'push');scrollLearnToTop();}
 function routeFromUrl(){const p=new URLSearchParams(location.search),page=p.get('learnPage'),courseId=p.get('courseId'),topicId=p.get('topicId'),hasExplicitRoute=!!(page||courseId||topicId);return {section:'materials',page:page==='reader'||(!page&&topicId)?'learnReaderSection':page==='topics'||(!page&&courseId)?'learnTopics':page==='courses'?'learnCourses':page==='levels'||!hasExplicitRoute?'learnLevels':'learnCourses',level:Number(p.get('level'))||100,courseId,topicId};}
 function seedLearnHistory(route){
  const root={section:'materials',page:'learnLevels',level:route.level||100,courseId:null,topicId:null};
@@ -261,7 +261,7 @@ function normalizeExtractedMaterialTopics(values){
  return valid.slice(0,120);
 }
 function renderCoursePdfMaterials(){
-  const box=$('learnPdfMaterials');if(!box)return;box.replaceChildren();
+  const box=$('learnPdfMaterials');if(!box)return;box.hidden=!selectedCourse;box.replaceChildren();
   // Course PDFs are learning resources, not a paid-plan entitlement.
   // Keep this catalogue visible to every authenticated student.
   if(!courseMaterials.length){const empty=document.createElement('p');empty.className='learn-status';empty.textContent='No PDF materials are currently available for this course.';box.append(empty);return;}
@@ -316,7 +316,7 @@ async function getCourseMaterialsCatalog(ownerId){
 }
 async function loadCoursePdfMaterials(){
   courseMaterials=[];materialTopics=new Map();
-  const box=$('learnPdfMaterials');if(box)box.replaceChildren();
+  const box=$('learnPdfMaterials');if(box){box.replaceChildren();box.hidden=!selectedCourse;}
   if(!selectedCourse)return;
   const runId=++pdfExtractionRun,courseId=String(selectedCourse.id);
   const courseKey=normalizeMaterialCourse(selectedCourse.code||selectedCourse.title);
@@ -370,7 +370,7 @@ async function openCourse(id,options={}){
   selectedCourse=courses.find(c=>String(c.id)===String(id));
   if(!selectedCourse)return;
   selectedTopic=null;departmentCourse=null;topics=[];
-  show('learnTopics',options);scrollLearnToTop();loadCoursePdfMaterials();
+  show('learnTopics',options);const pdfBox=$('learnPdfMaterials');if(pdfBox)pdfBox.hidden=false;scrollLearnToTop();loadCoursePdfMaterials();
   $('learnTopicHeading').textContent='Topics';
   $('learnTopicIntro').textContent=[selectedCourse.code,selectedCourse.title].filter(Boolean).join(' · ')+' — course topics and PDF resources.';
   $('learnTopicGrid').innerHTML='<div class="learn-status">Loading course topics…</div>';
