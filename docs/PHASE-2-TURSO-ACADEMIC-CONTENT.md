@@ -39,6 +39,8 @@ The earlier R2 registry audit found 148 total R2 objects (139 course-material PD
 
 The 377-institution directory is not a 377-institution course catalogue. The committed academic snapshot contains 174 course rows associated with FUNAAB; it does not establish official course lists for all 377 institutions. Course titles, programme/department relationships, level and semester assignments must be backed by institution-published sources. Placeholder course titles and unsupported mappings remain inactive/pending review.
 
+The latest coverage report found course rows for only **1 of 377 institutions**; **376 institutions have no course catalogue** in the committed snapshot. Of the 174 FUNAAB course rows, only 10 have verified official-scope source evidence, 101 have placeholder titles, and 164 lack official level or programme-scope evidence. No institution currently has a fully verified course catalogue.
+
 The national coverage audit emits an institution-by-institution report showing:
 - institutions with any course rows versus institutions without a course catalogue;
 - course rows with verified official scope sources;
