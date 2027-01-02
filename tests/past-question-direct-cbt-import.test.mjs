@@ -47,8 +47,10 @@ test('Students can see every R2 PDF in Materials; admin retains the past-questio
   const catalog = await read('src/handlers/materials-catalog.mjs');
   const adminPage = await read('admin/admin.html');
   assert.doesNotMatch(catalog, /titleOnlyPast/);
-  assert.match(learn, /loadGeneralPdfMaterials/);
-  assert.match(materials, /All available course PDFs/);
+  assert.doesNotMatch(learn, /loadGeneralPdfMaterials|generalPdfMaterials/);
+  assert.doesNotMatch(materials, /All available course PDFs|learnGeneralPdfMaterials/);
+  assert.match(learn, /async function loadCoursePdfMaterials\(\)/);
+  assert.match(learn, /courseMaterials=\(result\.data\|\|\[\]\)\.filter/);
   assert.doesNotMatch(materials, /data-category="Past questions"/);
   assert.match(adminPage, /past_import_extracted/);
   assert.match(adminPage, /Duplicates skipped/);
