@@ -5732,60 +5732,70 @@ const actions = {
   // PRIME Premium: private preview and public launch are independent of paid entitlements.
   async referral_admin_get(req) {
     await requireAuth(req);
-    const [referralRows, codeRows, clickRows, configRows] = await Promise.all([
-      sb('/rest/v1/referrals?select=id,referrer_user_id,referred_user_id,referral_code,status,registered_at,verified_at,converted_at,first_payment_id,reward_status,reward_type,reward_value,reward_notes,reward_approved_at,reward_delivered_at,created_at&order=created_at.desc&limit=5000'),
-      sb('/rest/v1/referral_codes?select=user_id,code,created_at&limit=5000'),
-      sb('/rest/v1/referral_clicks?select=code&limit=20000'),
+    const [referralResult,codeResult,clickResult,rewardResult,configResult] = await Promise.all([
+      sb('/rest/v1/referrals?select=id,referral_code_id,referrer_auth_user_id,referred_auth_user_id,status,registered_at,converted_at,created_at&order=created_at.desc&limit=5000'),
+      sb('/rest/v1/referral_codes?select=id,owner_auth_user_id,code,created_at&limit=5000'),
+      sb('/rest/v1/referral_clicks?select=referral_code_id,click_count&limit=20000'),
+      sb('/rest/v1/referral_rewards?select=id,referral_id,status,reward_type,reward_value,reward_points,approved_at,delivered_at,metadata_json&limit=5000'),
       sb('/rest/v1/admin_settings?select=key,value&key=in.(referral_reward_config,daily_checkin_config)')
     ]);
-    const rows = referralRows.data || [], codes = codeRows.data || [], clicks = clickRows.data || [];
-    const ids = [...new Set(rows.flatMap(function(r){return [r.referrer_user_id,r.referred_user_id];}).concat((codeRows.data||[]).map(function(r){return r.user_id;})).filter(Boolean))];
-    const profiles = [];
+    const rows=referralResult.data||[],codes=codeResult.data||[],clicks=clickResult.data||[],rewards=rewardResult.data||[];
+    const codeById=new Map(codes.map(function(row){return[row.id,row];}));
+    const rewardByReferral=new Map(rewards.map(function(row){return[row.referral_id,row];}));
+    const ids=[...new Set(rows.flatMap(function(row){return[row.referrer_auth_user_id,row.referred_auth_user_id];}).concat(codes.map(function(row){return row.owner_auth_user_id;})).filter(Boolean))];
+    const profiles=[];
     for(let offset=0;offset<ids.length;offset+=100){
       const batch=ids.slice(offset,offset+100);
-      const page=(await sb('/rest/v1/profiles?select=id,full_name,student_id,department,level&id=in.(' + batch.map(enc).join(',') + ')&limit=200')).data||[];
-      profiles.push(...page);
+      const page=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id&auth_user_id=in.('+batch.map(enc).join(',')+')&limit=200')).data||[];
+      profiles.push.apply(profiles,page);
     }
-    const profileMap = new Map(profiles.map(function(p){return [p.id,p];}));
-    const emailMap = new Map();
-    for (let page=1; page<=5; page++) {
-      const authRows = await sb('/auth/v1/admin/users?per_page=1000&page=' + page);
-      const users = authRows.data && authRows.data.users || [];
-      users.forEach(function(u){if(u.id&&u.email)emailMap.set(u.id,u.email);});
+    const profileMap=new Map(profiles.map(function(profile){return[profile.auth_user_id,profile];}));
+    const emailMap=new Map();
+    for(let page=1;page<=10;page++){
+      const authRows=await sb('/auth/v1/admin/users?per_page=1000&page='+page);
+      const users=authRows.data&&authRows.data.users||[];
+      users.forEach(function(user){if(user.id&&user.email)emailMap.set(user.id,user.email);});
       if(users.length<1000)break;
     }
-    const clickCounts = {};
-    clicks.forEach(function(row){clickCounts[row.code]=(clickCounts[row.code]||0)+1;});
+    const clickCounts={};
+    clicks.forEach(function(row){const code=codeById.get(row.referral_code_id);if(code)clickCounts[code.code]=(clickCounts[code.code]||0)+(Number(row.click_count)||0);});
     const volumeByReferrerDay={},volumeByReferrer30d={};
     const cutoff30=new Date(Date.now()-30*86400000).toISOString();
-    rows.forEach(function(r){
-      const day=String(r.registered_at||r.created_at||'').slice(0,10),key=r.referrer_user_id+'|'+day;
+    rows.forEach(function(row){
+      const date=String(row.registered_at||row.created_at||'');
+      const day=date.slice(0,10),key=row.referrer_auth_user_id+'|'+day;
       volumeByReferrerDay[key]=(volumeByReferrerDay[key]||0)+1;
-      if(String(r.registered_at||r.created_at||'')>=cutoff30)volumeByReferrer30d[r.referrer_user_id]=(volumeByReferrer30d[r.referrer_user_id]||0)+1;
+      if(date>=cutoff30)volumeByReferrer30d[row.referrer_auth_user_id]=(volumeByReferrer30d[row.referrer_auth_user_id]||0)+1;
     });
-    const settings = Object.fromEntries((configRows.data||[]).map(function(r){return [r.key,r.value];}));
-    const [totalClicks,totalRegistrations,totalVerified,totalConversions,pendingRewards,deliveredRewards] = await Promise.all([
-      safeCount('referral_clicks',''),safeCount('referrals',''),
-      safeCount('referrals','&status=in.(verified,converted,rewarded)'),
-      safeCount('referrals','&status=in.(converted,rewarded)'),
-      safeCount('referrals','&reward_status=eq.pending'),
-      safeCount('referrals','&reward_status=eq.delivered')
-    ]);
+    const settings=Object.fromEntries((configResult.data||[]).map(function(row){return[row.key,row.value];}));
+    const totalClicks=clicks.reduce(function(sum,row){return sum+(Number(row.click_count)||0);},0);
+    const totalRegistrations=rows.filter(function(row){return !!row.referred_auth_user_id;}).length;
+    const totalVerified=rows.filter(function(row){return row.status==='converted';}).length;
+    const totalConversions=totalVerified;
+    const pendingRewards=rewards.filter(function(row){return row.status==='pending';}).length;
+    const deliveredRewards=rewards.filter(function(row){return row.status==='delivered';}).length;
     return {
       stats:{clicks:totalClicks,registrations:totalRegistrations,verified:totalVerified,conversions:totalConversions,conversion_rate:totalRegistrations?Math.round(totalConversions/totalRegistrations*1000)/10:0,pending_rewards:pendingRewards,delivered_rewards:deliveredRewards},
       reward_config:settings.referral_reward_config||{enabled:true,type:'pro_days',value:7,description:'7 days of PRIME CBT Pro'},
-      referrals:rows.map(function(r){
-        const ref=profileMap.get(r.referrer_user_id)||{}, user=profileMap.get(r.referred_user_id)||{};
-        return Object.assign({},r,{
-          referrer_name:ref.full_name||'Student',referrer_student_id:ref.student_id||'',
-          referrer_email:emailMap.get(r.referrer_user_id)||'',
-          referred_name:user.full_name||'Student',referred_student_id:user.student_id||'',
-          referred_email:emailMap.get(r.referred_user_id)||'',
-          clicks:clickCounts[r.referral_code]||0,
-          risk_flag:((volumeByReferrerDay[r.referrer_user_id+'|'+String(r.registered_at||r.created_at||'').slice(0,10)]||0)>=5||(volumeByReferrer30d[r.referrer_user_id]||0)>=20)?'high_referral_volume':null
+      referrals:rows.map(function(row){
+        const code=codeById.get(row.referral_code_id)||{},ref=profileMap.get(row.referrer_auth_user_id)||{},user=profileMap.get(row.referred_auth_user_id)||{},reward=rewardByReferral.get(row.id)||{},meta=reward.metadata_json&&typeof reward.metadata_json==='object'?reward.metadata_json:{};
+        const date=String(row.registered_at||row.created_at||'');
+        return Object.assign({},row,{
+          referrer_user_id:row.referrer_auth_user_id,referred_user_id:row.referred_auth_user_id,
+          referral_code:code.code||'',verified_at:row.status==='converted'?row.converted_at:null,
+          converted_at:row.converted_at,first_payment_id:meta.first_payment_id||null,
+          reward_status:reward.status||'not_eligible',reward_type:reward.reward_type||null,
+          reward_value:reward.reward_value||reward.reward_points||0,reward_notes:meta.notes||'',
+          reward_approved_at:reward.approved_at||null,reward_delivered_at:reward.delivered_at||null,
+          referrer_name:ref.display_name||'Student',referrer_student_id:ref.matriculation_number||'',
+          referrer_email:emailMap.get(row.referrer_auth_user_id)||'',
+          referred_name:user.display_name||'Student',referred_student_id:user.matriculation_number||'',
+          referred_email:emailMap.get(row.referred_auth_user_id)||'',
+          clicks:clickCounts[code.code]||0,
+          risk_flag:((volumeByReferrerDay[row.referrer_auth_user_id+'|'+date.slice(0,10)]||0)>=5||(volumeByReferrer30d[row.referrer_auth_user_id]||0)>=20)?'high_referral_volume':null
         });
       }),
-      codes:codes.map(function(r){const p=profileMap.get(r.user_id)||{};return {user_id:r.user_id,code:r.code,name:p.full_name||'Student',student_id:p.student_id||'',email:emailMap.get(r.user_id)||'',clicks:clickCounts[r.code]||0};})
+      codes:codes.map(function(row){const profile=profileMap.get(row.owner_auth_user_id)||{};return{user_id:row.owner_auth_user_id,code:row.code,name:profile.display_name||'Student',student_id:profile.matriculation_number||'',email:emailMap.get(row.owner_auth_user_id)||'',clicks:clickCounts[row.code]||0};})
     };
   },
 
