@@ -22,7 +22,7 @@ test('PIN status/login/logout bypass the retired Supabase API-key precondition',
   assert.match(api, /else if \(!adminSecret\(\) \|\| adminSecret\(\)\.length < 20\)/);
   assert.match(api, /PRIME admin application data is D1-only/);
   assert.match(api, /Supabase database access is disabled/);
-  assert.doesNotMatch(api, /else if \\(!supabaseUrl\\(\\) \\|\\| !serviceKey\\(\\)\\)/);
+  assert.ok(!api.includes('else if (!supabaseUrl() || !serviceKey())'));
 });
 
 test('D1 PIN adapter only permits the admin_config singleton and safe fields', async () => {
