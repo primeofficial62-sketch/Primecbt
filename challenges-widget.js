@@ -1,7 +1,5 @@
 (function () {
   "use strict";
-  const SUPABASE_URL = "https://ibuqvaqlkpcqqreybiec.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
   const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
@@ -121,7 +119,7 @@
   if (!document.getElementById("pcChallengeStyles")) {
     const node = document.createElement("style"); node.id = "pcChallengeStyles"; node.textContent = style; document.head.appendChild(node);
   }
-  function getSupabase() { return window.supabase?.createClient?.(SUPABASE_URL, SUPABASE_KEY); }
+  function getSupabase() { return window.PrimeAuth?.client || null; }
   function createModal() {
     let modal = document.getElementById("pcChallengeRoom");
     if (modal) return modal;
