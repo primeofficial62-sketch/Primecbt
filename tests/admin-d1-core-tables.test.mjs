@@ -19,7 +19,12 @@ test("Admin D1 adapter exposes the core operational tables already defined in D1
   assert.ok(source.includes("student_profiles: ['metadata_json']"));
   assert.ok(source.includes("payment_verifications: ['provider_payload_json']"));
   assert.ok(source.includes("notifications: ['metadata_json']"));
-  assert.ok(source.includes("practice_attempt_sessions: ['snapshot_json','answers_json']"));
+  const jsonColumns = (table) => {
+    const match = source.match(new RegExp("^\\s*" + table + ": \\[([^\\]]*)\\]", "m"));
+    assert.ok(match, "JSON mapping missing for " + table);
+    return [...match[1].matchAll(/'([^']+)'/g)].map((item) => item[1]);
+  };
+  assert.deepEqual(jsonColumns("practice_attempt_sessions"), ["snapshot_json","answers_json"]);
 });
 
 test("D1 notifications support read/update through the typed adapter while preserving safe batch inserts", async () => {
@@ -62,7 +67,7 @@ test("quiz challenge admin records use the existing operational D1 schema", asyn
     "quiz_challenge_notification_deliveries"
   ];
   for (const table of tables) assert.ok(source.includes("  " + table + ": ["), table);
-  assert.ok(source.includes("quiz_challenge_attempts: ['question_order_json','option_orders_json','answers_json']"));
+  assert.deepEqual(jsonColumns("quiz_challenge_attempts"), ["question_order_json","option_orders_json","answers_json"]);
   assert.ok(source.includes("quiz_challenge_notification_deliveries: ['challenge_id','user_id','event_key']"));
 });
 
@@ -76,8 +81,9 @@ test("admin adapter exposes existing operational cutover tables without inventin
     "material_reading_progress","lesson_reading_progress","connect_campus_posts","community_news_sync_runs"
   ];
   for (const table of tables) assert.ok(source.includes("  " + table + ": ["), table);
-  assert.ok(source.includes("staff_role_applications: ['requested_course_ids_json','requested_course_names_json']"));
-  assert.ok(source.includes("connect_campus_posts: ['application_steps_json','content_tags_json']"));
+  assert.deepEqual(jsonColumns("staff_role_applications"), ["requested_course_ids_json","requested_course_names_json"]);
+  assert.ok(jsonColumns("connect_campus_posts").includes("application_steps_json"));
+  assert.ok(jsonColumns("connect_campus_posts").includes("content_tags_json"));
 });
 
 
