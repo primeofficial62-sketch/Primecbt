@@ -6565,8 +6565,24 @@ const actions = {
   // Tells everyone on the waitlist that Pro is live. Each person gets one notification (the database function marks them as told).
   async pro_notify_waitlist(req) {
     await requireAuth(req);
-    const r = await sb('/rest/v1/rpc/notify_pro_waitlist', { method: 'POST', body: {} });
-    return { sent: Number(r.data) || 0 };
+    const waiting = (await sb('/rest/v1/pro_waitlist?select=user_id&notified_at=is.null&limit=1000')).data || [];
+    const userIds = [...new Set(waiting.map(function (row) { return String(row.user_id || ''); }).filter(Boolean))];
+    if (!userIds.length) return { sent: 0 };
+    const rows = userIds.map(function (userId) {
+      const id = 'pro-live-' + crypto.createHash('sha256').update(userId).digest('hex').slice(0, 40);
+      return {
+        id:id, recipient_auth_user_id:userId, notification_type:'premium',
+        title:'PRIME Pro is now available',
+        body:'PRIME Pro is live. Open your plan page to explore the available premium features.',
+        metadata_json:{source:'pro_waitlist',event:'pro_live'}
+      };
+    });
+    const saved = await sb('/rest/v1/notifications', { method:'POST', body:rows });
+    const now = new Date().toISOString();
+    await sb('/rest/v1/pro_waitlist?user_id=in.(' + userIds.map(enc).join(',') + ')', {
+      method:'PATCH', body:{notified_at:now}
+    });
+    return { sent: Number(saved.sent) || (saved.data || []).length || 0 };
   },
 
   // Scan an uploaded material and return editable per-course topic groups without saving them.
@@ -8351,8 +8367,16 @@ const actions = {
       reply='Examination activity\\n• Total attempts: '+total+'\\n• Attempts analysed: '+rows.length+'\\n• Weighted average score: '+(avg===null?'Unavailable':avg+'%')+'\\n• Most active courses: '+(Object.keys(courses).sort(function(a,b){return courses[b]-courses[a];}).slice(0,5).map(function(k){return k+' ('+courses[k]+')';}).join(', ')||'No course breakdown available')+(rows.length<total?'\\nNote: course and score breakdown uses the latest 500 attempts.':'');
       result={total_attempts:total,attempts_analysed:rows.length,average_score_percent:avg};
     } else if (/\b(recent|new|latest)\b/.test(low) && /\b(student|students|signups?|joined)\b/.test(low)) {
-      const rows=(await sb('/rest/v1/profiles?select=*&order=created_at.desc&limit=8')).data||[];
-      reply=rows.length?'Recently registered students:\\n'+rows.map(function(x){return '• '+(x.full_name||x.name||'Student')+' — '+(x.email||'No email')+' · '+(x.department||'Department unavailable')+' · '+(x.level||'Level unavailable')+' · '+(x.created_at?new Date(x.created_at).toLocaleDateString():'Date unavailable');}).join('\\n'):'No student profiles were found.';
+      const rows=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id,created_at&order=created_at.desc&limit=8')).data||[];
+      const departmentIds=[...new Set(rows.map(function(x){return x.department_id;}).filter(Boolean))];
+      const levelIds=[...new Set(rows.map(function(x){return x.academic_level_id;}).filter(Boolean))];
+      const [departments,levels]=await Promise.all([
+        departmentIds.length?sb('/rest/v1/departments?select=id,name&id=in.('+departmentIds.map(enc).join(',')+')'):{data:[]},
+        levelIds.length?sb('/rest/v1/academic_levels?select=id,name&id=in.('+levelIds.map(enc).join(',')+')'):{data:[]}
+      ]);
+      const departmentById=Object.fromEntries((departments.data||[]).map(function(x){return [String(x.id),x.name];}));
+      const levelById=Object.fromEntries((levels.data||[]).map(function(x){return [String(x.id),x.name];}));
+      reply=rows.length?'Recently registered students:\\n'+rows.map(function(x){return '• '+(x.display_name||'Student')+' — '+(x.matriculation_number||'No matric number')+' · '+(departmentById[String(x.department_id)]||'Department unavailable')+' · '+(levelById[String(x.academic_level_id)]||'Level unavailable')+' · '+(x.created_at?new Date(x.created_at).toLocaleDateString():'Date unavailable');}).join('\\n'):'No student profiles were found.';
       result={recent_students:rows.length};
     } else if (/\b(student|students|learner|learners)\b/.test(low) && /\b(find|search|who|look up|named|called)\b/.test(low)) {
       const m=message.match(/\b(?:find|search|look up|who is|who are|named|called)\s+(?:student\s+)?(.+?)\s*$/i);
@@ -8360,8 +8384,26 @@ const actions = {
       if(term.length<2) reply='Please include a student name, email, department or level to search.';
       else {
         const pattern=enc(term);
-        const rows=(await sb('/rest/v1/profiles?select=*&or=(full_name.ilike.*'+pattern+'*,email.ilike.*'+pattern+'*,department.ilike.*'+pattern+'*,level.ilike.*'+pattern+'*)&limit=8')).data||[];
-        reply=rows.length?'Found '+rows.length+' matching student profile(s):\\n'+rows.map(function(x){return '• '+(x.full_name||x.name||'Student')+' — '+(x.email||'No email')+' · '+(x.department||'Department unavailable')+' · '+(x.level||'Level unavailable');}).join('\\n'):'No matching student profiles found.';
+        const [profileRows,departmentRows,levelRows]=await Promise.all([
+          sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id&or=(display_name.ilike.*'+pattern+'*,matriculation_number.ilike.*'+pattern+'*)&limit=8'),
+          sb('/rest/v1/departments?select=id,name&name=ilike.*'+pattern+'&limit=100'),
+          sb('/rest/v1/academic_levels?select=id,name&name=ilike.*'+pattern+'&limit=100')
+        ]);
+        const matchedDepartmentIds=(departmentRows.data||[]).map(function(x){return String(x.id);});
+        const matchedLevelIds=(levelRows.data||[]).map(function(x){return String(x.id);});
+        const extraProfiles=[];
+        if(matchedDepartmentIds.length)extraProfiles.push(...((await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id&department_id=in.('+matchedDepartmentIds.map(enc).join(',')+')&limit=8')).data||[]));
+        if(matchedLevelIds.length)extraProfiles.push(...((await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id&academic_level_id=in.('+matchedLevelIds.map(enc).join(',')+')&limit=8')).data||[]));
+        const rows=Array.from(new Map([...(profileRows.data||[]),...extraProfiles].map(function(x){return [String(x.auth_user_id),x];})).values()).slice(0,8);
+        const allDepartmentIds=[...new Set(rows.map(function(x){return x.department_id;}).filter(Boolean))];
+        const allLevelIds=[...new Set(rows.map(function(x){return x.academic_level_id;}).filter(Boolean))];
+        const [departments,levels]=await Promise.all([
+          allDepartmentIds.length?sb('/rest/v1/departments?select=id,name&id=in.('+allDepartmentIds.map(enc).join(',')+')'):{data:[]},
+          allLevelIds.length?sb('/rest/v1/academic_levels?select=id,name&id=in.('+allLevelIds.map(enc).join(',')+')'):{data:[]}
+        ]);
+        const departmentById=Object.fromEntries((departments.data||[]).map(function(x){return [String(x.id),x.name];}));
+        const levelById=Object.fromEntries((levels.data||[]).map(function(x){return [String(x.id),x.name];}));
+        reply=rows.length?'Found '+rows.length+' matching student profile(s):\\n'+rows.map(function(x){return '• '+(x.display_name||'Student')+' — '+(x.matriculation_number||'No matric number')+' · '+(departmentById[String(x.department_id)]||'Department unavailable')+' · '+(levelById[String(x.academic_level_id)]||'Level unavailable');}).join('\\n'):'No matching student profiles found.';
         result={matches:rows.length};
       }
     } else if (/\b(overview|platform|dashboard|how many|total students|registered students|student count)\b/.test(low)) {
