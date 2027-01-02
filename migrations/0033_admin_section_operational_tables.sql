@@ -202,3 +202,5 @@ CREATE TABLE IF NOT EXISTS site_settings (
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 INSERT OR IGNORE INTO site_settings(id,maintenance_mode,message,allowed_emails) VALUES(1,0,'','[]');
+
+ALTER TABLE community_news_sync_runs ADD COLUMN failed_sources TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(failed_sources));
