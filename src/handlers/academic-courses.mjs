@@ -63,21 +63,6 @@ function normalizeLevelCode(value) {
   const match = String(value || "").match(/(?:^|\D)([1-6])00(?:\s*(?:L|LEVEL))?(?:$|\D)/i);
   return match ? String(Number(match[1]) * 100) : "";
 }
-function levelsForCourse(row) {
-  const levels = new Set();
-  try {
-    const meta = JSON.parse(row.metadata_json || "{}");
-    if (Array.isArray(meta.offering_levels)) {
-      for (const value of meta.offering_levels) {
-        const level = normalizeLevelCode(value);
-        if (level) levels.add(level);
-      }
-    }
-  } catch (_) {}
-  const match = String(row.course_code || "").match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);
-  if (match) levels.add(String(Number(match[1]) * 100));
-  return [...levels];
-}
 export async function handleAcademicCourses(request, env) {
   let client;
   try {
