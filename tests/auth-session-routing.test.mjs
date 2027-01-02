@@ -172,3 +172,13 @@ test("manual OTP resend tells students to use only the newest code", () => {
     assert.match(source, /runCooldown\(resendCodeLink, 60, 'Resend code'\)/, name);
   }
 });
+
+test("all email verification pages route immediately and explain superseded OTP codes", () => {
+  for (const name of authPages) {
+    const source = read(name);
+    assert.match(source, /verifyOtp\(\{[\s\S]*?type: 'signup'/);
+    assert.doesNotMatch(source, /setTimeout\(\(\) => routeAfterAuth\(verifiedData\.session\), 700\)/);
+    assert.match(source, /This code has expired or was replaced by a newer code/);
+    assert.match(source, /Tap Resend code once, then use only the newest email/);
+  }
+});
