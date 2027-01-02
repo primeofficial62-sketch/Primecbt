@@ -315,36 +315,30 @@ async function sb(path, opts) {
 }
 const enc = encodeURIComponent;
 
-// Idempotent in-app challenge notifications. Delivery rows prevent duplicate fan-out
-// when an admin retries publish/announce or an API request is replayed.
+// Idempotent in-app challenge notifications use deterministic IDs in the existing
+// D1 notifications table. This avoids a dependency on a separate legacy delivery table.
 async function createChallengeNotifications(challengeId, eventKey, userIds, title, body) {
   const uniqueIds = [...new Set((userIds || []).filter(Boolean).map(String))];
   let sent = 0;
   for (let i = 0; i < uniqueIds.length; i += 500) {
     const batch = uniqueIds.slice(i, i + 500);
-    const claimed = (await sb('/rest/v1/quiz_challenge_notification_deliveries?on_conflict=challenge_id,user_id,event_key', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
-      body: batch.map(function (userId) {
-        return { challenge_id: challengeId, user_id: userId, event_key: eventKey };
-      })
-    })).data || [];
-    for (let j = 0; j < claimed.length; j += 500) {
-      const rows = claimed.slice(j, j + 500).map(function (item) {
-        return {
-          user_id: item.user_id,
-          title: title,
-          body: body,
-          type: 'exam',
-          is_read: false,
-          send_email: false,
-          action_url: '/practice'
-        };
-      });
-      if (rows.length) {
-        await sb('/rest/v1/notifications', { method: 'POST', body: rows });
-        sent += rows.length;
-      }
+    const rows = batch.map(function (userId) {
+      const deliveryKey = [String(challengeId), String(eventKey), userId].join(':');
+      const id = 'challenge-' + crypto.createHash('sha256').update(deliveryKey).digest('hex').slice(0, 40);
+      return {
+        id: id,
+        user_id: userId,
+        title: title,
+        body: body,
+        type: 'exam',
+        is_read: false,
+        send_email: false,
+        action_url: '/practice'
+      };
+    });
+    if (rows.length) {
+      const result = await sb('/rest/v1/notifications', { method: 'POST', body: rows });
+      sent += (result.data || []).length;
     }
   }
   return sent;
