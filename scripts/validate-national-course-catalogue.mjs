@@ -34,21 +34,27 @@ const courseRows = courses.map(course => {
   try { metadata = JSON.parse(course.metadata_json || "{}"); if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) metadataParseError = true; }
   catch { metadataParseError = true; }
   const placeholder = /title pending academic verification/i.test(String(course.title || ""));
-  const source = typeof metadata.official_scope_source === "string" ? metadata.official_scope_source : "";
+  const sourceCandidates = [
+    metadata.official_scope_source,
+    ...(Array.isArray(metadata.official_source_urls) ? metadata.official_source_urls : [])
+  ].filter(value => typeof value === "string");
+  const source = sourceCandidates.find(value => {
+    try { return new URL(value).protocol === "https:"; } catch { return false; }
+  }) || "";
   let officialSourceValid = false;
   try { const parsed = new URL(source); officialSourceValid = parsed.protocol === "https:" && Boolean(parsed.hostname); } catch {}
   const level = String(metadata.official_level_code || "");
   const programmeScope = metadata.official_programme_scope;
   const programmeScopeValid = (typeof programmeScope === "string" && programmeScope.trim().length > 0) ||
     (Array.isArray(programmeScope) && programmeScope.length > 0 && programmeScope.every(x => typeof x === "string" && x.trim().length > 0));
-  const fullyVerified = metadata.official_scope_verified === true && officialSourceValid && !placeholder &&
+  const fullyVerified = scopeVerified && officialSourceValid && !placeholder &&
     validLevelCode(level) && programmeScopeValid && !metadataParseError;
   return {
     institution_id: String(course.institution_id || ""),
     course_code: String(course.course_code || ""),
     title: String(course.title || ""),
     placeholder_title: placeholder,
-    official_scope_verified: metadata.official_scope_verified === true,
+    official_scope_verified: scopeVerified,
     official_scope_source_present: officialSourceValid,
     official_level_code: level || null,
     official_level_code_valid: validLevelCode(level),

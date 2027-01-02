@@ -70,10 +70,16 @@ test("national catalogue validator accepts verified university, polytechnic and 
     const makeCourse = (institution_id, course_code, level) => ({
       institution_id, course_code, title: course_code + " verified title", status: "inactive",
       metadata_json: JSON.stringify({
-        official_scope_verified: true,
-        official_scope_source: "https://example.edu.ng/academic-calendar.pdf",
-        official_level_code: level,
-        official_programme_scope: ["programme-1"]
+        ...(institution_id === "uni" ? {
+          course_title_verified: true, department_verified: true, programme_verified: true,
+          offering_level_verified: true, official_source_urls: ["https://example.edu.ng/academic-calendar.pdf"],
+          offering_levels: [level], programme_scope: "programme-1"
+        } : {
+          official_scope_verified: true,
+          official_scope_source: "https://example.edu.ng/academic-calendar.pdf",
+          official_level_code: level,
+          official_programme_scope: ["programme-1"]
+        })
       })
     });
     const backup = { tables: { institutions, courses: [

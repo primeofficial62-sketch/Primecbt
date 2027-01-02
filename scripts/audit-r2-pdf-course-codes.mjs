@@ -73,12 +73,14 @@ for (const object of unique.values()) {
         const prefix = join(tempDir, "page");
         await writeFile(pdfPath, buffer);
         const pageLimit = Math.min(Number(data.numpages || 1), 4);
-        await execFileAsync("pdftoppm", ["-f", "1", "-l", String(pageLimit), "-r", "150", "-jpeg", pdfPath, prefix], { timeout: 120000, maxBuffer: 8 * 1024 * 1024 });
-        const images = (await readdir(tempDir)).filter(name => /^page-\d+\.jpg$/i.test(name)).sort((a,b) => Number(a.match(/\d+/)?.[0]||0)-Number(b.match(/\d+/)?.[0]||0));
+        await execFileAsync("pdftoppm", ["-f", "1", "-l", String(pageLimit), "-r", "250", "-gray", "-png", pdfPath, prefix], { timeout: 180000, maxBuffer: 8 * 1024 * 1024 });
+        const images = (await readdir(tempDir)).filter(name => /^page-\d+\.png$/i.test(name)).sort((a,b) => Number(a.match(/\d+/)?.[0]||0)-Number(b.match(/\d+/)?.[0]||0));
         const ocrPages = [];
         for (const image of images) {
-          const result = await execFileAsync("tesseract", [join(tempDir, image), "stdout", "-l", "eng", "--psm", "6"], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 });
-          if (result.stdout) ocrPages.push(result.stdout);
+          for (const psm of ["6", "11"]) {
+            const result = await execFileAsync("tesseract", [join(tempDir, image), "stdout", "-l", "eng", "--psm", psm], { timeout: 90000, maxBuffer: 4 * 1024 * 1024 });
+            if (result.stdout) ocrPages.push(result.stdout);
+          }
         }
         if (ocrPages.join("\n").trim()) {
           text = (text + "\n" + ocrPages.join("\n")).toUpperCase();
