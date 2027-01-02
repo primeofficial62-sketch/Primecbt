@@ -5,7 +5,7 @@ import { handleChallenges } from "../src/handlers/challenges.mjs";
 
 const AUTH_ENV = {
   SUPABASE_AUTH_URL: "https://ndwoatgzmrsvedvgbrpe.supabase.co",
-  SUPABASE_PUBLISHABLE_KEY: "public-test-key"
+  SUPABASE_AUTH_PUBLISHABLE_KEY: "public-test-key"
 };
 const USER = { id: "00000000-0000-4000-8000-000000000001", email: "student@example.com" };
 
