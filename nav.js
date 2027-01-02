@@ -202,7 +202,7 @@
   }
   const bar = $('pnProgress');
   function activateDestination(e) {
-    const a = e.target.closest('a.pn-item, a.pn-link');
+    const a = e.target.closest('a.pn-item, a.pn-link, a[href*="practice.html"], a[href*="practice-setup.html"]');
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || (e.button != null && e.button > 0)) return;
     const href = (a.getAttribute('href') || '').toLowerCase();
     if (!href || href === here || /^(#|javascript:|https?:\/\/)/i.test(href)) return;
