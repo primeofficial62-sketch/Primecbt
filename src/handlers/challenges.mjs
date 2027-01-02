@@ -50,6 +50,7 @@ async function tursoQuestionRows(env, path) {
         item = {
           id,
           course_id: row.course_id,
+          correct_answer: row.correct_answer,
           question: row.question_text || "",
           options: [],
           correct_index: -1,
@@ -91,12 +92,10 @@ async function dbRequest(env, serviceKey, path, init = {}) {
 async function challengeVisibilityAllows(url, key, user) {
   const rows = await dbRequest(url, key, "/rest/v1/admin_settings?select=key,value&key=in.(quiz_challenge_visibility_mode,quiz_challenge_test_emails)");
   const settings = Object.fromEntries((rows || []).map((row) => [row.key, row.value]));
-  const mode = settings.quiz_challenge_visibility_mode === "live" ? "live" : "test";
-  const testEmails = Array.isArray(settings.quiz_challenge_test_emails)
-    ? settings.quiz_challenge_test_emails
-    : ["imodumicheal519@gmail.com"];
+  const mode = settings.quiz_challenge_visibility_mode === "test" ? "test" : "live";
+  const testEmails = Array.isArray(settings.quiz_challenge_test_emails) ? settings.quiz_challenge_test_emails : [];
   const email = String(user?.email || "").trim().toLowerCase();
-  return mode === "live" || testEmails.some((allowed) => String(allowed || "").trim().toLowerCase() === email);
+  return mode === "live" || (email && testEmails.some((allowed) => String(allowed || "").trim().toLowerCase() === email));
 }
 async function getChallenge(url, key, id, user) {
   if (!(await challengeVisibilityAllows(url, key, user))) throw new HttpError(404, "This challenge is not available.");
@@ -123,15 +122,32 @@ async function getAttempt(url, key, challengeId, userId) {
     "&user_id=eq." + encodeURIComponent(userId) + "&limit=1");
   return rows?.[0] || null;
 }
+async function getStudentProfiles(url, key, ids) {
+  if (!ids.length) return new Map();
+  const profiles = await dbRequest(url, key,
+    "/rest/v1/student_profiles?select=auth_user_id,display_name,avatar_url,department_id,academic_level_id&auth_user_id=in." + inFilter(ids)) || [];
+  const departmentIds = [...new Set(profiles.map((profile) => profile.department_id).filter(Boolean).map(String))];
+  const levelIds = [...new Set(profiles.map((profile) => profile.academic_level_id).filter(Boolean).map(String))];
+  const [departments, levels] = await Promise.all([
+    departmentIds.length ? dbRequest(url, key, "/rest/v1/departments?select=id,name&id=in." + inFilter(departmentIds)) : [],
+    levelIds.length ? dbRequest(url, key, "/rest/v1/academic_levels?select=id,name&id=in." + inFilter(levelIds)) : []
+  ]);
+  const departmentById = new Map((departments || []).map((row) => [String(row.id), row.name]));
+  const levelById = new Map((levels || []).map((row) => [String(row.id), row.name]));
+  return new Map(profiles.map((profile) => [String(profile.auth_user_id), {
+    full_name: profile.display_name || "",
+    avatar_url: profile.avatar_url || null,
+    department: departmentById.get(String(profile.department_id)) || null,
+    study_level: levelById.get(String(profile.academic_level_id)) || null
+  }]));
+}
 async function getParticipants(url, key, challengeId) {
   const rows = await dbRequest(url, key,
     "/rest/v1/quiz_challenge_participants?select=user_id,joined_at,last_seen_at&status=eq.registered&challenge_id=eq." +
     encodeURIComponent(challengeId) + "&order=joined_at.asc&limit=300") || [];
   const ids = rows.map((row) => row.user_id);
   if (!ids.length) return { count: 0, active_count: 0, participants: [] };
-  const profiles = await dbRequest(url, key,
-    "/rest/v1/profiles?select=id,full_name,avatar_url,department,study_level,level&id=in." + inFilter(ids)) || [];
-  const byId = new Map(profiles.map((profile) => [String(profile.id), profile]));
+  const byId = await getStudentProfiles(url, key, ids);
   const activeAfter = Date.now() - 75000;
   const participants = rows.map((row) => {
     const profile = byId.get(String(row.user_id)) || {};
@@ -300,9 +316,12 @@ async function getRoom(url, key, challenge, userId) {
   const startMs = Date.parse(challenge.starts_at), deadlineMs = challengeDeadline(challenge);
   let state = Date.now() < startMs ? "waiting" : Date.now() < deadlineMs ? "live" : "results";
   if (state === "results") {
-    await dbRequest(url, key, "/rest/v1/rpc/finalize_quiz_challenge_attempts", {
-      method: "POST", body: { p_challenge_id: challenge.id }
-    });
+    const endedAt = nowIso();
+    await dbRequest(url, key,
+      "/rest/v1/quiz_challenge_attempts?challenge_id=eq." + encodeURIComponent(challenge.id) +
+      "&status=eq.started&deadline_at=lte." + encodeURIComponent(endedAt), {
+        method: "PATCH", body: { status: "expired", submitted_at: endedAt, updated_at: endedAt }
+      });
   }
   const currentAttempt = await getAttempt(url, key, challenge.id, userId);
   if (state === "results" && challenge.status === "published") {
@@ -333,9 +352,7 @@ async function getRoom(url, key, challenge, userId) {
       "/rest/v1/quiz_challenge_attempts?select=id,user_id,score,total_questions,submitted_at,status,started_at&challenge_id=eq." +
       encodeURIComponent(challenge.id) + "&status=in.(submitted,expired)&order=score.desc,submitted_at.asc&limit=500") || [];
     const ids = [...new Set(attempts.map((item) => item.user_id))];
-    const profiles = ids.length ? await dbRequest(url, key,
-      "/rest/v1/profiles?select=id,full_name,avatar_url,department,study_level,level&id=in." + inFilter(ids)) : [];
-    const byId = new Map((profiles || []).map((profile) => [String(profile.id), profile]));
+    const byId = await getStudentProfiles(url, key, ids);
     // Score is primary; faster submission wins a score tie. If score and
     // completion timestamp are identical, participants share the same rank.
     const orderedAttempts = attempts.slice().sort((a, b) =>
