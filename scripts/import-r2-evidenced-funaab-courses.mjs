@@ -100,10 +100,6 @@ try{
   const d1DepartmentId=departmentKey?d1DeptMap.get(departmentKey)||null:null;
   const tursoDepartmentId=departmentKey?tursoDeptMap.get(departmentKey)||null:null;
   const departmentId=d1DepartmentId&&d1DepartmentId===tursoDepartmentId?d1DepartmentId:null;
-  const levelMatch=String(course.code).match(/([1-6])\d{2}$/);
-  const levelCode=levelMatch?String(Number(levelMatch[1])*100):null;
-  const levelId=levelCode?levelMap.get(levelCode)||null:null;
-  if(levelCode&&!levelId)throw new Error("Turso level "+levelCode+" is missing for "+course.code);
   const aliases=course.aliases||[];
   const metadata={
    review_status:"pending_review",
