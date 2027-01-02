@@ -131,7 +131,7 @@ test('legacy Admin app_settings requests map to canonical D1 setting_key and JSO
 
 test('D1 adapter parses PostgREST OR, ilike wildcards and order clauses correctly', async () => {
   const { adminD1 } = require('../api/admin-d1.js');
-  let statement = null;
+  const statements = [];
   const db = {
     prepare(sql) {
       const item = {
@@ -141,12 +141,12 @@ test('D1 adapter parses PostgREST OR, ilike wildcards and order clauses correctl
         all: async () => ({ results: [] }),
         first: async () => ({ total: 0 })
       };
-      statement = item;
+      statements.push(item);
       return item;
     }
   };
   await adminD1('/rest/v1/notifications?or=(title.ilike.*exam*,body.eq.ready)&order=created_at.desc&limit=20', { method: 'GET' }, db);
-  assert.match(statement.sql, /title LIKE \? OR body = \?/);
-  assert.match(statement.sql, /ORDER BY created_at DESC/);
-  assert.deepEqual(statement.values, ['%exam%', 'ready']);
+  assert.match(statements[0].sql, /title LIKE \? OR body = \?/);
+  assert.match(statements[0].sql, /ORDER BY created_at DESC/);
+  assert.deepEqual(statements[0].values, ['%exam%', 'ready']);
 });
