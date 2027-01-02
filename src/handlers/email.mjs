@@ -94,7 +94,7 @@ async function d1Fetch(cfg,path,init={}) {
     return[{phone:row.phone_number,whatsapp:meta.whatsapp||null,student_id:row.matriculation_number,department:department?.name||null,college:institution?.name||null}];
   }
   if(resource==="/d1/department_courses"&&method==="GET"){
-    const raw=params.get("id")||"",ids=raw.startsWith("in.(")?raw.slice(3,-1).split(",").map(decodeURIComponent):[];
+    const raw=params.get("id")||"",ids=raw.startsWith("in.(")?raw.slice(4,-1).split(",").map(decodeURIComponent):[];
     if(!ids.length)return[];
     const rows=await db.prepare("SELECT id,course_code,title FROM courses WHERE id IN ("+ids.map(()=>"?").join(",")+")").bind(...ids).all();
     return(rows.results||[]).map(row=>({id:row.id,course_code:row.course_code,course_title:row.title,level:null,semester:null}));
