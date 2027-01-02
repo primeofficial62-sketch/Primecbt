@@ -28,21 +28,14 @@ test("student Materials catalogue lists every PDF object in R2, including unregi
   assert.ok(!reader.includes("window.supabase.createClient"));
 });
 
-test("Materials landing page shows all R2 PDFs independently of course selection", async () => {
+test("Materials landing page keeps PDFs inside their verified course groups", async () => {
   const html = await read("materials.html");
   const learn = await read("learn.js");
-  const auth = learn.indexOf("user=session.user;learnResourcesAllowed=true;");
-  const pdfLoad = learn.indexOf("await loadGeneralPdfMaterials();", auth);
-  const courses = learn.indexOf("fetch('/api/academic-courses?scope=materials'", auth);
-  assert.ok(auth >= 0 && pdfLoad > auth && courses > pdfLoad);
-  assert.match(html, /id="learnGeneralPdfMaterials"/);
-  assert.match(html, /All available course PDFs/);
-  assert.match(html, /learn\.js\?v=20270102-level-course-pdf-groups-v7/);
-  assert.ok(learn.includes("async function loadCoursePdfMaterials()"));
-  assert.ok(learn.includes("learn-level-pdf-groups"));
-  assert.ok(learn.includes("Also references:"));
-  assert.ok(learn.includes("Other materials"));
-  assert.ok(learn.includes("section.hidden=true"));
-  assert.ok(learn.includes("courseMaterials=(result.data||[]).filter"));
+  assert.doesNotMatch(html, /learnGeneralPdfMaterials|All available course PDFs/);
+  assert.doesNotMatch(learn, /loadGeneralPdfMaterials|generalPdfMaterials/);
+  assert.match(learn, /async function loadCoursePdfMaterials\(\)/);
+  assert.match(learn, /courseMaterials=\(result\.data\|\|\[\]\)\.filter/);
+  assert.match(learn, /levelCourses=courses\.filter\(c=>courseLevels\(c\)\.includes\(n\)\)/);
+  assert.match(html, /learn\.js\?v=20270102-level-course-pdf-groups-v5/);
   assert.doesNotMatch(learn, /db\.from\(|db\.rpc\(/);
 });
