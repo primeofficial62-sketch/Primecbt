@@ -6,6 +6,7 @@ import { reserveAiUsage, settleAiUsageResponse } from "./ai-usage.mjs";
 // PDF files are passed directly to Gemini's document input; DOCX/PPTX text is
 // extracted from their ZIP/XML structure. No Node Buffer, pdf-parse or Vercel runtime.
 import JSZip from "jszip";
+import { createClient } from "@libsql/client/web";
 
 const MAX_FILE_BYTES = 14 * 1024 * 1024;
 const MAX_CHARS = 60000;
@@ -100,12 +101,19 @@ export async function readMaterialBytes(mat, env) {
   return { bytes: new Uint8Array(await response.arrayBuffer()), contentType: String(response.headers.get("content-type") || "") };
 }
 
-async function getD1Material(env,id) {
-  if(!env.DB||typeof env.DB.prepare!=="function")throw new HttpError(503,"Material metadata is temporarily unavailable.");
-  const row=await env.DB.prepare("SELECT m.id,m.title,m.storage_key,m.storage_provider,m.material_type,m.metadata_json,c.course_code AS course FROM materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.id=? AND m.status='published' LIMIT 1").bind(id).first();
-  if(!row||row.storage_provider!=="r2"||!row.storage_key)return null;
-  const metadata=parseJson(row.metadata_json)||{};
-  return {...row,topic:String(metadata.topic_title||metadata.topic||""),file_url:row.storage_key,metadata};
+async function getTursoMaterial(env,id) {
+  const url=String(env.TURSO_DATABASE_URL||""),authToken=String(env.TURSO_AUTH_TOKEN||"");
+  if(!url.startsWith("libsql://")||!authToken)throw new HttpError(503,"The academic materials database is temporarily unavailable.");
+  const client=createClient({url,authToken});
+  try {
+    const result=await client.execute({sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.status,c.course_code,c.title AS course_title,c.metadata_json FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.id=? AND m.storage_key LIKE 'course-materials/%' LIMIT 1",args:[id]});
+    const row=result.rows?.[0];
+    if(!row||row.status!=="mapped"||!row.storage_key)return null;
+    const key=String(row.storage_key);
+    if(!key.startsWith("course-materials/")||key.includes("..")||!/\.(pdf|pptx?|docx?|txt)$/i.test(key))return null;
+    const metadata=parseJson(row.metadata_json)||{};
+    return {id:String(row.id),title:String(row.title||"Course material"),storage_key:key,storage_provider:"r2",material_type:String(row.content_type||"application/pdf"),course:String(row.course_code||row.course_title||""),topic:String(metadata.topic_title||metadata.topic||""),metadata};
+  } finally { try { await client.close(); } catch {} }
 }
 function parseJson(value) {
   const clean = String(value || "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
@@ -386,7 +394,7 @@ export async function handleStudyTools(request, env) {
     if (action === "compare_documents") {
       const ids = Array.isArray(body.material_ids) ? [...new Set(body.material_ids.map(String))].slice(0,4) : [];
       if (ids.length < 2) throw new HttpError(400, "Select at least two course materials to compare.");
-      const records = await Promise.all(ids.map(id => getD1Material(env,id)));
+      const records = await Promise.all(ids.map(id => getTursoMaterial(env,id)));
       const materials = records;
       if (materials.some(m => !m)) throw new HttpError(404, "One or more selected materials could not be found.");
       const parts = [], textSections = [];
@@ -431,7 +439,7 @@ export async function handleStudyTools(request, env) {
 
     // Premium study tools are on-demand and have no daily student cap.
 
-    const mat = await getD1Material(env,materialId);
+    const mat = await getTursoMaterial(env,materialId);
     if (!mat) throw new HttpError(404, "Material not found.");
     const fileRef = String(mat.storage_key || "");
     const extension = (fileRef.match(/\.([^.]+)$/)?.[1] || "").toLowerCase();
