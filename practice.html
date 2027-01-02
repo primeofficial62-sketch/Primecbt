@@ -257,7 +257,8 @@ function applyLevelCourses() {
   else if (!courseScopeTouched) courseScope = 'all';
   else if (!['saved', 'all'].includes(courseScope)) courseScope = 'all';
 
-  const levelCourses = all.filter(c => courseLevel(c) === selectedLevelView);
+  // Never hide catalogue courses because level metadata is missing or differs from the selected level.
+  const levelCourses = all;
   const savedForLevel = levelCourses.filter(c => {
     const idMatch = savedCourseIds.has(String(c.id));
     const keys = [c.code, c.title].map(normalCourseKey).filter(Boolean);
@@ -266,11 +267,11 @@ function applyLevelCourses() {
   const hasSavedForLevel = savedForLevel.length > 0;
   // Keep the two tabs visible at every level whenever the student has saved
   // courses anywhere. An empty My Courses view must not hide Other Courses.
-  const visible = !selectedLevelView ? [] : (hasSaved && courseScope === 'saved' ? savedForLevel : levelCourses);
+  const visible = levelCourses;
   const groupedAll = groupByCode(levelCourses);
   const groupedSaved = groupByCode(savedForLevel);
   const tabs = $('courseScopeTabs');
-  tabs.hidden = !selectedLevelView || !hasSaved;
+  tabs.hidden = true; // The full catalogue is always shown; saved-course filters cannot hide courses.
   $('myCourseCount').textContent = String(groupedSaved.length);
   $('allCourseCount').textContent = String(groupedAll.length);
   tabs.querySelectorAll('[data-course-scope]').forEach(button => {
@@ -371,8 +372,8 @@ function render() {
     }
     $('courseScopeLabel').textContent = courseScope === 'saved' ? 'Your saved courses' : 'All available courses';
     $('courseTotalLabel').textContent = plural(courses.length, 'course');
-    $('courseHeading').textContent = selectedLevelView + ' Level Courses';
-    $('courseHeadingNote').textContent = 'Courses grouped under ' + selectedLevelView + ' Level';
+    $('courseHeading').textContent = 'All Courses';
+    $('courseHeadingNote').textContent = 'Full academic catalogue — courses remain visible without topics or questions';
     $('courses').hidden = false;
     const list = courses.filter(c => !q || [c.title, c.code, c.description, ...(c.members || []).map(m => m.title)].join(' ').toLowerCase().includes(q));
     $('courses').innerHTML = list.map(c => {
