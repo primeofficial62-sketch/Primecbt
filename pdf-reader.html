@@ -316,6 +316,19 @@
     /* ================= Helpers ================= */
     const storeGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
     const storeSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+    // Material metadata cache used by the reader's online-first and offline fallback paths.
+    // Keep this helper local to the current material key; never cache PDF bytes in localStorage.
+    function readCached() {
+      const key = cacheKey();
+      if (!key) return null;
+      const row = storeGet(key, null);
+      return row && typeof row === 'object' && !Array.isArray(row) ? row : null;
+    }
+    function cacheRow(row) {
+      const key = cacheKey();
+      if (!key || !row || typeof row !== 'object' || Array.isArray(row)) return;
+      storeSet(key, row);
+    }
     const idle = cb => ('requestIdleCallback' in window) ? requestIdleCallback(cb, { timeout: 2500 }) : setTimeout(cb, 400);
 
     let toastTimer;
