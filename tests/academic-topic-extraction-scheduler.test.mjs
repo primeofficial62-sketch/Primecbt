@@ -28,11 +28,16 @@ test("R2 topic extraction is scheduled, resumable and restricted to draft conten
   assert.match(extractor, /topic_evidence/);
   assert.match(extractor, /\\u0000-\\u001F\\u007F-\\u009F/);
   assert.match(extractor, /source_etag/);
+  assert.match(extractor, /UPDATE topic_subtopics SET title/);
+  assert.match(extractor, /would_clean_subtopics/);
+  assert.match(extractor, /cleanup_preview/);
   const runner = await read("scripts/extract-r2-draft-topics.mjs");
   assert.match(runner, /const apply = process\.env\.APPLY === "true"/);
   assert.match(runner, /GITHUB_EVENT_NAME/);
   assert.match(runner, /IMPORT_DRAFTS_APPROVED/);
   assert.match(runner, /topic-extraction-preview\.json/);
+  assert.match(runner, /cleanup_preview/);
+  assert.match(runner, /would_clean_subtopics/);
   assert.match(runner, /topic-extraction-import-report\.json/);
   assert.match(runner, /published_records: 0/);
 });

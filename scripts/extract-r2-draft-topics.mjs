@@ -39,7 +39,7 @@ try {
   console.log("LINKED_PENDING_REVIEW_PDFS:", eligible);
   console.log("MODE:", apply ? "APPLY_DRAFTS_TO_TURSO" : "DRY_RUN_NO_WRITES");
   let offset = 0, processed = 0, batches = 0;
-  const totals = { created_topics: 0, created_subtopics: 0, would_create_topics: 0, would_create_subtopics: 0, existing_skipped: 0, needs_ocr: 0, failed: [], preview: [] };
+  const totals = { created_topics: 0, created_subtopics: 0, would_create_topics: 0, would_create_subtopics: 0, cleaned_subtopics: 0, would_clean_subtopics: 0, existing_skipped: 0, needs_ocr: 0, failed: [], preview: [], cleanup_preview: [] };
   while (processed < Math.min(maxMaterials, eligible)) {
     const limit = Math.min(3, maxMaterials - processed);
     const result = await extractDraftTopics({ bucket, tursoUrl, tursoToken, offset, limit, dryRun: !apply });
@@ -51,6 +51,7 @@ try {
     }
     totals.failed.push(...(result.failed || []));
     totals.preview.push(...(result.preview || []));
+    totals.cleanup_preview.push(...(result.cleanup_preview || []));
     console.log("TOPIC_EXTRACTION_BATCH:", JSON.stringify({ offset, ...result }));
     if (result.done || !result.processed) break;
   }
@@ -63,6 +64,9 @@ try {
     linked_pending_review_pdfs_scanned: processed,
     inserted_topics: totals.created_topics,
     inserted_subtopics: totals.created_subtopics,
+    cleaned_subtopics: totals.cleaned_subtopics,
+    would_clean_subtopics: totals.would_clean_subtopics,
+    cleanup_preview: totals.cleanup_preview,
     would_create_topics: totals.would_create_topics,
     would_create_subtopics: totals.would_create_subtopics,
     existing_skipped: totals.existing_skipped,
