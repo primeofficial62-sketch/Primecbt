@@ -73,13 +73,37 @@ try {
 
   const finalTitle = (await page.locator("#pageTitle").textContent().catch(() => "") || "").trim();
   if (!finalTitle) throw new Error("Admin session did not restore a usable panel after reload.");
-  if (errors.length) throw new Error("Uncaught admin browser exceptions: " + errors.join(" | "));
 
-  lines.push("- Result: PASS");
-  lines.push("- Dedicated admin sign-in (" + loginMode + "), server session creation, admin panel rendering, and session persistence after reload passed.");
+  // Read-only section sweep: visit every top-level admin section in menu order.
+  // No Add/Edit/Delete/Publish/Payment buttons are activated by this test.
+  const sectionIds = await page.locator("[data-nav]").evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute("data-nav")).filter(Boolean))]);
+  const sectionResults = [];
+  for (const sectionId of sectionIds) {
+    const nav = page.locator('[data-nav="' + sectionId.replace(/"/g, '\\"') + '"]').first();
+    await nav.click({ force: true, timeout: 10000 });
+    await page.waitForFunction(id => document.querySelector("#pageTitle")?.textContent?.trim() === (document.querySelector('[data-nav="' + id + '"]')?.textContent || "").trim(), sectionId, { timeout: 12000 }).catch(() => {});
+    await page.waitForTimeout(900);
+    const result = await page.evaluate(() => {
+      const view = document.querySelector("#view");
+      const text = (view?.innerText || "").replace(/\\s+/g, " ").trim();
+      return { hasContent: Boolean(text), text: text.slice(0, 700) };
+    });
+    const missingAdapter = /no D1 adapter yet|database operation has no D1 adapter/i.test(result.text);
+    const explicitError = /Could not load|failed to load|temporarily unavailable|Something went wrong|Unable to load/i.test(result.text);
+    sectionResults.push({ id: sectionId, hasContent: result.hasContent, missingAdapter, explicitError, preview: result.text.slice(0, 180) });
+  }
+  await page.locator('[data-nav="dashboard"]').first().click({ force: true }).catch(() => {});
+  await page.waitForTimeout(500);
+  if (errors.length) throw new Error("Uncaught admin browser exceptions: " + errors.join(" | "));
+  const sectionFailures = sectionResults.filter(item => !item.hasContent || item.missingAdapter || item.explicitError);
+
+  lines.push("- Result: " + (sectionFailures.length ? "PARTIAL" : "PASS"));
+  lines.push("- Dedicated admin sign-in (" + loginMode + "), server session creation, panel rendering, and session persistence after reload passed.");
+  lines.push("- Read-only top-level section sweep: " + sectionResults.length + " sections visited; " + (sectionResults.length - sectionFailures.length) + " rendered without an obvious error; " + sectionFailures.length + " require review.");
+  for (const item of sectionFailures) lines.push("- Section issue [" + item.id + "]: " + (item.preview || "No content rendered."));
   lines.push("- Test scope is read-only: no student records, payments, subscriptions, entitlements, settings, or admin data were changed.");
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=passed\n");
-  console.log(JSON.stringify({ result: "PASS", panelLoaded: true, sessionReload: true, pageErrors: errors }));
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=" + (sectionFailures.length ? "partial" : "passed") + "\\n");
+  console.log(JSON.stringify({ result: sectionFailures.length ? "PARTIAL" : "PASS", panelLoaded: true, sessionReload: true, sectionsVisited: sectionResults.length, sectionFailures, pageErrors: errors }));
 } catch (error) {
   failure = String(error);
   if (/This account does not have active sub-admin access/i.test(failure)) {
