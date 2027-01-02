@@ -127,7 +127,9 @@ async function createOrResumeAttempt(env,challenge,userId){
 }
 async function loadAttemptQuestions(env,attempt,includeAnswers=false){
   const ids=Array.isArray(attempt.question_order)?attempt.question_order:[];
-  const rows=await loadQuestions(env,ids),byId=new Map(rows.map(row=>[String(row.id),row]));
+  const rows=await loadQuestions(env,ids);
+  if(rows.length!==ids.length)throw new HttpError(503,"The challenge question set is temporarily incomplete.");
+  const byId=new Map(rows.map(row=>[String(row.id),row]));
   return ids.map(id=>{
     const q=byId.get(String(id));if(!q)return null;
     const order=attempt.option_orders?.[id]||[0,1,2,3],options=order.map(index=>q.options[index]?.option_text||"");
@@ -139,7 +141,9 @@ async function loadAttemptQuestions(env,attempt,includeAnswers=false){
 }
 async function scoreAttempt(env,challenge,attempt,status="submitted"){
   if(attempt.status!=="started")return attempt;
-  const rows=await loadQuestions(env,attempt.question_order||[]),correct=new Map(rows.map(row=>[String(row.id),row.correct_index]));
+  const rows=await loadQuestions(env,attempt.question_order||[]);
+  if(rows.length!==(attempt.question_order||[]).length)throw new HttpError(503,"The challenge answer key is temporarily unavailable.");
+  const correct=new Map(rows.map(row=>[String(row.id),row.correct_index]));
   let score=0;Object.entries(attempt.answers||{}).forEach(([id,answer])=>{if(correct.get(String(id))===Number(answer))score++;});
   const submittedAt=nowIso();
   await run(env.DB,"UPDATE quiz_challenge_attempts SET status=?,score=?,submitted_at=?,updated_at=? WHERE id=? AND status='started'",[status,score,submittedAt,submittedAt,attempt.id]);
