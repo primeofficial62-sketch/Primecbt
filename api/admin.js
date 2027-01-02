@@ -4866,7 +4866,7 @@ const actions = {
     if (message.length > 1000) throw new HttpError(400, 'The maintenance message must be 1,000 characters or fewer.');
     if (!Array.isArray(b.p_emails) || b.p_emails.length > 100) throw new HttpError(400, 'Enter no more than 100 allowed email addresses.');
     const emails = [...new Set(b.p_emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean))];
-    if (emails.some(function (email) { return email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email); })) throw new HttpError(400, 'One or more allowed email addresses are invalid.');
+    if (emails.some(function (email) { return email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) throw new HttpError(400, 'One or more allowed email addresses are invalid.');
     const config = JSON.stringify({maintenance:b.p_enabled,message,allowed_emails:emails});
     await db.prepare("INSERT INTO admin_settings (key,value,updated_at) VALUES ('site_access_config',?,datetime('now')) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(config).run();
     return {ok:true,maintenance_mode:b.p_enabled};
