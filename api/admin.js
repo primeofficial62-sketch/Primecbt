@@ -4845,29 +4845,27 @@ const actions = {
 
   async maintenance_get(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/site_settings?id=eq.1&select=maintenance_mode,message,allowed_emails&limit=1')).data || [];
-    const row = rows[0];
-    if (!row) throw new HttpError(404, 'Maintenance settings were not found.');
-    return { ok: true, maintenance_mode: !!row.maintenance_mode, message: row.message || '', allowed_emails: Array.isArray(row.allowed_emails) ? row.allowed_emails : [] };
+    const db = req.workerEnv && req.workerEnv.DB;
+    if (!db || typeof db.prepare !== 'function') throw new HttpError(503, 'Cloudflare D1 is not available for maintenance settings.');
+    const row = await db.prepare("SELECT value FROM admin_settings WHERE key='site_access_config' LIMIT 1").first();
+    let config = {};
+    try { config = row && row.value ? (typeof row.value === 'string' ? JSON.parse(row.value) : row.value) : {}; } catch (_) {}
+    return { ok:true, maintenance_mode:config.maintenance===true, message:String(config.message||''), allowed_emails:Array.isArray(config.allowed_emails)?config.allowed_emails:[] };
   },
 
   async maintenance_set(req, res, b) {
     await requireAuth(req);
+    const db = req.workerEnv && req.workerEnv.DB;
+    if (!db || typeof db.prepare !== 'function') throw new HttpError(503, 'Cloudflare D1 is not available for maintenance settings.');
     if (typeof b.p_enabled !== 'boolean') throw new HttpError(400, 'Choose whether maintenance mode is on or off.');
     const message = String(b.p_message == null ? '' : b.p_message).trim();
     if (message.length > 1000) throw new HttpError(400, 'The maintenance message must be 1,000 characters or fewer.');
     if (!Array.isArray(b.p_emails) || b.p_emails.length > 100) throw new HttpError(400, 'Enter no more than 100 allowed email addresses.');
-    const emails = [...new Set(b.p_emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean))];
-    if (emails.some(function (email) { return email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) {
-      throw new HttpError(400, 'One or more allowed email addresses are invalid.');
-    }
-    const rows = (await sb('/rest/v1/site_settings?id=eq.1', {
-      method: 'PATCH',
-      headers: { Prefer: 'return=representation' },
-      body: { maintenance_mode: b.p_enabled, message: message || undefined, allowed_emails: emails }
-    })).data || [];
-    if (!rows.length) throw new HttpError(404, 'Maintenance settings were not updated.');
-    return { ok: true, maintenance_mode: !!rows[0].maintenance_mode };
+    const emails = [...new Set(b.p_emails.map(email => String(email||'').trim().toLowerCase()).filter(Boolean))];
+    if (emails.some(email => email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new HttpError(400,'One or more allowed email addresses are invalid.');
+    const config = JSON.stringify({maintenance:b.p_enabled,message,allowed_emails:emails});
+    await db.prepare("INSERT INTO admin_settings (key,value,updated_at) VALUES ('site_access_config',?,datetime('now')) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(config).run();
+    return {ok:true,maintenance_mode:b.p_enabled};
   },
 
 
