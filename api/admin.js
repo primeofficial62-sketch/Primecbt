@@ -275,7 +275,14 @@ async function sb(path, opts) {
     const tursoResult = await (await adminTursoModulePromise).handleAdminTurso(path, opts, workerEnv);
     if (tursoResult) return tursoResult;
   }
-  const d1Result = await adminD1(path, opts, workerEnv.DB);
+  let d1Result;
+  try {
+    d1Result = await adminD1(path, opts, workerEnv.DB);
+  } catch (error) {
+    const route = String(path || '').split('?')[0];
+    console.error('[admin-d1] request failed', route, String(error && error.message || error).slice(0, 300));
+    throw new HttpError(500, 'D1 admin adapter failed for ' + route + ': ' + String(error && error.message || error).slice(0, 180));
+  }
   if (d1Result) return d1Result;
   // D1 owns operational admin data. The new Supabase project is used only for
   // Auth identity and the explicitly payment-specific Paystack ledger tables.
