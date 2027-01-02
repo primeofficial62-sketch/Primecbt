@@ -51,9 +51,48 @@ try{
  const institutionId=String(d1Institution[0].id);
  const d1Courses=await d1Query("SELECT id,course_code,metadata_json FROM courses WHERE institution_id="+sqlValue(institutionId));
  const tursoCourses=await turso.execute({sql:"SELECT id,course_code,metadata_json FROM courses WHERE institution_id=?",args:[institutionId]});
- const manualReviewUnlinkedKeys=new Set([
- "course-materials/1796822928886-c9d4f3bd963c95525fb17616-QUESTIONS_AND_ANSWERS_TO_ASSIGNMENTS_1--3.pdf",
- "course-materials/1796823798788-28839576b28efc83a976e845-RECENT_CHM_221_PERIODICAL_ASSIGNMENT_I.pdf"
+ // Human-reviewed content matches. These remain pending_review; this only assigns their course.
+const manualCourseByStorageKey=new Map([
+ ["course-materials/1796821956929-2199735b3e22b1b1998b8674-English_Language_100_Likely_Objective_Questions_Boss_Man_Student_Voice.pdf","funaab_course_2e5d6709b95db893ee9ec64d"],
+ ["course-materials/1797790489329-fbd1578d665512a2d5a78407-Copy_of_Plant_Cell.pdf","funaab_course_857303f0d37ce170ad38056c"],
+ ["course-materials/1796824261634-778d7359558ec3a72cfdeb4a-anova.pdf","funaab_course_7cf01c698bca5ce3a315f721"],
+ ["course-materials/1797764322752-3aed5129ccddd1025b03c0f2-Copy_of_characteristics.pdf","funaab_course_857303f0d37ce170ad38056c"],
+ ["course-materials/1797790535864-754aa93f0e59319ffb12c276-Copy_of_THE_STEM.pdf","funaab_course_857303f0d37ce170ad38056c"],
+ ["course-materials/1796822606014-9333aebb4d73e8de4e74fb3c-FUNAAB_Zoo_Excursion_Report_Okwaranwa_Favour_Ebube-1.pdf","funaab_course_e2007242e7be81156f1734a2"],
+ ["course-materials/1796823798788-28839576b28efc83a976e845-RECENT_CHM_221_PERIODICAL_ASSIGNMENT_I.pdf","funaab_course_d75a21d3d5d33aabd56da136"],
+ ["course-materials/1797712105355-487b4ef2ed2da9a3260c8d99-COMPLETE_AGR_NOTE_BY_BOSS_MAN_THE_STUDENT_VOICE.pdf","funaab_course_28df91ecb27b37974167b9b4"],
+ ["course-materials/1796824384908-9ae524de27140cadab5da489-fill_in_the_gaps_answers.pdf","funaab_course_e2007242e7be81156f1734a2"],
+ ["course-materials/1796822928886-c9f3fbd963c95525fb17616-QUESTIONS_AND_ANSWERS_TO_ASSIGNMENTS_1--3.pdf","funaab_course_d75a21d3d5d33aabd56da136"],
+ ["course-materials/1797764456590-b22aeb5f8099843ed31c9092-Copy_of_Interrelationships_between_organisms.pdf","funaab_course_857303f0d37ce170ad38056c"],
+ ["course-materials/1797763922325-910d9f09a93b756cf87e6b6d-FUNAAB_Biodiversity_Report_Ige_Oluwasetemi_Isaac.pdf","funaab_course_e2007242e7be81156f1734a2"],
+ ["course-materials/1797235273824-7c5e385f8a3ed53de84528c3-BOSS_MAN_THE_STUDENT_VOICE_200_LEVEL_COURSE_OUTLINES_UPDATED_1.pdf","funaab_course_7cf01c698bca5ce3a315f721"],
+ ["course-materials/1796824096300-2c9aea9807f9dc7f7ab6ee4f-BUSINESS_ENVIRONMENT.pdf","funaab_course_cdb9c4b48666686b57cfe5c7"],
+ ["course-materials/1796819484579-3ce2b9478931338b9aec2159-SMART_1_GST111_GEN_DAVID_PDF.pdf","funaab_course_2e5d6709b95db893ee9ec64d"],
+ ["course-materials/1796822355423-d72bd739c7a24b0ed86d3aff-Presido_PHY_103_PHY_105_-_General_Physics_I_Past_Questions.pdf","funaab_course_0211268aec5facad21155dc6"],
+ ["course-materials/1797764389765-d2c2f827f3dfab5bc33c56c7-Copy_of_Morphology_and_Plant_Classification.pdf","funaab_course_857303f0d37ce170ad38056c"],
+ ["course-materials/1797878554290-0005b82d76737c79933897d7-STS_Past_Questions-1.pdf","funaab_course_7cf01c698bca5ce3a315f721"],
+ ["course-materials/1796823643032-51b9642c0504339768a28a4d-POWER_211.pdf","funaab_course_d75a21d3d5d33aabd56da136"]
+]);
+const manualEvidenceCodesByStorageKey=new Map([
+ ["course-materials/1796821956929-2199735b3e22b1b1998b8674-English_Language_100_Likely_Objective_Questions_Boss_Man_Student_Voice.pdf",["GST 111"]],
+ ["course-materials/1797790489329-fbd1578d665512a2d5a78407-Copy_of_Plant_Cell.pdf",["BIO 101"]],
+ ["course-materials/1796824261634-778d7359558ec3a72cfdeb4a-anova.pdf",["STS 201"]],
+ ["course-materials/1797764322752-3aed5129ccddd1025b03c0f2-Copy_of_characteristics.pdf",["BIO 101"]],
+ ["course-materials/1797790535864-754aa93f0e59319ffb12c276-Copy_of_THE_STEM.pdf",["BIO 101"]],
+ ["course-materials/1796822606014-9333aebb4d73e8de4e74fb3c-FUNAAB_Zoo_Excursion_Report_Okwaranwa_Favour_Ebube-1.pdf",["WMA 202"]],
+ ["course-materials/1796823798788-28839576b28efc83a976e845-RECENT_CHM_221_PERIODICAL_ASSIGNMENT_I.pdf",["CHM 221"]],
+ ["course-materials/1797712105355-487b4ef2ed2da9a3260c8d99-COMPLETE_AGR_NOTE_BY_BOSS_MAN_THE_STUDENT_VOICE.pdf",["AGR 201"]],
+ ["course-materials/1796824384908-9ae524de27140cadab5da489-fill_in_the_gaps_answers.pdf",["WMA 202"]],
+ ["course-materials/1796822928886-c9f3fbd963c95525fb17616-QUESTIONS_AND_ANSWERS_TO_ASSIGNMENTS_1--3.pdf",["CHM 221"]],
+ ["course-materials/1797764456590-b22aeb5f8099843ed31c9092-Copy_of_Interrelationships_between_organisms.pdf",["BIO 101"]],
+ ["course-materials/1797763922325-910d9f09a93b756cf87e6b6d-FUNAAB_Biodiversity_Report_Ige_Oluwasetemi_Isaac.pdf",["WMA 202"]],
+ ["course-materials/1797235273824-7c5e385f8a3ed53de84528c3-BOSS_MAN_THE_STUDENT_VOICE_200_LEVEL_COURSE_OUTLINES_UPDATED_1.pdf",["STS 201","FWM 201","COS 201","ENT 211","FIS 201","AGR 201","ANS 201"]],
+ ["course-materials/1796824096300-2c9aea9807f9dc7f7ab6ee4f-BUSINESS_ENVIRONMENT.pdf",["BUA 201"]],
+ ["course-materials/1796819484579-3ce2b9478931338b9aec2159-SMART_1_GST111_GEN_DAVID_PDF.pdf",["GST 111"]],
+ ["course-materials/1796822355423-d72bd739c7a24b0ed86d3aff-Presido_PHY_103_PHY_105_-_General_Physics_I_Past_Questions.pdf",["PHY 103","PHY 105"]],
+ ["course-materials/1797764389765-d2c2f827f3dfab5bc33c56c7-Copy_of_Morphology_and_Plant_Classification.pdf",["BIO 101"]],
+ ["course-materials/1797878554290-0005b82d76737c79933897d7-STS_Past_Questions-1.pdf",["STS 201"]],
+ ["course-materials/1796823643032-51b9642c0504339768a28a4d-POWER_211.pdf",["CHM 221"]]
 ]);
 const courseByCode=new Map();
  const addCourseCode=(value,course)=>{
@@ -102,16 +141,22 @@ const courseByCode=new Map();
    for(const course of courseByCode.get(norm(candidate.code))||[])matchesById.set(course.id,course);
   }
   const matches=[...matchesById.values()];
-  if(!evidenceCodes.length||!matches.length){unmatched++;continue;}
+  const manualCourseId=manualCourseByStorageKey.get(String(doc.r2_key));
+  const manualCourseRow=manualCourseId?d1Courses.find(course=>String(course.id)===manualCourseId):null;
+  if(manualCourseId&&!manualCourseRow)throw new Error("Manual course target is absent from the live D1 catalogue: "+manualCourseId);
+  if((!evidenceCodes.length||!matches.length)&&!manualCourseRow){unmatched++;continue;}
   const unresolvedBodyCodes=evidenceCandidates.filter(candidate=>
    !(courseByCode.get(norm(candidate.code))||[]).length&&Number(candidate.body_occurrences||0)>0
   );
   const unresolvedFilenameAssignment=evidenceCandidates.some(candidate=>
    candidate.filename_match&&!(courseByCode.get(norm(candidate.code))||[]).length&&/PERIODICAL|ASSIGNMENT/i.test(String(doc.filename||""))
   );
-  const chosen=matches.length===1&&!unresolvedBodyCodes.length&&!unresolvedFilenameAssignment?matches[0]:null;
+  const chosen=manualCourseRow
+   ?{id:String(manualCourseRow.id),code:String(manualCourseRow.course_code)}
+   :(matches.length===1&&!unresolvedBodyCodes.length&&!unresolvedFilenameAssignment?matches[0]:null);
   if(!chosen)ambiguous++;
   const key=String(doc.r2_key);
+  if(manualCourseRow)console.log("MANUAL_CONTENT_COURSE_LINK:",key,"=>",chosen.code);
   const d1Rows=await d1Query("SELECT id,course_id,status,source_etag FROM material_registry WHERE storage_key="+sqlValue(key)+" LIMIT 1");
   const tursoRows=await turso.execute({sql:"SELECT id,course_id,status,source_etag FROM course_materials WHERE storage_key=? LIMIT 1",args:[key]});
   const d1Row=d1Rows[0]||null;
@@ -140,7 +185,7 @@ const courseByCode=new Map();
   }
   if(d1Row.course_id&&chosen&&String(d1Row.course_id)!==chosen.id)throw new Error("D1 material already links to a different course: "+key);
   if(tursoRow.course_id&&chosen&&String(tursoRow.course_id)!==chosen.id)throw new Error("Turso material already links to a different course: "+key);
-  const evidenceJson=JSON.stringify(evidenceCodes);
+  const evidenceJson=JSON.stringify(manualEvidenceCodesByStorageKey.get(key)||evidenceCodes);
   const d1Sql="UPDATE material_registry SET course_code_candidates_json="+sqlValue(evidenceJson)+
    (chosen?",course_id="+sqlValue(chosen.id):"")+
    ",updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id="+sqlValue(d1Row.id)+" AND status='pending_review'";
