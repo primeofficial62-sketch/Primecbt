@@ -57,7 +57,7 @@ function setting(name, fallback) {
   const value = env[name] !== undefined ? env[name] : process.env[name];
   return value === undefined || value === null || value === '' ? fallback : value;
 }
-const supabaseUrl = function () { return String(setting('SUPABASE_URL', setting('NEXT_PUBLIC_SUPABASE_URL', ''))).replace(/\/$/, ''); };
+const supabaseUrl = function () { return 'https://ndwoatgzmrsvedvgbrpe.supabase.co'; };
 const serviceKey = function () { return String(setting('SUPABASE_SECRET_KEY', setting('SUPABASE_SERVICE_ROLE_KEY', ''))); };
 const adminSecret = function () { return String(setting('ADMIN_SESSION_SECRET', '')); };
 const storageBucket = function () { return String(setting('STORAGE_BUCKET', 'materials')); };
