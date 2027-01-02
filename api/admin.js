@@ -5386,6 +5386,14 @@ const actions = {
     const r = await sb('/rest/v1/' + b.table + qs, { headers: { Prefer: 'count=exact' } });
     const total = parseInt((r.res.headers.get('content-range') || '').split('/')[1], 10) || 0;
     const rows = r.data || [];
+    if (b.table === 'materials') rows.forEach(function (row) {
+      if (!row.file_url && row.storage_key) {
+        const readSig = crypto.createHmac('sha256', adminSecret()).update('read|' + String(row.storage_key)).digest('hex');
+        const origin = String(req.headers.origin || 'https://prime-cbt.name.ng').replace(/\\/$/, '');
+        row.file_url = origin + '/api/material-pdf/' + encodeURIComponent(row.storage_key) + '?s=' + readSig;
+      }
+      if (!Array.isArray(row.duplicate_candidates)) row.duplicate_candidates = [];
+    });
     if (b.table === 'api_keys') rows.forEach(function (row) { row.key = '••••••••' + String(row.key || '').slice(-4); });
     return { rows: rows, total: total };
   },
