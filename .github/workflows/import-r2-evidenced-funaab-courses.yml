@@ -1,37 +1,15 @@
-name: PRIME CBT Evidence-backed FUNAAB Course Import
+name: PRIME CBT Course Import — Disabled
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - scripts/import-r2-evidenced-funaab-courses.mjs
-      - .github/workflows/import-r2-evidenced-funaab-courses.yml
 
 permissions:
   contents: read
 
-concurrency:
-  group: primecbt-funaab-course-catalogue-import
-  cancel-in-progress: false
-
 jobs:
-  import:
+  disabled:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Import verified course identities into D1 and Turso as inactive pending review
-        env:
-          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          PRIME_CBT_D1_ID: 05d9fd38-018b-49a8-b58c-4667b656ad29
-          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
-        run: node scripts/import-r2-evidenced-funaab-courses.mjs
+      - name: Confirm imports are disabled
+        run: |
+          echo "::notice::Course imports are disabled by owner instruction. This workflow performs no database writes."
