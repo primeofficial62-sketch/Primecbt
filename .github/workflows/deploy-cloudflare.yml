@@ -1,5 +1,5 @@
 name: Deploy PRIME CBT Worker
-# Safe retry trigger: deployment audits are read-only; no database migrations or record changes.
+# Production deployment applies only reviewed, additive D1 migrations before Worker rollout.
 
 on:
   push:
@@ -77,6 +77,14 @@ jobs:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
         run: node scripts/audit-academic-data.mjs
+
+      - name: Apply reviewed additive D1 operational migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
+        run: |
+          set -euo pipefail
+          npx wrangler d1 migrations apply primecbt --remote --yes
 
       - name: Read-only live D1 schema and migration inventory
         env:
