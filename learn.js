@@ -292,7 +292,8 @@ async function loadGeneralPdfMaterials(){
    head.append(title,open);card.append(head);
    const status=document.createElement('small');
    const linked=String(m.course||'').trim();
-   status.textContent=(linked?'Course: '+linked:'Not linked to a course yet')+(m.review_status==='pending_review'?' · pending academic review':'');
+   const review=m.review_status==='pending_review'?' · pending academic review':m.review_status==='duplicate'?' · duplicate R2 copy':m.review_status==='unregistered'?' · metadata not registered yet':'';
+   status.textContent=(linked?'Course: '+linked:'Not linked to a course yet')+review;
    status.style.cssText='display:block;margin-top:8px;color:var(--muted);font-size:11px';
    card.append(status);box.append(card);
   });
@@ -603,6 +604,8 @@ async function init(){
   session=x.data?.session||null;
   if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}
   user=session.user;learnResourcesAllowed=true;
+  // Load every available course-learning PDF from R2 independently of course lookup.
+  await loadGeneralPdfMaterials();
   // Keep the level selector immediate; course-specific PDFs load only after a course is opened.
   // Premium lesson tools remain hidden until their entitlement API is migrated to D1.
   $('learnSummaryToolPanel').hidden=true;$('learnFlashcardToolPanel').hidden=true;
