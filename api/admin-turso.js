@@ -145,10 +145,10 @@ async function writeCourse(db, method, params, body) {
   fail(405, 'Unsupported course operation.');
 }
 async function writeQuestion(db, method, params, body) {
-  const id = String(params.get('id') || '').replace(/^eq\./, '') || String(body.id || '');
+  const id = String(params.get('id') || '').replace(/^eq\\./, '') || String(body.id || '');
   if (method === 'DELETE') {
     if (!id) fail(400, 'A question ID is required.');
-    await db.execute({ sql:'DELETE FROM questions WHERE id=?',args:[id] });
+    await db.execute({ sql:'DELETE FROM questions WHERE id=?', args:[id] });
     return response([],0);
   }
   if (method === 'POST') {
@@ -164,9 +164,12 @@ async function writeQuestion(db, method, params, body) {
       db.prepare('INSERT INTO questions (id,course_id,question_text,correct_answer,explanation,status,metadata_json) VALUES (?,?,?,?,?,?,?)')
         .bind(newId,courseId,question,optionKey(correctIndex),body.explanation || null,body.status || 'published',JSON.stringify(meta))
     ];
-    options.forEach((value,index)=>statements.push(db.prepare('INSERT INTO question_options (id,question_id,option_key,option_text,sort_order) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),newId,optionKey(index),String(value),index)));
+    options.forEach((value,index)=>{
+      const label = value && typeof value === 'object' ? (value.text || value.option_text || '') : value;
+      statements.push(db.prepare('INSERT INTO question_options (id,question_id,option_key,option_text,sort_order) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),newId,optionKey(index),String(label),index));
+    });
     await db.batch(statements,'write');
-    return response([{id:newId,course_id:courseId,question,options,correct_index:correctIndex,explanation:body.explanation || ''}],1,201);
+    return response([{id:newId,course_id:courseId,question,options:options.map(value=>String(value && typeof value==='object'?(value.text||value.option_text||''):value)),correct_index:correctIndex,explanation:body.explanation || ''}],1,201);
   }
   if (method === 'PATCH') {
     if (!id) fail(400, 'A question ID is required.');
@@ -179,19 +182,33 @@ async function writeQuestion(db, method, params, body) {
       const existing=await db.execute({sql:'SELECT metadata_json FROM questions WHERE id=?',args:[id]});
       const meta=parseJson(existing.rows?.[0]?.metadata_json,{});
       for (const key of ['image_url','svg','hint','ai_generated','source_quote']) if (body[key] !== undefined) meta[key]=body[key];
-      sets.push('metadata_json = ?');args.push(JSON.stringify(meta));
+      sets.push('metadata_json = ?'); args.push(JSON.stringify(meta));
     }
+    const statements=[];
     if (body.options !== undefined || body.correct_index !== undefined) {
-      const existing=await db.execute({sql:'SELECT option_key,option_text,sort_order FROM question_options WHERE question_id=? ORDER BY sort_order',args:[id]});
-      const oldOptions=existing.rows||[];
+      const [existingOptions, existingQuestion] = await Promise.all([
+        db.execute({sql:'SELECT option_key,option_text,sort_order FROM question_options WHERE question_id=? ORDER BY sort_order',args:[id]}),
+        db.execute({sql:'SELECT correct_answer FROM questions WHERE id=?',args:[id]})
+      ]);
+      const oldOptions=existingOptions.rows||[];
       const options=Array.isArray(body.options)?body.options:oldOptions.map(row=>row.option_text);
-      const correctIndex=body.correct_index==null?Math.max(0,oldOptions.findIndex(row=>String(row.option_key)===String((await db.execute({sql:'SELECT correct_answer FROM questions WHERE id=?',args:[id]})).rows?.[0]?.correct_answer))):Math.max(0,Math.min(options.length-1,Number(body.correct_index)||0));
-      sets.push('correct_answer = ?');args.push(optionKey(correctIndex));
-      const statements=[db.prepare('DELETE FROM question_options WHERE question_id=?').bind(id)];
-      options.forEach((value,index)=>statements.push(db.prepare('INSERT INTO question_options (id,question_id,option_key,option_text,sort_order) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),id,optionKey(index),String(value),index)));
-      await db.batch(statements,'write');
+      if (options.length < 2 || options.length > 6) fail(400, 'A question must have between two and six answer options.');
+      const oldCorrect=String(existingQuestion.rows?.[0]?.correct_answer||'A');
+      const priorIndex=Math.max(0,oldOptions.findIndex(row=>String(row.option_key)===oldCorrect));
+      const correctIndex=body.correct_index==null?priorIndex:Math.max(0,Math.min(options.length-1,Number(body.correct_index)||0));
+      sets.push('correct_answer = ?'); args.push(optionKey(correctIndex));
+      statements.push(db.prepare('DELETE FROM question_options WHERE question_id=?').bind(id));
+      options.forEach((value,index)=>{
+        const label=value&&typeof value==='object'?(value.text||value.option_text||''):value;
+        statements.push(db.prepare('INSERT INTO question_options (id,question_id,option_key,option_text,sort_order) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),id,optionKey(index),String(label),index));
+      });
     }
-    if (sets.length) { sets.push("updated_at = datetime('now')");args.push(id);await db.execute({sql:'UPDATE questions SET '+sets.join(',')+' WHERE id=?',args}); }
+    if (sets.length) {
+      sets.push("updated_at = datetime('now')");
+      args.push(id);
+      statements.push(db.prepare('UPDATE questions SET '+sets.join(',')+' WHERE id=?').bind(...args));
+    }
+    if (statements.length) await db.batch(statements,'write');
     return response([],0);
   }
   fail(405, 'Unsupported question operation.');
