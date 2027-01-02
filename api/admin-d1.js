@@ -241,6 +241,18 @@ function normalizeRow(table, row) {
     normalized.course_code = normalized.code;
     delete normalized.code;
   }
+  const jsonAliases = {
+    quiz_challenge_attempts: { question_order: 'question_order_json', option_orders: 'option_orders_json', answers: 'answers_json' },
+    staff_role_applications: { requested_course_ids: 'requested_course_ids_json', requested_course_names: 'requested_course_names_json' },
+    connect_campus_posts: { application_steps: 'application_steps_json', content_tags: 'content_tags_json' }
+  }[table] || {};
+  for (const [alias, column] of Object.entries(jsonAliases)) {
+    if (Object.prototype.hasOwnProperty.call(normalized, alias)) {
+      if (Object.prototype.hasOwnProperty.call(normalized, column)) fail('Supply either ' + alias + ' or ' + column + ', not both.');
+      normalized[column] = normalized[alias];
+      delete normalized[alias];
+    }
+  }
   for (const key of (JSON_COLUMNS[table] || [])) if (Object.prototype.hasOwnProperty.call(normalized, key) && typeof normalized[key] === 'string') { try { JSON.parse(normalized[key]); } catch { normalized[key] = JSON.stringify(normalized[key]); } }
   const keys = Object.keys(normalized);
   if (!keys.length || keys.some(k => !allowed.includes(k))) fail('Unsupported D1 write column.');
@@ -251,6 +263,11 @@ function decodeRows(table, data) {
   return (data || []).map(row => {
     const out = { ...row };
     for (const key of jsonColumns) if (typeof out[key] === 'string') { try { out[key] = JSON.parse(out[key]); } catch { /* preserve malformed legacy values for diagnosis */ } }
+    if (table === 'quiz_challenge_attempts') {
+      out.question_order = out.question_order_json || [];
+      out.option_orders = out.option_orders_json || {};
+      out.answers = out.answers_json || {};
+    }
     if (table === 'courses' && out.course_code != null) out.code = out.course_code;
     if (table === 'app_settings') {
       if (out.setting_key != null) out.id = out.setting_key;

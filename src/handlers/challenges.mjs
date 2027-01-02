@@ -118,10 +118,10 @@ function challengeDeadline(challenge) {
   return Date.parse(challenge.starts_at) + Number(challenge.duration_minutes) * 60000;
 }
 async function challengeVisibilityAllows(url, key, user) {
-  const rows = await dbRequest(url, key, "/rest/v1/admin_settings?select=key,value&key=in.(quiz_challenge_visibility_mode,quiz_challenge_test_emails)");
+  const rows = await dbRequest(url, key, "/rest/v1/admin_settings?select=key,value&key=in.(quiz_challenge_visibility_mode,premium_preview_emails)");
   const settings = Object.fromEntries((rows || []).map((row) => [row.key, row.value]));
-  const mode = settings.quiz_challenge_visibility_mode === "test" ? "test" : "live";
-  const testEmails = Array.isArray(settings.quiz_challenge_test_emails) ? settings.quiz_challenge_test_emails : [];
+  const mode = settings.quiz_challenge_visibility_mode === "live" ? "live" : "test";
+  const testEmails = Array.isArray(settings.premium_preview_emails) ? settings.premium_preview_emails : [];
   const email = String(user?.email || "").trim().toLowerCase();
   return mode === "live" || (email && testEmails.some((allowed) => String(allowed || "").trim().toLowerCase() === email));
 }
