@@ -1375,7 +1375,7 @@ test('PRIME AI supports friendly general and personal conversations across Tutor
 test('staff applications have role-filtered bulk approval, main-admin-only checks and a pending dashboard alert', () => {
   assert.match(admin, /staff_application_bulk_approve/);
   assert.match(admin, /requireMain\(actor\)/);
-  assert.match(admin, /p_assigned_course_ids: courseIds/);
+  assert.match(admin, /assigned_course_ids:courseIds/);\n  assert.match(admin, /actions\\.staff_application_review/);
   assert.match(admin, /lecturer: counts\[0\]/);
   assert.match(adminHtml, /id="bulkStaffRole"/);
   assert.match(adminHtml, /Approve All Pending/);
