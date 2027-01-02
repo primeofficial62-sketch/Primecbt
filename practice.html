@@ -391,7 +391,7 @@ function render() {
     if (!selectedLevelView) {
       const levels = [100,200,300,400,500,600];
       $('levelGrid').innerHTML = levels.map(level => {
-        const count = groupByCode(catalogueCourses.filter(c => courseLevel(c) === level)).length;
+        const count = groupByCode(catalogueCourses.filter(c => courseLevels(c).includes(level))).length;
         return '<button type="button" class="level-card learn-choice-card" data-level="' + level + '"><span class="learn-choice-icon" aria-hidden="true">' + BOOK + '</span><span class="learn-choice-copy"><strong>' + level + ' Level</strong><small>' + plural(count, 'course') + '</small></span></button>';
       }).join('');
       $('courseHeading').textContent = 'Select a level first';
