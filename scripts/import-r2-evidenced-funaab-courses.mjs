@@ -1,3 +1,4 @@
+throw new Error("Course imports are disabled. PRIME CBT is in verification-only mode; do not write to D1 or Turso.");
 import { createClient } from "@libsql/client";
 import { createHash } from "node:crypto";
 
