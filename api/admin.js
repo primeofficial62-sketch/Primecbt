@@ -4857,8 +4857,11 @@ const actions = {
   async maintenance_get(req) {
     await requireAuth(req);
     const rows = (await sb('/rest/v1/site_settings?select=id,maintenance_mode,message,allowed_emails,updated_at&limit=1')).data || [];
-    const row = rows[0];
-    if (!row) throw new HttpError(404, 'Maintenance settings were not found.');
+    let row = rows[0];
+    if (!row) {
+      const created = await sb('/rest/v1/site_settings?on_conflict=id', { method:'POST', headers:{Prefer:'resolution=merge-duplicates,return=representation'}, body:{id:1,maintenance_mode:0,message:'',allowed_emails:[],updated_at:new Date().toISOString()} });
+      row = (created.data || [])[0] || { maintenance_mode:0, message:'', allowed_emails:[] };
+    }
     return { ok: true, maintenance_mode: !!row.maintenance_mode, message: row.message || '', allowed_emails: Array.isArray(row.allowed_emails) ? row.allowed_emails : [] };
   },
 
