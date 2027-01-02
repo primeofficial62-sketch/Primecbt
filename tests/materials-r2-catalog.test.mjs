@@ -19,7 +19,7 @@ test("student Materials catalogue lists every PDF object in R2, including unregi
   assert.ok(handler.includes("TURSO_DATABASE_URL"));
   assert.ok(handler.includes('row?.id||("r2-"+crypto.createHash("sha256")'));
   assert.ok(handler.includes("displayTitle(key)"));
-  assert.match(handler, /titleOnlyPast/);
+  assert.doesNotMatch(handler, /titleOnlyPast/);
   assert.ok(handler.includes('materials.find(item=>item.id===requestedId)'));
   const reader = await read("pdf-reader.html");
   assert.ok(reader.includes("fetch('/api/materials?id='"));
