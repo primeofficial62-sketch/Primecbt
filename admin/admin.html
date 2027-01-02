@@ -6577,7 +6577,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var again = function () { renderUniversities(institution && institution.id, facultyId); };
     var find = function (rows, id) { return rows.find(function (x) { return String(x.id) === String(id); }); };
     function directorySlug(value, id) {
-      var base = String(value || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'record';
+      var base = String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'record';
       return base + '-' + String(id).replace(/[^a-z0-9]/gi, '').slice(0, 8).toLowerCase();
     }
     function prepareDirectoryRow(data, existing) {
