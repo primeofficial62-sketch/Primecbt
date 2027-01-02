@@ -19,9 +19,29 @@ async function authenticate(request, env) {
   if(!response.ok||!user?.id)throw new HttpError(401,"Your session could not be verified. Please sign in again.");
   return user;
 }
-const safeCourseMaterialKey=value=>/^course-materials\/[A-Za-z0-9_-]+\.pdf$/i.test(String(value||""));
-const titleOnlyPast=title=>/past[\s_-]*questions?/i.test(String(title||""));
+const safeCourseMaterialKey=value=>{
+  const key=String(value||"");
+  if(!key.startsWith("course-materials/")||!key.toLowerCase().endsWith(".pdf"))return false;
+  const parts=key.split("/");
+  return parts.length>=2&&parts.slice(1).every(part=>part&&part!=="."&&part!==".."&&/^[A-Za-z0-9 _().+-]+$/.test(part));
+};
 const signRead=(secret,key)=>crypto.createHmac("sha256",secret).update("read|"+key).digest("hex");
+const displayTitle=key=>String(key.split("/").pop()||"PDF learning resource").replace(/\.pdf$/i,"").replace(/[_-]+/g," ").replace(/\s+/g," ").trim().slice(0,180)||"PDF learning resource";
+async function listCoursePdfs(bucket){
+  if(typeof bucket.list!=="function")throw new HttpError(503,"PDF inventory is temporarily unavailable.");
+  const objects=[];let cursor;
+  for(let page=0;page<50;page++){
+    const result=await bucket.list({prefix:"course-materials/",limit:1000,...(cursor?{cursor}:{})});
+    for(const object of result.objects||[]){
+      const key=String(object.key||"");
+      if(safeCourseMaterialKey(key))objects.push(object);
+    }
+    if(!result.truncated)return objects;
+    if(!result.cursor)throw new HttpError(503,"PDF inventory pagination is incomplete.");
+    cursor=result.cursor;
+  }
+  throw new HttpError(503,"PDF inventory exceeds the safe catalogue scan limit.");
+}
 
 export async function handleMaterialsCatalog(request,env){
   let client;
@@ -37,38 +57,28 @@ export async function handleMaterialsCatalog(request,env){
     client=createClient({url:databaseUrl,authToken});
     const requestedId=String(new URL(request.url).searchParams.get("id")||"").trim();
     if(requestedId&&!/^[A-Za-z0-9_-]{8,100}$/.test(requestedId))throw new HttpError(400,"Invalid material ID.");
-    const result=await client.execute({
-      sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.course_code_candidates_json,m.created_at,m.course_id,m.status,c.course_code,c.title AS course_title FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.status IN ('mapped','pending_review') "+(requestedId?"AND m.id=? ":"")+"ORDER BY CASE WHEN m.status='mapped' THEN 0 ELSE 1 END,COALESCE(c.course_code,''),m.title COLLATE NOCASE,m.id LIMIT 1000",
-      args:requestedId?[requestedId]:[]
-    });
-    const rows=result.rows.filter(row=>safeCourseMaterialKey(row.storage_key)&&!titleOnlyPast(row.title));
-    const available=[];
-    for(let offset=0;offset<rows.length;offset+=12){
-      const batch=await Promise.all(rows.slice(offset,offset+12).map(async row=>{
-        const key=String(row.storage_key);
-        try {
-          const object=await bucket.head(key);
-          return object?{row,key,object}:null;
-        } catch(error) {
-          // One transient/missing R2 object must not fail the entire student catalogue.
-          console.warn("PRIME R2 material head check failed:",key,error?.message||String(error));
-          return null;
-        }
-      }));
-      available.push(...batch.filter(Boolean));
-    }
+    const [registryResult,objects]=await Promise.all([
+      client.execute({
+        sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.course_code_candidates_json,m.created_at,m.course_id,m.status,c.course_code,c.title AS course_title FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.storage_key LIKE 'course-materials/%' ORDER BY CASE WHEN m.status='mapped' THEN 0 WHEN m.status='pending_review' THEN 1 ELSE 2 END,COALESCE(c.course_code,''),m.title COLLATE NOCASE,m.id LIMIT 5000",
+        args:[]
+      }),
+      listCoursePdfs(bucket)
+    ]);
+    const metadataByKey=new Map(registryResult.rows.map(row=>[String(row.storage_key),row]));
+    const available=objects.map(object=>({key:String(object.key),object,row:metadataByKey.get(String(object.key))||null}));
     const materials=available.map(({row,key,object})=>{
-      let candidates=[];try{const parsed=JSON.parse(row.course_code_candidates_json||"[]");if(Array.isArray(parsed))candidates=parsed.filter(v=>typeof v==="string").slice(0,12);}catch(_){}
+      let candidates=[];try{const parsed=JSON.parse(row?.course_code_candidates_json||"[]");if(Array.isArray(parsed))candidates=parsed.filter(v=>typeof v==="string").slice(0,12);}catch(_){}
+      const id=String(row?.id||("r2-"+crypto.createHash("sha256").update(key).digest("hex").slice(0,32)));
       return {
-        id:String(row.id),title:String(row.title||"PDF learning resource").replace(/\s+/g," ").trim().slice(0,180),
+        id,title:String(row?.title||displayTitle(key)).replace(/\s+/g," ").trim().slice(0,180),
         file_url:"/api/material-pdf/"+encodeURIComponent(key)+"?s="+signRead(secret,key),
-        file_type:String(row.content_type||"application/pdf"),size_bytes:Number(object.size??row.file_size_bytes??0),
-        course_code_candidates:candidates,created_at:row.created_at||null,
-        course:String(row.course_code||""),course_id:String(row.course_id||""),course_title:String(row.course_title||""),
-        review_status:String(row.status||"pending_review")
+        file_type:String(row?.content_type||object.httpMetadata?.contentType||"application/pdf"),size_bytes:Number(object.size??row?.file_size_bytes??0),
+        course_code_candidates:candidates,created_at:row?.created_at||object.uploaded||null,
+        course:String(row?.course_code||""),course_id:String(row?.course_id||""),course_title:String(row?.course_title||""),
+        review_status:String(row?.status||(row?"pending_review":"unregistered"))
       };
-    });
-    if(requestedId){if(!materials.length)throw new HttpError(404,"This PDF is not available in the student catalogue.");return json({ok:true,material:materials[0]});}
+    }).sort((a,b)=>String(a.course||"").localeCompare(String(b.course||""))||String(a.title||"").localeCompare(String(b.title||""),undefined,{numeric:true,sensitivity:"base"}));
+    if(requestedId){const material=materials.find(item=>item.id===requestedId);if(!material)throw new HttpError(404,"This PDF is not available in the student catalogue.");return json({ok:true,material});}
     return json({ok:true,count:materials.length,materials});
   }catch(error){
     const status=error instanceof HttpError?error.status:500;
