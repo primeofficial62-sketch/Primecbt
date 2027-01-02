@@ -41,5 +41,7 @@ test("Materials page uses shared Auth and loads the D1/Turso course and PDF cata
   assert.ok(learn.includes("fetch('/api/academic-courses?scope=materials'"));
   assert.ok(learn.includes("Open PDF"));
   assert.ok(learn.includes("loadGeneralPdfMaterials"));
+  assert.ok(learn.includes("duplicate R2 copy"));
+  assert.ok(learn.includes("metadata not registered yet"));
   assert.doesNotMatch(learn, /db\.from\(|db\.rpc\(/);
 });
