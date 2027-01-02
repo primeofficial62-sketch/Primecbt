@@ -26,7 +26,7 @@ Deno.serve(async(req)=>{
    const v=await response.json().catch(()=>({})),x=v?.data;
    if(!response.ok||!v.status||!x)throw new Error("paystack_verification_unavailable");
    if(x.reference!==ref||x.status!=="success")eventError="verified_transaction_mismatch";
-   else {const {data:fin,error}=await admin.rpc("finalize_pro_payment",{p_reference:ref,p_amount_kobo:x.amount,p_currency:x.currency,p_channel:x.channel,p_gateway_response:x.gateway_response,p_raw:{verify:x,gateway_environment:mode}});if(error)throw error;if(!fin?.ok)eventError=String(fin?.reason||"payment_not_finalized");else await sendProPaymentReceipt(admin,ref,Deno.env.toObject());}
+   else {const {data:fin,error}=await admin.rpc("finalize_pro_payment",{p_reference:ref,p_amount_kobo:x.amount,p_currency:x.currency,p_channel:x.channel,p_gateway_response:x.gateway_response,p_raw:{verify:x,gateway_environment:mode}});if(error)throw error;if(!fin?.ok)eventError=String(fin?.reason||"payment_not_finalized");else await sendProPaymentReceipt(admin, ref,Deno.env.toObject());}
   }else if(evt.event==="refund.processed"&&ref){const {error}=await admin.rpc("record_pro_refund",{p_reference:ref,p_refund_id:String(d.id??d.refund_reference??eventId),p_amount_kobo:d.amount??0,p_raw:d});if(error)throw error;}
  }catch(e){await admin.from("payment_webhook_events").update({error:String((e as Error).message||e).slice(0,300)}).eq("id",eventId);return new Response("processing failed; retry",{status:500});}
  await admin.from("payment_webhook_events").update({processed_at:new Date().toISOString(),error:eventError}).eq("id",eventId);
