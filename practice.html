@@ -133,17 +133,16 @@ function parseStudentLevel(value) {
   const match = String(value || '').match(/(?:^|\D)(100|200|300|400|500|600)(?:\D|$)/);
   return match ? Number(match[1]) : 0;
 }
-function courseLevel(course) {
-  // Prefer official academic level assignments; many course codes omit the level.
-  const assigned = Array.isArray(course.offering_levels)
-    ? course.offering_levels.map(value => {
+function courseLevels(course) {
+  return Array.isArray(course?.offering_levels)
+    ? [...new Set(course.offering_levels.map(value => {
         const levelMatch = String(value || '').match(/(?:^|\D)([1-6])00(?:\s*(?:L|LEVEL))?(?:$|\D)/i);
         return levelMatch ? Number(levelMatch[1]) * 100 : 0;
-      }).find(Boolean)
-    : 0;
-  if (assigned) return assigned;
-  const match = String(course.code || course.title || '').match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);
-  return match ? Number(match[1]) * 100 : 0;
+      }).filter(Boolean))]
+    : [];
+}
+function courseLevel(course) {
+  return courseLevels(course)[0] || 0;
 }
 // Cache only public course metadata and published learning content. Personal
 // course selections, profile data, exam attempts and entitlements stay live.
