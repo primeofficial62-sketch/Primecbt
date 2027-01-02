@@ -5157,11 +5157,10 @@ const actions = {
       database_quota_bytes: Math.round(db * 1048576),
       storage_quota_bytes: Math.round(storage * 1048576)
     };
-    await sb('/rest/v1/admin_settings?on_conflict=key', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: { key: 'storage_quota_config', value: value }
-    });
+    const workerEnv = configCtx.getStore() || {};
+    if (!workerEnv.DB || typeof workerEnv.DB.prepare !== 'function') throw new HttpError(503, 'Cloudflare D1 is not available for storage quota settings.');
+    await workerEnv.DB.prepare("INSERT INTO admin_settings (key,value,updated_at) VALUES (?1,?2,datetime('now')) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at")
+      .bind('storage_quota_config', JSON.stringify(value)).run();
     return { ok: true, quota: value };
   },
 
