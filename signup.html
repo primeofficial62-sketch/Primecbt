@@ -1236,7 +1236,8 @@ switcher.dataset.mode = mode;
         const unassigned = departments.filter(department => !department.faculty_id)
           .map(department => String(department.name || '').trim()).filter(Boolean);
         if (unassigned.length) live.push({ name: 'Unassigned departments', departments: unassigned });
-        academics = live;
+        const bundled = (schoolCfg() && schoolCfg().list) || (institution.name === FUNAAB_SCHOOL ? FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments })) : []);
+        academics = live.length ? live : bundled;
         academicsInstitutionName = institution.name;
         academicsHasRemoteData = true;
         applySchoolMode();
