@@ -41,7 +41,7 @@ test('Past-question import has bounded resumable batches and records inserted an
   assert.match(admin, /async run_past_question_imports\(req\)/);
 });
 
-test('Students can see every R2 PDF in Materials; admin retains the past-question import report', async () => {
+test('Students see course-mapped R2 PDFs in their course groups; admin retains the past-question import report', async () => {
   const learn = await read('learn.js');
   const materials = await read('materials.html');
   const catalog = await read('src/handlers/materials-catalog.mjs');
