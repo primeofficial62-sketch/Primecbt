@@ -25,10 +25,10 @@ test("R2 PDF catalogue is connected before or independently of academic course l
 
 test("student R2 catalogue paginates the actual bucket inventory instead of trusting registry rows", async () => {
   const handler = await read("../src/handlers/materials-catalog.mjs");
-  assert.match(handler, /bucket\\.list\\(\\{prefix:"course-materials\\/",limit:1000/);
-  assert.match(handler, /result\\.truncated/);
-  assert.match(handler, /result\\.cursor/);
+  assert.match(handler, /bucket\.list\(\{prefix:"course-materials\/",limit:1000/);
+  assert.match(handler, /result\.truncated/);
+  assert.match(handler, /result\.cursor/);
   assert.match(handler, /FROM course_materials m LEFT JOIN courses c/);
-  assert.match(handler, /row\\?\\.status\\|\\|\\(row\\?"pending_review":"unregistered"\\)/);
+  assert.match(handler, /row\?\.status\|\|\(row\?"pending_review":"unregistered"\)/);
   assert.doesNotMatch(handler, /titleOnlyPast/);
 });
