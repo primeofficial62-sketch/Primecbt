@@ -171,7 +171,8 @@ function renderLevels(){
    groups.forEach(group=>{
     const details=document.createElement('details');details.className='learn-level-pdf-course';
     const summary=document.createElement('summary');
-    const courseName=group.course?(group.course.code||group.course.title):String(group.items[0]?.course||'Course review required');
+    const candidateLabel=(group.items[0]?.course_code_candidates||[]).join(' / ');
+    const courseName=group.course?(group.course.code||group.course.title):String(group.items[0]?.course||candidateLabel||'Course review required');
     summary.textContent=courseName+' · '+group.items.length+' PDF'+(group.items.length===1?'':'s');
     summary.addEventListener('click',event=>event.stopPropagation());details.append(summary);
     group.items.forEach(material=>{
