@@ -101,3 +101,6 @@ Do not claim national course-catalogue completion until every institution in sco
 
 ## Safety
 No D1 reads or writes, no Cloudflare Worker deployments, no payment operations, no R2 object mutations, and no merge were performed by this phase. The explicitly authorized Turso operations inserted only draft topics/subtopics and review-only question records; no academic record was published. The retired Supabase project is never accessed.
+
+
+The first post-import live audit overlapped with the import and saw a transient partial snapshot (423 questions, 1,796 options and one set-count mismatch). It failed closed; rerun the read-only audit after the import completed.
