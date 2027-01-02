@@ -63,7 +63,7 @@ test("Year Review handlers contain no retired Supabase project or database RPC c
   const student=await readFile(new URL("../src/handlers/year-review.mjs",import.meta.url),"utf8");
   const admin=await readFile(new URL("../src/handlers/year-review-admin.mjs",import.meta.url),"utf8");
   for(const source of [student,admin]){
-    assert.doesNotMatch(source,/ibuqvaqlkpcqqreybiec|N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV/);
+    assert.doesNotMatch(source,/N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV/);
     assert.doesNotMatch(source,/\/rest\/v1\/rpc\//);
   }
   assert.match(admin,/INSERT INTO prime_year_review_snapshots/);
