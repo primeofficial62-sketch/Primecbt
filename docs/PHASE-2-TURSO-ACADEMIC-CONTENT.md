@@ -40,8 +40,8 @@ The earlier R2 registry audit found 148 total R2 objects (139 course-material PD
 A GitHub-only dry-run inspected three R2 practice PDFs:
 - PHY 103: 20 structurally valid items with answer-key entries; all 20 passed.
 - GEO 101: 19 valid items; question 4 was rejected because its stem/four-option structure was incomplete.
-- CHM 101: held for manual review. The parser found 81 structurally valid items against the earlier inspected baseline of 13, so the workflow records the mismatch rather than importing the pack.
-- This run was read-only: zero question rows were inserted and zero were published. No question-pack import has been approved.
+- CHM 101: 81 structurally valid items from 86 answer-key entries; five items were rejected for incomplete stem/four-option structure. The inspected answer-key baseline was updated to 86 after review.
+- This run was read-only: 120 structurally valid question candidates across the three packs were reported, zero question rows were inserted and zero were published. No question-pack import has been approved; all candidates remain review-only.
 
 ## Official FUNAAB source references
 
