@@ -172,6 +172,9 @@ test("AI Tutor carries selected course identity into semantic retrieval and lear
   assert.doesNotThrow(() => new vm.Script(chat), "AI chat browser script must parse");
   assert.doesNotThrow(() => new vm.Script(tutor), "AI Tutor course selector script must parse");
   assert.ok(chat.includes('metadata: activeCourseContext ? { course_context: activeCourseContext } : {}'));
-  assert.ok(chat.includes("select('id,title,is_archived,metadata')"));
+  assert.ok(chat.includes("historyRequest('load', { id: id })"));
+  const chatHistory = await read('src/handlers/ai-chat-history.mjs');
+  assert.ok(chatHistory.includes('metadata_json'));
+  assert.ok(chatHistory.includes('ai_conversations'));
   assert.match(chat, /learnerCourseCode/);
 });
