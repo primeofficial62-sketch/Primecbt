@@ -44,3 +44,34 @@ create or replace function public.pro_mode() returns text language sql stable se
 revoke all on function public.pro_mode() from public,anon;
 grant execute on function public.pro_mode() to authenticated,service_role;
 revoke all on function public.handle_new_payment_profile() from public,anon,authenticated;
+
+create or replace function public.expire_stale_pro_payments() returns integer language plpgsql security definer set search_path=public as $$ declare n integer; begin update pro_payments set status='expired',updated_at=now() where status in ('initiated','pending') and expires_at is not null and expires_at<now(); get diagnostics n=row_count; return n; end $$;
+create or replace function public.mark_pro_payment(p_reference text,p_status text,p_gateway_response text default null) returns jsonb language plpgsql security definer set search_path=public as $$ declare p pro_payments; begin if p_status not in ('failed','abandoned','expired','refunded') then raise exception 'invalid payment status'; end if; update pro_payments set status=p_status,gateway_response=coalesce(p_gateway_response,gateway_response),updated_at=now() where reference=p_reference and status not in ('success','refunded') returning * into p; return jsonb_build_object('ok',p.id is not null,'status',p.status); end $$;
+create or replace function public.finalize_pro_payment(p_reference text,p_amount_kobo integer,p_currency text,p_channel text,p_gateway_response text,p_raw jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path=public as $$
+declare pay pro_payments; pk pro_packages; exp timestamptz; rno text; requested integer; verified_ref text; verified_status text; verified_currency text;
+begin
+ select * into pay from pro_payments where reference=p_reference for update;
+ if not found then return jsonb_build_object('ok',false,'reason','unknown_reference'); end if;
+ if pay.status='success' or pay.status='refunded' then select ends_at into exp from pro_subscriptions where reference=p_reference; return jsonb_build_object('ok',true,'already',true,'reference',pay.reference,'receipt_no',pay.receipt_no,'package_name',pay.package_name,'amount_kobo',pay.amount_kobo,'paid_at',pay.paid_at,'expires_at',exp); end if;
+ select * into pk from pro_packages where code=pay.plan_code;
+ requested:=coalesce(nullif(p_raw #>> '{verify,requested_amount}','')::integer,nullif(p_raw->>'requested_amount','')::integer,p_amount_kobo);
+ verified_ref:=coalesce(p_raw #>> '{verify,reference}',p_raw->>'reference',p_reference);
+ verified_status:=coalesce(p_raw #>> '{verify,status}',p_raw->>'status','success');
+ verified_currency:=coalesce(p_raw #>> '{verify,currency}',p_raw->>'currency',p_currency);
+ if verified_ref<>p_reference or verified_status<>'success' or requested<>pay.amount_kobo or p_amount_kobo<requested or coalesce(verified_currency,'NGN')<>pay.currency then update pro_payments set status='failed',gateway_response='amount_or_currency_mismatch',raw=coalesce(raw,'{}'::jsonb)||coalesce(p_raw,'{}'::jsonb),updated_at=now() where id=pay.id; return jsonb_build_object('ok',false,'reason','amount_or_currency_mismatch'); end if;
+ rno:='PCBT-'||to_char(now() at time zone 'Africa/Lagos','YYMMDD')||'-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,6));
+ exp:=greatest(coalesce((select max(ends_at) from pro_subscriptions where user_id=pay.user_id and status='active'),now()),now())+make_interval(months=>pay.months);
+ update pro_payments set status='success',paid_at=now(),verified_at=now(),channel=p_channel,gateway_response=p_gateway_response,charged_amount_kobo=p_amount_kobo,raw=coalesce(raw,'{}'::jsonb)||coalesce(p_raw,'{}'::jsonb),receipt_no=rno,updated_at=now() where id=pay.id;
+ update pro_subscriptions set status='superseded',updated_at=now() where user_id=pay.user_id and status='active';
+ insert into pro_subscriptions(user_id,payment_id,reference,plan_code,plan_name,months,amount_kobo,currency,status,starts_at,ends_at) values(pay.user_id,pay.id,pay.reference,pay.plan_code,coalesce(pk.name,pay.package_name),pay.months,pay.amount_kobo,pay.currency,'active',now(),exp) on conflict(reference) do update set status='active',ends_at=excluded.ends_at,updated_at=now();
+ return jsonb_build_object('ok',true,'already',false,'reference',pay.reference,'receipt_no',rno,'package_name',pay.package_name,'amount_kobo',pay.amount_kobo,'charged_amount_kobo',p_amount_kobo,'paid_at',now(),'expires_at',exp);
+end $$;
+create or replace function public.record_pro_refund(p_reference text,p_refund_id text,p_amount_kobo integer,p_raw jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path=public as $$ declare p pro_payments; begin update pro_payments set status='refunded',raw=coalesce(raw,'{}'::jsonb)||jsonb_build_object('refund',p_raw,'refund_id',p_refund_id,'refund_amount_kobo',p_amount_kobo),updated_at=now() where reference=p_reference returning * into p; update pro_subscriptions set status='refunded',updated_at=now() where reference=p_reference; return jsonb_build_object('ok',p.id is not null); end $$;
+revoke all on function public.expire_stale_pro_payments() from public,anon,authenticated;
+revoke all on function public.mark_pro_payment(text,text,text) from public,anon,authenticated;
+revoke all on function public.finalize_pro_payment(text,integer,text,text,text,jsonb) from public,anon,authenticated;
+revoke all on function public.record_pro_refund(text,text,integer,jsonb) from public,anon,authenticated;
+grant execute on function public.expire_stale_pro_payments() to service_role;
+grant execute on function public.mark_pro_payment(text,text,text) to service_role;
+grant execute on function public.finalize_pro_payment(text,integer,text,text,text,jsonb) to service_role;
+grant execute on function public.record_pro_refund(text,text,integer,jsonb) to service_role;
