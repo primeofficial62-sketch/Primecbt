@@ -6522,11 +6522,24 @@ const actions = {
     if (application.status !== 'pending') throw new HttpError(409, 'This application has already been reviewed.');
     const now = new Date().toISOString();
     const reviewNote = String(b.review_note || '').slice(0,1000) || null;
+    const actorId = String(actor.user_id || '');
+    const actorLabel = actorId || actor.email || 'admin';
+    const db = setting('DB', null);
+    if (!db || typeof db.batch !== 'function') throw new HttpError(503, 'D1 transactional writes are unavailable.');
+    const gate = "EXISTS (SELECT 1 FROM staff_role_applications WHERE id=? AND status=? AND reviewed_at=? AND reviewed_by=?)";
+    const gateValues = [id, decision === 'approve' ? 'approved' : 'rejected', now, actorLabel];
+    const audit = (action, details) => db.prepare(
+      "INSERT INTO audit_logs (id,actor_auth_user_id,action,resource_type,resource_id,outcome,request_id,details_json,created_at) SELECT ?,?,?,?,?,?,?,?,? WHERE " + gate
+    ).bind(crypto.randomUUID(), actorId || null, action, 'staff_role_application', id, 'success',
+      req.headers?.get('cf-ray') || crypto.randomUUID(), JSON.stringify(details), now, ...gateValues);
     if (decision === 'reject') {
-      await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {
-        method:'PATCH',
-        body:{status:'rejected',review_note:reviewNote,reviewed_by:actor.user_id || actor.email || 'admin',reviewed_at:now,updated_at:now}
-      });
+      await db.batch([
+        db.prepare("UPDATE staff_role_applications SET status='rejected',review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=? AND status='pending'")
+          .bind(reviewNote, actorLabel, now, now, id),
+        audit('staff_role_rejected', { requested_role:application.requested_role, review_note:reviewNote })
+      ]);
+      const verified = await db.prepare("SELECT status,reviewed_at,reviewed_by FROM staff_role_applications WHERE id=? LIMIT 1").bind(id).first();
+      if (verified?.status !== 'rejected' || verified.reviewed_at !== now || verified.reviewed_by !== actorLabel) throw new HttpError(409, 'The application was reviewed by another administrator. Refresh the queue.');
       return {ok:true,decision:'rejected'};
     }
     const allowedRoles = ['lecturer','hoc','ahoc'];
@@ -6541,26 +6554,22 @@ const actions = {
       const available = new Set(courses.map(function (course) { return String(course.id); }));
       if (assignedIds.some(function (courseId) { return !available.has(courseId); })) throw new HttpError(409, 'One or more requested courses are no longer available.');
     }
-    await sb('/rest/v1/user_primary_roles?on_conflict=user_id', {
-      method:'POST', headers:{Prefer:'resolution=merge-duplicates'},
-      body:{user_id:application.user_id,primary_role:application.requested_role,approved_by:actor.user_id || actor.email || 'admin',approved_at:now,updated_at:now}
-    });
-    if (assignedIds.length) {
-      await sb('/rest/v1/staff_course_assignments?on_conflict=user_id,department_course_id', {
-        method:'POST', headers:{Prefer:'resolution=merge-duplicates'},
-        body:assignedIds.map(function (courseId) { return {user_id:application.user_id,department_course_id:courseId,role:application.requested_role,assigned_by:actor.user_id || actor.email || 'admin'}; })
-      });
+    const statements = [
+      db.prepare("UPDATE staff_role_applications SET status='approved',review_note=?,reviewed_by=?,reviewed_at=?,notification_sent_at=?,updated_at=? WHERE id=? AND status='pending'")
+        .bind(reviewNote, actorLabel, now, now, now, id),
+      db.prepare("INSERT INTO user_primary_roles (user_id,primary_role,approved_by,approved_at,updated_at) SELECT ?,?,?,?,? WHERE " + gate + " ON CONFLICT(user_id) DO UPDATE SET primary_role=excluded.primary_role,approved_by=excluded.approved_by,approved_at=excluded.approved_at,updated_at=excluded.updated_at")
+        .bind(application.user_id, application.requested_role, actorLabel, now, now, ...gateValues)
+    ];
+    for (const courseId of assignedIds) {
+      statements.push(db.prepare("INSERT INTO staff_course_assignments (user_id,department_course_id,role,assigned_by,created_at) SELECT ?,?,?,?,? WHERE " + gate + " ON CONFLICT(user_id,department_course_id) DO UPDATE SET role=excluded.role,assigned_by=excluded.assigned_by")
+        .bind(application.user_id, courseId, application.requested_role, actorLabel, now, ...gateValues));
     }
-    await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {
-      method:'PATCH',
-      body:{status:'approved',review_note:reviewNote,reviewed_by:actor.user_id || actor.email || 'admin',reviewed_at:now,notification_sent_at:now,updated_at:now}
-    });
-    try {
-      await sb('/rest/v1/notifications', {
-        method:'POST',
-        body:{recipient_auth_user_id:application.user_id,notification_type:'staff_application',title:'Staff access approved',body:'Your PRIME CBT staff application has been approved.',metadata_json:{application_id:id,role:application.requested_role}}
-      });
-    } catch (notificationError) { console.warn('Staff approval notification could not be delivered:', notificationError.message || notificationError); }
+    statements.push(audit('staff_role_approved', { requested_role:application.requested_role, assigned_course_ids:assignedIds, review_note:reviewNote }));
+    statements.push(db.prepare("INSERT INTO notifications (id,recipient_auth_user_id,notification_type,title,body,read_at,created_at,metadata_json) SELECT ?,?,'staff_application','Staff access approved','Your PRIME CBT staff application has been approved.',NULL,?,? WHERE " + gate + " ON CONFLICT(id) DO NOTHING")
+      .bind(crypto.randomUUID(), application.user_id, now, JSON.stringify({application_id:id,role:application.requested_role}), ...gateValues));
+    await db.batch(statements);
+    const verified = await db.prepare("SELECT status,reviewed_at,reviewed_by FROM staff_role_applications WHERE id=? LIMIT 1").bind(id).first();
+    if (verified?.status !== 'approved' || verified.reviewed_at !== now || verified.reviewed_by !== actorLabel) throw new HttpError(409, 'The application was reviewed by another administrator. Refresh the queue.');
     return {ok:true,decision:'approved',assigned_courses:assignedIds.length};
   },
 
