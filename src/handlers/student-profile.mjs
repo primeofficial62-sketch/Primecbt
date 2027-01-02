@@ -35,8 +35,53 @@ async function ensureProfile(db, user) {
 // Never accept verification_status or profile_status from a student-controlled request.
 const PROFILE_FIELDS = new Set([
   "institution_id", "faculty_id", "department_id", "programme_id", "academic_level_id",
-  "matriculation_number", "display_name", "phone_number", "semester", "avatar_url"
+  "matriculation_number", "display_name", "phone_number", "semester", "avatar_url", "settings"
 ]);
+function parseJson(value, fallback = {}) {
+  try { return value == null ? fallback : typeof value === "string" ? JSON.parse(value) : value; }
+  catch { return fallback; }
+}
+function cleanSettings(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new HttpError(400, "Settings must be an object.");
+  const allowed = new Set(["daily_goal_reminder", "sound_effects", "default_practice_mode", "community_notifications"]);
+  if (Object.keys(value).some(key => !allowed.has(key))) throw new HttpError(400, "The settings request contains unsupported fields.");
+  const out = {};
+  for (const key of ["daily_goal_reminder", "sound_effects"]) {
+    if (key in value) {
+      if (typeof value[key] !== "boolean") throw new HttpError(400, key + " must be true or false.");
+      out[key] = value[key];
+    }
+  }
+  if ("default_practice_mode" in value) {
+    if (!["practice", "exam"].includes(value.default_practice_mode)) throw new HttpError(400, "Choose a valid default practice mode.");
+    out.default_practice_mode = value.default_practice_mode;
+  }
+  if ("community_notifications" in value) {
+    const prefs = value.community_notifications;
+    if (!prefs || typeof prefs !== "object" || Array.isArray(prefs)) throw new HttpError(400, "Community notification settings are invalid.");
+    const boolKeys = ["announcements", "community", "study", "exams", "quiet_enabled"];
+    const prefOut = {};
+    for (const key of boolKeys) {
+      if (key in prefs) {
+        if (typeof prefs[key] !== "boolean") throw new HttpError(400, "Notification setting " + key + " must be true or false.");
+        prefOut[key] = prefs[key];
+      }
+    }
+    for (const key of ["quiet_start", "quiet_end"]) {
+      if (key in prefs) {
+        if (typeof prefs[key] !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(prefs[key])) throw new HttpError(400, "Quiet hours must use HH:MM.");
+        prefOut[key] = prefs[key];
+      }
+    }
+    if ("quiet_timezone" in prefs) {
+      if (typeof prefs.quiet_timezone !== "string" || prefs.quiet_timezone.length > 64) throw new HttpError(400, "Quiet-hours timezone is invalid.");
+      prefOut.quiet_timezone = prefs.quiet_timezone;
+    }
+    if (prefOut.quiet_enabled && prefOut.quiet_start && prefOut.quiet_start === prefOut.quiet_end) throw new HttpError(400, "Choose different start and end times for quiet hours.");
+    out.community_notifications = prefOut;
+  }
+  return out;
+}
 function cleanText(value, field, max) {
   if (value === null || value === "") return null;
   if (typeof value !== "string") throw new HttpError(400, field + " must be text.");
@@ -75,8 +120,13 @@ async function updateProfile(db, user, body, current) {
   const keys = Object.keys(body);
   if (!keys.length || keys.some((key) => !PROFILE_FIELDS.has(key))) throw new HttpError(400, "The request contains unsupported profile fields.");
   const values = { ...current };
+  const scalarKeys = keys.filter(key => key !== "settings");
   for (const key of keys) {
-    if (["institution_id", "faculty_id", "department_id", "programme_id", "academic_level_id"].includes(key)) values[key] = cleanText(body[key], key, 128);
+    if (key === "settings") {
+      const metadata = parseJson(current.metadata_json, {});
+      metadata.settings = { ...(metadata.settings || {}), ...cleanSettings(body.settings) };
+      values.metadata_json = JSON.stringify(metadata);
+    } else if (["institution_id", "faculty_id", "department_id", "programme_id", "academic_level_id"].includes(key)) values[key] = cleanText(body[key], key, 128);
     else if (key === "matriculation_number") values[key] = cleanText(body[key], key, 64);
     else if (key === "display_name") values[key] = cleanText(body[key], key, 160);
     else if (key === "phone_number") values[key] = cleanText(body[key], key, 32);
@@ -91,10 +141,11 @@ async function updateProfile(db, user, body, current) {
     }
   }
   await validateAcademicLinks(db, values);
-  const assignments = keys.map((key, index) => key + "=?"+(index + 1));
+  const updateKeys = [...scalarKeys, ...(keys.includes("settings") ? ["metadata_json"] : [])];
+  const assignments = updateKeys.map((key, index) => key + "=?"+(index + 1));
   assignments.push("updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')");
-  const statement = "UPDATE student_profiles SET " + assignments.join(",") + " WHERE auth_user_id=?"+(keys.length + 1)+" AND profile_status='active'";
-  const params = keys.map((key) => values[key]);
+  const statement = "UPDATE student_profiles SET " + assignments.join(",") + " WHERE auth_user_id=?"+(updateKeys.length + 1)+" AND profile_status='active'";
+  const params = updateKeys.map((key) => values[key]);
   params.push(user.id);
   try {
     await db.prepare(statement).bind(...params).run();
@@ -107,7 +158,7 @@ async function updateProfile(db, user, body, current) {
   return readProfile(db, user.id);
 }
 async function readProfile(db, userId) {
-  return db.prepare(`
+  const row = await db.prepare(`
     SELECT sp.*,
       i.name AS institution_name,
       f.name AS faculty_name,
@@ -122,6 +173,9 @@ async function readProfile(db, userId) {
     LEFT JOIN academic_levels al ON al.id=sp.academic_level_id
     WHERE sp.auth_user_id=?1 LIMIT 1
   `).bind(userId).first();
+  if (!row) return row;
+  const metadata = parseJson(row.metadata_json, {});
+  return { ...row, settings: metadata.settings || {}, full_name: row.display_name || null, phone: row.phone_number || null };
 }
 export async function handleStudentProfile(request, env) {
   try {
