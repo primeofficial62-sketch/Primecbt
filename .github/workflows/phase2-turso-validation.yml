@@ -1,0 +1,44 @@
+name: PRIME CBT Phase 2 Turso Academic Validation
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "turso/**"
+      - "scripts/verify-turso-content-imports.mjs"
+      - "tests/turso-content-imports.test.mjs"
+      - "tests/turso-academic-admin.test.mjs"
+      - "tests/r2-validated-practice-question-packs.test.mjs"
+      - "docs/PHASE-2-TURSO-ACADEMIC-CONTENT.md"
+      - ".github/workflows/phase2-turso-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  academic-content:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check Turso academic scripts
+        run: |
+          node --check scripts/verify-turso-content-imports.mjs
+          node --check scripts/import-r2-validated-practice-question-packs.mjs
+          node --check scripts/import-r2-evidenced-funaab-courses.mjs
+      - name: Run academic content contract tests
+        run: |
+          node --test tests/turso-content-imports.test.mjs
+          node --test tests/turso-academic-admin.test.mjs
+          node --test tests/r2-validated-practice-question-packs.test.mjs
+      - name: Read-only live Turso content and relationship audit
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+        run: node scripts/verify-turso-content-imports.mjs

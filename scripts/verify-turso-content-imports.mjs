@@ -16,6 +16,15 @@ try{
   course_materials:"SELECT COUNT(*) AS n FROM course_materials",
   linked_materials:"SELECT COUNT(*) AS n FROM course_materials WHERE course_id IS NOT NULL",
   duplicate_materials:"SELECT COUNT(*) AS n FROM course_materials WHERE status='duplicate'",
+  topics:"SELECT COUNT(*) AS n FROM course_topics",
+  subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics",
+  orphan_topics:"SELECT COUNT(*) AS n FROM course_topics t LEFT JOIN courses c ON c.id=t.course_id WHERE c.id IS NULL",
+  orphan_subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics st LEFT JOIN course_topics t ON t.id=st.topic_id WHERE t.id IS NULL",
+  orphan_questions:"SELECT COUNT(*) AS n FROM questions q LEFT JOIN courses c ON c.id=q.course_id LEFT JOIN course_topics t ON t.id=q.topic_id LEFT JOIN topic_subtopics st ON st.id=q.subtopic_id LEFT JOIN question_sources s ON s.id=q.source_id WHERE c.id IS NULL OR (q.topic_id IS NOT NULL AND (t.id IS NULL OR t.course_id<>q.course_id)) OR (q.subtopic_id IS NOT NULL AND (st.id IS NULL OR t.id IS NULL OR st.topic_id<>t.id)) OR (q.source_id IS NOT NULL AND s.id IS NULL)",
+  invalid_multiple_choice_questions:"SELECT COUNT(*) AS n FROM questions q WHERE q.question_type='multiple_choice' AND ((SELECT COUNT(*) FROM question_options o WHERE o.question_id=q.id)<>4 OR q.correct_answer IS NULL OR NOT EXISTS (SELECT 1 FROM question_options o WHERE o.question_id=q.id AND o.option_key=q.correct_answer))",
+  published_unverified_questions:"SELECT COUNT(*) AS n FROM questions q WHERE q.status='published' AND q.question_type='multiple_choice' AND (q.correct_answer IS NULL OR (SELECT COUNT(*) FROM question_options o WHERE o.question_id=q.id)<>4 OR NOT EXISTS (SELECT 1 FROM question_options o WHERE o.question_id=q.id AND o.option_key=q.correct_answer))",
+  set_item_count_mismatches:"SELECT COUNT(*) AS n FROM question_sets s WHERE s.question_count<>(SELECT COUNT(*) FROM question_set_items i WHERE i.question_set_id=s.id)",
+  published_set_unpublished_questions:"SELECT COUNT(*) AS n FROM question_sets s JOIN question_set_items i ON i.question_set_id=s.id JOIN questions q ON q.id=i.question_id WHERE s.status='published' AND q.status<>'published'",
   questions:"SELECT COUNT(*) AS n FROM questions",
   review_questions:"SELECT COUNT(*) AS n FROM questions WHERE status='review'",
   published_questions:"SELECT COUNT(*) AS n FROM questions WHERE status='published'",
@@ -66,7 +75,9 @@ try{
  ]);
  const actualOfferingKeys=offeringScope.rows.map(x=>String(x.course_code)+"|"+String(x.programme_id)+"|"+String(x.level_code));
  const offeringScopeOk=actualOfferingKeys.length===39&&new Set(actualOfferingKeys).size===39&&actualOfferingKeys.every(x=>expectedOfferingKeys.has(x))&&expectedOfferingKeys.size===39;
- const ok=result.funaab_courses===40&&result.inactive_funaab_courses===39&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===39&&result.inactive_course_offerings===26&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===83&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
+ const integrityOk=result.orphan_topics===0&&result.orphan_subtopics===0&&result.orphan_questions===0&&result.invalid_multiple_choice_questions===0&&result.published_unverified_questions===0&&result.set_item_count_mismatches===0&&result.published_set_unpublished_questions===0;
+ console.log("ACADEMIC_CONTENT_INTEGRITY_PASSED:",integrityOk);
+ const ok=integrityOk&&result.funaab_courses===40&&result.inactive_funaab_courses===39&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===39&&result.inactive_course_offerings===26&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===83&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
  console.log("OFFERING_SCOPE_AUDIT_PASSED:",offeringScopeOk);
  console.log("IMPORT_AUDIT_PASSED:",ok);
  console.log("FUNAAB_PROGRAMMES_VERIFIED: 58");

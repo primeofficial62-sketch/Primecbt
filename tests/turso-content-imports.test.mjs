@@ -22,3 +22,15 @@ test("Turso content audit reflects the verified ANP 101 release and current R2 m
   assert.match(script, /"ANP 101":\{count:30,status:"published"\}/);
   assert.match(script, /"PRM 263":\{count:100,status:"draft"\}/);
 });
+
+
+test("Turso content verification checks topic, question, option and set relationships", async () => {
+  const script = await readFile(new URL("../scripts/verify-turso-content-imports.mjs", import.meta.url), "utf8");
+  for (const key of [
+    "orphan_topics", "orphan_subtopics", "orphan_questions",
+    "invalid_multiple_choice_questions", "published_unverified_questions",
+    "set_item_count_mismatches", "published_set_unpublished_questions"
+  ]) assert.ok(script.includes(key), key + " integrity check");
+  assert.match(script, /ACADEMIC_CONTENT_INTEGRITY_PASSED/);
+  assert.match(script, /const ok=integrityOk&&/);
+});
