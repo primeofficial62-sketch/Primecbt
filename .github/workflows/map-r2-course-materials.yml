@@ -12,6 +12,7 @@ on:
     workflows:
       - PRIME CBT R2 D1 Registry Synchronization
       - PRIME CBT Evidence-backed FUNAAB Course Import
+      - PRIME CBT R2 PDF Course Code Inventory
     types:
       - completed
     branches:
