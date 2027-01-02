@@ -68,10 +68,19 @@ const courseByCode=new Map();
   let meta={};try{meta=JSON.parse(course.metadata_json||"{}");}catch(_){}
   for(const alias of Array.isArray(meta.aliases)?meta.aliases:[])addCourseCode(alias,item);
  }
+ const ambiguousCourseCodes=new Set();
  for(const course of tursoCourses.rows){
   const matches=courseByCode.get(norm(course.course_code))||[];
-  if(matches.length!==1||matches[0].id!==String(course.id))throw new Error("D1/Turso course identity mismatch or ambiguous code for "+course.course_code);
+  if(matches.length>1){
+   ambiguousCourseCodes.add(norm(course.course_code));
+   console.log("AMBIGUOUS_D1_COURSE_CODE_RETAINED_FOR_REVIEW:",String(course.course_code),JSON.stringify(matches.map(item=>item.id)));
+   continue;
+  }
+  if(matches.length===1&&matches[0].id!==String(course.id))throw new Error("D1/Turso course identity mismatch for "+course.course_code);
  }
+ // Duplicate/alias codes are not fatal to the whole reconciliation. Materials
+ // referencing them remain unassigned below unless the evidence resolves to
+ // exactly one canonical course ID.
  let d1Updated=0,tursoUpdated=0,linked=0,ambiguous=0,unmatched=0,missingD1=0,missingTurso=0;
  const linkedByCode={};
  for(const doc of docs){
