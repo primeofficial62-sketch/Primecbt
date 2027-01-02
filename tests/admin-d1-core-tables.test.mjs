@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 test("Admin D1 adapter exposes the core operational tables already defined in D1", async () => {
   const source = await readFile(new URL("../api/admin-d1.js", import.meta.url), "utf8");
   const tables = [
+    "institutions","faculties","departments","programmes","academic_levels",
     "student_profiles","student_course_selections","student_enrollments","course_registrations",
     "subscriptions","payment_transactions","payment_verifications","premium_entitlements",
     "admin_accounts","admin_roles","admin_permissions","admin_account_roles","admin_role_permissions",
@@ -34,4 +35,16 @@ test("academic question and PDF records are not moved into the operational D1 ad
   assert.doesNotMatch(source, /^  questions: \[/m);
   assert.doesNotMatch(source, /^  question_bank: \[/m);
   assert.doesNotMatch(source, /^  materials: \[/m);
+});
+
+
+test("academic directory adapter uses canonical institution-scoped D1 columns", async () => {
+  const source = await readFile(new URL("../api/admin-d1.js", import.meta.url), "utf8");
+  assert.match(source, /institutions: \['id','name','slug','status','institution_type','ownership','state'/);
+  assert.match(source, /faculties: \['id','institution_id','name','slug'/);
+  assert.match(source, /departments: \['id','institution_id','faculty_id','name','slug'/);
+  assert.match(source, /programmes: \['id','institution_id','department_id','name','award','slug','status'/);
+  assert.match(source, /academic_levels: \['id','institution_id','name','sort_order'/);
+  assert.doesNotMatch(source, /^  schools: \[/m);
+  assert.doesNotMatch(source, /^  colleges: \[/m);
 });
