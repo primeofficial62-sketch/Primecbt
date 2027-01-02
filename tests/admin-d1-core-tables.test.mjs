@@ -14,17 +14,17 @@ test("Admin D1 adapter exposes the core operational tables already defined in D1
     "exam_attempts","exam_answers","ai_usage_reservations","ai_usage_events",
     "permanent_exam_attempts","permanent_exam_attempt_answers","practice_attempt_sessions"
   ];
-  for (const table of tables) assert.match(source, new RegExp("^  " + table + ": \\\\[", "m"), table);
-  assert.match(source, /student_profiles: \['metadata_json'\]/);
-  assert.match(source, /payment_verifications: \['provider_payload_json'\]/);
-  assert.match(source, /notifications: \['metadata_json'\]/);
-  assert.match(source, /practice_attempt_sessions: \['snapshot_json','answers_json'\]/);
+  for (const table of tables) assert.ok(source.includes("  " + table + ": ["), table);
+  assert.ok(source.includes("student_profiles: ['metadata_json']"));
+  assert.ok(source.includes("payment_verifications: ['provider_payload_json']"));
+  assert.ok(source.includes("notifications: ['metadata_json']"));
+  assert.ok(source.includes("practice_attempt_sessions: ['snapshot_json','answers_json']"));
 });
 
 test("D1 notifications support read/update through the typed adapter while preserving safe batch inserts", async () => {
   const source = await readFile(new URL("../api/admin-d1.js", import.meta.url), "utf8");
-  assert.match(source, /url\.pathname === '\\/rest\\/v1\\/notifications' && String\(\(opts && opts\.method\) \|\| 'GET'\)\.toUpperCase\(\) === 'POST'/);
-  assert.match(source, /notifications: \['id','recipient_auth_user_id','notification_type','title','body','read_at','created_at','metadata_json'\]/);
+  assert.ok(source.includes("if (url.pathname === '/rest/v1/notifications' && String((opts && opts.method) || 'GET').toUpperCase() === 'POST')"));
+  assert.ok(source.includes("notifications: ['id','recipient_auth_user_id','notification_type','title','body','read_at','created_at','metadata_json']"));
   assert.match(source, /function createD1Notifications/);
   assert.match(source, /send_email: false/);
 });
