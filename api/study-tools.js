@@ -4,8 +4,8 @@
 //        GEMINI_API_KEY in Vercel environment variables
 // Add to vercel.json:  "functions": { "api/study-tools.js": { "maxDuration": 60 } }
 
-const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ibuqvaqlkpcqqreybiec.supabase.co').replace(/\/$/, '');
-const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ndwoatgzmrsvedvgbrpe.supabase.co').replace(/\/$/, '');
+const SUPABASE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y';
 const GEMINI_KEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 const MODELS = [...new Set([
