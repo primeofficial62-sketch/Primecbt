@@ -207,7 +207,7 @@ async function adminD1(path, opts, db) {
   }
   if (table === 'app_settings') {
     if (params.has('id')) { params.set('setting_key', params.get('id')); params.delete('id'); }
-    if (params.has('select')) params.set('select', params.get('select').split(',').map((field) => ({ id: 'setting_key', value: 'setting_value_json' }[field.trim()] || field.trim()).join(','));
+    if (params.has('select')) params.set('select', params.get('select').split(',').map((field) => ({ id: 'setting_key', value: 'setting_value_json' }[field.trim()] || field.trim())).join(','));
     if (params.has('order')) params.set('order', params.get('order').replace(/(^|,)id(?=\\.|,|$)/g, '$1setting_key'));
     if (params.has('on_conflict')) params.set('on_conflict', params.get('on_conflict').split(',').map((field) => field === 'id' ? 'setting_key' : field).join(','));
   }
