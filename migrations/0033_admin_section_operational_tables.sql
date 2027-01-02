@@ -204,3 +204,5 @@ CREATE TABLE IF NOT EXISTS site_settings (
 INSERT OR IGNORE INTO site_settings(id,maintenance_mode,message,allowed_emails) VALUES(1,0,'','[]');
 
 ALTER TABLE community_news_sync_runs ADD COLUMN failed_sources TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(failed_sources));
+
+ALTER TABLE community_opportunity_sources ADD COLUMN last_items_found INTEGER NOT NULL DEFAULT 0;
