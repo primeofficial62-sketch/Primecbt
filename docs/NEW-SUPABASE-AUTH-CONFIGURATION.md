@@ -14,13 +14,14 @@
 - If an identity already exists but the password is wrong, no duplicate identity is created. The user should use the existing Google sign-in or Forgot Password.
 - New registrations create their Auth identity with the submitted profile metadata, sign out locally, and return to the Login page.
 - No email verification occurs during signup or login.
+- Account settings do not initiate email-address changes, because Supabase email changes can trigger their own confirmation messages. The email field is read-only; phone updates remain available.
 
 ## Password recovery — Brevo only
 
 - Password recovery is the only email-code flow.
 - Keep the existing Supabase SMTP configuration routed through Brevo for password-recovery messages.
 - Recovery remains `resetPasswordForEmail` → `verifyOtp({ type: 'recovery' })` → `updateUser({ password })`.
-- Do not use Brevo for signup, login, or any other verification message.
+- Do not use Brevo for signup, login, email changes, or any other verification message.
 
 ## Release gate
 
