@@ -60,3 +60,43 @@ test('D1 migration provisions only a salted hash and never overwrites an existin
   assert.match(migration, /[a-f0-9]{32}:[a-f0-9]{64}/);
   assert.doesNotMatch(migration, /0110/);
 });
+
+test('challenge notifications use deterministic IDs in the existing D1 notifications table', () => {
+  const admin = require('../api/admin.js');
+  const source = require('fs').readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8');
+  const adapter = require('fs').readFileSync(new URL('../api/admin-d1.js', import.meta.url), 'utf8');
+  assert.match(source, /crypto\.createHash\('sha256'\)/);
+  assert.match(source, /sb\('\/rest\/v1\/notifications'/);
+  assert.doesNotMatch(source, /quiz_challenge_notification_deliveries/);
+  assert.match(adapter, /ON CONFLICT\(id\) DO NOTHING/);
+  assert.match(adapter, /inserted\.meta\.changes/);
+  void admin;
+});
+
+test('D1 notification retries are idempotent and report only newly inserted rows', async () => {
+  const { adminD1 } = require('../api/admin-d1.js');
+  const writes = [];
+  let nextChanges = 1;
+  const db = {
+    prepare(sql) {
+      return {
+        sql,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        run: async () => {
+          writes.push({ sql: this.sql, values: this.values });
+          const changes = nextChanges;
+          nextChanges = 0;
+          return { meta: { changes } };
+        }
+      };
+    }
+  };
+  const body = [{ id: 'challenge-test-123', user_id: 'student-1', title: 'Challenge', body: 'Started', type: 'exam', action_url: '/practice' }];
+  const first = await adminD1('/rest/v1/notifications', { method: 'POST', body }, db);
+  const retry = await adminD1('/rest/v1/notifications', { method: 'POST', body }, db);
+  assert.equal(first.data.length, 1);
+  assert.equal(retry.data.length, 0);
+  assert.equal(writes.length, 2);
+  assert.match(writes[0].sql, /ON CONFLICT\(id\) DO NOTHING/);
+});
