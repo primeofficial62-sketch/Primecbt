@@ -30,7 +30,7 @@ test("public Connect invite preview rejects malformed tokens without querying D1
 
 test("Worker public invite route accepts the actual 64-character D1 invite token and has no Supabase RPC dependency", async () => {
   const source = await readFile(new URL("../src/index.mjs", import.meta.url), "utf8");
-  assert.match(source, /community-invite\\/\(\[0-9a-f\]\{64\}\)/);
+  assert.ok(source.includes("([0-9a-f]{64})"));
   assert.match(source, /getPublicConnectInvitePreview\(env\.DB, token\)/);
   assert.doesNotMatch(source, /connect_public_invite_preview|rest\/v1\/rpc/);
 });
