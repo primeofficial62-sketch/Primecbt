@@ -19,3 +19,15 @@ test("Admin API permits canonical institution-scoped D1 directory records", asyn
   assert.match(adapter, /programmes: \['id','institution_id','department_id','name','award','slug','status'/);
   assert.match(adapter, /academic_levels: \['id','institution_id','name','sort_order'/);
 });
+
+test("Legacy school and college lists are replaced by the canonical institution manager", async () => {
+  const html = await readFile(new URL("../admin/admin.html", import.meta.url), "utf8");
+  const start = html.indexOf("var SECTIONS = [");
+  const end = html.indexOf("\n  ];", start);
+  assert.ok(start >= 0 && end > start);
+  const sections = html.slice(start, end);
+  assert.doesNotMatch(sections, /id: 'schools'/);
+  assert.doesNotMatch(sections, /id: 'colleges'/);
+  assert.doesNotMatch(sections, /id: 'departments'/);
+  assert.match(sections, /id: 'levels'.*table: 'academic_levels'/s);
+});
