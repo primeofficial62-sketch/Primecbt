@@ -270,7 +270,7 @@ async function sb(path, opts) {
   const workerEnv = configCtx.getStore() || {};
   const pinD1Result = await adminPinD1(path, opts, workerEnv.DB);
   if (pinD1Result) return pinD1Result;
-  if (/^\\/rest\\/v1\\/(courses|questions)(?:\\?|$)/.test(String(path || ''))) {
+  if (/^\/rest\/v1\/(courses|questions)(?:\?|$)/.test(String(path || ''))) {
     adminTursoModulePromise = adminTursoModulePromise || import('./admin-turso.mjs');
     const tursoResult = await (await adminTursoModulePromise).handleAdminTurso(path, opts, workerEnv);
     if (tursoResult) return tursoResult;
