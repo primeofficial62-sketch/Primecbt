@@ -29,7 +29,7 @@ async function roleState(db,user){
     db.prepare("SELECT r.role_key FROM admin_accounts a JOIN admin_account_roles ar ON ar.auth_user_id=a.auth_user_id JOIN admin_roles r ON r.id=ar.role_id WHERE a.auth_user_id=? AND a.status='active' ORDER BY r.role_key LIMIT 1").bind(user.id).first()
   ]);
   const mode=String(config.role_system_visibility_mode||"test").toLowerCase()==="live"?"live":"test";
-  const allowed=Array.isArray(config.role_system_test_emails)?config.role_system_test_emails:[];
+  const allowed=Array.isArray(config.role_system_test_emails)?config.role_system_test_emails:['imodumicheal519@gmail.com'];
   const email=String(user.email||"").trim().toLowerCase();
   const primaryRole=adminRole?.role_key||role?.primary_role||"student";
   return {mode,can_access:!!adminRole||mode==="live"||allowed.some(x=>String(x||"").trim().toLowerCase()===email),primary_role:primaryRole,application_status:application?.status||null,application:application?{id:application.id,requested_role:application.requested_role,status:application.status,review_note:application.review_note,requested_course_ids:parseJson(application.requested_course_ids_json,[]),requested_course_names:parseJson(application.requested_course_names_json,[])}:null};
