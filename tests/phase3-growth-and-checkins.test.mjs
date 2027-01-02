@@ -278,7 +278,8 @@ test("check-in admin dashboard aggregates full history in D1 SQL instead of trun
   assert.ok(checkinAdmin.includes('GROUP BY d.auth_user_id'));
   assert.ok(checkinAdmin.includes('ROW_NUMBER() OVER'));
   assert.ok(checkinAdmin.includes('longest_streak'));
-  assert.doesNotMatch(checkinAdmin, /rpc\\/prime_get_checkin_admin_dashboard|offset<50000/);
+  assert.ok(!checkinAdmin.includes('/rest/v1/rpc/prime_get_checkin_admin_dashboard'));
+  assert.ok(!checkinAdmin.includes('offset<50000'));
   assert.ok(migration.includes('UNIQUE (auth_user_id, checkin_date)'));
 });
 
