@@ -14,7 +14,7 @@ Turso is the dedicated academic-content database for course offerings, syllabus 
 
 **Critical remaining content gap:** the same live Turso audit found **0 course topics and 0 subtopics**. The active ANP 101 course has published questions but no published topic mapping. The R2 reconciliation reported 0 student-catalog-eligible material rows. Topic extraction and academic review are therefore still outstanding; do not treat the catalogue or materials as fully student-ready. Course offerings must be supported by official programme/level evidence; never infer a course's level from its code. Keep evidence-incomplete courses inactive and unreviewed question packs in draft/review. The Phase 2 verifier checks topic/subtopic/question/source/set relationships, answer keys, set counts and topic coverage.
 
-The 174 course rows are not a complete national course catalogue: the verified national institution directory exists, but course catalogue, offerings, syllabus topics/subtopics and question-bank coverage across all institutions remain outstanding. Do not switch Practice, Mock Exams, Materials topic navigation or question generation to unverified content.
+The 174 course rows are not a complete national course catalogue: the verified national institution directory exists, but course catalogue, offerings, syllabus topics/subtopics and question-bank coverage across all institutions remain outstanding. Do not switch live Practice, Mock Exams, Materials topic navigation or question generation to unverified content.
 
 R2 remains the file store: PDFs and course materials stay in `prime-cbt-pdfs`; Turso stores academic records and R2 object metadata/references only. No PDF bytes are copied into Turso or D1.
 

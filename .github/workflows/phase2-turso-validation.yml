@@ -40,6 +40,7 @@ jobs:
           node --test tests/turso-content-imports.test.mjs
           node --test tests/turso-academic-admin.test.mjs
           node --test tests/r2-validated-practice-question-packs.test.mjs
+          node --test tests/phase2-r2-topic-extraction.test.mjs
       - name: Read-only live Turso content and relationship audit
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
