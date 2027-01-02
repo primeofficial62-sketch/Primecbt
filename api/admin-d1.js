@@ -181,7 +181,7 @@ function whereClause(params, columns) {
       if (!alternatives.length || alternatives.length > 12) fail('Invalid D1 OR filter.');
       const parts = [];
       for (const item of alternatives) {
-        const m = item.match(/^([a-z_]+)\.(is\.null|not\.is\.null|eq\..+|lt\..+|ilike\..+)$/);
+        const m = item.match(/^([a-z_]+)\.(is\.null|not\.is\.null|eq\..+|lt\..+|lte\..+|gt\..+|gte\..+|ilike\..+)$/);
         if (!m || !columns.includes(m[1])) fail('Unsupported D1 OR filter.');
         const f = parseFilter(m[2]);
         if (f.op === 'IS NULL' || f.op === 'IS NOT NULL') parts.push(m[1] + ' ' + f.op);
