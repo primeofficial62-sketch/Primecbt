@@ -26,7 +26,7 @@ const safeCourseMaterialKey=value=>{
   return parts.length>=2&&parts.slice(1).every(part=>part&&part!=="."&&part!==".."&&/^[A-Za-z0-9 _().+-]+$/.test(part));
 };
 const signRead=(secret,key)=>crypto.createHmac("sha256",secret).update("read|"+key).digest("hex");
-const titleOnlyPast=title=>/past[\\s_-]*questions?/i.test(String(title||""));
+const titleOnlyPast=title=>/past[\s_-]*questions?/i.test(String(title||""));
 const displayTitle=key=>String(key.split("/").pop()||"PDF learning resource").replace(/\.pdf$/i,"").replace(/[_-]+/g," ").replace(/\s+/g," ").trim().slice(0,180)||"PDF learning resource";
 async function listCoursePdfs(bucket){
   if(typeof bucket.list!=="function")throw new HttpError(503,"PDF inventory is temporarily unavailable.");
