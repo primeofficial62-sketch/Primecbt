@@ -63,8 +63,8 @@ try{
  const sets=await db.execute("SELECT c.course_code,s.title,s.question_count,s.status,COUNT(DISTINCT q.id) AS actual_questions,COUNT(o.id) AS actual_options FROM question_sets s JOIN courses c ON c.id=s.course_id LEFT JOIN question_set_items i ON i.question_set_id=s.id LEFT JOIN questions q ON q.id=i.question_id LEFT JOIN question_options o ON o.question_id=q.id GROUP BY s.id ORDER BY c.course_code");
  console.log("TURSO_IMPORT_COUNTS:",JSON.stringify(result));
  console.log("QUESTION_SET_AUDIT:",JSON.stringify(sets.rows.map(x=>Object.fromEntries(Object.entries(x)))));
- const expectedSets={"AGX 211":{count:100,status:"draft"},"ANP 101":{count:30,status:"published"},"MTS 101":{count:100,status:"draft"},"PRM 263":{count:100,status:"draft"}};
- const setsOk=sets.rows.length===4&&sets.rows.every(x=>{
+ const expectedSets={"AGX 211":{count:100,status:"draft"},"ANP 101":{count:30,status:"published"},"CHM 101":{count:81,status:"draft"},"GEO 101":{count:19,status:"draft"},"MTS 101":{count:100,status:"draft"},"PHY 103":{count:20,status:"draft"},"PRM 263":{count:100,status:"draft"}};
+ const setsOk=sets.rows.length===7&&sets.rows.every(x=>{
   const expected=expectedSets[String(x.course_code)];
   return expected&&Number(x.question_count)===expected.count&&Number(x.actual_questions)===expected.count&&Number(x.actual_options)===expected.count*4&&String(x.status)===expected.status;
  });
