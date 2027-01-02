@@ -7,6 +7,9 @@ on:
     paths:
       - "turso/**"
       - "scripts/verify-turso-content-imports.mjs"
+      - "api/academic-topic-extraction.js"
+      - "scripts/extract-r2-draft-topics.mjs"
+      - "tests/phase2-r2-topic-extraction.test.mjs"
       - "tests/turso-content-imports.test.mjs"
       - "tests/turso-academic-admin.test.mjs"
       - "tests/r2-validated-practice-question-packs.test.mjs"
