@@ -301,6 +301,10 @@ async function sb(path, opts) {
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
   if (!res.ok) {
     const msg = (data && (data.message || data.msg || data.error_description || data.error)) || 'Database error';
+    if (String(path || '').startsWith('/auth/v1/') && (res.status === 401 || res.status === 403) && /invalid api key|invalid authentication credentials|not authorized|unauthorized/i.test(String(msg))) {
+      console.error('PRIME admin Auth identity lookup rejected the configured current-project service key.');
+      throw new HttpError(503, 'Supabase Auth Admin rejected its configured key. Update the Cloudflare Worker SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to the current Auth-only Supabase project; no database records were changed.');
+    }
     if (/foreign key|violates/i.test(msg)) {
       // Preserve the exact constraint/column detail for queue diagnostics. The previous
       // generic message hid which relationship rejected generated question rows.
