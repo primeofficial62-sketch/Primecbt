@@ -19,7 +19,7 @@ test("R2 topic extraction is scheduled, resumable and restricted to draft conten
   assert.match(admin, /academic_topic_extraction_state/);
   assert.match(migration, /next_offset INTEGER NOT NULL DEFAULT 0/);
   assert.match(migration, /status TEXT NOT NULL DEFAULT 'pending'/);
-  assert.match(extractor, /status='pending_review' AND course_id IS NOT NULL/);
+  assert.match(extractor, /m\.status='pending_review' AND m\.course_id IS NOT NULL/);
   assert.match(extractor, /'draft'/);
   assert.match(extractor, /INSERT INTO course_topics/);
   assert.match(extractor, /INSERT INTO topic_subtopics/);
