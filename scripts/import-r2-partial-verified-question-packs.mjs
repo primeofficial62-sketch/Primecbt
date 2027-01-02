@@ -26,7 +26,7 @@ const norm = value => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, ""
 const packs = [
   { code: "PHY 103", expectedAnswers: 20, minimum: 10, title: "PHY 103 — General Physics I (verified-answer subset)", description: "Only items with an answer-key entry and four parsed options were imported from the supplied R2 practice PDF. This is a partial draft set, not an official past paper; academic review is required." },
   { code: "GEO 101", expectedAnswers: 20, minimum: 10, title: "GEO 101 — Geologic Features and Landforms (verified-answer subset)", description: "Only items with an answer-key entry and four parsed options were imported from the supplied R2 practice PDF. This is a partial draft set, not an official past paper; academic review is required." },
-  { code: "CHM 101", expectedAnswers: 13, minimum: 8, title: "CHM 101 — General Physical Chemistry (verified-answer subset)", description: "Only items with an answer-key entry and four parsed options were imported from the supplied R2 practice PDF. The source answer table is partial; academic review is required before publication." }
+  { code: "CHM 101", expectedAnswers: 86, minimum: 50, title: "CHM 101 — General Physical Chemistry (verified-answer subset)", description: "Only items with an answer-key entry and four parsed options were imported from the supplied R2 practice PDF. Five question records failed structure validation and were excluded; all imported items require academic review before publication." }
 ];
 
 function splitSource(raw) {
@@ -177,7 +177,7 @@ try {
         const questionId = "q_r2_partial_" + norm(pack.code) + "_" + String(item.number).padStart(3, "0") + "_" + hash(source.storage_key);
         statements.push({
           sql: "INSERT OR IGNORE INTO questions (id,course_id,source_id,question_type,question_text,correct_answer,explanation,status,metadata_json) VALUES (?,?,?,'multiple_choice',?,?,NULL,'review',?)",
-          args: [questionId, courseId, sourceId, item.stem, item.answer, JSON.stringify({ source_material_id: String(source.id), source_storage_key: String(source.storage_key), source_question_number: item.number, answer_key_verified: true, explanation_in_source: false, review_required: true })]
+          args: [questionId, courseId, sourceId, item.stem, item.answer, JSON.stringify({ source_material_id: String(source.id), source_storage_key: String(source.storage_key), source_question_number: item.number, answer_key_verified: true, explanation_in_source: pack.code === "CHM 101", review_required: true })]
         });
         for (const key of ["A", "B", "C", "D"]) {
           statements.push({
