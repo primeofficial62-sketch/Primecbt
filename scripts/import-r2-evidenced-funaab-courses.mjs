@@ -87,8 +87,6 @@ try{
  const tursoExisting=await turso.execute({sql:"SELECT id,course_code,title,department_id,status FROM courses WHERE institution_id=?",args:[institutionId]});
  const d1ByCode=new Map(d1Existing.map(x=>[normalize(x.course_code),x]));
  const tursoByCode=new Map(tursoExisting.rows.map(x=>[normalize(x.course_code),x]));
- const levelRows=await turso.execute({sql:"SELECT id,level_code FROM academic_levels WHERE institution_id=?",args:[institutionId]});
- const levelMap=new Map(levelRows.rows.map(x=>[String(x.level_code),String(x.id)]));
  const planned=[];
 
  for(const course of catalog){
