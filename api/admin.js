@@ -5749,17 +5749,11 @@ const actions = {
     const profiles=[];
     for(let offset=0;offset<ids.length;offset+=100){
       const batch=ids.slice(offset,offset+100);
-      const page=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id&auth_user_id=in.('+batch.map(enc).join(',')+')&limit=200')).data||[];
+      const page=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,email,matriculation_number,department_id,academic_level_id&auth_user_id=in.('+batch.map(enc).join(',')+')&limit=200')).data||[];
       profiles.push.apply(profiles,page);
     }
     const profileMap=new Map(profiles.map(function(profile){return[profile.auth_user_id,profile];}));
-    const emailMap=new Map();
-    for(let page=1;page<=10;page++){
-      const authRows=await sb('/auth/v1/admin/users?per_page=1000&page='+page);
-      const users=authRows.data&&authRows.data.users||[];
-      users.forEach(function(user){if(user.id&&user.email)emailMap.set(user.id,user.email);});
-      if(users.length<1000)break;
-    }
+    const emailMap=new Map(profiles.map(function(profile){return[profile.auth_user_id,profile.email||''];}));
     const clickCounts={};
     clicks.forEach(function(row){const code=codeById.get(row.referral_code_id);if(code)clickCounts[code.code]=(clickCounts[code.code]||0)+(Number(row.click_count)||0);});
     const volumeByReferrerDay={},volumeByReferrer30d={};
@@ -5886,13 +5880,7 @@ const actions = {
       profiles.push.apply(profiles,page);
     }
     const profileMap=new Map(profiles.map(function(row){return[row.auth_user_id,row];}));
-    const emailMap=new Map();
-    for(let page=1;page<=10;page++){
-      const result=await sb('/auth/v1/admin/users?per_page=1000&page='+page);
-      const users=result.data&&result.data.users||[];
-      users.forEach(function(user){if(user.id&&user.email)emailMap.set(user.id,user.email);});
-      if(users.length<1000)break;
-    }
+    const emailMap=new Map(profiles.map(function(profile){return[profile.auth_user_id,profile.email||''];}));
     const rows=leaderboard.map(function(entry){
       const profile=profileMap.get(entry.user_id)||{};
       return Object.assign({},entry,{name:profile.display_name||'Student',student_id:profile.matriculation_number||'',department:profile.department_id||'',level:profile.academic_level_id||'',email:emailMap.get(entry.user_id)||''});
