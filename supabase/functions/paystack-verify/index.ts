@@ -17,7 +17,7 @@ Deno.serve(async(req)=>{
  const psk=mode==="test"?Deno.env.get("PAYSTACK_TEST_SECRET_KEY"):Deno.env.get("PAYSTACK_SECRET_KEY");
  if(!psk||(mode==="test"&&!psk.startsWith("sk_test_"))||(mode==="live"&&!psk.startsWith("sk_live_")))return json({error:"payments_not_configured_for_payment"},503);
  const view=(p:any,x:any={})=>({status:p.status,reference:p.reference,receipt_no:p.receipt_no||null,package_name:p.package_name,amount_kobo:p.amount_kobo,charged_amount_kobo:p.charged_amount_kobo||p.amount_kobo,currency:p.currency,channel:p.channel,paid_at:p.paid_at,gateway_environment:p.raw?.gateway_environment||mode,expires_at:p.expires_at,months:p.months,plan_code:p.plan_code,email:user.email,customer_name:user.user_metadata?.full_name||user.user_metadata?.name||user.email,receipt_email_status:p.receipt_email_status||"pending",...x});
- if(pay.status==="success"){const mail=await sendProPaymentReceipt(admin,reference,Deno.env.toObject());const {data:fresh}=await admin.from("pro_payments").select("*").eq("reference",reference).single();return json(view(fresh||pay,{activated:true,emailed:!!mail.sent,receipt_email_status:mail.status}));}
+ if(pay.status==="success"){const mail=await sendProPaymentReceipt(admin, reference,Deno.env.toObject());const {data:fresh}=await admin.from("pro_payments").select("*").eq("reference",reference).single();return json(view(fresh||pay,{activated:true,emailed:!!mail.sent,receipt_email_status:mail.status}));}
  if(pay.status==="refunded")return json(view(pay));
  if(["initiated","pending","failed"].includes(pay.status)){
   const r=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(reference),{headers:{Authorization:"Bearer "+psk}});
@@ -27,7 +27,7 @@ Deno.serve(async(req)=>{
     const {data:fin,error:finErr}=await admin.rpc("finalize_pro_payment",{p_reference:reference,p_amount_kobo:d.amount,p_currency:d.currency,p_channel:d.channel,p_gateway_response:d.gateway_response,p_raw:{verify:d,gateway_environment:mode}});
     if(finErr)return json({error:"payment_finalization_failed"},503);
     const {data:fresh}=await admin.from("pro_payments").select("*").eq("reference",reference).single();
-    const mail=fin?.ok?await sendProPaymentReceipt(admin,reference,Deno.env.toObject()):{sent:false,status:"pending"};
+    const mail=fin?.ok?await sendProPaymentReceipt(admin, reference,Deno.env.toObject()):{sent:false,status:"pending"};
     const {data:latest}=await admin.from("pro_payments").select("*").eq("reference",reference).single();
     return json(view(latest||fresh||pay,{activated:!!fin?.ok,expires_at_plan:fin?.expires_at||null,emailed:!!mail.sent,receipt_email_status:mail.status}));
    }
