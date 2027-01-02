@@ -48,3 +48,19 @@ test("academic directory adapter uses canonical institution-scoped D1 columns", 
   assert.doesNotMatch(source, /^  schools: \[/m);
   assert.doesNotMatch(source, /^  colleges: \[/m);
 });
+
+
+test("quiz challenge admin records use the existing operational D1 schema", async () => {
+  const source = await readFile(new URL("../api/admin-d1.js", import.meta.url), "utf8");
+  const tables = [
+    "quiz_challenges",
+    "quiz_challenge_questions",
+    "quiz_challenge_participants",
+    "quiz_challenge_attempts",
+    "quiz_challenge_announcements",
+    "quiz_challenge_notification_deliveries"
+  ];
+  for (const table of tables) assert.ok(source.includes("  " + table + ": ["), table);
+  assert.ok(source.includes("quiz_challenge_attempts: ['question_order_json','option_orders_json','answers_json']"));
+  assert.ok(source.includes("quiz_challenge_notification_deliveries: ['challenge_id','user_id','event_key']"));
+});
