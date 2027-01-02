@@ -54,6 +54,7 @@ async function updateD1Task(env,userId,taskId,patch) {
   sets.push("updated_at = ?");
   args.push(iso(),taskId,userId);
   await env.DB.prepare("UPDATE ai_agent_tasks SET "+sets.join(",")+" WHERE id = ? AND owner_id = ?").bind(...args).run();
+  return {ok:true};
 }
 async function getD1Task(env,userId,taskId) {
   return taskFromD1(await env.DB.prepare("SELECT id,task_type,title,status,plan_json,result_json,error_message,created_at,updated_at,completed_at FROM ai_agent_tasks WHERE owner_id = ? AND id = ? LIMIT 1").bind(userId,taskId).first());
