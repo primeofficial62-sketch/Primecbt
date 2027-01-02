@@ -58,8 +58,9 @@ test("staff application notification reads D1 application, profile and departmen
   const application={id:APPLICATION,user_id:USER,requested_role:"lecturer",applicant_name:"Student",applicant_email:"student@example.test",applicant_student_id:"MAT/001",department:"Computer Science",requested_course_ids_json:'["course-1"]',requested_course_names_json:'["CSC 101"]',status:"pending",created_at:"2027-01-02T08:00:00.000Z",school_id:"inst-1",notification_sent_at:null};
   const {env,calls:dbCalls}=fixture({application});
   const response=await handleEmail(new Request("https://prime-cbt.name.ng/api/email?action=staff-application",{method:"POST",headers:{authorization:"Bearer session","content-type":"application/json"},body:JSON.stringify({application_id:APPLICATION})}),env);
-  assert.equal(response.status,200);
-  assert.deepEqual(await response.json(),{ok:true,notified:true});
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload));
+  assert.deepEqual(payload,{ok:true,notified:true});
   assert.ok(calls.some(x=>x.url==="https://api.brevo.com/v3/smtp/email"));
   assert.ok(dbCalls.sql.some(x=>x.sql.includes("FROM staff_role_applications")));
   assert.ok(dbCalls.sql.some(x=>x.sql.includes("FROM student_profiles")));
