@@ -16,7 +16,6 @@ import { handleStudyTools } from "./handlers/study-tools.mjs";
 import { handleLearningIntelligence } from "./handlers/learning-intelligence.mjs";
 import { handleAIIntelligence } from "./handlers/ai-intelligence.mjs";
 import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
-import { handleAIChatHistory } from "./handlers/ai-chat-history.mjs";
 import { handleR2UserFiles } from "./handlers/r2-user-files.mjs";
 import { handleConnect, getPublicConnectInvitePreview } from "./handlers/connect.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
@@ -28,6 +27,7 @@ import { handleMaterialsCatalog } from "./handlers/materials-catalog.mjs";
 import { handleCheckins } from "./handlers/check-ins.mjs";
 import { handleYearReview } from "./handlers/year-review.mjs";
 import { handleYearReviewAdmin } from "./handlers/year-review-admin.mjs";
+import { handleSiteAccess } from "./handlers/site-access.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
 import { handleR2Upload, handleR2Pdf, handleR2Conversion } from "./handlers/r2-materials.mjs";
 import { runCommunityNewsSync, handleCommunityImage, startCommunityNewsSyncRun, finishCommunityNewsSyncRun } from "./handlers/community-news.mjs";
@@ -313,7 +313,6 @@ export default {
     }
 
     if (incomingUrl.pathname === "/api/ai-attachments" || incomingUrl.pathname.startsWith("/api/ai-attachments/")) return handleAIAttachments(request, env);
-    if (incomingUrl.pathname === "/api/ai-chat-history") return handleAIChatHistory(request, env);
     if (incomingUrl.pathname === "/api/connect") return handleConnect(request, env);
     if (incomingUrl.pathname === "/api/connect-attachments" || incomingUrl.pathname === "/api/avatar-upload" || incomingUrl.pathname.startsWith("/api/avatar/")) return handleR2UserFiles(request, env);
     if (incomingUrl.pathname === "/api/assistant") {
@@ -362,6 +361,7 @@ export default {
     if (incomingUrl.pathname === "/api/check-ins") return handleCheckins(request, env);
     if (incomingUrl.pathname === "/api/year-in-review") return handleYearReview(request, env);
     if (incomingUrl.pathname === "/api/year-review-admin") return handleYearReviewAdmin(request, env, ctx);
+    if (incomingUrl.pathname === "/api/site-access") return handleSiteAccess(request, env);
     if (incomingUrl.pathname === "/api/community-news-sync") {
       if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json", Allow: "POST", "cache-control": "no-store" } });
       const secret = env.COMMUNITY_SYNC_SECRET || env.CRON_SECRET || "";
