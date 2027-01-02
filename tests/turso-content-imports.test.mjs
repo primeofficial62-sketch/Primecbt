@@ -5,6 +5,7 @@ test("Turso content audit reflects the verified ANP 101 release and current R2 m
   const script = await readFile(new URL("../scripts/verify-turso-content-imports.mjs", import.meta.url), "utf8");
   const courseImport = await readFile(new URL("../scripts/import-r2-evidenced-funaab-courses.mjs", import.meta.url), "utf8");
   for (const code of ["CHM 104", "FIS 201", "FWM 201", "WMA 201", "WMA 202"]) assert.ok(courseImport.includes(`code:"${code}"`), `${code} must remain in the evidence-backed catalogue`);
+  assert.doesNotMatch(courseImport, /levelMatch|offering_levels:levelCode/);
   assert.match(script, /funaab_courses===40/);
   assert.match(script, /active_funaab_courses===1/);
   assert.match(script, /inactive_funaab_courses===39/);
