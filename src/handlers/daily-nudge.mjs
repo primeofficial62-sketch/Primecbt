@@ -1,7 +1,6 @@
 // Cloudflare Worker handler for /api/daily-nudge.
-// Runtime configuration is supplied through Worker bindings, never process.env.
+// D1 owns student profiles and notifications; no Supabase database access is used.
 const TITLE = "Study tip of the day";
-
 const TIPS = [
   "Test yourself before you re-read. Ten minutes of recall beats an hour of re-reading.",
   "Study in 25-minute blocks with a 5-minute break. Your focus lasts longer.",
@@ -14,93 +13,35 @@ const TIPS = [
   "Take a practice test under timed conditions. CBT speed is a skill too.",
   "Write down three things you will finish today, then do the hardest first."
 ];
-
 function json(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
-  });
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
-
-async function supabaseRequest(baseUrl, serviceKey, path, init = {}) {
-  const response = await fetch(baseUrl + path, {
-    method: init.method || "GET",
-    headers: {
-      apikey: serviceKey,
-      Authorization: "Bearer " + serviceKey,
-      "Content-Type": "application/json",
-      ...(init.headers || {})
-    },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body)
-  });
-  const raw = await response.text();
-  let data = null;
-  try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
-  if (!response.ok) {
-    throw new Error((data && data.message) || ("Supabase request failed (" + response.status + ")"));
-  }
-  return data;
+function lagosDayWindow(now) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  const year = Number(values.year), month = Number(values.month), day = Number(values.day);
+  const localDate = values.year + "-" + values.month + "-" + values.day;
+  const startMs = Date.UTC(year, month - 1, day) - 60 * 60 * 1000;
+  return { localDate, start: new Date(startMs).toISOString(), end: new Date(startMs + 86400000).toISOString(), dayNumber: Math.floor(Date.UTC(year, month - 1, day) / 86400000) };
 }
-
 export async function handleDailyNudge(request, env) {
   const secret = env.CRON_SECRET || "";
-  const url = (env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
-  const key = env.SUPABASE_SERVICE_ROLE_KEY || "";
-
-  if (!secret || request.headers.get("authorization") !== "Bearer " + secret) {
-    return json({ error: "Not allowed." }, 401);
-  }
-  if (!url || !key) {
-    return json({ error: "Supabase is not set up on the server." }, 500);
-  }
-
+  if (!secret || request.headers.get("authorization") !== "Bearer " + secret) return json({ error: "Not allowed." }, 401);
+  if (!env.DB || typeof env.DB.prepare !== "function" || typeof env.DB.batch !== "function") return json({ error: "D1 notification storage is not configured." }, 503);
   try {
-    const now = new Date();
-    const startOfDay = new Date(Date.UTC(
-      now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()
-    )).toISOString();
-
-    // Idempotency guard: a repeat invocation on the same UTC day does not resend.
-    const sent = await supabaseRequest(
-      url, key,
-      "/rest/v1/notifications?select=id&title=eq." + encodeURIComponent(TITLE) +
-      "&created_at=gte." + encodeURIComponent(startOfDay) + "&limit=1"
-    );
-    if (sent && sent.length) return json({ skipped: true });
-
-    const dayNumber = Math.floor(now.getTime() / 86400000);
-    const tip = TIPS[dayNumber % TIPS.length];
-    const todayMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-
-    const profiles = await supabaseRequest(
-      url, key, "/rest/v1/profiles?select=id,exam_date&limit=20000"
-    ) || [];
-
-    const rows = profiles.map((profile) => {
-      let body = tip;
-      const examDate = profile.exam_date
-        ? Date.parse(String(profile.exam_date).slice(0, 10) + "T00:00:00Z")
-        : NaN;
-      if (!Number.isNaN(examDate)) {
-        const daysLeft = Math.round((examDate - todayMs) / 86400000);
-        if (daysLeft === 0) {
-          body = "Your exam is today. Stay calm, read each question twice, and trust your preparation.";
-        } else if (daysLeft > 0 && daysLeft <= 60) {
-          body = daysLeft + (daysLeft === 1 ? " day" : " days") + " to your exam. " + tip;
-        }
-      }
-      return { user_id: profile.id, title: TITLE, body, type: "study" };
-    });
-
-    for (let offset = 0; offset < rows.length; offset += 500) {
-      await supabaseRequest(url, key, "/rest/v1/notifications", {
-        method: "POST",
-        headers: { Prefer: "return=minimal" },
-        body: rows.slice(offset, offset + 500)
-      });
-    }
-
-    return json({ sent: rows.length });
+    const window = lagosDayWindow(new Date());
+    const existing = await env.DB.prepare("SELECT id FROM notifications WHERE notification_type=?1 AND title=?2 AND created_at>=?3 AND created_at<?4 AND json_extract(metadata_json,'$.source')='daily_nudge' LIMIT 1")
+      .bind("study", TITLE, window.start, window.end).first();
+    if (existing) return json({ skipped: true, local_date: window.localDate });
+    const profiles = await env.DB.prepare("SELECT auth_user_id FROM student_profiles WHERE profile_status='active' AND deleted_at IS NULL ORDER BY auth_user_id LIMIT 20000").all();
+    const recipients = profiles?.results || [];
+    if (!recipients.length) return json({ sent: 0, local_date: window.localDate });
+    const tip = TIPS[window.dayNumber % TIPS.length];
+    const metadata = JSON.stringify({ source: "daily_nudge", local_date: window.localDate });
+    const statements = recipients.map(profile => env.DB.prepare("INSERT INTO notifications (id,recipient_auth_user_id,notification_type,title,body,metadata_json) VALUES (?1,?2,'study',?3,?4,?5)")
+      .bind(crypto.randomUUID(), profile.auth_user_id, TITLE, tip, metadata));
+    for (let offset = 0; offset < statements.length; offset += 100) await env.DB.batch(statements.slice(offset, offset + 100));
+    return json({ sent: recipients.length, local_date: window.localDate });
   } catch (error) {
     console.error("daily nudge failed:", error?.message || String(error));
     return json({ error: "Could not send nudges." }, 500);
