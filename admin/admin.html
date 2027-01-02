@@ -1214,8 +1214,8 @@
     ["duplicatesquality_scan","Scan duplicates"],
     ["duplicatesquality_upgrade","Queue question upgrades"],
     ["duplicatesquality_review","Review question upgrades"],
-    ["supabaseusage_view","View Cloudflare Usage"],
-    ["supabaseusage_manage","Manage Cloudflare Usage"],
+    ["platformusage_view","View Cloudflare Usage"],
+    ["platformusage_manage","Manage Cloudflare Usage"],
     ["maintenance_view","View Maintenance Settings"],
     ["maintenance_manage","Change Maintenance Settings"],
     ["apikeys_view","View API Keys"],
@@ -1261,7 +1261,7 @@
 
   function subadminPermissionGroup(key) {
     var p=String(key||'').split('_')[0];
-    var names={dashboard:'Overview',students:'Students',support:'Support',courses:'Courses',materials:'Materials',questions:'Question Bank',results:'Results',notifications:'Notifications',staffroles:'Staff Roles',themerollout:'Theme Rollout',universities:'Universities',primecommand:'PRIME COMMAND',duplicatesquality:'Duplicates & Quality',learningstudio:'Learning Studio',pro:'PRIME Premium',premium:'PRIME Premium',security:'Security',maintenance:'Maintenance',apikeys:'API Keys',supabaseusage:'Platform Usage',studentlessons:'Student Lessons',quiz:'Quiz Challenges',buildrollout:'Build Rollout'};
+    var names={dashboard:'Overview',students:'Students',support:'Support',courses:'Courses',materials:'Materials',questions:'Question Bank',results:'Results',notifications:'Notifications',staffroles:'Staff Roles',themerollout:'Theme Rollout',universities:'Universities',primecommand:'PRIME COMMAND',duplicatesquality:'Duplicates & Quality',learningstudio:'Learning Studio',pro:'PRIME Premium',premium:'PRIME Premium',security:'Security',maintenance:'Maintenance',apikeys:'API Keys',platformusage:'Platform Usage',studentlessons:'Student Lessons',quiz:'Quiz Challenges',buildrollout:'Build Rollout'};
     return names[p]||p.replace(/-/g,' ').replace(/\b\w/g,function(x){return x.toUpperCase();});
   }
   function subadminPermissionPicker(selected, attr) {
@@ -3011,282 +3011,37 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   }
 
   /* ================= redesigned Courses workspace ================= */
-  async function renderCoursesWorkspace() {
+  function renderAcademicContentHub(section) {
     freshView();
-    $('pageTitle').textContent = 'Courses';
-    var sec = SECTIONS.filter(function (x) { return x.id === 'courses'; })[0];
-    var state = { rows: [], questions: {}, materials: [], q: '', level: '', coverage: 'all', busy: false, timer: null };
-    var canAdd = actorRole !== 'subadmin' || subadminHas('courses','add');
-    var canEdit = actorRole !== 'subadmin' || subadminHas('courses','edit');
-    var canDelete = actorRole !== 'subadmin' || subadminHas('courses','delete');
-    var canMerge = actorRole !== 'subadmin' || subadminToolAllowed('courses','Merge duplicates');
+    const configs = {
+      courses: {title:'Course catalogue', owner:'Turso', detail:'Institutions, courses, course codes, topics and subtopics are maintained in the academic content database.'},
+      materials: {title:'PDF Materials', owner:'R2 + Turso', detail:'PDF files remain in the R2 bucket. Turso stores their course mapping and searchable academic metadata.'},
+      questions: {title:'Question Bank', owner:'Turso', detail:'Questions, options, correct answers, explanations, past questions and mock sets are maintained in Turso.'}
+    };
+    const config = configs[section] || configs.courses;
+    $('pageTitle').textContent = config.title;
     $('view').innerHTML =
-      '<style>' +
-      '.courses-workspace{color:#f4f8ff}.courses-workspace .cw-head{background:#070D1C;border:1px solid #263750;border-radius:18px;padding:20px;margin-bottom:16px}' +
-      '.courses-workspace .cw-eyebrow{color:#31D3A2;font-size:11px;font-weight:800;letter-spacing:.12em}.courses-workspace h2{color:#f4f8ff;font-size:25px;margin:6px 0}' +
-      '.courses-workspace .cw-muted{color:#9eafc7;font-size:12px}.courses-workspace .cw-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}' +
-      '.courses-workspace .cw-stat{background:#10192B;border:1px solid #263750;border-radius:13px;padding:13px;min-width:0}.courses-workspace .cw-stat strong{display:block;color:#fff;font-size:23px;line-height:1.3}' +
-      '.courses-workspace .cw-stat strong.em{color:#31D3A2}.courses-workspace .cw-stat span{display:block;color:#9eafc7;font-size:11px;margin-top:3px}' +
-      '.courses-workspace .cw-panel{background:#070D1C;border:1px solid #263750;border-radius:16px;padding:16px;margin-bottom:14px}' +
-      '.courses-workspace .cw-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.courses-workspace .cw-search{flex:1;min-width:220px}' +
-      '.courses-workspace input,.courses-workspace select{background:#10192B!important;color:#f4f8ff!important;border:1px solid #30435f!important;border-radius:10px!important;min-height:42px}' +
-      '.courses-workspace input::placeholder{color:#8192ab}.courses-workspace .cw-filters{display:flex;gap:8px;flex-wrap:wrap}' +
-      '.courses-workspace .cw-filter{background:#10192B;color:#c5d0df;border:1px solid #30435f;border-radius:999px;padding:8px 13px;font-size:12px;cursor:pointer}' +
-      '.courses-workspace .cw-filter.active{background:#31D3A2;color:#07111f;border-color:#31D3A2;font-weight:800}' +
-      '.courses-workspace .cw-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}' +
-      '.courses-workspace .cw-course{background:#10192B;border:1px solid #263750;border-radius:14px;padding:15px;min-width:0;transition:border-color .15s}' +
-      '.courses-workspace .cw-course:hover{border-color:#31D3A2}.courses-workspace .cw-code{color:#31D3A2;font-size:13px;font-weight:800;letter-spacing:.04em}' +
-      '.courses-workspace .cw-title{color:#f4f8ff;font-size:15px;font-weight:700;margin:8px 0 5px;line-height:1.4}.courses-workspace .cw-meta{color:#9eafc7;font-size:11px}' +
-      '.courses-workspace .cw-counts{display:flex;gap:20px;border-top:1px solid #263750;margin-top:13px;padding-top:12px}.courses-workspace .cw-counts b{display:block;color:#fff;font-size:15px}.courses-workspace .cw-counts span{color:#9eafc7;font-size:10px}' +
-      '.courses-workspace .cw-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}.courses-workspace .cw-actions button{background:#070D1C;color:#dce7f6;border:1px solid #30435f;border-radius:8px;padding:7px 10px;font-size:11px;cursor:pointer}' +
-      '.courses-workspace .cw-actions button:hover{border-color:#31D3A2;color:#31D3A2}.courses-workspace .cw-actions button.primary{background:#31D3A2;color:#07111f;border-color:#31D3A2;font-weight:800}' +
-      '.courses-workspace .cw-empty{background:#10192B;border:1px dashed #30435f;border-radius:14px;padding:30px;text-align:center;color:#9eafc7;grid-column:1/-1}' +
-      '@media(max-width:760px){.courses-workspace .cw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.courses-workspace .cw-list{grid-template-columns:1fr}.courses-workspace .cw-head{padding:16px}}' +
-      '</style>' +
-      '<div class="courses-workspace">' +
-        '<section class="cw-head"><div class="cw-eyebrow">ACADEMIC MANAGEMENT</div><h2>Courses</h2><div class="cw-muted">Manage your academic course catalogue, course materials and question-bank coverage.</div>' +
-          '<div class="cw-stats"><div class="cw-stat"><strong id="cwTotal">—</strong><span>Total courses</span></div><div class="cw-stat"><strong class="em" id="cwWithQuestions">—</strong><span>With question banks</span></div><div class="cw-stat"><strong id="cwQuestionTotal">—</strong><span>Questions connected</span></div><div class="cw-stat"><strong id="cwMaterials">—</strong><span>Course materials</span></div></div>' +
+      '<div class="academic-owner" style="display:grid;gap:14px">' +
+        '<section style="padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--surface)">' +
+          '<div style="font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--accent)">CANONICAL CONTENT OWNER · ' + esc(config.owner) + '</div>' +
+          '<h2 style="font-size:1.35rem;margin:8px 0">Manage academic content in the dedicated workspace</h2>' +
+          '<p style="color:var(--muted);line-height:1.6;max-width:760px">' + esc(config.detail) + '</p>' +
+          '<p style="color:var(--muted);font-size:.82rem;line-height:1.5">This Admin section no longer reads or writes academic content through the retired generic database path. The dedicated workspace uses the correct Turso and R2 owners.</p>' +
+          '<a href="/admin/academic-content.html" target="_blank" rel="noopener" class="btn primary" style="display:inline-flex;align-items:center;justify-content:center;margin-top:8px;text-decoration:none">Open Academic Content Manager ↗</a>' +
         '</section>' +
-        '<section class="cw-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div style="color:#f4f8ff;font-weight:800;font-size:17px">Course directory</div><div class="cw-muted" id="cwSub">Loading live course records…</div></div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          (canMerge ? '<button class="btn" id="cwMerge" type="button">↻ Merge duplicates</button>' : '') +
-          (canAdd ? '<button class="btn primary" id="cwAdd" type="button">＋ Add course</button>' : '') +
-          '<button class="btn" id="cwRefresh" type="button">Refresh</button></div></div>' +
-          '<div class="cw-toolbar"><input class="cw-search" id="cwSearch" type="search" placeholder="Search course code, title or description…" aria-label="Search courses">' +
-          '<select id="cwLevel" aria-label="Filter by level"><option value="">All levels</option><option value="100">100 Level</option><option value="200">200 Level</option><option value="300">300 Level</option><option value="400">400 Level</option><option value="500">500 Level</option><option value="600">600 Level</option><option value="other">Other / unclassified</option></select></div>' +
-          '<div class="cw-filters"><button class="cw-filter active" data-coverage="all" type="button">All courses</button><button class="cw-filter" data-coverage="with" type="button">With questions</button><button class="cw-filter" data-coverage="without" type="button">No questions yet</button></div>' +
-        '</section><section class="cw-list" id="cwCourseList"><div class="cw-empty">Loading live courses…</div></section><div id="cwStatus" class="cw-muted" style="padding:8px 2px"></div></div>';
-
-    function levelOf(course) {
-      var code = String(course.code || ''), found = code.match(/[0-9]{3}/);
-      return found && /^[1-6]/.test(found[0]) ? found[0].charAt(0) + '00' : 'other';
-    }
-    function materialCount(course) {
-      return state.materials.filter(function (m) { return sameCourse(course, m.course); }).length;
-    }
-    function visibleRows() {
-      var q = state.q.toLowerCase();
-      return state.rows.filter(function (c) {
-        var text = [c.code,c.title,c.description].join(' ').toLowerCase();
-        var count = Number(state.questions[c.id] || 0);
-        return (!q || text.indexOf(q) >= 0) &&
-          (!state.level || levelOf(c) === state.level) &&
-          (state.coverage === 'all' || (state.coverage === 'with' ? count > 0 : count === 0));
-      }).sort(function (a,b) { return azCompare((a.code || a.title || '')+' '+(a.title || ''),(b.code || b.title || '')+' '+(b.title || '')); });
-    }
-    function paint() {
-      var rows = visibleRows(), html = '';
-      rows.forEach(function (c) {
-        var qn = Number(state.questions[c.id] || 0), mn = materialCount(c);
-        html += '<article class="cw-course"><div class="cw-code">'+esc(c.code || 'COURSE')+'</div><div class="cw-title">'+esc(c.title || 'Untitled course')+'</div><div class="cw-meta">'+esc(levelOf(c) === 'other' ? 'Level not inferred from course code' : levelOf(c)+' Level')+'</div>' +
-          (c.description ? '<div class="cw-meta" style="margin-top:7px">'+esc(clip(c.description,125))+'</div>' : '') +
-          '<div class="cw-counts"><div><b>'+qn.toLocaleString()+'</b><span>Questions</span></div><div><b>'+mn.toLocaleString()+'</b><span>Materials</span></div></div><div class="cw-actions">' +
-          (canEdit ? '<button class="primary" data-cw-edit="'+esc(c.id)+'" type="button">Edit course</button>' : '') +
-          '<button data-cw-questions="'+esc(c.id)+'" type="button">Question bank</button><button data-cw-materials="'+esc(c.id)+'" type="button">Materials</button>' +
-          (canDelete ? '<button data-cw-delete="'+esc(c.id)+'" type="button">Delete</button>' : '') +
-          '</div></article>';
-      });
-      $('cwCourseList').innerHTML = html || '<div class="cw-empty">No courses match these filters.</div>';
-      $('cwSub').textContent = rows.length + ' of ' + state.rows.length + ' live course records';
-      $('cwTotal').textContent = state.rows.length.toLocaleString();
-      var qtotal = state.rows.reduce(function (n,c) { return n + Number(state.questions[c.id] || 0); },0);
-      $('cwQuestionTotal').textContent = qtotal.toLocaleString();
-      $('cwWithQuestions').textContent = state.rows.filter(function(c){return Number(state.questions[c.id]||0)>0;}).length.toLocaleString();
-      $('cwMaterials').textContent = state.materials.length.toLocaleString();
-    }
-    async function load() {
-      if (state.busy) return;
-      state.busy = true;
-      $('cwStatus').textContent = 'Refreshing live course, question and material records…';
-      try {
-        var results = await Promise.all([fetchAllRows('courses'), questionCounts(), allMaterials()]);
-        state.rows = results[0].rows || [];
-        state.questions = results[1] || {};
-        state.materials = (results[2] || []).filter(function (m) { return !/supabase\.(co|in)\/storage\//i.test(String(m.file_url || '')); });
-        paint();
-        $('cwStatus').textContent = 'Live records loaded · Automatically refreshed every 30 seconds.';
-      } catch (e) {
-        $('cwStatus').textContent = 'Could not load course records: ' + (e.message || 'Unknown error');
-        $('cwCourseList').innerHTML = emptyHtml(e.message || 'Could not load courses.', true);
-      } finally { state.busy = false; }
-    }
-    $('cwSearch').addEventListener('input', function (e) { state.q = e.target.value || ''; paint(); });
-    $('cwLevel').addEventListener('change', function (e) { state.level = e.target.value || ''; paint(); });
-    $('view').addEventListener('click', async function (e) {
-      var filter = e.target.closest('[data-coverage]');
-      if (filter) {
-        state.coverage = filter.getAttribute('data-coverage');
-        $('view').querySelectorAll('[data-coverage]').forEach(function (b) { b.classList.toggle('active', b === filter); });
-        paint(); return;
-      }
-      if (e.target.closest('#cwRefresh')) { await load(); return; }
-      if (e.target.closest('#cwAdd')) { openForm(sec, null, load); return; }
-      if (e.target.closest('#cwMerge')) { mergeDuplicateCourses(load); return; }
-      var edit = e.target.closest('[data-cw-edit]');
-      if (edit) { var editRow = state.rows.filter(function(c){return String(c.id)===edit.getAttribute('data-cw-edit');})[0]; if(editRow) openForm(sec, editRow, load); return; }
-      var questions = e.target.closest('[data-cw-questions]');
-      if (questions) { var qs = SECTIONS.filter(function(x){return x.id==='questions';})[0]; if(qs) { var course = state.rows.filter(function(c){return String(c.id)===questions.getAttribute('data-cw-questions');})[0]; renderList(qs, course ? {course:course.id} : null); } return; }
-      var materials = e.target.closest('[data-cw-materials]');
-      if (materials) { var ms = SECTIONS.filter(function(x){return x.id==='materials';})[0]; if(ms) renderList(ms); return; }
-      var del = e.target.closest('[data-cw-delete]');
-      if (del) {
-        var row = state.rows.filter(function(c){return String(c.id)===del.getAttribute('data-cw-delete');})[0];
-        if (!row) return;
-        var note = '';
-        try { note = await courseDeleteNote(row); } catch (err) {}
-        var ok = await confirmBox({title:'Delete this course?',text:'This cannot be undone.'+(note?'\\n\\n'+note:'')+'\\n\\nThe existing course deletion safeguards will be applied.',yes:'Delete',danger:true});
-        if (!ok) return;
-        try { await api('remove',{table:'courses',id:row.id}); delete lookups.courses; toast('Course deleted'); await load(); }
-        catch (err) { toast(err.message,true); }
-      }
-    });
-    await load();
-    setTask(load,30000);
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">' +
+          '<div style="padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--surface)"><strong>Courses & Topics</strong><p style="color:var(--muted);font-size:.8rem;margin-top:5px">Turso catalogue and topic hierarchy</p></div>' +
+          '<div style="padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--surface)"><strong>Questions & Mock Sets</strong><p style="color:var(--muted);font-size:.8rem;margin-top:5px">Turso question bank and answer data</p></div>' +
+          '<div style="padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--surface)"><strong>PDF Materials</strong><p style="color:var(--muted);font-size:.8rem;margin-top:5px">R2 files with Turso metadata</p></div>' +
+        '</div>' +
+      '</div>';
   }
 
+  async function renderCoursesWorkspace() { return renderAcademicContentHub('courses'); }
 
-  /* ================= redesigned Question Bank workspace ================= */
-  async function renderQuestionBankWorkspace() {
-    freshView();
-    $('pageTitle').textContent = 'Question Bank';
-    var canView = actorRole !== 'subadmin' || subadminHas('questions','view');
-    var canAdd = actorRole !== 'subadmin' || subadminHas('questions','add');
-    var canEdit = actorRole !== 'subadmin' || subadminHas('questions','edit');
-    var canDelete = actorRole !== 'subadmin' || subadminHas('questions','delete');
-    if (!canView) { await renderQuestionsRestricted(); return; }
-    var state = { rows: [], courses: [], q: '', course: '', status: 'all', selected: null, busy: false };
-    var view = $('view');
-    view.innerHTML =
-      '<style>' +
-      '#qbWorkspace{color:#F1F5FF}#qbWorkspace .qb-head{background:#070D1C;border:1px solid #273852;border-radius:17px;padding:19px}' +
-      '#qbWorkspace .qb-eyebrow{font-size:10px;letter-spacing:.13em;font-weight:800;color:#31D3A2}#qbWorkspace h2{font-size:24px;margin:6px 0}' +
-      '#qbWorkspace .qb-muted{color:#97A6CF;font-size:12px}#qbWorkspace .qb-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:13px 0}' +
-      '#qbWorkspace .qb-stat,#qbWorkspace .qb-panel{background:#10192B;border:1px solid #273852;border-radius:13px;padding:14px;min-width:0}' +
-      '#qbWorkspace .qb-stat b{display:block;font-size:23px;color:#31D3A2;font-variant-numeric:tabular-nums}#qbWorkspace .qb-stat span{font-size:11px;color:#97A6CF}' +
-      '#qbWorkspace .qb-toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}#qbWorkspace input,#qbWorkspace select{background:#070D1C;color:#F1F5FF;border:1px solid #30435f;border-radius:9px;padding:10px;min-height:42px}' +
-      '#qbWorkspace .qb-search{flex:1 1 230px;min-width:180px}#qbWorkspace .qb-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}' +
-      '#qbWorkspace .qb-tab{background:#10192B;color:#c8d3e5;border:1px solid #33435f;border-radius:20px;padding:8px 12px;cursor:pointer;font-size:12px}' +
-      '#qbWorkspace .qb-tab.active{background:#123b37;border-color:#31D3A2;color:#a8ffe4}' +
-      '#qbWorkspace .qb-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(270px,.75fr);gap:12px;align-items:start}' +
-      '#qbWorkspace .qb-list{display:grid;gap:8px}#qbWorkspace .qb-row{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;background:#10192B;border:1px solid #273852;border-radius:11px;padding:12px}' +
-      '#qbWorkspace .qb-row.selected{border-color:#31D3A2;background:#12283a}#qbWorkspace .qb-question{font-size:13px;line-height:1.5;overflow-wrap:anywhere}' +
-      '#qbWorkspace .qb-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}#qbWorkspace .qb-tag{font-size:10px;border-radius:20px;padding:4px 7px;background:#173b37;color:#a8ffe4}' +
-      '#qbWorkspace .qb-tag.muted{background:#1a2940;color:#b4c3d8}#qbWorkspace .qb-open{flex:none;border:1px solid #31D3A2;color:#a8ffe4;border-radius:8px;padding:7px 9px;font-size:11px;cursor:pointer}' +
-      '#qbWorkspace .qb-detail h3{font-size:15px;margin-bottom:9px}#qbWorkspace .qb-detail p{font-size:12px;line-height:1.6;color:#dbe4f1;white-space:pre-wrap;overflow-wrap:anywhere}' +
-      '#qbWorkspace .qb-detail ol{padding-left:22px;margin:10px 0}#qbWorkspace .qb-detail li{font-size:12px;margin:6px 0;color:#dbe4f1}#qbWorkspace .qb-correct{color:#31D3A2;font-weight:800}' +
-      '#qbWorkspace .qb-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}#qbWorkspace .qb-btn{border:1px solid #33435f;background:#070D1C;color:#F1F5FF;border-radius:8px;padding:8px 11px;font-size:12px;cursor:pointer}' +
-      '#qbWorkspace .qb-btn.primary{background:#31D3A2;color:#070D1C;border-color:#31D3A2;font-weight:800}#qbWorkspace .qb-empty{padding:22px;text-align:center;color:#97A6CF;font-size:13px}' +
-      '@media(max-width:760px){#qbWorkspace .qb-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#qbWorkspace .qb-layout{grid-template-columns:1fr}#qbWorkspace .qb-row{gap:7px}}' +
-      '</style><section id="qbWorkspace"><header class="qb-head"><div class="qb-eyebrow">ACADEMIC MANAGEMENT / CONTENT</div><h2>Question Bank</h2>' +
-      '<div class="qb-muted">Search, inspect and maintain the questions used across PRIME CBT practice and assessments. Existing question-generation workflows remain connected.</div>' +
-      '<div class="qb-stats" id="qbStats"></div></header><div class="qb-toolbar">' +
-      '<input class="qb-search" id="qbSearch" type="search" placeholder="Search question text, course or source…">' +
-      '<select id="qbCourse"><option value="">All courses</option></select>' +
-      '<button class="qb-btn" id="qbRefresh">Refresh</button>' +
-      (canAdd ? '<button class="qb-btn primary" id="qbAdd">＋ Add question</button>' : '') +
-      '<button class="qb-btn" id="qbGenerate">Generate questions</button></div>' +
-      '<div class="qb-tabs" id="qbTabs"><button class="qb-tab active" data-qb-status="all">All questions</button><button class="qb-tab" data-qb-status="ai">AI-generated</button><button class="qb-tab" data-qb-status="manual">Manual</button><button class="qb-tab" data-qb-status="review">Needs review</button></div>' +
-      '<div class="qb-layout"><div class="qb-panel"><div class="qb-muted" id="qbCount">Loading question bank…</div><div class="qb-list" id="qbList" style="margin-top:10px"></div></div>' +
-      '<aside class="qb-panel qb-detail" id="qbDetail"><div class="qb-empty">Select a question to inspect its options, correct answer, explanation and source evidence.</div></aside></div></section>';
+async function renderQuestionBankWorkspace() { return renderAcademicContentHub('questions'); }
 
-    function courseLabel(id) {
-      var c = state.courses.filter(function(x){return String(x.id)===String(id);})[0];
-      return c ? ((c.code ? c.code+' · ' : '') + (c.title || c.name || 'Course')) : (id ? 'Course '+id : 'Unassigned course');
-    }
-    function isReview(r) {
-      var v = String(r.review_status || r.quality_status || r.status || '').toLowerCase();
-      return r.needs_review === true || r.reviewed === false || ['pending','needs_review','needs review','draft','unreviewed'].indexOf(v)>=0;
-    }
-    function optionsOf(r) {
-      var o = r.options;
-      if (Array.isArray(o)) return o.map(function(x){return typeof x==='string'?x:(x&& (x.text||x.label||x.value)) || '';});
-      if (o && typeof o==='object') return Object.keys(o).sort().map(function(k){return o[k];});
-      return [];
-    }
-    function correctIndex(r) {
-      if (r.correct_index != null && Number.isFinite(Number(r.correct_index))) return Number(r.correct_index);
-      if (r.answer_index != null && Number.isFinite(Number(r.answer_index))) return Number(r.answer_index);
-      return -1;
-    }
-    function filtered() {
-      var q = state.q.toLowerCase();
-      return state.rows.filter(function(r){
-        if (state.course && String(r.course_id)!==String(state.course)) return false;
-        if (state.status==='ai' && !r.ai_generated) return false;
-        if (state.status==='manual' && r.ai_generated) return false;
-        if (state.status==='review' && !isReview(r)) return false;
-        if (!q) return true;
-        return [r.question,r.explanation,r.hint,r.source_quote,courseLabel(r.course_id)].join(' ').toLowerCase().indexOf(q)>=0;
-      });
-    }
-    function paint() {
-      if (!document.getElementById('qbWorkspace')) return;
-      var rows=filtered(), ai=state.rows.filter(function(r){return !!r.ai_generated;}).length;
-      var reviewed=state.rows.filter(function(r){return !isReview(r);}).length;
-      var review=state.rows.length-reviewed;
-      $('qbStats').innerHTML='<div class="qb-stat"><b>'+num(state.rows.length)+'</b><span>Total questions loaded</span></div>'+
-        '<div class="qb-stat"><b>'+num(reviewed)+'</b><span>Not flagged for review</span></div>'+
-        '<div class="qb-stat"><b>'+num(ai)+'</b><span>AI-generated</span></div>'+
-        '<div class="qb-stat"><b>'+num(review)+'</b><span>Flagged for review</span></div>';
-      $('qbCount').textContent=num(rows.length)+' matching question'+(rows.length===1?'':'s')+' · '+num(state.rows.length)+' loaded';
-      $('qbList').innerHTML=rows.length?rows.slice(0,300).map(function(r){
-        var selected=state.selected && String(state.selected.id)===String(r.id);
-        return '<article class="qb-row'+(selected?' selected':'')+'"><div style="min-width:0;flex:1"><div class="qb-question">'+esc(clipMath(r.question||'Untitled question',220))+'</div><div class="qb-meta"><span class="qb-tag">'+esc(courseLabel(r.course_id))+'</span>'+
-          '<span class="qb-tag '+(r.ai_generated?'':'muted')+'">'+(r.ai_generated?'AI-generated':'Manual')+'</span>'+
-          (isReview(r)?'<span class="qb-tag" style="background:#49351e;color:#ffd89b">Needs review</span>':'')+
-          '</div></div><button class="qb-open" data-qb-open="'+esc(r.id)+'">Inspect</button></article>';
-      }).join(''):'<div class="qb-empty">No questions match these filters.</div>';
-      if(rows.length>300) $('qbCount').textContent+=' · Showing first 300; refine your search to narrow results.';
-      if(state.selected && !state.rows.some(function(r){return String(r.id)===String(state.selected.id);})) state.selected=null;
-      paintDetail();
-    }
-    function paintDetail() {
-      var r=state.selected, box=$('qbDetail'); if(!box)return;
-      if(!r){box.innerHTML='<div class="qb-empty">Select a question to inspect its options, correct answer, explanation and source evidence.</div>';return;}
-      var opts=optionsOf(r), ci=correctIndex(r);
-      var answer=r.correct_answer || r.answer || (ci>=0?opts[ci]:'Not specified');
-      box.innerHTML='<div class="qb-eyebrow">QUESTION PREVIEW</div><h3>'+esc(courseLabel(r.course_id))+'</h3><p>'+esc(r.question||'Untitled question')+'</p>'+
-        (opts.length?'<ol>'+opts.map(function(o,i){return '<li class="'+(i===ci?'qb-correct':'')+'">'+esc(typeof o==='string'?o:JSON.stringify(o))+(i===ci?' ✓ Correct':'')+'</li>';}).join('')+'</ol>':'<p class="qb-muted">No structured options are stored on this record.</p>')+
-        '<p><b>Correct answer:</b> '+esc(answer)+'</p><p style="margin-top:9px"><b>Explanation</b><br>'+esc(r.explanation||'No explanation recorded.')+'</p>'+
-        '<p style="margin-top:9px"><b>Hint</b><br>'+esc(r.hint||'No hint recorded.')+'</p>'+
-        '<p style="margin-top:9px"><b>Source evidence</b><br>'+esc(r.source_quote||r.source_text||'No source quotation recorded.')+'</p>'+
-        '<div class="qb-meta"><span class="qb-tag">'+(r.ai_generated?'AI-generated':'Manual')+'</span><span class="qb-tag muted">'+(isReview(r)?'Review flagged':'Not flagged for review')+'</span></div>'+
-        '<div class="qb-actions">'+(canEdit?'<button class="qb-btn primary" id="qbEdit">Edit question</button>':'')+
-        (canDelete?'<button class="qb-btn" id="qbDelete">Delete</button>':'')+'</div>';
-      if(canEdit) $('qbEdit').onclick=function(){var sec=SECTIONS.filter(function(x){return x.id==='questions';})[0];openForm(sec,r,load);};
-      if(canDelete) $('qbDelete').onclick=async function(){
-        var ok=await confirmBox({title:'Delete this question?',text:'This removes the selected question record. Student history and dependent records may be protected by server safeguards.',yes:'Delete question',danger:true});
-        if(!ok)return;
-        try{await api('remove',{table:'questions',id:r.id});toast('Question deleted');state.selected=null;await load();}
-        catch(e){toast(e.message||'Could not delete question.',true);}
-      };
-    }
-    async function load() {
-      if(state.busy)return;state.busy=true;
-      $('qbList').innerHTML='<div class="qb-empty">Loading questions…</div>';
-      try {
-        var both=await Promise.all([fetchAllRows('questions'),fetchAllRows('courses')]);
-        state.rows=both[0].rows||[];state.courses=both[1].rows||[];
-        var select=$('qbCourse'),old=state.course;
-        select.innerHTML='<option value="">All courses</option>'+state.courses.map(function(c){return '<option value="'+esc(c.id)+'">'+esc((c.code?c.code+' · ':'')+(c.title||c.name||'Course'))+'</option>';}).join('');
-        select.value=old;
-        if(state.selected) state.selected=state.rows.filter(function(r){return String(r.id)===String(state.selected.id);})[0]||null;
-        paint();
-      } catch(e) {$('qbList').innerHTML='<div class="qb-empty">'+esc(e.message||'Could not load the question bank.')+'</div>';toast(e.message||'Could not load questions.',true);}
-      finally{state.busy=false;}
-    }
-    $('qbSearch').oninput=function(){state.q=this.value;paint();};
-    $('qbCourse').onchange=function(){state.course=this.value;paint();};
-    $('qbRefresh').onclick=load;
-    $('qbGenerate').onclick=function(){openGenerateQuestions(load);};
-    if(canAdd) $('qbAdd').onclick=function(){var sec=SECTIONS.filter(function(x){return x.id==='questions';})[0];openForm(sec,null,load);};
-    $('qbTabs').querySelectorAll('[data-qb-status]').forEach(function(b){b.onclick=function(){state.status=b.getAttribute('data-qb-status');$('qbTabs').querySelectorAll('.qb-tab').forEach(function(x){x.classList.toggle('active',x===b);});paint();};});
-    $('qbList').addEventListener('click',function(e){var b=e.target.closest('[data-qb-open]');if(!b)return;state.selected=state.rows.filter(function(r){return String(r.id)===String(b.getAttribute('data-qb-open'));})[0]||null;paint();});
-    await load();
-  }
-
-  /* ================= redesigned Achievements workspace ================= */
-  async function renderAchievementsWorkspace() {
+function renderAchievementsWorkspace() {
     freshView();
     $('pageTitle').textContent = 'Achievements';
     var sec = SECTIONS.filter(function(x){ return x.id === 'achievements'; })[0];
@@ -3474,137 +3229,8 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   }
 
   /* ================= redesigned Materials workspace ================= */
-  async function renderMaterialsWorkspace() {
-    freshView();
-    $('pageTitle').textContent = 'Materials';
-    var sec = SECTIONS.filter(function (x) { return x.id === 'materials'; })[0];
-    var state = { rows: [], progress: [], courses: [], q: '', type: '', status: 'all', busy: false };
-    var canAdd = actorRole !== 'subadmin' || subadminHas('materials','add');
-    var canEdit = actorRole !== 'subadmin' || subadminHas('materials','edit');
-    var canDrive = actorRole !== 'subadmin' ? true : actorPermissions.indexOf('materials_drive_import') >= 0;
-    var canRetry = actorRole !== 'subadmin' || actorPermissions.indexOf('materials_retry_failed_index') >= 0;
-    $('view').innerHTML =
-      '<style>' +
-      '.materials-workspace{color:#F1F5FF}.materials-workspace .mw-head{background:#070D1C;border:1px solid #273852;border-radius:18px;padding:20px;margin-bottom:15px}' +
-      '.materials-workspace .mw-eyebrow{color:#31D3A2;font-size:11px;font-weight:800;letter-spacing:.12em}.materials-workspace h2{font-size:25px;margin:6px 0;color:#F1F5FF}' +
-      '.materials-workspace .mw-muted{color:#97A6CF;font-size:12px}.materials-workspace .mw-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:17px}' +
-      '.materials-workspace .mw-stat{background:#10192B;border:1px solid #273852;border-radius:13px;padding:13px;min-width:0}.materials-workspace .mw-stat strong{display:block;color:#fff;font-size:23px}.materials-workspace .mw-stat strong.em{color:#31D3A2}.materials-workspace .mw-stat span{display:block;color:#97A6CF;font-size:11px;margin-top:3px}' +
-      '.materials-workspace .mw-panel{background:#070D1C;border:1px solid #273852;border-radius:16px;padding:16px;margin-bottom:14px}.materials-workspace .mw-toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:13px 0}' +
-      '.materials-workspace input,.materials-workspace select{background:#10192B!important;color:#F1F5FF!important;border:1px solid #30435f!important;border-radius:10px!important;min-height:42px}.materials-workspace input::placeholder{color:#8192ab}' +
-      '.materials-workspace .mw-search{flex:1;min-width:210px}.materials-workspace .mw-tabs{display:flex;gap:7px;flex-wrap:wrap}.materials-workspace .mw-tab{background:#10192B;color:#c5d0df;border:1px solid #30435f;border-radius:999px;padding:8px 12px;font-size:12px;cursor:pointer}.materials-workspace .mw-tab.active{background:#31D3A2;color:#07111f;border-color:#31D3A2;font-weight:800}' +
-      '.materials-workspace .mw-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.materials-workspace .mw-card{background:#10192B;border:1px solid #273852;border-radius:14px;padding:14px;min-width:0}.materials-workspace .mw-card:hover{border-color:#31D3A2}' +
-      '.materials-workspace .mw-title{font-weight:800;color:#F1F5FF;font-size:14px;line-height:1.45;overflow-wrap:anywhere}.materials-workspace .mw-meta{color:#97A6CF;font-size:11px;margin-top:5px}.materials-workspace .mw-chip{display:inline-flex;padding:5px 8px;border-radius:99px;background:rgba(49,211,162,.12);color:#31D3A2;font-size:10px;font-weight:800;margin:8px 5px 0 0}.materials-workspace .mw-chip.warn{background:rgba(217,154,69,.13);color:#D99A45}.materials-workspace .mw-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.materials-workspace .mw-actions button{background:#070D1C;color:#dce7f6;border:1px solid #30435f;border-radius:8px;padding:7px 10px;font-size:11px;cursor:pointer}.materials-workspace .mw-actions button:hover{border-color:#31D3A2;color:#31D3A2}.materials-workspace .mw-actions button.primary{background:#31D3A2;color:#07111f;border-color:#31D3A2;font-weight:800}' +
-      '.materials-workspace .mw-empty{background:#10192B;border:1px dashed #30435f;border-radius:14px;padding:28px;text-align:center;color:#97A6CF;grid-column:1/-1}.materials-workspace .mw-progress{height:6px;background:#273852;border-radius:99px;overflow:hidden;margin-top:8px}.materials-workspace .mw-progress>i{display:block;height:100%;background:#31D3A2;border-radius:99px}' +
-      '@media(max-width:760px){.materials-workspace .mw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.materials-workspace .mw-list{grid-template-columns:1fr}.materials-workspace .mw-head{padding:16px}}' +
-      '</style><div class="materials-workspace">' +
-      '<section class="mw-head"><div class="mw-eyebrow">ACADEMIC MANAGEMENT</div><h2>Materials library</h2><div class="mw-muted">Manage course documents, inspect extraction progress and monitor question-bank preparation.</div>' +
-      '<div class="mw-stats"><div class="mw-stat"><strong id="mwTotal">—</strong><span>R2 materials</span></div><div class="mw-stat"><strong class="em" id="mwProcessed">—</strong><span>Completed</span></div><div class="mw-stat"><strong id="mwActive">—</strong><span>Processing</span></div><div class="mw-stat"><strong id="mwAttention">—</strong><span>Needs attention</span></div></div></section>' +
-      '<section class="mw-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:16px">Document directory</b><div class="mw-muted" id="mwSub">Loading live material records…</div></div><div style="display:flex;gap:7px;flex-wrap:wrap">' +
-      (canDrive ? '<button class="btn" id="mwDrive" type="button">Google Drive import</button>' : '') +
-      (canAdd ? '<button class="btn primary" id="mwAdd" type="button">＋ Add material</button>' : '') +
-      '<button class="btn" id="mwRefresh" type="button">Refresh</button></div></div>' +
-      '<div class="mw-toolbar"><input class="mw-search" id="mwSearch" type="search" placeholder="Search title, course or file type…" aria-label="Search materials"><select id="mwType" aria-label="Filter by document type"><option value="">All document types</option><option value="Course Outline">Course Outline</option><option value="Study Material">Study Material</option><option value="Past questions">Past questions</option></select></div>' +
-      '<div class="mw-tabs"><button class="mw-tab active" data-mw-status="all" type="button">All</button><button class="mw-tab" data-mw-status="processed" type="button">Completed</button><button class="mw-tab" data-mw-status="active" type="button">Processing</button><button class="mw-tab" data-mw-status="attention" type="button">Needs attention</button></div></section>' +
-      '<section class="mw-list" id="mwList"><div class="mw-empty">Loading R2 material records…</div></section>' +
-      '<section class="mw-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>Background processing monitor</b><div class="mw-muted" id="mwJobSummary">Loading extraction and question-generation jobs…</div></div><span class="mw-chip" id="mwLive">Connecting</span></div><div id="mwJobRows" style="margin-top:12px"></div>' +
-      (canRetry ? '<div style="margin-top:12px"><button class="btn" id="mwRetry">Retry failed processing, PDF banks and indexes</button></div>' : '') +
-      '</section><div class="mw-muted" id="mwStatus">R2 file records only · legacy Supabase storage URLs are excluded.</div></div>';
+  async function renderMaterialsWorkspace() { return renderAcademicContentHub('materials'); }
 
-    function statusFor(m) {
-      var p = state.progress.filter(function (x) { return String(x.material_id || x.id || '') === String(m.id); })[0] || state.progress.filter(function (x) { return String(x.title || '').trim().toLowerCase() === String(m.title || '').trim().toLowerCase() && String(x.course || '').trim().toLowerCase() === String(m.course || '').trim().toLowerCase(); })[0];
-      if (!p) return { key: 'unknown', label: 'Status unavailable', progress: 0, detail: 'No recent processing status was returned.' };
-      var past = /past questions?/i.test(String(p.category || m.category || ''));
-      var q = Math.max(Number(p.questions) || 0, Number(p.qgen_count) || 0);
-      var target = past ? 0 : Math.max(1, Number(p.target) || 100);
-      var failed = p.qgen_status === 'failed' || (p.qgen_status === 'done' && q < target) || p.pdf_bank_status === 'failed';
-      var active = ['pending','processing','running'].indexOf(p.qgen_status) >= 0 || ['pending','running'].indexOf(p.index_status) >= 0 || ['pending','processing'].indexOf(p.pdf_bank_status) >= 0;
-      var done = past || q >= target;
-      return { key: failed ? 'attention' : active ? 'active' : done ? 'processed' : 'unknown', label: failed ? 'Needs attention' : active ? 'Processing' : done ? (past ? 'Stored only' : 'Completed') : 'Awaiting status', progress: past ? 100 : Math.min(100, Math.round(q / target * 100)), detail: past ? 'Past questions are archived; automatic generation is skipped.' : (Number(p.topics) || 0) + ' topics · ' + q + ' / ' + target + ' questions · PDF bank ' + (p.pdf_bank_status || 'waiting') };
-    }
-    function visibleRows() {
-      return state.rows.filter(function (m) {
-        var q = state.q.toLowerCase(), text = [m.title,m.course,m.category,m.material_type].join(' ').toLowerCase(), st = statusFor(m);
-        return (!q || text.indexOf(q) >= 0) && (!state.type || String(m.category || '') === state.type) && (state.status === 'all' || st.key === state.status);
-      }).sort(function (a,b) { return String(a.title || '').localeCompare(String(b.title || '')); });
-    }
-    function paint() {
-      var rows = visibleRows(), done = 0, active = 0, attention = 0, html = '';
-      state.rows.forEach(function (m) { var st = statusFor(m); if (st.key === 'processed') done++; else if (st.key === 'active') active++; else if (st.key === 'attention') attention++; });
-      $('mwTotal').textContent = state.rows.length.toLocaleString();
-      $('mwProcessed').textContent = done.toLocaleString();
-      $('mwActive').textContent = active.toLocaleString();
-      $('mwAttention').textContent = attention.toLocaleString();
-      rows.forEach(function (m) {
-        var st = statusFor(m), size = Number(m.size_bytes) > 0 ? (Number(m.size_bytes) / 1048576).toFixed(1) + ' MB' : '';
-        var meta = [m.course || 'Course not assigned', m.material_type || 'PDF', m.page_count ? m.page_count + ' pages' : '', size].filter(Boolean).join(' · ');
-        html += '<article class="mw-card"><div class="mw-title">' + esc(m.title || 'Course material') + '</div><div class="mw-meta">' + esc(meta) + '</div>' +
-          '<span class="mw-chip">' + esc(m.category || 'Auto-detected') + '</span><span class="mw-chip ' + (st.key === 'attention' ? 'warn' : '') + '">' + esc(st.label) + '</span>' +
-          '<div class="mw-progress"><i style="width:' + st.progress + '%"></i></div><div class="mw-meta">' + esc(st.detail) + '</div>' +
-          (m.duplicate_flag ? '<div class="mw-meta" style="color:#D99A45">Possible duplicate · review before adding another copy.</div>' : '') +
-          '<div class="mw-actions">' +
-          (m.file_url ? '<button class="primary" data-mw-open="' + esc(m.id) + '" type="button">Preview PDF</button>' : '') +
-          (canEdit ? '<button data-mw-edit="' + esc(m.id) + '" type="button">Edit details</button>' : '') +
-          (st.key === 'attention' && canRetry ? '<button data-mw-retry="' + esc(m.id) + '" type="button">Retry failed jobs</button>' : '') +
-          '</div></article>';
-      });
-      $('mwList').innerHTML = html || '<div class="mw-empty">No materials match these filters.</div>';
-      $('mwSub').textContent = rows.length + ' of ' + state.rows.length + ' R2-backed material records';
-    }
-    async function load() {
-      if (state.busy) return;
-      state.busy = true;
-      $('mwStatus').textContent = 'Refreshing material library and processing records…';
-      try {
-        var materials = await allMaterials();
-        state.rows = (materials || []).filter(function (m) { return !/supabase\.(co|in)\/storage\//i.test(String(m.file_url || '')); });
-        var jobs = {};
-        try { jobs = await api('job_status', {}, 30000); } catch (jobError) { $('mwJobSummary').textContent = 'Processing monitor temporarily unavailable: ' + (jobError.message || 'Connection issue'); }
-        state.progress = jobs.material_progress || [];
-        paint();
-        var summary = jobs.summary || {}, processing = jobs.material_processing || {}, indexing = jobs.indexing || {}, banks = jobs.pdf_bank_summary || {};
-        $('mwLive').textContent = 'Live · ' + state.progress.length + ' recent';
-        $('mwJobSummary').textContent = (summary.running || 0) + ' question jobs running · ' + (processing.pending || 0) + ' extraction pending · ' + (processing.running || 0) + ' extraction running · ' + (indexing.running || 0) + ' indexes running · PDF banks ' + (banks.ready || 0) + ' ready / ' + (banks.failed || 0) + ' failed';
-        $('mwJobRows').innerHTML = state.progress.length ? state.progress.slice(0,8).map(function (p) {
-          var past = /past questions?/i.test(String(p.category || '')), q = Math.max(Number(p.questions) || 0, Number(p.qgen_count) || 0), target = past ? 0 : Math.max(1, Number(p.target) || 100), failed = p.qgen_status === 'failed' || p.pdf_bank_status === 'failed', pct = past ? 100 : Math.min(100, Math.round(q / target * 100));
-          return '<div style="padding:10px 0;border-bottom:1px solid #273852"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:12px">' + esc(p.title || 'Material') + '</b><span class="mw-muted">' + (past ? 'Stored only' : failed ? 'Needs retry' : q >= target ? 'Complete' : 'Processing') + '</span></div><div class="mw-meta">' + esc(p.course || '') + ' · ' + Number(p.topics || 0) + ' topics · ' + q + (past ? ' questions (generation skipped)' : ' / ' + target + ' questions') + '</div><div class="mw-progress"><i style="width:' + pct + '%"></i></div></div>';
-        }).join('') : '<div class="mw-muted">No recent uploaded material jobs have been reported.</div>';
-        $('mwStatus').textContent = 'Live records refreshed · R2-backed files only · Auto-refresh every 30 seconds.';
-      } catch (e) {
-        $('mwStatus').textContent = 'Could not refresh Materials: ' + (e.message || 'Unknown error');
-        if (!state.rows.length) $('mwList').innerHTML = emptyHtml(e.message || 'Could not load materials.', true);
-      } finally { state.busy = false; }
-    }
-    $('mwSearch').addEventListener('input', function (e) { state.q = e.target.value || ''; paint(); });
-    $('mwType').addEventListener('change', function (e) { state.type = e.target.value || ''; paint(); });
-    $('view').addEventListener('click', async function (e) {
-      var tab = e.target.closest('[data-mw-status]');
-      if (tab) { state.status = tab.getAttribute('data-mw-status'); $('view').querySelectorAll('[data-mw-status]').forEach(function (b) { b.classList.toggle('active', b === tab); }); paint(); return; }
-      if (e.target.closest('#mwRefresh')) { await load(); return; }
-      if (e.target.closest('#mwAdd')) { openForm(sec, null, load); return; }
-      if (e.target.closest('#mwDrive')) { openDriveImporter(load); return; }
-      if (e.target.closest('#mwRetry')) {
-        var rb = e.target.closest('#mwRetry'); rb.disabled = true;
-        try { var result = await api('retry_material_index_jobs', {}, 60000); toast((result.indexes_retried || 0) + ' indexes · ' + (result.question_jobs_retried || 0) + ' question jobs · ' + (result.pdf_bank_jobs_retried || 0) + ' PDF banks · ' + (result.processing_jobs_retried || 0) + ' extraction jobs retried.'); await load(); }
-        catch (err) { toast(err.message || 'Could not retry material processing.', true); }
-        finally { rb.disabled = false; } return;
-      }
-      var open = e.target.closest('[data-mw-open]');
-      if (open) { var material = state.rows.filter(function (m) { return String(m.id) === open.getAttribute('data-mw-open'); })[0]; if (material && material.file_url) window.open(material.file_url, '_blank', 'noopener'); return; }
-      var edit = e.target.closest('[data-mw-edit]');
-      if (edit) { var row = state.rows.filter(function (m) { return String(m.id) === edit.getAttribute('data-mw-edit'); })[0]; if (row) openForm(sec, row, load); return; }
-      var retry = e.target.closest('[data-mw-retry]');
-      if (retry) {
-        retry.disabled = true;
-        try { var result = await api('retry_material_index_jobs', {}, 60000); toast((result.indexes_retried || 0) + ' indexes and ' + (result.processing_jobs_retried || 0) + ' extraction jobs retried.'); await load(); }
-        catch (err) { toast(err.message || 'Could not retry processing.', true); }
-        finally { retry.disabled = false; }
-      }
-    });
-    await load();
-    setTask(load, 30000);
-  }
-
-  /* ================= redesigned Results workspace ================= */
   async function renderResultsWorkspace() {
     freshView();
     $('pageTitle').textContent = 'Results';
@@ -3786,8 +3412,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     }
     // With a filter on, load everything and filter here, so it works even if the server ignores the filter.
     async function fetchRows(limit, offset) {
-      // Keep legacy PDFs from the retired Supabase Storage project out of the admin list.
-      // Their database rows remain untouched and student-facing materials are unaffected.
       if (sec.hideRows) {
         var allRows = await fetchAllRows(sec.table, { q: st.q });
         var visibleRows = allRows.rows.filter(function (r) { return !sec.hideRows(r); });
@@ -4126,7 +3750,6 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     {
       id: 'materials', label: 'Materials', group: 'Content', icon: 'file', kind: 'list', table: 'materials', noun: 'material', editBtn: true, empty: 'No course materials yet. Add a course PDF to get started.',
       afterEdit: function (oldRow, data) { if (!String(oldRow.course || '').trim() && String(data.course || '').trim() && isPdfMaterial(data)) autoGenerateForUpload(data); },
-      hideRows: function (r) { return /supabase\.(co|in)\/storage\//i.test(String(r.file_url || '')); },
       tools: [
         { label: 'Google Drive Import', icon: 'folder', run: function (done) { openDriveImporter(done); } },
       ],
@@ -4680,7 +4303,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       metric(num(s.posts||0),'Discussion posts','Community discussion activity','chat','posts')+
       metric(num(s.course_students||0),'Students who added courses',num(s.course_selections||0)+' course selections','book','students')+
       '</section>';
-    var attentionPanel='<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">OPERATIONS</span><h2>Needs attention</h2></div><span class="cc-count">'+attention.length+' items</span></div><div class="cc-alert-list">'+attentionHtml+'</div><div class="cc-ops-links"><button data-go="announcement-intelligence">'+icon('radio')+'Announcements</button><button data-go="security">'+icon('shield')+'Security</button><button data-go="supabaseusage">'+icon('database')+'Platform usage</button></div></section>';
+    var attentionPanel='<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">OPERATIONS</span><h2>Needs attention</h2></div><span class="cc-count">'+attention.length+' items</span></div><div class="cc-alert-list">'+attentionHtml+'</div><div class="cc-ops-links"><button data-go="announcement-intelligence">'+icon('radio')+'Announcements</button><button data-go="security">'+icon('shield')+'Security</button><button data-go="platformusage">'+icon('database')+'Platform usage</button></div></section>';
     var staffPendingPanel=D.staffPendingSummary&&Number(D.staffPendingSummary.total||0)>0?'<section class="card cc-panel cc-staff-pending"><div class="cc-panel-head"><div><span class="cc-eyebrow">STAFF APPROVAL QUEUE</span><h2>Pending staff applications</h2></div><span class="cc-count">'+num(D.staffPendingSummary.total)+' awaiting review</span></div><div class="cc-outcome-grid"><div><strong>'+num(D.staffPendingSummary.lecturer||0)+'</strong><small>Lecturer</small></div><div><strong>'+num(D.staffPendingSummary.hoc||0)+'</strong><small>HOC</small></div><div><strong>'+num(D.staffPendingSummary.ahoc||0)+'</strong><small>AHOC</small></div></div><button class="btn primary" data-go="staffroles">Review staff applications</button></section>':'';
     var examPanel='<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">LEARNING OUTCOMES</span><h2>Examination snapshot</h2></div><button class="link" data-go="results">View results</button></div><div class="cc-outcome-grid"><div><strong>'+(averageScore==null?'—':averageScore.toFixed(1)+'%')+'</strong><small>Average score'+(analytics&&analytics.scored_attempts!=null?' · '+num(analytics.scored_attempts)+' scored attempts':'')+'</small></div><div><strong>'+num(todayAttempts)+'</strong><small>Attempts today in latest loaded results</small></div><div><strong>'+num(s.course_students||0)+'</strong><small>Students who added courses</small></div></div><p class="cc-footnote">'+(D.results&&D.results.rows.length<D.results.total?'Recent result feed is limited to the latest '+num(D.results.rows.length)+' of '+num(D.results.total)+' records.':'Attempt counts use the available results feed.')+'</p></section>';
     var recentPanel='<section class="card cc-panel"><div class="cc-panel-head"><div><span class="cc-eyebrow">LATEST LEARNING ACTIVITY</span><h2>Recent exam attempts</h2></div><button class="link" data-go="results">All results</button></div><div class="cc-list">'+recentRows+'</div></section>';
@@ -4911,7 +4534,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px">' +
       '<button type="button" class="card ss-tile" data-ss-go="apikeys" style="text-align:left;background:#10192B;border:1px solid #263653;padding:18px;border-radius:16px;color:#F4F7FF"><span style="font-size:1.35rem">⌘</span><b style="display:block;margin:12px 0 4px">API Providers</b><span style="color:#AAB9D0;font-size:.82rem">Provider keys, priorities, usage and key health.</span><span id="ssApiCount" style="display:block;margin-top:14px;color:#DCE6F5;font-size:.8rem">Loading provider records…</span><span style="display:block;margin-top:12px;color:#DCE6F5;font-size:.78rem">Open workspace →</span></button>' +
       '<button type="button" class="card ss-tile" data-ss-go="security" style="text-align:left;background:#10192B;border:1px solid #263653;padding:18px;border-radius:16px;color:#F4F7FF"><span style="font-size:1.35rem">⛨</span><b style="display:block;margin:12px 0 4px">Security</b><span style="color:#AAB9D0;font-size:.82rem">Admin PIN, device sessions and account protection.</span><span style="display:block;margin-top:14px;color:#DCE6F5;font-size:.8rem">PIN protection available</span><span style="display:block;margin-top:12px;color:#DCE6F5;font-size:.78rem">Open workspace →</span></button>' +
-      '<button type="button" class="card ss-tile" data-ss-go="supabaseusage" style="text-align:left;background:#10192B;border:1px solid #263653;padding:18px;border-radius:16px;color:#F4F7FF"><span style="font-size:1.35rem">▤</span><b style="display:block;margin:12px 0 4px">System Usage</b><span style="color:#AAB9D0;font-size:.82rem">Database, storage capacity, quotas and usage history.</span><span id="ssUsage" style="display:block;margin-top:14px;color:#DCE6F5;font-size:.8rem">Loading usage snapshot…</span><span style="display:block;margin-top:12px;color:#DCE6F5;font-size:.78rem">Open workspace →</span></button>' +
+      '<button type="button" class="card ss-tile" data-ss-go="platformusage" style="text-align:left;background:#10192B;border:1px solid #263653;padding:18px;border-radius:16px;color:#F4F7FF"><span style="font-size:1.35rem">▤</span><b style="display:block;margin:12px 0 4px">System Usage</b><span style="color:#AAB9D0;font-size:.82rem">Database, storage capacity, quotas and usage history.</span><span id="ssUsage" style="display:block;margin-top:14px;color:#DCE6F5;font-size:.8rem">Loading usage snapshot…</span><span style="display:block;margin-top:12px;color:#DCE6F5;font-size:.78rem">Open workspace →</span></button>' +
       '<button type="button" class="card ss-tile" data-ss-go="maintenance" style="text-align:left;background:#10192B;border:1px solid #263653;padding:18px;border-radius:16px;color:#F4F7FF"><span style="font-size:1.35rem">⚙</span><b style="display:block;margin:12px 0 4px">Maintenance</b><span style="color:#AAB9D0;font-size:.82rem">Maintenance switch, access exemptions and user notice.</span><span id="ssMaintenance" style="display:block;margin-top:14px;color:#DCE6F5;font-size:.8rem">Loading maintenance state…</span><span style="display:block;margin-top:12px;color:#DCE6F5;font-size:.78rem">Open workspace →</span></button></div>' +
       '<section class="card" style="background:#10192B;border:1px solid #263653;padding:18px;border-radius:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="color:#F4F7FF">Live system overview</h3><button class="btn small" id="ssRefresh" type="button">Refresh status</button></div><div id="ssOverview" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:14px"><div style="color:#AAB9D0">Loading current service status…</div></div></section></div>';
     function metric(label,value,note){return '<div style="padding:13px;border:1px solid #263653;border-radius:12px;background:#0B1425"><div style="font-size:.76rem;color:#AAB9D0">'+esc(label)+'</div><b style="display:block;font-size:1.1rem;color:#F4F7FF;margin:5px 0">'+esc(value)+'</b><div style="font-size:.72rem;color:#91A2BC">'+esc(note||'Live platform reading')+'</div></div>';}
@@ -5906,7 +5529,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         return '<div class="row has-acts"><div class="row-main"><div class="row-title">' + r.level + ' Level' +
           '<span class="tag ' + (r.enabled ? 'green' : 'red') + '">' + (r.enabled ? 'Visible' : 'Hidden') + '</span></div></div>' +
           '<div class="row-actions"><button class="btn small" data-t="' + i + '">' + (r.enabled ? 'Hide' : 'Show') + '</button></div></div>';
-      }).join('') : emptyHtml('No levels found. Run the SQL in Supabase first.');
+      }).join('') : emptyHtml('No material levels found. Check the academic catalogue configuration.');
     }
     async function pull() {
       var d = await api('list', { table: 'material_levels', limit: 50 });
@@ -6767,7 +6390,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       { id:'announcements', label:'Announcements & Opportunities', icon:'bell', ids:['announcement-intelligence','announcement-sources','announcement-moderation','announcement-review','announcement-logs'] },
       { id:'institutions', label:'Institutions & Registration', icon:'book', ids:['schools','colleges','departments','universities','examprep'] },
       { id:'staff', label:'Staff & Access', icon:'shield', ids:['subadmins','staffroles','themerollout'] },
-      { id:'system', label:'System & Security', icon:'lock', ids:['systemsecurity','security','supabaseusage','maintenance','apikeys'] }
+      { id:'system', label:'System & Security', icon:'lock', ids:['systemsecurity','security','platformusage','maintenance','apikeys'] }
     ];
     for (var i=0;i<groups.length;i++) if (groups[i].ids.indexOf(id)!==-1) return groups[i].id;
     return 'system';
@@ -7056,7 +6679,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   SECTIONS=SECTIONS.filter(function(s){return s.id!=='topics'&&s.id!=='learningstudio';});
   SECTIONS.splice(SECTIONS.map(function(s){return s.id;}).indexOf('materials')+1,0,{id:'duplicatesquality',label:'Duplicates & Quality',group:'Content',kind:'duplicatesquality',icon:'shield-check'});
   // Keep the storage monitor near the top of the admin menu so it is easy to find.
-  SECTIONS.splice(1, 0, { id: 'supabaseusage', label: 'D1 & R2 Usage', group: 'System', icon: 'activity', kind: 'storageusage' });
+  SECTIONS.splice(1, 0, { id: 'platformusage', label: 'D1 & R2 Usage', group: 'System', icon: 'activity', kind: 'storageusage' });
   SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'systemsecurity', label: 'System & Security', group: 'Security', kind: 'systemsecurity', icon: 'lock' }, { id: 'maintenance', label: 'Maintenance', group: 'Security', kind: 'maintenance', icon: 'shield' });
     // Exam preparation switch + Universities manager, placed right after "Levels" in the menu
   SECTIONS.splice(SECTIONS.map(function (s) { return s.id; }).indexOf('levels') + 1, 0,
@@ -7502,7 +7125,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           '<div class="su-grid"><div class="card stack"><div class="card-head"><h2>Storage buckets</h2></div><table class="su-table"><thead><tr><th>Bucket</th><th>Used</th><th>Objects</th></tr></thead><tbody>' + buckets + '</tbody></table></div>' +
           '<div class="card stack"><div class="card-head"><h2>D1 table details</h2></div><table class="su-table"><thead><tr><th>Table</th><th>Size</th></tr></thead><tbody>' + tables + '</tbody></table></div></div>' +
           '<div class="card stack"><div class="card-head"><h2>Usage history</h2><span class="count">Last ' + Math.min(10, history.length) + ' readings</span></div><table class="su-table"><thead><tr><th>Recorded</th><th>Database</th><th>File storage</th></tr></thead><tbody>' + readings + '</tbody></table></div>' +
-          '<div class="card"><b>Measurement notes</b><p class="small muted">Database data size is not the same as total disk usage (which also includes WAL and system files). File storage here is the current sum of object sizes; Supabase billing uses GB-hours averaged across the billing period. This panel is an early-warning estimate, not a replacement for the Supabase organisation Usage page.</p></div>' +
+          '<div class="card"><b>Measurement notes</b><p class="small muted">Database data size is not the same as total disk usage (which also includes WAL and system files). File storage here is the current sum of object sizes; Cloudflare bills Worker and D1 usage separately from R2 object storage. This panel is an operational estimate; confirm account limits in the Cloudflare dashboard.</p></div>' +
           '</div>';
         $('suRefresh').onclick = function(){ pull(); };
         $('suSave').onclick = async function(){

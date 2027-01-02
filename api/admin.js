@@ -397,7 +397,7 @@ async function getConfig() {
   return r.data && r.data[0] ? r.data[0] : null;
 }
 const SUBADMIN_COOKIE = 'admin_subadmin_session';
-const ADMIN_PERMISSION_OPTIONS = ["duplicatesquality_view","duplicatesquality_scan","duplicatesquality_upgrade","duplicatesquality_review","dashboard_view","students_view","support_view","support_edit","support_delete","reviews_view","reviews_delete","courses_view","courses_add","courses_edit","courses_delete","courses_merge_duplicates","materials_view","materials_add","materials_edit","materials_delete","materials_bulk_import","materials_drive_import","materials_processing_queue","materials_retry_failed_index","topics_view","questions_view","questions_add","questions_edit","questions_delete","questions_generate","achievements_view","achievements_add","achievements_edit","achievements_delete","notifications_view","notifications_manage","posts_view","posts_delete","connect-classes_view","connect-classes_add","connect-classes_edit","connect-classes_delete","campus-feed_view","campus-feed_add","campus-feed_edit","campus-feed_delete","community-categories_view","community-categories_add","community-categories_edit","community-categories_delete","campus-events_view","campus-events_add","campus-events_edit","campus-events_delete","announcement-sources_view","announcement-sources_add","announcement-sources_edit","announcement-sources_delete","announcement-sources_manage","announcement-review_view","announcement-review_edit","announcement-review_manage","announcement-logs_view","results_view","results_export","schools_view","schools_add","schools_edit","schools_delete","colleges_view","colleges_add","colleges_edit","colleges_delete","departments_view","departments_add","departments_edit","departments_delete","levels_view","levels_add","levels_edit","levels_delete","primecommand_view","primecommand_manage","security_view","security_manage","learningstudio_view","learningstudio_manage","supabaseusage_view","supabaseusage_manage","maintenance_view","maintenance_manage","apikeys_view","apikeys_add","apikeys_delete","pro_view","pro_manage","pro_unlimited_grant","examprep_view","examprep_manage","universities_view","universities_manage","quizchallenges_view","quizchallenges_manage","staffroles_view","staffroles_manage","themerollout_view","themerollout_manage"];
+const ADMIN_PERMISSION_OPTIONS = ["duplicatesquality_view","duplicatesquality_scan","duplicatesquality_upgrade","duplicatesquality_review","dashboard_view","students_view","support_view","support_edit","support_delete","reviews_view","reviews_delete","courses_view","courses_add","courses_edit","courses_delete","courses_merge_duplicates","materials_view","materials_add","materials_edit","materials_delete","materials_bulk_import","materials_drive_import","materials_processing_queue","materials_retry_failed_index","topics_view","questions_view","questions_add","questions_edit","questions_delete","questions_generate","achievements_view","achievements_add","achievements_edit","achievements_delete","notifications_view","notifications_manage","posts_view","posts_delete","connect-classes_view","connect-classes_add","connect-classes_edit","connect-classes_delete","campus-feed_view","campus-feed_add","campus-feed_edit","campus-feed_delete","community-categories_view","community-categories_add","community-categories_edit","community-categories_delete","campus-events_view","campus-events_add","campus-events_edit","campus-events_delete","announcement-sources_view","announcement-sources_add","announcement-sources_edit","announcement-sources_delete","announcement-sources_manage","announcement-review_view","announcement-review_edit","announcement-review_manage","announcement-logs_view","results_view","results_export","schools_view","schools_add","schools_edit","schools_delete","colleges_view","colleges_add","colleges_edit","colleges_delete","departments_view","departments_add","departments_edit","departments_delete","levels_view","levels_add","levels_edit","levels_delete","primecommand_view","primecommand_manage","security_view","security_manage","learningstudio_view","learningstudio_manage","platformusage_view","platformusage_manage","maintenance_view","maintenance_manage","apikeys_view","apikeys_add","apikeys_delete","pro_view","pro_manage","pro_unlimited_grant","examprep_view","examprep_manage","universities_view","universities_manage","quizchallenges_view","quizchallenges_manage","staffroles_view","staffroles_manage","themerollout_view","themerollout_manage"];
 function readCookie(req, name) {
   const m = (req.headers.cookie || '').split(';').map(function (s) { return s.trim(); }).filter(function (s) { return s.indexOf(name + '=') === 0; })[0];
   if (!m) return null;
@@ -495,7 +495,7 @@ async function authorizeSubadmin(actor, b) {
     return;
   }
   if (action === 'upload_url' && ['campus-feed_add','campus-feed_edit','campus-events_add','campus-events_edit','materials_add'].some(has)) return;
-  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_analytics:'pro_view',premium_admin_audit_list:'pro_view',premium_subscribers_list:'pro_view',premium_subscription_update:'pro_manage',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',premium_test_account_add:'pro_manage',premium_test_account_remove:'pro_manage',referral_admin_get:'students_view',referral_admin_config_set:'pro_manage',referral_admin_reward_update:'pro_manage',checkin_admin_get:'students_view',checkin_admin_config_set:'pro_manage',checkin_admin_award:'pro_manage',checkin_admin_award_delivered:'pro_manage',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_pending_summary:'staffroles_view',staff_application_review:'staffroles_manage',staff_application_bulk_approve:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'supabaseusage_view',storage_quota_update:'supabaseusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
+  const actionMap={stats:'dashboard_view',students:'students_view',question_counts:'questions_view',pro_get:'pro_view',pro_set_semester:'pro_manage',pro_extend_subscription:'pro_manage',pro_set_mode:'pro_manage',premium_get:'pro_view',premium_analytics:'pro_view',premium_admin_audit_list:'pro_view',premium_subscribers_list:'pro_view',premium_subscription_update:'pro_manage',premium_set:'pro_manage',premium_unlimited_list:'pro_view',premium_unlimited_grant:'pro_unlimited_grant',premium_unlimited_revoke:'pro_unlimited_grant',premium_test_account_add:'pro_manage',premium_test_account_remove:'pro_manage',referral_admin_get:'students_view',referral_admin_config_set:'pro_manage',referral_admin_reward_update:'pro_manage',checkin_admin_get:'students_view',checkin_admin_config_set:'pro_manage',checkin_admin_award:'pro_manage',checkin_admin_award_delivered:'pro_manage',theme_rollout_get:'themerollout_view',theme_rollout_set:'themerollout_manage',staff_applications_list:'staffroles_view',staff_pending_summary:'staffroles_view',staff_application_review:'staffroles_manage',staff_application_bulk_approve:'staffroles_manage',pro_notify_waitlist:'pro_manage',upload_url:'community_upload',queue_pdf_generation:'materials_add',convert_pdf:'materials_add',document_similarity_check:'materials_add',convert_legacy_doc:'materials_add',scan_material_topics:'materials_add',bulk_topic_preview:'materials_bulk_import',bulk_topic_course_topics:'materials_bulk_import',bulk_topic_import_selected:'materials_bulk_import',bulk_topic_import:'materials_bulk_import',drive_browse:'materials_drive_import',drive_import:'materials_drive_import',pdf_question_bank_preview:'questions_generate',pdf_question_bank_start_course:'questions_generate',process_pdf_question_banks_now:'questions_generate',job_status:'materials_processing_queue',retry_material_index_jobs:'materials_retry_failed_index',retry_material_job:'materials_processing_queue',sync_course_topics:'topics_manage',import_scanned_material_topics:'materials_add',generate_questions:'questions_generate',generation_sources:'questions_generate',generate_course_questions:'questions_generate',queue_generation:'questions_generate',cancel_jobs:'questions_generate',quality_review_status:'duplicatesquality_view',quality_review_list:'duplicatesquality_review',quality_review_decide:'duplicatesquality_review',content_duplicates_scan:'duplicatesquality_scan',content_quality_queue:'duplicatesquality_upgrade',quality_review_process:'duplicatesquality_upgrade',fix_math:'questions_manage',refile_questions:'questions_manage',question_sources:'questions_view',move_material_questions:'questions_manage',duplicate_courses:'courses_merge_duplicates',merge_courses:'courses_merge_duplicates',normalize_material_courses:'courses_manage',notify:'notifications_manage',notif_history:'notifications_view',del_notifs:'notifications_manage',import_questions:'questions_manage',pc_task_history:'primecommand_view',pc_approvals:'primecommand_view',pc_audit_history:'primecommand_view',pc_questions:'primecommand_view',pc_create_approval:'primecommand_manage',pc_decide_approval:'primecommand_manage',prime_command:'primecommand_manage',quiz_challenge_visibility_get:'quizchallenges_view',quiz_challenges_list:'quizchallenges_view',quiz_challenge_control_room:'quizchallenges_view',quiz_challenge_announce:'quizchallenges_manage',quiz_challenge_courses:'quizchallenges_view',quiz_challenge_create:'quizchallenges_manage',quiz_challenge_publish:'quizchallenges_manage',quiz_challenge_cancel:'quizchallenges_manage',quiz_challenge_visibility_set:'quizchallenges_manage',build_rollout_get:'staffroles_view',build_rollout_set:'staffroles_manage',lesson_ai:'learningstudio_manage',publish_lesson:'learningstudio_manage',review_lesson_question:'learningstudio_manage',lesson_library:'learningstudio_view',scan_learning_topic_duplicates:'learningstudio_manage',remove_learning_topic_duplicates:'learningstudio_manage',import_course_outlines:'learningstudio_manage',storage_usage:'platformusage_view',storage_quota_update:'platformusage_manage',maintenance_get:'maintenance_view',maintenance_set:'maintenance_manage',community_source_probe:'announcement-sources_manage',community_source_verify:'announcement-sources_manage',community_sources_probe_batch:'announcement-sources_manage',announcement_intelligence_metrics:'announcement-logs_view',community_rejected_restore:'announcement-review_manage'};
   permission=actionMap[action]||null;
   if(action==='job_status' && (has('materials_processing_queue')||has('materials_add')||has('questions_generate'))) return;
   if (!permission || !has(permission)) throw new HttpError(403,'You do not have permission to use this feature.');
@@ -6454,23 +6454,52 @@ const actions = {
     if (!['approve','reject'].includes(decision)) throw new HttpError(400, 'Choose Approve or Reject.');
     const application = ((await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id) + '&select=*&limit=1')).data || [])[0];
     if (!application) throw new HttpError(404, 'Staff application not found.');
-    if (application.status === 'approved') throw new HttpError(409, 'This application has already been approved.');
-    if (decision === 'approve') {
-      const payload = {
-        p_application_id: id,
-        p_assigned_course_ids: Array.isArray(b.assigned_course_ids) ? b.assigned_course_ids : null,
-        p_review_note: String(b.review_note || '').slice(0,1000) || null,
-        p_college_id: b.college_id || null,
-        p_department: String(b.department || '').slice(0,160) || null
-      };
-      const result = await sb('/rest/v1/rpc/approve_staff_role_application', { method: 'POST', body: payload });
-      return Object.assign({ ok: true }, result.data || {});
+    if (application.status === 'approved' || application.status === 'rejected') throw new HttpError(409, 'This application has already been reviewed.');
+    const now = new Date().toISOString();
+    const reviewNote = String(b.review_note || '').slice(0,1000) || null;
+    const reviewer = actor.user_id || actor.email || 'admin';
+    if (decision === 'reject') {
+      await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {
+        method:'PATCH',
+        body:{status:'rejected',review_note:reviewNote,reviewed_by:reviewer,reviewed_at:now,updated_at:now}
+      });
+      return {ok:true,decision:'rejected'};
     }
-    const rejected = await sb('/rest/v1/rpc/reject_staff_role_application', {
-      method: 'POST',
-      body: { p_application_id: id, p_review_note: String(b.review_note || '').slice(0,1000) || null }
+    const role = String(application.requested_role || '');
+    if (!['lecturer','hoc','ahoc'].includes(role)) throw new HttpError(409, 'The requested staff role is not supported.');
+    const requestedIds = Array.isArray(application.requested_course_ids) ? application.requested_course_ids.map(String) :
+      (Array.isArray(application.requested_course_ids_json) ? application.requested_course_ids_json.map(String) : []);
+    const assignedIds = Array.isArray(b.assigned_course_ids) ? Array.from(new Set(b.assigned_course_ids.map(String))) : requestedIds;
+    if (assignedIds.some(function (courseId) { return !requestedIds.includes(courseId); })) throw new HttpError(400, 'Only courses requested by this applicant can be assigned.');
+    if (assignedIds.length) {
+      const courses = (await sb('/rest/v1/department_courses?select=id&id=in.(' + assignedIds.map(enc).join(',') + ')&limit=500')).data || [];
+      const available = new Set(courses.map(function (course) { return String(course.id); }));
+      if (assignedIds.some(function (courseId) { return !available.has(courseId); })) throw new HttpError(409, 'One or more requested courses are no longer available.');
+    }
+    await sb('/rest/v1/user_primary_roles?on_conflict=user_id', {
+      method:'POST', headers:{Prefer:'resolution=merge-duplicates'},
+      body:{user_id:application.user_id,primary_role:role,approved_by:reviewer,approved_at:now,updated_at:now}
     });
-    return Object.assign({ ok: true }, rejected.data || {});
+    if (assignedIds.length) {
+      await sb('/rest/v1/staff_course_assignments?on_conflict=user_id,department_course_id', {
+        method:'POST', headers:{Prefer:'resolution=merge-duplicates'},
+        body:assignedIds.map(function (courseId) { return {user_id:application.user_id,department_course_id:courseId,role:role,assigned_by:reviewer}; })
+      });
+    }
+    await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {
+      method:'PATCH',
+      body:{status:'approved',review_note:reviewNote,reviewed_by:reviewer,reviewed_at:now,updated_at:now}
+    });
+    try {
+      await sb('/rest/v1/notifications', {
+        method:'POST',
+        body:{recipient_auth_user_id:application.user_id,notification_type:'staff_application',title:'Staff access approved',body:'Your PRIME CBT staff application has been approved.',metadata_json:{application_id:id,role:role}}
+      });
+      await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {method:'PATCH',body:{notification_sent_at:now,notification_error:null}});
+    } catch (notificationError) {
+      await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {method:'PATCH',body:{notification_error:String(notificationError.message || notificationError).slice(0,500)}});
+    }
+    return {ok:true,decision:'approved',assigned_courses:assignedIds.length};
   },
 
   // Tells everyone on the waitlist that Pro is live. Each person gets one notification (the database function marks them as told).
@@ -8472,16 +8501,46 @@ const actions = {
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code&limit=1')).data || [])[0];
     if (!course) throw new HttpError(400, 'Course not found.');
 
-    // Strict challenge pool: hard difficulty only, four distinct options, valid answer,
-    // explanation and a non-empty source quote. Easy/medium or incomplete bank items never qualify.
-    const bank = (await sb('/rest/v1/questions?select=id,options,correct_index,source_quote,explanation&course_id=eq.' + enc(courseId) + '&source_quote=not.is.null&explanation=not.is.null&limit=5000')).data || [];
-    const eligible = bank.filter(function(q){
-      const opts = Array.isArray(q.options) ? q.options.map(function(x){return String(x||'').trim();}) : [];
-      return String(q.source_quote||'').trim().length >= 12 &&
-        String(q.explanation||'').trim().length >= 8 && opts.length === 4 &&
-        opts.every(Boolean) && new Set(opts).size === 4 &&
-        Number.isInteger(Number(q.correct_index)) && Number(q.correct_index) >= 0 && Number(q.correct_index) <= 3;
-    });
+    // The question bank is owned by Turso. Only hard, published MCQs with four
+    // distinct options, a matching correct answer, an explanation and a source record qualify.
+    const workerEnv = req.workerEnv || {};
+    const tursoUrl = workerEnv.TURSO_DATABASE_URL || workerEnv.TURSO_URL;
+    const tursoToken = workerEnv.TURSO_AUTH_TOKEN;
+    if (!tursoUrl || !tursoToken) throw new HttpError(503, 'Turso academic question bank is unavailable.');
+    const { createClient } = await import('@libsql/client/web');
+    const turso = createClient({url:tursoUrl,authToken:tursoToken});
+    let eligible = [];
+    try {
+      const bank = await turso.execute({
+        sql: `SELECT q.id, q.correct_answer, q.explanation,
+                     GROUP_CONCAT(o.option_key || '::' || o.option_text, '||') AS option_pairs
+              FROM questions q
+              JOIN question_options o ON o.question_id=q.id
+              JOIN question_sources s ON s.id=q.source_id
+              WHERE q.course_id=? AND LOWER(TRIM(COALESCE(q.difficulty,'')))='hard'
+                AND LOWER(TRIM(COALESCE(q.question_type,''))) IN ('mcq','multiple_choice','multiple choice')
+                AND LOWER(TRIM(COALESCE(q.status,''))) IN ('published','approved','active')
+                AND TRIM(COALESCE(q.explanation,''))<>''
+                AND (TRIM(COALESCE(s.source_reference,''))<>'' OR TRIM(COALESCE(s.source_url,''))<>'')
+              GROUP BY q.id
+              HAVING COUNT(DISTINCT o.option_key)=4
+              LIMIT 5000`,
+        args:[courseId]
+      });
+      eligible = (bank.rows || []).map(function(q) {
+        const options = String(q.option_pairs || '').split('||').map(function(pair) {
+          const split = pair.indexOf('::');
+          return split < 0 ? null : {key:pair.slice(0,split).trim(),text:pair.slice(split+2).trim()};
+        }).filter(function(option){return option && option.key && option.text;});
+        const answer = String(q.correct_answer || '').trim();
+        const valid = options.length === 4 && new Set(options.map(function(option){return option.key;})).size === 4 &&
+          options.some(function(option){return option.key === answer || option.text === answer;}) &&
+          String(q.explanation || '').trim().length >= 8;
+        return valid ? {id:String(q.id)} : null;
+      }).filter(Boolean);
+    } finally {
+      try { await turso.close(); } catch (_) {}
+    }
     if (eligible.length < count) throw new HttpError(400, 'This course has only ' + eligible.length + ' challenge-ready hard questions. Add or improve hard questions in the Question Bank before creating a ' + count + '-question challenge.');
     for (let i = eligible.length - 1; i > 0; i--) {
       const j = crypto.randomInt(i + 1); const tmp = eligible[i]; eligible[i] = eligible[j]; eligible[j] = tmp;
@@ -8522,11 +8581,9 @@ const actions = {
     })).data || [];
     let notified = 0;
     if (!wasPublished) {
-      const visibilityRows = (await sb('/rest/v1/admin_settings?select=value&key=eq.quiz_challenge_visibility_mode&limit=1')).data || [];
-      const testMode = !visibilityRows.length || visibilityRows[0].value !== 'live';
-      const profiles = testMode
-        ? [{ id: '69c7e2eb-b628-4986-b29c-ca19a4ce14b3' }]
-        : ((await sb('/rest/v1/profiles?select=id&limit=20000')).data || []);
+      // Test accounts are ordinary students; publication notifications go to all active D1 profiles.
+      const profiles = ((await sb('/rest/v1/student_profiles?select=auth_user_id&profile_status=eq.active&deleted_at=is.null&limit=20000')).data || [])
+        .map(function (profile) { return {id:profile.auth_user_id}; });
       const course = ((await sb('/rest/v1/courses?select=code,title&id=eq.' + enc(row.course_id) + '&limit=1')).data || [])[0] || {};
       const courseLabel = [course.code, course.title].filter(Boolean).join(' · ');
       notified = await createChallengeNotifications(
