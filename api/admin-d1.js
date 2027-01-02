@@ -90,7 +90,7 @@ const TABLES = Object.freeze({
   connect_live_classes: ['id','title','description','course','instructor','instructor_id','cover_image_url','transcript_text','starts_at','ends_at','meeting_url','replay_url','status','created_at','updated_at'],
   connect_campus_events: ['id','title','description','event_type','starts_at','ends_at','venue','image_url','registration_url','audience_scope','school_id','source_tag','content_tags','is_published','created_at','updated_at'],
   community_categories: ['id','slug','name','content_type','sort_order','is_active','created_at','updated_at'],
-  community_opportunity_sources: ['id','name','website_url','feed_url','source_type','category','is_active','check_interval_minutes','verification_status','verified_at','last_checked_at','last_http_status','last_success_at','last_error','created_at','updated_at'],
+  community_opportunity_sources: ['id','name','website_url','feed_url','source_type','category','is_active','check_interval_minutes','verification_status','verified_at','last_checked_at','last_http_status','last_items_found','last_success_at','last_error','created_at','updated_at'],
   community_rejected_items: ['id','title','source_name','source_url','rejection_reason','status','review_category','review_note','reviewed_by','reviewed_at','created_at'],
   support_tickets: ['id','subject','email','message','status','created_at'],
   reviews: ['id','user_name','user_email','category','rating','message','status','created_at'],
