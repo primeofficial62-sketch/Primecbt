@@ -21,5 +21,5 @@ test("student R2 catalogue paginates the actual bucket inventory instead of trus
   assert.match(handler, /WHERE m\.storage_key LIKE 'course-materials\/%'/);
   assert.match(handler, /row\?\.status\|\|\(row\?"pending_review":"unregistered"\)/);
   assert.match(handler, /displayTitle\(key\)/);
-  assert.match(handler, /titleOnlyPast/);
+  assert.doesNotMatch(handler, /titleOnlyPast/);
 });
