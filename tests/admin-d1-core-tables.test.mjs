@@ -64,3 +64,17 @@ test("quiz challenge admin records use the existing operational D1 schema", asyn
   assert.ok(source.includes("quiz_challenge_attempts: ['question_order_json','option_orders_json','answers_json']"));
   assert.ok(source.includes("quiz_challenge_notification_deliveries: ['challenge_id','user_id','event_key']"));
 });
+
+
+test("admin adapter exposes existing operational cutover tables without inventing schemas", async () => {
+  const source = await readFile(new URL("../api/admin-d1.js", import.meta.url), "utf8");
+  const tables = [
+    "material_registry","prime_student_year_awards","prime_student_award_visibility",
+    "prime_year_review_editions","prime_year_review_snapshots","prime_year_review_admin_audit",
+    "user_primary_roles","staff_role_applications","staff_course_assignments","email_prefs",
+    "material_reading_progress","lesson_reading_progress","connect_campus_posts","community_news_sync_runs"
+  ];
+  for (const table of tables) assert.ok(source.includes("  " + table + ": ["), table);
+  assert.ok(source.includes("staff_role_applications: ['requested_course_ids_json','requested_course_names_json']"));
+  assert.ok(source.includes("connect_campus_posts: ['application_steps_json','content_tags_json']"));
+});
