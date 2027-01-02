@@ -341,7 +341,7 @@ export async function handleAIIntelligence(request, env) {
       }
       if(!extracted.trim()) return json({error:"No readable text could be extracted from that file."},422);
       const sourceId="material-"+material.id;
-      const saved=await saveKnowledgeText(env,url,key,token,userId,{
+      const saved=await saveKnowledgeText(env,userId,{
         kind:"course_material",source_id:sourceId,title:text(material.title,180)||"Course material",
         content:text(extracted,25000),course_code:text(material.course,80)||null,topic:text(material.topic,160)||null,
         metadata:{material_id:material.id,source:"existing_prime_cbt_material",file_extension:extension}
@@ -380,7 +380,7 @@ export async function handleAIIntelligence(request, env) {
             extracted = await extractVisualText(env,"data:"+contentType+";base64,"+bytesToBase64(bytes),"");
           }
           if (!extracted.trim()) throw new Error("No readable text could be extracted.");
-          const saved = await saveKnowledgeText(env,url,key,token,userId,{
+          const saved = await saveKnowledgeText(env,userId,{
             kind:"course_material",source_id:"material-"+material.id,title:text(material.title,180)||"Course material",
             content:text(extracted,25000),course_code:courseCode,topic:text(material.topic,160)||null,
             metadata:{material_id:material.id,source:"formula_library_course_scan",file_extension:extension}
