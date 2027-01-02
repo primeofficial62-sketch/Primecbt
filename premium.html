@@ -44,8 +44,8 @@
   <script>
     (function(){
       'use strict';
-      var SUPABASE_URL='https://ibuqvaqlkpcqqreybiec.supabase.co';
-      var SUPABASE_ANON_KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+      var SUPABASE_URL='https://ndwoatgzmrsvedvgbrpe.supabase.co';
+      var SUPABASE_ANON_KEY='sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y';
       var loading=document.getElementById('premiumLoading');
       var errorBox=document.getElementById('premiumError');
       var errorTitle=document.getElementById('premiumErrorTitle');
@@ -67,9 +67,10 @@
             window.location.replace('auth.html');
             return;
           }
-          var roleResult=await client.rpc('role_system_access_status');
-          if(roleResult.error) throw roleResult.error;
-          var role=String(roleResult.data&&roleResult.data.primary_role||'student').toLowerCase();
+          var roleResponse=await fetch('/api/staff-roles?action=status',{cache:'no-store',headers:{Authorization:'Bearer '+sessionResult.data.session.access_token}});
+          var roleData=await roleResponse.json().catch(()=>({}));
+          if(!roleResponse.ok) throw new Error(roleData.error||'Your account role could not be verified.');
+          var role=String(roleData.primary_role||'student').toLowerCase();
           if(role==='student'){
             // Student accounts may enter this page only when the server confirms
             // that their email is on the approved Premium test-account allowlist.

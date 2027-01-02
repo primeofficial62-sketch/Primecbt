@@ -6489,46 +6489,25 @@ const actions = {
     if (actual !== expected) throw new HttpError(409, 'The pending queue changed. Refresh the applications and confirm the current count.');
     if (actual > 1000) throw new HttpError(409, 'This role has more than 1,000 pending applications. Process a smaller reviewed batch first.');
     const applications = (await sb('/rest/v1/staff_role_applications?select=*&status=eq.pending&requested_role=eq.' + role + '&order=created_at.asc&limit=1000')).data || [];
-    const userIds = Array.from(new Set(applications.map(function (x) { return x.user_id; }).filter(Boolean)));
-    const profileRows = userIds.length ? ((await sb('/rest/v1/profiles?select=id,department,college&id=in.(' + userIds.map(enc).join(',') + ')')).data || []) : [];
-    const profiles = {};
-    profileRows.forEach(function (p) { profiles[String(p.id)] = p; });
-    const colleges = (await sb('/rest/v1/colleges?select=id,name&is_active=eq.true')).data || [];
     const approved = [], skipped = [];
-    for (let offset = 0; offset < applications.length; offset += 4) {
-      const batch = applications.slice(offset, offset + 4);
-      const results = await Promise.all(batch.map(async function (application) {
-        const profile = profiles[String(application.user_id)] || {};
-        const courseIds = Array.from(new Set(Array.isArray(application.requested_course_ids) ? application.requested_course_ids.filter(Boolean) : []));
-        let collegeId = application.college_id || null;
-        let department = String(application.department || '').trim();
-        if (role === 'lecturer') {
-          if (!collegeId && profile.college) {
-            const match = colleges.find(function (c) { return String(c.name || '').trim().toLowerCase() === String(profile.college).trim().toLowerCase(); });
-            collegeId = match ? match.id : null;
-          }
-          if (!department) department = String(profile.department || '').trim();
-          if (!collegeId || !department) return { skipped: { application_id: application.id, reason: 'Lecturer needs a confirmed college and department before approval.' } };
-        }
-        if (!courseIds.length || (role !== 'lecturer' && courseIds.length !== 1)) {
-          return { skipped: { application_id: application.id, reason: role === 'lecturer' ? 'No catalogue course assignment was submitted.' : 'HOC/AHOC must have exactly one catalogue course.' } };
-        }
-        try {
-          const reviewed = await sb('/rest/v1/rpc/approve_staff_role_application', { method: 'POST', body: {
-            p_application_id: application.id,
-            p_assigned_course_ids: courseIds,
-            p_review_note: 'Bulk approved by main administrator for role ' + role.toUpperCase(),
-            p_college_id: collegeId,
-            p_department: department || null
-          }});
-          return { approved: { application_id: application.id, staff_id: reviewed.data && reviewed.data.staff_id || null } };
-        } catch (error) {
-          return { skipped: { application_id: application.id, reason: String(error && error.message || 'Approval validation failed.').slice(0,240) } };
-        }
-      }));
-      results.forEach(function (result) { if (result.approved) approved.push(result.approved); else skipped.push(result.skipped); });
+    for (const application of applications) {
+      const requested = Array.isArray(application.requested_course_ids) ? application.requested_course_ids : [];
+      const courseIds = Array.from(new Set(requested.map(String).filter(Boolean)));
+      if (!courseIds.length || (role !== 'lecturer' && courseIds.length !== 1)) {
+        skipped.push({ application_id:application.id, reason:role === 'lecturer' ? 'No catalogue course assignment was submitted.' : 'HOC/AHOC must have exactly one catalogue course.' });
+        continue;
+      }
+      try {
+        await actions.staff_application_review(req, res, {
+          application_id:application.id, decision:'approve', assigned_course_ids:courseIds,
+          review_note:'Bulk approved by main administrator for role ' + role.toUpperCase()
+        });
+        approved.push({ application_id:application.id });
+      } catch (error) {
+        skipped.push({ application_id:application.id, reason:String(error?.message || 'Approval validation failed.').slice(0,240) });
+      }
     }
-    return { ok: true, role: role, matched: applications.length, approved: approved.length, skipped: skipped.length, approved_applications: approved, skipped_applications: skipped };
+    return { ok:true, role:role, matched:applications.length, approved:approved.length, skipped:skipped.length, approved_applications:approved, skipped_applications:skipped };
   },
 
   async staff_application_review(req, res, b) {
@@ -6540,30 +6519,97 @@ const actions = {
     if (!['approve','reject'].includes(decision)) throw new HttpError(400, 'Choose Approve or Reject.');
     const application = ((await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id) + '&select=*&limit=1')).data || [])[0];
     if (!application) throw new HttpError(404, 'Staff application not found.');
-    if (application.status === 'approved') throw new HttpError(409, 'This application has already been approved.');
-    if (decision === 'approve') {
-      const payload = {
-        p_application_id: id,
-        p_assigned_course_ids: Array.isArray(b.assigned_course_ids) ? b.assigned_course_ids : null,
-        p_review_note: String(b.review_note || '').slice(0,1000) || null,
-        p_college_id: b.college_id || null,
-        p_department: String(b.department || '').slice(0,160) || null
-      };
-      const result = await sb('/rest/v1/rpc/approve_staff_role_application', { method: 'POST', body: payload });
-      return Object.assign({ ok: true }, result.data || {});
+    if (application.status !== 'pending') throw new HttpError(409, 'This application has already been reviewed.');
+    const now = new Date().toISOString();
+    const reviewNote = String(b.review_note || '').slice(0,1000) || null;
+    const actorId = String(actor.user_id || '');
+    const actorLabel = actorId || actor.email || 'admin';
+    const db = setting('DB', null);
+    if (!db || typeof db.batch !== 'function') throw new HttpError(503, 'D1 transactional writes are unavailable.');
+    const gate = "EXISTS (SELECT 1 FROM staff_role_applications WHERE id=? AND status=? AND reviewed_at=? AND reviewed_by=?)";
+    const gateValues = [id, decision === 'approve' ? 'approved' : 'rejected', now, actorLabel];
+    const audit = (action, details, extraGate = "", extraValues = []) => db.prepare(
+      "INSERT INTO audit_logs (id,actor_auth_user_id,action,resource_type,resource_id,outcome,request_id,details_json,created_at) SELECT ?,?,?,?,?,?,?,?,? WHERE " + gate + extraGate
+    ).bind(crypto.randomUUID(), actorId || null, action, 'staff_role_application', id, 'success',
+      req.headers?.get('cf-ray') || crypto.randomUUID(), JSON.stringify(details), now, ...gateValues, ...extraValues);
+    if (decision === 'reject') {
+      await db.batch([
+        db.prepare("UPDATE staff_role_applications SET status='rejected',review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=? AND status='pending'")
+          .bind(reviewNote, actorLabel, now, now, id),
+        audit('staff_role_rejected', { requested_role:application.requested_role, review_note:reviewNote })
+      ]);
+      const verified = await db.prepare("SELECT status,reviewed_at,reviewed_by FROM staff_role_applications WHERE id=? LIMIT 1").bind(id).first();
+      if (verified?.status !== 'rejected' || verified.reviewed_at !== now || verified.reviewed_by !== actorLabel) throw new HttpError(409, 'The application was reviewed by another administrator. Refresh the queue.');
+      return {ok:true,decision:'rejected'};
     }
-    const rejected = await sb('/rest/v1/rpc/reject_staff_role_application', {
-      method: 'POST',
-      body: { p_application_id: id, p_review_note: String(b.review_note || '').slice(0,1000) || null }
-    });
-    return Object.assign({ ok: true }, rejected.data || {});
+    const allowedRoles = ['lecturer','hoc','ahoc'];
+    if (!allowedRoles.includes(String(application.requested_role))) throw new HttpError(409, 'The requested staff role is not supported.');
+    const requestedIds = Array.isArray(application.requested_course_ids) ? application.requested_course_ids.map(String) : [];
+    const assignedIds = Array.isArray(b.assigned_course_ids) ? Array.from(new Set(b.assigned_course_ids.map(String))) : requestedIds;
+    if (assignedIds.some(function (courseId) { return !requestedIds.includes(courseId); })) throw new HttpError(400, 'Only courses requested by this applicant can be assigned.');
+    if (application.requested_role === 'lecturer' && !assignedIds.length) throw new HttpError(400, 'Assign at least one verified course to the lecturer.');
+    if (application.requested_role !== 'lecturer' && assignedIds.length !== 1) throw new HttpError(400, 'HOC and AHOC applications must be assigned to exactly one course.');
+    if (assignedIds.length) {
+      const courses = (await sb('/rest/v1/department_courses?select=id&id=in.(' + assignedIds.map(enc).join(',') + ')&limit=500')).data || [];
+      const available = new Set(courses.map(function (course) { return String(course.id); }));
+      if (assignedIds.some(function (courseId) { return !available.has(courseId); })) throw new HttpError(409, 'One or more requested courses are no longer available.');
+    }
+    const isLecturer = application.requested_role === 'lecturer';
+    const sequenceToken = isLecturer ? crypto.randomUUID() : null;
+    const sequence = isLecturer ? await db.prepare("SELECT next_value FROM prime_staff_id_sequence WHERE id=1 LIMIT 1").first() : null;
+    if (isLecturer && (!sequence || !Number.isInteger(Number(sequence.next_value)))) throw new HttpError(503, 'The D1 Staff ID sequence is not configured.');
+    const staffId = isLecturer ? 'PRIME-STF-' + String(Number(sequence.next_value)).padStart(6,'0') : (application.staff_id || null);
+    const extraGate = isLecturer ? " AND EXISTS (SELECT 1 FROM prime_staff_id_sequence WHERE id=1 AND last_claim_token=?)" : "";
+    const extraValues = isLecturer ? [sequenceToken] : [];
+    const statements = [];
+    if (isLecturer) {
+      statements.push(db.prepare("UPDATE prime_staff_id_sequence SET next_value=next_value+1,last_claim_token=? WHERE id=1 AND next_value=?")
+        .bind(sequenceToken, Number(sequence.next_value)));
+    }
+    statements.push(db.prepare(
+      "UPDATE staff_role_applications SET status='approved',staff_id=?,review_note=?,reviewed_by=?,reviewed_at=?,notification_sent_at=?,updated_at=? WHERE id=? AND status='pending'" +
+      (isLecturer ? " AND EXISTS (SELECT 1 FROM prime_staff_id_sequence WHERE id=1 AND last_claim_token=?)" : "")
+    ).bind(staffId, reviewNote, actorLabel, now, now, now, id, ...(isLecturer ? [sequenceToken] : [])));
+    statements.push(db.prepare("INSERT INTO user_primary_roles (user_id,primary_role,approved_by,approved_at,updated_at) SELECT ?,?,?,?,? WHERE " + gate + extraGate + " ON CONFLICT(user_id) DO UPDATE SET primary_role=excluded.primary_role,approved_by=excluded.approved_by,approved_at=excluded.approved_at,updated_at=excluded.updated_at")
+      .bind(application.user_id, application.requested_role, actorLabel, now, now, ...gateValues, ...extraValues));
+    for (const courseId of assignedIds) {
+      statements.push(db.prepare("INSERT INTO staff_course_assignments (user_id,department_course_id,role,assigned_by,created_at) SELECT ?,?,?,?,? WHERE " + gate + extraGate + " ON CONFLICT(user_id,department_course_id) DO UPDATE SET role=excluded.role,assigned_by=excluded.assigned_by")
+        .bind(application.user_id, courseId, application.requested_role, actorLabel, now, ...gateValues, ...extraValues));
+    }
+    if (isLecturer) {
+      statements.push(db.prepare("UPDATE student_profiles SET metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.staff_id',?),updated_at=? WHERE auth_user_id=? AND EXISTS (SELECT 1 FROM staff_role_applications WHERE id=? AND status='approved' AND staff_id=? AND reviewed_at=? AND reviewed_by=?)")
+        .bind(staffId, now, application.user_id, id, staffId, now, actorLabel));
+    }
+    statements.push(audit('staff_role_approved', { requested_role:application.requested_role, assigned_course_ids:assignedIds, staff_id:staffId, review_note:reviewNote }, extraGate, extraValues));
+    statements.push(db.prepare("INSERT INTO notifications (id,recipient_auth_user_id,notification_type,title,body,read_at,created_at,metadata_json) SELECT ?,?,'staff_application','Staff access approved','Your PRIME CBT staff application has been approved.',NULL,?,? WHERE " + gate + extraGate + " ON CONFLICT(id) DO NOTHING")
+      .bind(crypto.randomUUID(), application.user_id, now, JSON.stringify({application_id:id,role:application.requested_role,staff_id:staffId}), ...gateValues, ...extraValues));
+    await db.batch(statements);
+    const verified = await db.prepare("SELECT status,reviewed_at,reviewed_by,staff_id FROM staff_role_applications WHERE id=? LIMIT 1").bind(id).first();
+    if (verified?.status !== 'approved' || verified.reviewed_at !== now || verified.reviewed_by !== actorLabel || (isLecturer && verified.staff_id !== staffId)) throw new HttpError(409, 'The application was reviewed by another administrator. Refresh the queue.');
+    return {ok:true,decision:'approved',assigned_courses:assignedIds.length,staff_id:staffId};
   },
 
   // Tells everyone on the waitlist that Pro is live. Each person gets one notification (the database function marks them as told).
   async pro_notify_waitlist(req) {
     await requireAuth(req);
-    const r = await sb('/rest/v1/rpc/notify_pro_waitlist', { method: 'POST', body: {} });
-    return { sent: Number(r.data) || 0 };
+    const waiting = (await sb('/rest/v1/pro_waitlist?select=user_id&notified_at=is.null&limit=1000')).data || [];
+    const userIds = [...new Set(waiting.map(function (row) { return String(row.user_id || ''); }).filter(Boolean))];
+    if (!userIds.length) return { sent: 0 };
+    const rows = userIds.map(function (userId) {
+      const id = 'pro-live-' + crypto.createHash('sha256').update(userId).digest('hex').slice(0, 40);
+      return {
+        id:id, recipient_auth_user_id:userId, notification_type:'premium',
+        title:'PRIME Pro is now available',
+        body:'PRIME Pro is live. Open your plan page to explore the available premium features.',
+        metadata_json:{source:'pro_waitlist',event:'pro_live'}
+      };
+    });
+    const saved = await sb('/rest/v1/notifications', { method:'POST', body:rows });
+    const now = new Date().toISOString();
+    await sb('/rest/v1/pro_waitlist?user_id=in.(' + userIds.map(enc).join(',') + ')', {
+      method:'PATCH', body:{notified_at:now}
+    });
+    return { sent: Number(saved.sent) || (saved.data || []).length || 0 };
   },
 
   // Scan an uploaded material and return editable per-course topic groups without saving them.
@@ -8348,8 +8394,16 @@ const actions = {
       reply='Examination activity\\n• Total attempts: '+total+'\\n• Attempts analysed: '+rows.length+'\\n• Weighted average score: '+(avg===null?'Unavailable':avg+'%')+'\\n• Most active courses: '+(Object.keys(courses).sort(function(a,b){return courses[b]-courses[a];}).slice(0,5).map(function(k){return k+' ('+courses[k]+')';}).join(', ')||'No course breakdown available')+(rows.length<total?'\\nNote: course and score breakdown uses the latest 500 attempts.':'');
       result={total_attempts:total,attempts_analysed:rows.length,average_score_percent:avg};
     } else if (/\b(recent|new|latest)\b/.test(low) && /\b(student|students|signups?|joined)\b/.test(low)) {
-      const rows=(await sb('/rest/v1/profiles?select=*&order=created_at.desc&limit=8')).data||[];
-      reply=rows.length?'Recently registered students:\\n'+rows.map(function(x){return '• '+(x.full_name||x.name||'Student')+' — '+(x.email||'No email')+' · '+(x.department||'Department unavailable')+' · '+(x.level||'Level unavailable')+' · '+(x.created_at?new Date(x.created_at).toLocaleDateString():'Date unavailable');}).join('\\n'):'No student profiles were found.';
+      const rows=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id,created_at&order=created_at.desc&limit=8')).data||[];
+      const departmentIds=[...new Set(rows.map(function(x){return x.department_id;}).filter(Boolean))];
+      const levelIds=[...new Set(rows.map(function(x){return x.academic_level_id;}).filter(Boolean))];
+      const [departments,levels]=await Promise.all([
+        departmentIds.length?sb('/rest/v1/departments?select=id,name&id=in.('+departmentIds.map(enc).join(',')+')'):{data:[]},
+        levelIds.length?sb('/rest/v1/academic_levels?select=id,name&id=in.('+levelIds.map(enc).join(',')+')'):{data:[]}
+      ]);
+      const departmentById=Object.fromEntries((departments.data||[]).map(function(x){return [String(x.id),x.name];}));
+      const levelById=Object.fromEntries((levels.data||[]).map(function(x){return [String(x.id),x.name];}));
+      reply=rows.length?'Recently registered students:\\n'+rows.map(function(x){return '• '+(x.display_name||'Student')+' — '+(x.matriculation_number||'No matric number')+' · '+(departmentById[String(x.department_id)]||'Department unavailable')+' · '+(levelById[String(x.academic_level_id)]||'Level unavailable')+' · '+(x.created_at?new Date(x.created_at).toLocaleDateString():'Date unavailable');}).join('\\n'):'No student profiles were found.';
       result={recent_students:rows.length};
     } else if (/\b(student|students|learner|learners)\b/.test(low) && /\b(find|search|who|look up|named|called)\b/.test(low)) {
       const m=message.match(/\b(?:find|search|look up|who is|who are|named|called)\s+(?:student\s+)?(.+?)\s*$/i);
@@ -8357,8 +8411,26 @@ const actions = {
       if(term.length<2) reply='Please include a student name, email, department or level to search.';
       else {
         const pattern=enc(term);
-        const rows=(await sb('/rest/v1/profiles?select=*&or=(full_name.ilike.*'+pattern+'*,email.ilike.*'+pattern+'*,department.ilike.*'+pattern+'*,level.ilike.*'+pattern+'*)&limit=8')).data||[];
-        reply=rows.length?'Found '+rows.length+' matching student profile(s):\\n'+rows.map(function(x){return '• '+(x.full_name||x.name||'Student')+' — '+(x.email||'No email')+' · '+(x.department||'Department unavailable')+' · '+(x.level||'Level unavailable');}).join('\\n'):'No matching student profiles found.';
+        const [profileRows,departmentRows,levelRows]=await Promise.all([
+          sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id&or=(display_name.ilike.*'+pattern+'*,matriculation_number.ilike.*'+pattern+'*)&limit=8'),
+          sb('/rest/v1/departments?select=id,name&name=ilike.*'+pattern+'&limit=100'),
+          sb('/rest/v1/academic_levels?select=id,name&name=ilike.*'+pattern+'&limit=100')
+        ]);
+        const matchedDepartmentIds=(departmentRows.data||[]).map(function(x){return String(x.id);});
+        const matchedLevelIds=(levelRows.data||[]).map(function(x){return String(x.id);});
+        const extraProfiles=[];
+        if(matchedDepartmentIds.length)extraProfiles.push(...((await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id&department_id=in.('+matchedDepartmentIds.map(enc).join(',')+')&limit=8')).data||[]));
+        if(matchedLevelIds.length)extraProfiles.push(...((await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id&academic_level_id=in.('+matchedLevelIds.map(enc).join(',')+')&limit=8')).data||[]));
+        const rows=Array.from(new Map([...(profileRows.data||[]),...extraProfiles].map(function(x){return [String(x.auth_user_id),x];})).values()).slice(0,8);
+        const allDepartmentIds=[...new Set(rows.map(function(x){return x.department_id;}).filter(Boolean))];
+        const allLevelIds=[...new Set(rows.map(function(x){return x.academic_level_id;}).filter(Boolean))];
+        const [departments,levels]=await Promise.all([
+          allDepartmentIds.length?sb('/rest/v1/departments?select=id,name&id=in.('+allDepartmentIds.map(enc).join(',')+')'):{data:[]},
+          allLevelIds.length?sb('/rest/v1/academic_levels?select=id,name&id=in.('+allLevelIds.map(enc).join(',')+')'):{data:[]}
+        ]);
+        const departmentById=Object.fromEntries((departments.data||[]).map(function(x){return [String(x.id),x.name];}));
+        const levelById=Object.fromEntries((levels.data||[]).map(function(x){return [String(x.id),x.name];}));
+        reply=rows.length?'Found '+rows.length+' matching student profile(s):\\n'+rows.map(function(x){return '• '+(x.display_name||'Student')+' — '+(x.matriculation_number||'No matric number')+' · '+(departmentById[String(x.department_id)]||'Department unavailable')+' · '+(levelById[String(x.academic_level_id)]||'Level unavailable');}).join('\\n'):'No matching student profiles found.';
         result={matches:rows.length};
       }
     } else if (/\b(overview|platform|dashboard|how many|total students|registered students|student count)\b/.test(low)) {
@@ -8404,7 +8476,9 @@ const actions = {
       method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
       body: { key: 'quiz_challenge_visibility_mode', value: mode, updated_at: new Date().toISOString() }
     });
-    return { ok: true, mode: mode, test_email: 'imodumicheal519@gmail.com' };
+    const previewRows = (await sb('/rest/v1/admin_settings?select=value&key=eq.premium_preview_emails&limit=1')).data || [];
+    const previewEmails = Array.isArray(previewRows[0]?.value) ? previewRows[0].value : [];
+    return { ok: true, mode: mode, test_email: String(previewEmails[0] || '') };
   },
 
   async quiz_challenges_list(req) {
@@ -8431,9 +8505,24 @@ const actions = {
     if (!challenge) throw new HttpError(404, 'Challenge not found.');
     const deadline = Date.parse(challenge.starts_at) + Number(challenge.duration_minutes) * 60000;
     if (challenge.status === 'published' && Number.isFinite(deadline) && deadline <= Date.now()) {
-      await sb('/rest/v1/rpc/finalize_quiz_challenge_attempts', {method:'POST', body:{p_challenge_id:id}});
+      const now = new Date().toISOString();
+      const activeAttempts = (await sb('/rest/v1/quiz_challenge_attempts?select=id,question_order,answers,total_questions&challenge_id=eq.' + enc(id) + '&status=eq.started&limit=5000')).data || [];
+      for (const attempt of activeAttempts) {
+        const questionIds = Array.isArray(attempt.question_order) ? attempt.question_order : [];
+        const questionRows = questionIds.length
+          ? ((await sb('/rest/v1/questions?select=id,correct_index&id=in.(' + questionIds.map(enc).join(',') + ')')).data || [])
+          : [];
+        const correctById = new Map(questionRows.map(function (question) { return [String(question.id), Number(question.correct_index)]; }));
+        let score = 0;
+        Object.entries(attempt.answers || {}).forEach(function (entry) {
+          if (correctById.get(String(entry[0])) === Number(entry[1])) score++;
+        });
+        await sb('/rest/v1/quiz_challenge_attempts?id=eq.' + enc(attempt.id) + '&status=eq.started', {
+          method:'PATCH', body:{status:'expired',score:score,submitted_at:now,updated_at:now}
+        });
+      }
       await sb('/rest/v1/quiz_challenges?id=eq.' + enc(id) + '&status=eq.published', {
-        method:'PATCH', body:{status:'completed',updated_at:new Date().toISOString()}
+        method:'PATCH', body:{status:'completed',updated_at:now}
       });
       challenge.status = 'completed';
     }
@@ -8444,9 +8533,21 @@ const actions = {
     ]);
     const people = participants.data || [], tries = attempts.data || [];
     const userIds = [...new Set(people.map(x => x.user_id).filter(Boolean))];
-    const profiles = userIds.length ? ((await sb('/rest/v1/profiles?select=id,full_name,avatar_url,department,study_level,level&id=in.(' + userIds.map(enc).join(',') + ')&limit=5000')).data || []) : [];
+    const profileRows = userIds.length ? ((await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,avatar_url,department_id,academic_level_id&auth_user_id=in.(' + userIds.map(enc).join(',') + ')&limit=5000')).data || []) : [];
+    const departmentIds = [...new Set(profileRows.map(x => x.department_id).filter(Boolean).map(String))];
+    const levelIds = [...new Set(profileRows.map(x => x.academic_level_id).filter(Boolean).map(String))];
+    const [departmentRows, levelRows] = await Promise.all([
+      departmentIds.length ? sb('/rest/v1/departments?select=id,name&id=in.(' + departmentIds.map(enc).join(',') + ')') : {data:[]},
+      levelIds.length ? sb('/rest/v1/academic_levels?select=id,name&id=in.(' + levelIds.map(enc).join(',') + ')') : {data:[]}
+    ]);
+    const departmentById = Object.fromEntries((departmentRows.data || []).map(x => [String(x.id), x.name]));
+    const levelById = Object.fromEntries((levelRows.data || []).map(x => [String(x.id), x.name]));
     const profileById = {};
-    profiles.forEach(x => { profileById[String(x.id)] = x; });
+    profileRows.forEach(x => { profileById[String(x.auth_user_id)] = {
+      full_name:x.display_name, avatar_url:x.avatar_url,
+      department:departmentById[String(x.department_id)] || null,
+      study_level:levelById[String(x.academic_level_id)] || null
+    }; });
     const attemptById = {};
     tries.forEach(x => { attemptById[String(x.user_id)] = x; });
     const activeAfter = Date.now() - 75000;
@@ -8610,14 +8711,17 @@ const actions = {
     if (!wasPublished) {
       const visibilityRows = (await sb('/rest/v1/admin_settings?select=value&key=eq.quiz_challenge_visibility_mode&limit=1')).data || [];
       const testMode = !visibilityRows.length || visibilityRows[0].value !== 'live';
+      // Test mode deliberately avoids hard-coded account IDs. Preview users can
+      // open the challenge through the current Auth identity allowlist; live mode
+      // broadcasts to D1-owned student profiles.
       const profiles = testMode
-        ? [{ id: '69c7e2eb-b628-4986-b29c-ca19a4ce14b3' }]
-        : ((await sb('/rest/v1/profiles?select=id&limit=20000')).data || []);
+        ? []
+        : ((await sb('/rest/v1/student_profiles?select=auth_user_id&limit=20000')).data || []);
       const course = ((await sb('/rest/v1/courses?select=code,title&id=eq.' + enc(row.course_id) + '&limit=1')).data || [])[0] || {};
       const courseLabel = [course.code, course.title].filter(Boolean).join(' · ');
       notified = await createChallengeNotifications(
         row.id, 'published',
-        profiles.map(function (profile) { return profile.id; }),
+        profiles.map(function (profile) { return profile.auth_user_id; }),
         'A new PRIME Quiz Challenge is available',
         row.title + (courseLabel ? ' (' + courseLabel + ')' : '') + ' is now open for registration. Join from Practice → Quiz Challenge.'
       );

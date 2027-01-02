@@ -22,6 +22,8 @@ import { handleConnect, getPublicConnectInvitePreview } from "./handlers/connect
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleReferrals } from "./handlers/referrals.mjs";
 import { handleStudentProfile } from "./handlers/student-profile.mjs";
+import { handleStaffRoles } from "./handlers/staff-roles.mjs";
+import { handleSupportTickets } from "./handlers/support-tickets.mjs";
 import { handleDashboard } from "./handlers/dashboard.mjs";
 import { handleAcademicDirectory } from "./handlers/academic-directory.mjs";
 import { handleMaterialsCatalog } from "./handlers/materials-catalog.mjs";
@@ -352,6 +354,8 @@ export default {
     if (incomingUrl.pathname === "/api/challenges") return handleChallenges(request, env);
     if (incomingUrl.pathname === "/api/referrals") return handleReferrals(request, env);
     if (incomingUrl.pathname === "/api/student-profile") return handleStudentProfile(request, env);
+    if (incomingUrl.pathname === "/api/staff-roles") return handleStaffRoles(request, env);
+    if (incomingUrl.pathname === "/api/support-tickets") return handleSupportTickets(request, env);
     if (incomingUrl.pathname === "/api/dashboard") return handleDashboard(request, env);
     if (incomingUrl.pathname === "/api/academic-directory") return handleAcademicDirectory(request, env);
     if (incomingUrl.pathname === "/api/materials") return handleMaterialsCatalog(request, env);

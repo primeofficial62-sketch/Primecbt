@@ -21,9 +21,17 @@
 </main>
 <script>
 (function(){
-const URL='https://ibuqvaqlkpcqqreybiec.supabase.co',KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+const URL='https://ndwoatgzmrsvedvgbrpe.supabase.co',KEY='sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y';
 const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function api(action){
+ const session=(await db.auth.getSession()).data?.session;
+ if(!session?.access_token)throw new Error('Your session has expired. Please sign in again.');
+ const response=await fetch('/api/staff-roles?action='+encodeURIComponent(action),{cache:'no-store',headers:{authorization:'Bearer '+session.access_token}});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||'Staff workspace is unavailable.');
+ return data;
+}
 const descriptions={
  lecturer:'Manage the courses assigned to you, prepare learning resources and support students in your subject areas.',
  hoc:'Coordinate the assigned course, support class communication and help keep course activities organised.',
@@ -37,22 +45,20 @@ const responsibilities={
 async function init(){
  const session=await db.auth.getSession(),user=session.data?.session?.user;
  if(!user){location.replace('auth.html?mode=login');return}
- const access=await db.rpc('role_system_access_status');
- if(access.error||!access.data?.can_access){location.replace('home.html');return}
- const role=access.data.primary_role||'student';
+ const access=await api('status');
+ if(!access.can_access){location.replace('home.html');return}
+ const role=access.primary_role||'student';
  if(role==='student'||role==='super_admin'){location.replace('staff-register.html');return}
  $('roleEyebrow').textContent=role.toUpperCase()+' WORKSPACE';
  $('welcome').textContent='Welcome to your '+(role==='hoc'?'Head of Class':role==='ahoc'?'Assistant Head of Class':'Lecturer')+' workspace';
  $('roleDescription').textContent=descriptions[role]||'Your approved responsibilities and course assignments appear here.';
  $('workTitle').textContent=role==='lecturer'?'Teaching responsibilities':role==='hoc'?'Class coordination':'Assistant responsibilities';
  $('workItems').innerHTML='<ul style="padding-left:20px;margin:0">'+(responsibilities[role]||[]).map(x=>'<li style="margin:7px 0">'+esc(x)+'</li>').join('')+'</ul>';
- const r=await db.from('staff_course_assignments').select('role,department_course_id,department_courses(institution,department,level,course_title,course_code,semester)').eq('user_id',user.id).order('created_at');
- if(r.error)throw r.error;
- const list=r.data||[];
- if(!list.length){$('courseList').innerHTML='<div class="empty">No active course assignments were found. Contact the PRIME CBT administrator.</div>';return;}
+ const result=await api('assignments'),list=result.assignments||[];
+ if(!list.length){$('courseList').innerHTML='<div class="empty">No active course assignments were found. Contact the PRIME CBT administrator.</div>';return}
  const groups=[['First Semester',[]],['Second Semester',[]],['Unassigned Semester',[]]];
- list.forEach(x=>{const sem=String(x.department_courses?.semester||'').toLowerCase();const group=sem.includes('first')?groups[0]:sem.includes('second')?groups[1]:groups[2];group[1].push(x)});
- $('courseList').innerHTML=groups.filter(g=>g[1].length).map(g=>'<section style="margin-top:14px"><h3 style="font-size:14px;color:var(--green);margin:0 0 5px">'+g[0]+' <span class="muted">· '+g[1].length+'</span></h3>'+g[1].map(x=>{const c=x.department_courses||{};return '<div class="course"><div><b>'+esc(c.course_code||'Course')+' — '+esc(c.course_title||'')+'</b><small class="muted">'+esc([c.department,c.level].filter(Boolean).join(' · '))+'</small></div><span class="tag">'+esc(x.role.toUpperCase())+'</span></div>'}).join('')+'</section>').join('');
+ list.forEach(x=>{const sem=String(x.semester||'').toLowerCase();const group=sem.includes('first')||sem==='1'?groups[0]:sem.includes('second')||sem==='2'?groups[1]:groups[2];group[1].push(x)});
+ $('courseList').innerHTML=groups.filter(g=>g[1].length).map(g=>'<section style="margin-top:14px"><h3 style="font-size:14px;color:var(--green);margin:0 0 5px">'+g[0]+' <span class="muted">· '+g[1].length+'</span></h3>'+g[1].map(x=>'<div class="course"><div><b>'+esc(x.course_code||'Course')+' — '+esc(x.course_title||'')+'</b><small class="muted">'+esc([x.department_key,x.level].filter(Boolean).join(' · '))+'</small></div><span class="tag">'+esc(String(x.role||role).toUpperCase())+'</span></div>').join('')+'</section>').join('');
 }
 $('logout').addEventListener('click',async()=>{await db.auth.signOut();location.replace('auth.html?mode=login')});
 init().catch(e=>{$('courseList').textContent=e.message||'Could not load your workspace.'});

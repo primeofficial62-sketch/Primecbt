@@ -2,6 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
+function jsonColumns(source, table) {
+  const block = source.match(/const JSON_COLUMNS = Object\.freeze\(\{([\s\S]*?)\}\);/);
+  assert.ok(block, "JSON_COLUMNS declaration missing");
+  const line = block[1].split("\n").find((entry) => new RegExp("^\\s*" + table + ":").test(entry));
+  assert.ok(line, "JSON mapping missing for " + table);
+  const list = line.slice(line.indexOf("[") + 1, line.lastIndexOf("]"));
+  return [...list.matchAll(/'([^']+)'/g)].map((item) => item[1]);
+}
+
+
 test("Admin D1 adapter exposes the core operational tables already defined in D1", async () => {
   const source = await readFile(new URL("../api/admin-d1.js", import.meta.url), "utf8");
   const tables = [
@@ -19,7 +29,7 @@ test("Admin D1 adapter exposes the core operational tables already defined in D1
   assert.ok(source.includes("student_profiles: ['metadata_json']"));
   assert.ok(source.includes("payment_verifications: ['provider_payload_json']"));
   assert.ok(source.includes("notifications: ['metadata_json']"));
-  assert.ok(source.includes("practice_attempt_sessions: ['snapshot_json','answers_json']"));
+  assert.deepEqual(jsonColumns(source, "practice_attempt_sessions"), ["snapshot_json","answers_json"]);
 });
 
 test("D1 notifications support read/update through the typed adapter while preserving safe batch inserts", async () => {
@@ -62,7 +72,7 @@ test("quiz challenge admin records use the existing operational D1 schema", asyn
     "quiz_challenge_notification_deliveries"
   ];
   for (const table of tables) assert.ok(source.includes("  " + table + ": ["), table);
-  assert.ok(source.includes("quiz_challenge_attempts: ['question_order_json','option_orders_json','answers_json']"));
+  assert.deepEqual(jsonColumns(source, "quiz_challenge_attempts"), ["question_order_json","option_orders_json","answers_json"]);
   assert.ok(source.includes("quiz_challenge_notification_deliveries: ['challenge_id','user_id','event_key']"));
 });
 
@@ -76,8 +86,9 @@ test("admin adapter exposes existing operational cutover tables without inventin
     "material_reading_progress","lesson_reading_progress","connect_campus_posts","community_news_sync_runs"
   ];
   for (const table of tables) assert.ok(source.includes("  " + table + ": ["), table);
-  assert.ok(source.includes("staff_role_applications: ['requested_course_ids_json','requested_course_names_json']"));
-  assert.ok(source.includes("connect_campus_posts: ['application_steps_json','content_tags_json']"));
+  assert.deepEqual(jsonColumns(source, "staff_role_applications"), ["requested_course_ids_json","requested_course_names_json"]);
+  assert.ok(jsonColumns(source, "connect_campus_posts").includes("application_steps_json"));
+  assert.ok(jsonColumns(source, "connect_campus_posts").includes("content_tags_json"));
 });
 
 

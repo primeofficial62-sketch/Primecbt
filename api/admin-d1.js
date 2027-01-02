@@ -78,7 +78,7 @@ const TABLES = Object.freeze({
   user_primary_roles: ['user_id','primary_role','approved_by','approved_at','updated_at'],
   staff_role_applications: ['id','user_id','requested_role','school_id','department','staff_id','verification_document_url','reason','applicant_name','applicant_email','applicant_student_id','requested_course_ids_json','requested_course_names_json','status','review_note','reviewed_by','reviewed_at','notification_sent_at','notification_error','created_at','updated_at'],
   staff_course_assignments: ['user_id','department_course_id','role','assigned_by','created_at'],
-  email_prefs: ['user_id','opted_out','last_seen','updated_at'],
+  email_prefs: ['user_id','opted_out','welcomed','last_seen','updated_at'],
   material_reading_progress: ['id','user_id','material_id','material_title','course','progress_percent','total_pages','completed_at','last_opened_at','updated_at'],
   lesson_reading_progress: ['id','user_id','lesson_id','last_position','completed','updated_at'],
   connect_campus_posts: ['id','title','body','full_content','application_steps_json','application_steps','application_url','image_url','category','created_by','audience_scope','school_id','source_tag','content_tags_json','content_tags','is_published','source_url','application_deadline','opportunity_status','source_verified','attachment_url','attachment_name','attachment_type','attachment_size','is_pinned','employer_name','job_location','job_state','job_type','job_work_mode','job_industry','job_qualifications','job_experience','salary_range','eligibility_text','offer_business_name','offer_discount','offer_valid_until','offer_terms','offer_status','moderation_status','moderation_note','created_at','updated_at'],
@@ -92,7 +92,7 @@ const TABLES = Object.freeze({
   community_categories: ['id','slug','name','content_type','sort_order','is_active','created_at','updated_at'],
   community_opportunity_sources: ['id','name','website_url','feed_url','source_type','category','is_active','check_interval_minutes','verification_status','verified_at','last_checked_at','last_http_status','last_items_found','last_success_at','last_error','created_at','updated_at'],
   community_rejected_items: ['id','title','source_name','source_url','rejection_reason','status','review_category','review_note','reviewed_by','reviewed_at','created_at'],
-  support_tickets: ['id','subject','email','message','status','created_at'],
+  support_tickets: ['id','user_id','subject','email','message','status','created_at','updated_at','resolved_at'],
   reviews: ['id','user_name','user_email','category','rating','message','status','created_at'],
   pro_packages: ['id','code','name','price_kobo','original_price_kobo','months','sort_order','active','benefits','created_at','updated_at'],
   pro_waitlist: ['user_id','email','created_at','notified_at','metadata_json'],
@@ -103,7 +103,48 @@ const TABLES = Object.freeze({
   site_settings: ['id','maintenance_mode','message','allowed_emails','updated_at'],
   admin_storage_usage_history: ['id','database_name','measured_bytes','measurement_source','measured_at','metadata_json']
 });
-const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'], student_profiles: ['metadata_json'], student_enrollments: ['metadata_json'], subscriptions: ['metadata_json'], payment_transactions: ['metadata_json'], payment_verifications: ['provider_payload_json'], premium_entitlements: ['metadata_json'], referral_rewards: ['metadata_json'], community_posts: ['metadata_json'], notifications: ['metadata_json'], study_plans: ['metadata_json'], study_plan_items: ['metadata_json'], app_settings: ['setting_value_json'], audit_logs: ['details_json'], exam_attempts: ['question_order_json','result_snapshot_json'], ai_usage_reservations: ['metadata_json'], ai_usage_events: ['metadata_json'], practice_attempt_sessions: ['snapshot_json','answers_json'], quiz_challenge_attempts: ['question_order_json','option_orders_json','answers_json'], material_registry: ['course_code_candidates_json'], prime_student_year_awards: ['scoring_weights_json','ranking_json'], prime_year_review_snapshots: ['payload_json'], prime_year_review_admin_audit: ['details_json'], staff_role_applications: ['requested_course_ids_json','requested_course_names_json'], connect_campus_posts: ['application_steps_json','content_tags_json'], community_news_sync_runs: ['failed_sources_json','failed_sources'], material_registry: ['duplicate_candidates'], materials: ['duplicate_candidates'], connect_campus_posts: ['application_steps_json','application_steps','content_tags_json','content_tags'], connect_campus_posts: ['content_tags','application_steps'], connect_campus_events: ['content_tags'], community_opportunity_sources: [], site_settings: ['allowed_emails'], pro_packages: ['benefits'], pro_waitlist: ['metadata_json'], premium_admin_audit: ['previous_state','new_state'], growth_admin_audit: ['previous_state','new_state'] });
+const JSON_COLUMNS = Object.freeze({
+  admin_settings: ['value'],
+  admin_subadmins: ['permissions'],
+  admin_subadmin_invites: ['permissions'],
+  admin_subadmin_activity: ['details'],
+  app_flags: ['value'],
+  premium_subscription_audit: ['previous_state', 'new_state'],
+  learning_question_drafts: ['options'],
+  student_profiles: ['metadata_json'],
+  student_enrollments: ['metadata_json'],
+  subscriptions: ['metadata_json'],
+  payment_transactions: ['metadata_json'],
+  payment_verifications: ['provider_payload_json'],
+  premium_entitlements: ['metadata_json'],
+  referral_rewards: ['metadata_json'],
+  community_posts: ['metadata_json'],
+  notifications: ['metadata_json'],
+  study_plans: ['metadata_json'],
+  study_plan_items: ['metadata_json'],
+  app_settings: ['setting_value_json'],
+  audit_logs: ['details_json'],
+  exam_attempts: ['question_order_json', 'result_snapshot_json'],
+  ai_usage_reservations: ['metadata_json'],
+  ai_usage_events: ['metadata_json'],
+  practice_attempt_sessions: ['snapshot_json', 'answers_json'],
+  quiz_challenge_attempts: ['question_order_json', 'option_orders_json', 'answers_json'],
+  material_registry: ['course_code_candidates_json', 'duplicate_candidates'],
+  prime_student_year_awards: ['scoring_weights_json', 'ranking_json'],
+  prime_year_review_snapshots: ['payload_json'],
+  prime_year_review_admin_audit: ['details_json'],
+  staff_role_applications: ['requested_course_ids_json', 'requested_course_names_json'],
+  connect_campus_posts: ['application_steps_json', 'application_steps', 'content_tags_json', 'content_tags'],
+  community_news_sync_runs: ['failed_sources_json', 'failed_sources'],
+  materials: ['duplicate_candidates'],
+  connect_campus_events: ['content_tags'],
+  community_opportunity_sources: [],
+  site_settings: ['allowed_emails'],
+  pro_packages: ['benefits'],
+  pro_waitlist: ['metadata_json'],
+  premium_admin_audit: ['previous_state', 'new_state'],
+  growth_admin_audit: ['previous_state', 'new_state']
+});
 const CONFLICT_KEYS = Object.freeze({
   institutions: ['id'], faculties: ['id'], departments: ['id'], programmes: ['id'], academic_levels: ['id'],
   api_keys: ['id'], courses: ['id'],
@@ -118,6 +159,9 @@ function fail(message, status = 400) { const e = new Error(message); e.status = 
 function parseFilter(value) {
   if (value.startsWith('eq.')) { const raw = value.slice(3); return { op: '=', value: raw === 'true' ? 1 : raw === 'false' ? 0 : raw }; }
   if (value.startsWith('lt.')) return { op: '<', value: value.slice(3) };
+  if (value.startsWith('lte.')) return { op: '<=', value: value.slice(4) };
+  if (value.startsWith('gt.')) return { op: '>', value: value.slice(3) };
+  if (value.startsWith('gte.')) return { op: '>=', value: value.slice(4) };
   if (value.startsWith('ilike.')) return { op: 'LIKE', value: value.slice(6).replace(/\*/g, '%') };
   if (value === 'is.null') return { op: 'IS NULL' };
   if (value === 'not.is.null') return { op: 'IS NOT NULL' };
@@ -137,7 +181,7 @@ function whereClause(params, columns) {
       if (!alternatives.length || alternatives.length > 12) fail('Invalid D1 OR filter.');
       const parts = [];
       for (const item of alternatives) {
-        const m = item.match(/^([a-z_]+)\.(is\.null|not\.is\.null|eq\..+|lt\..+|ilike\..+)$/);
+        const m = item.match(/^([a-z_]+)\.(is\.null|not\.is\.null|eq\..+|lt\..+|lte\..+|gt\..+|gte\..+|ilike\..+)$/);
         if (!m || !columns.includes(m[1])) fail('Unsupported D1 OR filter.');
         const f = parseFilter(m[2]);
         if (f.op === 'IS NULL' || f.op === 'IS NOT NULL') parts.push(m[1] + ' ' + f.op);
@@ -197,6 +241,18 @@ function normalizeRow(table, row) {
     normalized.course_code = normalized.code;
     delete normalized.code;
   }
+  const jsonAliases = {
+    quiz_challenge_attempts: { question_order: 'question_order_json', option_orders: 'option_orders_json', answers: 'answers_json' },
+    staff_role_applications: { requested_course_ids: 'requested_course_ids_json', requested_course_names: 'requested_course_names_json' },
+    connect_campus_posts: { application_steps: 'application_steps_json', content_tags: 'content_tags_json' }
+  }[table] || {};
+  for (const [alias, column] of Object.entries(jsonAliases)) {
+    if (Object.prototype.hasOwnProperty.call(normalized, alias)) {
+      if (Object.prototype.hasOwnProperty.call(normalized, column)) fail('Supply either ' + alias + ' or ' + column + ', not both.');
+      normalized[column] = normalized[alias];
+      delete normalized[alias];
+    }
+  }
   for (const key of (JSON_COLUMNS[table] || [])) if (Object.prototype.hasOwnProperty.call(normalized, key) && typeof normalized[key] === 'string') { try { JSON.parse(normalized[key]); } catch { normalized[key] = JSON.stringify(normalized[key]); } }
   const keys = Object.keys(normalized);
   if (!keys.length || keys.some(k => !allowed.includes(k))) fail('Unsupported D1 write column.');
@@ -207,6 +263,11 @@ function decodeRows(table, data) {
   return (data || []).map(row => {
     const out = { ...row };
     for (const key of jsonColumns) if (typeof out[key] === 'string') { try { out[key] = JSON.parse(out[key]); } catch { /* preserve malformed legacy values for diagnosis */ } }
+    if (table === 'quiz_challenge_attempts') {
+      out.question_order = out.question_order_json || [];
+      out.option_orders = out.option_orders_json || {};
+      out.answers = out.answers_json || {};
+    }
     if (table === 'courses' && out.course_code != null) out.code = out.course_code;
     if (table === 'app_settings') {
       if (out.setting_key != null) out.id = out.setting_key;

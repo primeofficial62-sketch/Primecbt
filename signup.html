@@ -2300,13 +2300,21 @@ resendResetLink.addEventListener('click', async (e) => {
       if (legacyMeta.requested_staff_role === requestedStaffRole) {
         try { localStorage.removeItem('prime_signup_role'); } catch (_) {}
       }
-      const roleRow = await supabaseClient.from('user_primary_roles').select('primary_role').eq('user_id', session.user.id).maybeSingle();
-      if (roleRow.data?.primary_role && roleRow.data.primary_role !== 'student') {
+      const staffResponse = await fetch('/api/staff-roles?action=status', {
+        cache: 'no-store',
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      const staffState = await staffResponse.json().catch(() => ({}));
+      if (!staffResponse.ok) throw new Error(staffState.error || 'Your staff application status could not be verified.');
+      if (['admin','super_admin','owner'].includes(String(staffState.primary_role || '').toLowerCase())) {
+        window.location.replace('admin/admin.html');
+        return;
+      }
+      if (staffState.primary_role && staffState.primary_role !== 'student') {
         window.location.replace('staff-dashboard.html');
         return;
       }
-      const application = await supabaseClient.from('staff_role_applications').select('status').eq('user_id', session.user.id).maybeSingle();
-      if (application.data?.status === 'pending') {
+      if (staffState.application_status === 'pending') {
         await supabaseClient.auth.signOut();
         window.location.replace('staff-pending.html?status=pending&role=' + encodeURIComponent(requestedStaffRole));
         return;

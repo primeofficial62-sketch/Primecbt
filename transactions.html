@@ -38,7 +38,7 @@ h1{font-size:1.45rem;margin:0}header p{margin:5px 0 0;color:var(--muted);font-si
 <script>
 (function(){
 'use strict';
-const URL='https://ibuqvaqlkpcqqreybiec.supabase.co', KEY='sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV';
+const URL='https://ndwoatgzmrsvedvgbrpe.supabase.co', KEY='sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y';
 const $=id=>document.getElementById(id), money=k=>'₦'+(Number(k||0)/100).toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2});
 const date=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Lagos'}):'—';
 const safe=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -49,9 +49,10 @@ async function boot(){
   const {data,error}=await sb.auth.getSession();if(error)throw error;
   if(!data.session){location.replace('auth.html');return}
   const user=data.session.user;
-  const roleResult=await sb.rpc('role_system_access_status');
-  if(roleResult.error)throw roleResult.error;
-  const role=String(roleResult.data&&roleResult.data.primary_role||'student').toLowerCase();
+  const roleResponse=await fetch('/api/staff-roles?action=status',{cache:'no-store',headers:{authorization:'Bearer '+data.session.access_token}});
+  const roleData=await roleResponse.json().catch(()=>({}));
+  if(!roleResponse.ok)throw new Error(roleData.error||'Your account role could not be verified.');
+  const role=String(roleData.primary_role||'student').toLowerCase();
   if(role==='admin'||role==='super_admin'||role==='owner'){location.replace('admin/admin.html');return;}
   if(role!=='student'){location.replace('staff-profile.html');return;}
   const planAccessResult=await sb.rpc('pro_status');
@@ -60,11 +61,16 @@ async function boot(){
   const testPlanAccess=planAccess.premium_mode==='test' && (planAccess.is_tester===true || planAccess.is_preview===true);
   if((planAccess.premium_mode!=='live'&&!testPlanAccess)||planAccess.can_manage!==true){location.replace('home.html');return;}
   await window.PrimePro.init(sb,{intro:false});
-  const [{data:profile},{data:subs,error:se},{data:pays,error:pe}]=await Promise.all([
-   sb.from('profiles').select('plan,plan_code,plan_expires_at').eq('id',user.id).maybeSingle(),
+  const [dashboardResponse,subsResult,paysResult]=await Promise.all([
+   fetch('/api/dashboard',{cache:'no-store',headers:{authorization:'Bearer '+data.session.access_token}}),
    sb.from('pro_subscriptions').select('reference,plan_code,plan_name,months,amount_kobo,currency,status,starts_at,ends_at,created_at').eq('user_id',user.id).order('created_at',{ascending:false}),
    sb.from('pro_payments').select('reference,receipt_no,package_name,months,plan_code,amount_kobo,charged_amount_kobo,currency,channel,status,paid_at,created_at,receipt_email_status,receipt_email_sent_at,gateway_response,raw').eq('user_id',user.id).order('created_at',{ascending:false})
   ]);
+  const dashboard=await dashboardResponse.json().catch(()=>({}));
+  if(!dashboardResponse.ok)throw new Error(dashboard.error||'Your D1 subscription could not be loaded.');
+  const planCode=String(dashboard.subscription?.plan_code||'basic');
+  const profile={plan:planCode==='basic'?'basic':'pro',plan_code:planCode,plan_expires_at:dashboard.subscription?.ends_at||null};
+  const subs=subsResult.data,pays=paysResult.data,se=subsResult.error,pe=paysResult.error;
   if(se)throw se;if(pe)throw pe;
   $('currentPlan').textContent=(profile&&profile.plan==='pro'?'PRIME CBT '+(profile.plan_code==='premium_3m'?'Elite':'Pro'):'Basic');
   $('expiry').textContent=profile&&profile.plan_expires_at?date(profile.plan_expires_at):'No active expiry';

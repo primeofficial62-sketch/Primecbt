@@ -13,7 +13,7 @@ test("dedicated Premium page is a standalone authenticated app page", () => {
   assert.match(page, /<title>PRIME CBT Premium<\/title>/);
   assert.match(page, /data-prime-premium-page/);
   assert.match(page, /auth\.getSession\(\)/);
-  assert.match(page, /role_system_access_status/);
+  assert.match(page, /api\/staff-roles\?action=status/);
   assert.match(page, /PrimePro\.init\(client,\s*\{intro:false\}\)/);
   assert.match(page, /PrimePro\.openPlans\(\)/);
   assert.doesNotMatch(page, /prime-pro-popup\.js/);

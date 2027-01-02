@@ -8,7 +8,7 @@ The Supabase Edge Functions use separate server-only credentials: `PAYSTACK_SECR
 
 Register this HTTPS endpoint in the **Live** Paystack dashboard:
 
-`https://ibuqvaqlkpcqqreybiec.supabase.co/functions/v1/paystack-webhook`
+`RETIRED — do not use the old Supabase webhook. Use the D1-backed PRIME CBT Worker payment webhook only after the payment cutover is completed.`
 
 Subscribe to at least `charge.success` and `refund.processed`.
 
