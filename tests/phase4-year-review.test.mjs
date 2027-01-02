@@ -33,7 +33,7 @@ test("Phase 4 D1 migration stores private year-specific award and review snapsho
  const sql=read("../migrations/0032_operational_cutover_tables.sql");
  assert.match(sql,/prime_student_year_awards/);assert.match(sql,/prime_year_review_editions/);
  assert.match(sql,/prime_year_review_snapshots/);assert.match(sql,/prime_student_award_visibility/);
- assert.match(sql,/prime_year_review_admin_audit/);assert.match(sql,/unique\(review_year,user_id\)/);
+ assert.match(sql,/prime_year_review_admin_audit/);assert.match(sql,/UNIQUE\(review_year,user_id\)/i);
  assert.match(sql,/winner_public/);assert.match(sql,/top10_public/);assert.match(sql,/payload_json/);
 });
 
