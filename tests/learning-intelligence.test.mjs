@@ -113,7 +113,7 @@ test("semantic knowledge and durable AI tasks are owner-scoped in D1", async () 
   assert.ok(handler.includes("cosineSimilarity"));
   assert.ok(handler.includes("WHERE owner_id=?"));
   assert.ok(handler.includes("updateD1Task"));
-  assert.doesNotMatch(handler, /\\/rest\\/v1\\/|match_ai_knowledge_chunks|SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(handler, /\/rest\/v1\/|match_ai_knowledge_chunks|SUPABASE_SERVICE_ROLE_KEY/);
 });
 
 test("AI Intelligence workspace exposes semantic search, memory, tasks and safe maths", async () => {
@@ -190,5 +190,5 @@ test("AI Intelligence reads mapped course material metadata from Turso and keeps
   assert.ok(handler.includes("api/material-pdf/"));
   assert.ok(handler.includes("HMAC"));
   assert.ok(study.includes("env.PDF_BUCKET.get"));
-  assert.doesNotMatch(handler, /\\/rest\\/v1\\/|ibuqvaqlkpcqqreybiec/);
+  assert.doesNotMatch(handler, /\/rest\/v1\/|ibuqvaqlkpcqqreybiec/);
 });
