@@ -24,7 +24,7 @@ Deno.serve(async(req)=>{
   const j=await r.json().catch(()=>({})),d=j?.data;
   if(r.ok&&j.status&&d&&d.reference===reference){
    if(d.status==="success"){
-    const {data:fin,error:finErr}=await admin.rpc("finalize_pro_payment",{p_reference:reference,p_amount_kobo:d.amount,p_currency:d.currency,p_channel:d.channel,p_gateway_response:d.gateway_response,p_raw:{verify:d,gateway_environment:paymentMode}});
+    const {data:fin,error:finErr}=await admin.rpc("finalize_pro_payment",{p_reference:reference,p_amount_kobo:d.amount,p_currency:d.currency,p_channel:d.channel,p_gateway_response:d.gateway_response,p_raw:{verify:d,gateway_environment: paymentMode}});
     if(finErr)return json({error:"payment_finalization_failed"},503);
     const {data:fresh}=await admin.from("pro_payments").select("*").eq("reference",reference).single();
     const mail=fin?.ok?await sendProPaymentReceipt(admin, reference,Deno.env.toObject()):{sent:false,status:"pending"};
