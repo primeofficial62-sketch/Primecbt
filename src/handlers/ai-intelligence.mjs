@@ -28,6 +28,37 @@ async function supa(url, key, token, path, options = {}) {
 }
 const errorText = (r, fallback) => r?.data?.message || r?.data?.details || r?.data?.hint || fallback;
 
+async function d1All(env, sql, args = []) {
+  const result = await env.DB.prepare(sql).bind(...args).all();
+  return Array.isArray(result?.results) ? result.results : [];
+}
+function taskFromD1(row) {
+  if (!row) return null;
+  const parse = (value, fallback) => { try { return value == null ? fallback : JSON.parse(value); } catch { return fallback; } };
+  return { id:row.id,task_type:row.task_type,title:row.title,status:row.status,plan:parse(row.plan_json,[]),result:parse(row.result_json,null),error_message:row.error_message,created_at:row.created_at,updated_at:row.updated_at,completed_at:row.completed_at };
+}
+async function createD1Task(env,userId,task) {
+  const id=crypto.randomUUID(), now=iso();
+  await env.DB.prepare("INSERT INTO ai_agent_tasks (id,owner_id,task_type,title,status,plan_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)")
+    .bind(id,userId,task.task_type,task.title,"queued",JSON.stringify({goal:task.goal,context:task.context,course_code:task.course_code}),now,now).run();
+  return id;
+}
+async function updateD1Task(env,userId,taskId,patch) {
+  const columns={status:"status",plan:"plan_json",result:"result_json",error_message:"error_message",completed_at:"completed_at"};
+  const sets=[],args=[];
+  for(const [key,column] of Object.entries(columns)) if(Object.prototype.hasOwnProperty.call(patch,key)) {
+    sets.push(column+" = ?");
+    args.push(key==="plan"||key==="result"?(patch[key]==null?null:JSON.stringify(patch[key])):patch[key]);
+  }
+  if(!sets.length)return;
+  sets.push("updated_at = ?");
+  args.push(iso(),taskId,userId);
+  await env.DB.prepare("UPDATE ai_agent_tasks SET "+sets.join(",")+" WHERE id = ? AND owner_id = ?").bind(...args).run();
+}
+async function getD1Task(env,userId,taskId) {
+  return taskFromD1(await env.DB.prepare("SELECT id,task_type,title,status,plan_json,result_json,error_message,created_at,updated_at,completed_at FROM ai_agent_tasks WHERE owner_id = ? AND id = ? LIMIT 1").bind(userId,taskId).first());
+}
+
 async function activeGeminiKeys(env, url) {
   const keys = [];
   try {
@@ -154,7 +185,7 @@ async function extractVisualText(env, dataUrl, prompt) {
   const mimeType = match[1].toLowerCase();
   const defaultInstruction = mimeType.startsWith("audio/") ? "Transcribe the audio faithfully. Preserve speaker turns when distinguishable, meaningful pauses, technical terms and numbers. Add timestamps at clear topic or speaker changes when possible. Mark uncertain words instead of guessing; do not summarise in place of transcription." : mimeType.startsWith("video/") ? "Analyze this short video lecture in time order. Transcribe spoken content where possible, capture on-screen text, explain visible diagrams and charts, and attach approximate timestamps to key points. Separate what is visible from what is inferred; mark uncertain speech instead of guessing." : "Transcribe all readable text faithfully. Preserve headings, numbered lists, equations, tables, labels, units and page order. For handwriting, mark uncertain words rather than guessing. Describe charts, diagrams and figures with their visible labels and relationships. Do not add facts that are not visible. Add page markers only when the source makes page boundaries clear.";
   const instruction = text(prompt, 1800) || defaultInstruction;
-  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""));
+  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, ""));
   if (!keys.length) throw new Error("Visual document extraction needs an active Gemini key in PRIME's existing key pool.");
   const model = env.GEMINI_VISION_MODEL || env.GEMINI_MODEL || "gemini-3.8-flash";
   let lastStatus = 0;
@@ -175,10 +206,10 @@ async function extractVisualText(env, dataUrl, prompt) {
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
         const output = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
-        if (output) { await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, false, ""); return output; }
+        if (output) { await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, ""), key, false, ""); return output; }
       }
       lastStatus = response.status;
-      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, ""), key, true, data?.error?.message || "");
+      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, ""), key, true, data?.error?.message || "");
       if (![403,429,503].includes(response.status)) break;
     } catch (error) { console.warn("PRIME visual extraction request failed:", error?.message || String(error)); }
   }
@@ -255,17 +286,18 @@ export async function handleAIIntelligence(request, env) {
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 12000000) return json({error:"This file is too large. Use a supported PDF, image, audio or video file smaller than 8 MB."},413);
   if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const url = String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
+  if (url !== "https://ndwoatgzmrsvedvgbrpe.supabase.co") return json({ error: "Authentication is not configured for the current PRIME CBT project." }, 503);
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return json({ error: "Please sign in to use PRIME Intelligence." }, 401);
   const auth = await supa(url, key, token, "/auth/v1/user");
   if (!auth.ok || !auth.data?.id) return json({ error: "Your session has expired. Please sign in again." }, 401);
   const userId = auth.data.id;
   if (request.method === "GET") {
-    const tasks = await supa(url,key,token,"/rest/v1/ai_agent_tasks?select=id,task_type,title,status,created_at,updated_at,completed_at&owner_id=eq."+userId+"&order=created_at.desc&limit=30");
-    if (!tasks.ok) return json({error:errorText(tasks,"Could not load your AI task history.")},tasks.status);
-    return json({tasks:tasks.data||[]});
+    if (!env.DB || typeof env.DB.prepare !== "function") return json({error:"The application database is not configured."},503);
+    const tasks = await d1All(env,"SELECT id,task_type,title,status,created_at,updated_at,completed_at FROM ai_agent_tasks WHERE owner_id = ? ORDER BY created_at DESC LIMIT 30",[userId]);
+    return json({tasks});
   }
   let body;
   try { body = await request.json(); } catch { return json({error:"Invalid request."},400); }
@@ -412,14 +444,9 @@ export async function handleAIIntelligence(request, env) {
       if (!goal) return json({error:"Describe what you want PRIME to complete."},400);
       const retrieved = await semanticSearch(env,url,key,token,userId,goal,{kind:"course_material",course_code:text(body.course_code,80)||null,limit:8}).catch(error=>{console.warn("Optional task retrieval skipped:",error.message);return[];});
       const taskTitle = text(body.title || goal,180);
-      const created = await supa(url,key,token,"/rest/v1/ai_agent_tasks",{
-        method:"POST",prefer:"return=representation",body:{owner_id:userId,task_type:taskType,title:taskTitle,status:"queued",input:{goal,context,course_code:text(body.course_code,80)||null}}
-      });
-      if(!created.ok||!created.data?.[0]?.id) return json({error:errorText(created,"Could not create the AI task.")},created.status||500);
-      const taskId = created.data[0].id;
-      const update = (patch) => supa(url,key,token,"/rest/v1/ai_agent_tasks?id=eq."+encodeURIComponent(taskId)+"&owner_id=eq."+userId,{
-        method:"PATCH",prefer:"return=minimal",body:{...patch,updated_at:iso()}
-      });
+      if (!env.DB || typeof env.DB.prepare !== "function") return json({error:"The application database is not configured."},503);
+      const taskId = await createD1Task(env,userId,{task_type:taskType,title:taskTitle,goal,context,course_code:text(body.course_code,80)||null});
+      const update = (patch) => updateD1Task(env,userId,taskId,patch);
       await update({status:"running",started_at:iso(),plan:[
         {step:1,name:"Retrieve relevant PRIME course knowledge",status:retrieved.length?"completed":"no_matches"},
         {step:2,name:"Create independent specialist analyses",status:"running"},
@@ -470,10 +497,10 @@ export async function handleAIIntelligence(request, env) {
     if (action === "get_task") {
       const id=text(body.task_id,64);
       if(!id) return json({error:"Task ID is required."},400);
-      const task=await supa(url,key,token,"/rest/v1/ai_agent_tasks?select=id,task_type,title,status,plan,result,error_message,created_at,completed_at&owner_id=eq."+userId+"&id=eq."+encodeURIComponent(id)+"&limit=1");
-      if(!task.ok) return json({error:errorText(task,"Could not load the task.")},task.status);
-      if(!task.data?.length) return json({error:"Task not found."},404);
-      return json({task:task.data[0]});
+      if (!env.DB || typeof env.DB.prepare !== "function") return json({error:"The application database is not configured."},503);
+      const task = await getD1Task(env,userId,id);
+      if(!task) return json({error:"Task not found."},404);
+      return json({task});
     }
 
     return json({error:"Unknown PRIME Intelligence action."},400);
