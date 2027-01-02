@@ -8404,7 +8404,9 @@ const actions = {
       method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
       body: { key: 'quiz_challenge_visibility_mode', value: mode, updated_at: new Date().toISOString() }
     });
-    return { ok: true, mode: mode, test_email: 'imodumicheal519@gmail.com' };
+    const previewRows = (await sb('/rest/v1/admin_settings?select=value&key=eq.premium_preview_emails&limit=1')).data || [];
+    const previewEmails = Array.isArray(previewRows[0]?.value) ? previewRows[0].value : [];
+    return { ok: true, mode: mode, test_email: String(previewEmails[0] || '') };
   },
 
   async quiz_challenges_list(req) {
@@ -8431,9 +8433,24 @@ const actions = {
     if (!challenge) throw new HttpError(404, 'Challenge not found.');
     const deadline = Date.parse(challenge.starts_at) + Number(challenge.duration_minutes) * 60000;
     if (challenge.status === 'published' && Number.isFinite(deadline) && deadline <= Date.now()) {
-      await sb('/rest/v1/rpc/finalize_quiz_challenge_attempts', {method:'POST', body:{p_challenge_id:id}});
+      const now = new Date().toISOString();
+      const activeAttempts = (await sb('/rest/v1/quiz_challenge_attempts?select=id,question_order,answers,total_questions&challenge_id=eq.' + enc(id) + '&status=eq.started&limit=5000')).data || [];
+      for (const attempt of activeAttempts) {
+        const questionIds = Array.isArray(attempt.question_order) ? attempt.question_order : [];
+        const questionRows = questionIds.length
+          ? ((await sb('/rest/v1/questions?select=id,correct_index&id=in.(' + questionIds.map(enc).join(',') + ')')).data || [])
+          : [];
+        const correctById = new Map(questionRows.map(function (question) { return [String(question.id), Number(question.correct_index)]; }));
+        let score = 0;
+        Object.entries(attempt.answers || {}).forEach(function (entry) {
+          if (correctById.get(String(entry[0])) === Number(entry[1])) score++;
+        });
+        await sb('/rest/v1/quiz_challenge_attempts?id=eq.' + enc(attempt.id) + '&status=eq.started', {
+          method:'PATCH', body:{status:'expired',score:score,submitted_at:now,updated_at:now}
+        });
+      }
       await sb('/rest/v1/quiz_challenges?id=eq.' + enc(id) + '&status=eq.published', {
-        method:'PATCH', body:{status:'completed',updated_at:new Date().toISOString()}
+        method:'PATCH', body:{status:'completed',updated_at:now}
       });
       challenge.status = 'completed';
     }
@@ -8444,9 +8461,21 @@ const actions = {
     ]);
     const people = participants.data || [], tries = attempts.data || [];
     const userIds = [...new Set(people.map(x => x.user_id).filter(Boolean))];
-    const profiles = userIds.length ? ((await sb('/rest/v1/profiles?select=id,full_name,avatar_url,department,study_level,level&id=in.(' + userIds.map(enc).join(',') + ')&limit=5000')).data || []) : [];
+    const profileRows = userIds.length ? ((await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,avatar_url,department_id,academic_level_id&auth_user_id=in.(' + userIds.map(enc).join(',') + ')&limit=5000')).data || []) : [];
+    const departmentIds = [...new Set(profileRows.map(x => x.department_id).filter(Boolean).map(String))];
+    const levelIds = [...new Set(profileRows.map(x => x.academic_level_id).filter(Boolean).map(String))];
+    const [departmentRows, levelRows] = await Promise.all([
+      departmentIds.length ? sb('/rest/v1/departments?select=id,name&id=in.(' + departmentIds.map(enc).join(',') + ')') : {data:[]},
+      levelIds.length ? sb('/rest/v1/academic_levels?select=id,name&id=in.(' + levelIds.map(enc).join(',') + ')') : {data:[]}
+    ]);
+    const departmentById = Object.fromEntries((departmentRows.data || []).map(x => [String(x.id), x.name]));
+    const levelById = Object.fromEntries((levelRows.data || []).map(x => [String(x.id), x.name]));
     const profileById = {};
-    profiles.forEach(x => { profileById[String(x.id)] = x; });
+    profileRows.forEach(x => { profileById[String(x.auth_user_id)] = {
+      full_name:x.display_name, avatar_url:x.avatar_url,
+      department:departmentById[String(x.department_id)] || null,
+      study_level:levelById[String(x.academic_level_id)] || null
+    }; });
     const attemptById = {};
     tries.forEach(x => { attemptById[String(x.user_id)] = x; });
     const activeAfter = Date.now() - 75000;
@@ -8610,14 +8639,17 @@ const actions = {
     if (!wasPublished) {
       const visibilityRows = (await sb('/rest/v1/admin_settings?select=value&key=eq.quiz_challenge_visibility_mode&limit=1')).data || [];
       const testMode = !visibilityRows.length || visibilityRows[0].value !== 'live';
+      // Test mode deliberately avoids hard-coded account IDs. Preview users can
+      // open the challenge through the current Auth identity allowlist; live mode
+      // broadcasts to D1-owned student profiles.
       const profiles = testMode
-        ? [{ id: '69c7e2eb-b628-4986-b29c-ca19a4ce14b3' }]
-        : ((await sb('/rest/v1/profiles?select=id&limit=20000')).data || []);
+        ? []
+        : ((await sb('/rest/v1/student_profiles?select=auth_user_id&limit=20000')).data || []);
       const course = ((await sb('/rest/v1/courses?select=code,title&id=eq.' + enc(row.course_id) + '&limit=1')).data || [])[0] || {};
       const courseLabel = [course.code, course.title].filter(Boolean).join(' · ');
       notified = await createChallengeNotifications(
         row.id, 'published',
-        profiles.map(function (profile) { return profile.id; }),
+        profiles.map(function (profile) { return profile.auth_user_id; }),
         'A new PRIME Quiz Challenge is available',
         row.title + (courseLabel ? ' (' + courseLabel + ')' : '') + ' is now open for registration. Join from Practice → Quiz Challenge.'
       );
