@@ -300,15 +300,15 @@ test('signup asks for role before university details and branches staff applican
   assert.ok(roleStep >= 0 && roleStep < universityStep);
   assert.match(auth, /id="roleContinue"/);
   assert.match(auth, /requestedStaffRole[\s\S]*?staff-register\.html/);
-  assert.match(auth, /application\.data\?\.status === 'pending'[\s\S]*?staff-pending\.html/);
+  assert.match(auth, /staffState\.application_status === 'pending'[\s\S]*?staff-pending\.html/);
 });
 
-test('lecturer profile setup adds course assignments without requiring college or department at signup', async () => {
+test('lecturer profile setup adds course assignments through the D1 staff API', async () => {
   const staffRegister = await readFile(new URL('../staff-register.html', import.meta.url), 'utf8');
   assert.match(staffRegister, /id="lecturerCourses"/);
-  assert.match(staffRegister, /p_college_id:role==='lecturer'\?null/);
-  assert.match(staffRegister, /p_department:role==='lecturer'\?null/);
-  assert.match(staffRegister, /p_requested_course_ids:ids/);
+  assert.match(staffRegister, /api\('\?action=catalogue'\)/);
+  assert.match(staffRegister, /course_ids:ids/);
+  assert.doesNotMatch(staffRegister, /db\.from\('department_courses'\)|submit_staff_role_application/);
 });
 
 test('HOC and AHOC applications reuse an existing student login instead of creating duplicate accounts', () => {
@@ -321,13 +321,17 @@ test('lecturer signup collects a phone number without changing student registrat
   assert.match(auth, /id="staffPhoneField" hidden/);
   assert.match(auth, /staffPhoneInput\.required = isLecturer/);
   assert.match(auth, /if \(requestedRole === 'lecturer'\) meta\.phone = staffPhone/);
-  assert.match(staffRegisterSource, /profile\.phone\|\|meta\.phone/);
+  assert.match(staffRegisterSource, /profile\.phone_number/);
+  assert.match(staffRegisterSource, /phone_number:\$\('phone'\)\.value/);
 });
 
-
-test('staff approval uses the atomic database approval RPC and generates lecturer Staff IDs', () => {
-  assert.match(admin, /rpc\/approve_staff_role_application/);
-  assert.match(admin, /p_assigned_course_ids/);
+test('staff approval writes role and course assignments atomically in D1 and generates lecturer Staff IDs', () => {
+  assert.match(admin, /staff_application_review/);
+  assert.match(admin, /prime_staff_id_sequence/);
+  assert.match(admin, /PRIME-STF-/);
+  assert.match(admin, /db\.batch\(statements\)/);
+  assert.match(admin, /staff_course_assignments/);
+  assert.doesNotMatch(admin, /rpc\/approve_staff_role_application/);
   assert.match(adminHtml, /reviewed\.staff_id/);
 });
 
@@ -335,19 +339,20 @@ test('admin staff review can confirm lecturer college, department and course ass
   assert.match(adminHtml, /data-staff-college/);
   assert.match(adminHtml, /data-staff-department/);
   assert.match(adminHtml, /data-assigned-course/);
-  assert.match(admin, /p_college_id: b\.college_id/);
-  assert.match(admin, /p_department: String\(b\.department/);
+  assert.match(admin, /department_courses\?select=id/);
+  assert.match(admin, /staff_course_assignments/);
+  assert.match(admin, /assigned_course_ids/);
 });
 
-test('staff decisions are atomic and recorded in the central admin audit trail', async () => {
-  const migration = await readFile(new URL('../supabase/migrations/20261206160000_staff_admin_assignment_audit.sql', import.meta.url), 'utf8');
-  assert.match(migration, /staff_role_approved/);
-  assert.match(migration, /staff_role_rejected/);
-  assert.match(migration, /PIN-authenticated Admin Panel/);
-  assert.match(migration, /assign_prime_staff_id/);
-  assert.match(admin, /rpc\/reject_staff_role_application/);
+test('staff decisions are transactional and recorded in the D1 admin audit trail', async () => {
+  const migration = await readFile(new URL('../migrations/0037_staff_id_sequence.sql', import.meta.url), 'utf8');
+  assert.match(migration, /prime_staff_id_sequence/);
+  assert.match(admin, /INSERT INTO audit_logs/);
+  assert.match(admin, /staff_role_approved/);
+  assert.match(admin, /staff_role_rejected/);
+  assert.match(admin, /db\.batch/);
+  assert.doesNotMatch(admin, /rpc\/reject_staff_role_application/);
 });
-
 
 test('staff application notification requires the applicant token and configured recipient', async () => {
   const email = await readFile(new URL('../src/handlers/email.mjs', import.meta.url), 'utf8');
@@ -1375,14 +1380,14 @@ test('PRIME AI supports friendly general and personal conversations across Tutor
 test('staff applications have role-filtered bulk approval, main-admin-only checks and a pending dashboard alert', () => {
   assert.match(admin, /staff_application_bulk_approve/);
   assert.match(admin, /requireMain\(actor\)/);
-  assert.match(admin, /assigned_course_ids:courseIds/);\n  assert.match(admin, /actions\\.staff_application_review/);
+  assert.match(admin, /assigned_course_ids:courseIds/);
+  assert.match(admin, /actions\.staff_application_review/);
   assert.match(admin, /lecturer: counts\[0\]/);
   assert.match(adminHtml, /id="bulkStaffRole"/);
   assert.match(adminHtml, /Approve All Pending/);
   assert.match(adminHtml, /staffPendingPanel/);
   assert.match(adminHtml, /Review staff applications/);
 });
-
 
 test('Content Studio exports the loaded department and question-bank course catalogues without student data', async () => {
   const html = await readFile(new URL('../admin/content-studio.html', import.meta.url), 'utf8');

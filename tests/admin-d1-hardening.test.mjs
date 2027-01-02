@@ -19,7 +19,7 @@ test("D1 adapter has unique JSON mappings and preserves every operational JSON f
 test("D1 adapter supports comparison filters and maps JSON aliases for operational records",async()=>{
  const source=await readFile(new URL("../api/admin-d1.js",import.meta.url),"utf8");
  for(const op of ["lte.","gt.","gte."])assert.ok(source.includes("startsWith('"+op+"')"),op+" filter must be supported");
- assert.match(source,/lte\\.\\.\+\\|gt\\.\\.\+\\|gte\\.\\.\+/);
+ assert.ok(source.includes(String.raw\`lte\..+|gt\..+|gte\..+\`),"OR filters must support comparison operators");
  assert.ok(source.includes("question_order: 'question_order_json'"));
  assert.ok(source.includes("out.question_order = out.question_order_json || []"));
  assert.ok(source.includes("requested_course_ids: 'requested_course_ids_json'"));

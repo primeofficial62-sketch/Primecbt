@@ -3,6 +3,15 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 function jsonColumns(source, table) {
+  const block = source.match(/const JSON_COLUMNS = Object\.freeze\(\{([\s\S]*?)\}\);/);
+  assert.ok(block, "JSON_COLUMNS declaration missing");
+  const line = block[1].split("\n").find((entry) => new RegExp("^\\s*" + table + ":").test(entry));
+  assert.ok(line, "JSON mapping missing for " + table);
+  const list = line.slice(line.indexOf("[") + 1, line.lastIndexOf("]"));
+  return [...list.matchAll(/'([^']+)'/g)].map((item) => item[1]);
+}
+
+function jsonColumns(source, table) {
   const block = source.match(/const JSON_COLUMNS = Object\\.freeze\\(\\{([\\s\\S]*?)\\}\\);/);
   assert.ok(block, "JSON_COLUMNS declaration missing");
   const line = block[1].split("\\n").find((entry) => new RegExp("^\\\\s*" + table + ":").test(entry));
@@ -87,7 +96,7 @@ test("admin adapter exposes existing operational cutover tables without inventin
   for (const table of tables) assert.ok(source.includes("  " + table + ": ["), table);
   assert.deepEqual(jsonColumns(source, "staff_role_applications"), ["requested_course_ids_json","requested_course_names_json"]);
   assert.ok(jsonColumns(source, "connect_campus_posts").includes("application_steps_json"));
-  assert.ok(jsonColumns("connect_campus_posts").includes("content_tags_json"));
+  assert.ok(jsonColumns(source, "connect_campus_posts").includes("content_tags_json"));
 });
 
 
