@@ -320,7 +320,7 @@ async function getCourseMaterialsCatalog(ownerId){
    const payload=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(payload.error||'The PDF catalogue could not be loaded.');
    const data=(Array.isArray(payload.materials)?payload.materials:[]).map(item=>({
-    id:String(item.id),title:String(item.title||'PDF learning resource'),course:String(item.course||''),
+    id:String(item.id),title:String(item.title||'PDF learning resource'),course:String(item.course||''),course_id:String(item.course_id||''),level:String(item.level||''),
     file_url:String(item.file_url||''),file_type:String(item.file_type||'application/pdf'),
     category:'PDF',topic:'',created_at:item.created_at||null,
     course_code_candidates:Array.isArray(item.course_code_candidates)?item.course_code_candidates:[],
@@ -346,7 +346,7 @@ async function loadCoursePdfMaterials(){
     return;
   }
   if(runId!==pdfExtractionRun||String(selectedCourse?.id)!==courseId)return;
-  courseMaterials=(result.data||[]).filter(m=>normalizeMaterialCourse(m.course)===courseKey&&isPdfMaterial(m)).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),undefined,{numeric:true,sensitivity:'base'}));
+  courseMaterials=(result.data||[]).filter(m=>{if(!isPdfMaterial(m))return false;const directId=String(m.course_id||'');if(directId&&directId===courseId)return true;const candidates=(Array.isArray(m.course_code_candidates)?m.course_code_candidates:[]).map(normalizeMaterialCourse);return normalizeMaterialCourse(m.course)===courseKey||candidates.includes(courseKey);}).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),undefined,{numeric:true,sensitivity:'base'}));
   renderCoursePdfMaterials();
   const pending=courseMaterials.filter(m=>!(materialTopics.get(String(m.id))||[]).length).slice(0,8);
   let cursor=0;
@@ -593,8 +593,9 @@ $('learnAskForm').addEventListener('submit',async e=>{
 });
 $('learnClearChat').onclick=()=>{chatHistory=[];answerText='';$('learnChat').innerHTML='<p class="course-library-intro">Conversation cleared. Ask another question about this lesson.</p>';};
 $('learnBackLevels').onclick=()=>{if(history.state?.primeMaterialsRoute)history.back();else{show('learnLevels',{historyMode:'none'});renderLevels();}};$('learnCourseScopeTabs').addEventListener('click',event=>{const button=event.target.closest('[data-learn-course-scope]');if(!button)return;courseScope=button.dataset.learnCourseScope;courseScopeTouched=true;renderCourses();});$('learnBackCourses').onclick=()=>{pdfExtractionRun++;if(history.state?.primeMaterialsRoute)history.back();else{show('learnCourses',{historyMode:'none'});renderCourses();}};$('learnBackTopics').onclick=()=>{if(history.state?.primeMaterialsRoute)history.back();else{show('learnTopics',{historyMode:'none'});renderTopics();}};
-$('searchInput').addEventListener('input',()=>{if(!$('learnCourses').hidden){renderCourses();loadGeneralPdfMaterials();}else if(!$('learnTopics').hidden){renderTopics();renderCoursePdfMaterials();}else if(!$('learnLevels').hidden){renderLevels();loadGeneralPdfMaterials();}});
+$('searchInput').addEventListener('input',()=>{if(!$('learnCourses').hidden){renderCourses();}else if(!$('learnTopics').hidden){renderTopics();renderCoursePdfMaterials();}else if(!$('learnLevels').hidden){renderLevels();}});
 async function init(){
+  renderLevels();
   db=window.PrimeAuth?.client||null;
   if(!db?.auth?.getSession)throw new Error('The shared PRIME CBT sign-in service did not load. Please retry.');
   const x=await db.auth.getSession();
@@ -602,9 +603,7 @@ async function init(){
   session=x.data?.session||null;
   if(!session){location.replace('auth.html?mode=login&next=materials.html');return;}
   user=session.user;learnResourcesAllowed=true;
-  // Load the R2 PDF catalogue independently of the academic course catalogue.
-  // A temporary course-list failure must not hide PDFs that are already in R2.
-  await loadGeneralPdfMaterials();
+  // Keep the level selector immediate; course-specific PDFs load only after a course is opened.
   // Premium lesson tools remain hidden until their entitlement API is migrated to D1.
   $('learnSummaryToolPanel').hidden=true;$('learnFlashcardToolPanel').hidden=true;
   ['learnListen','learnPause','learnStop'].forEach(id=>$(id).hidden=true);
