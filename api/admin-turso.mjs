@@ -1,5 +1,5 @@
 const COURSE_COLUMNS = new Set(['id','code','course_code','title','description','status','institution_id','department_id','created_at','updated_at']);
-const QUESTION_COLUMNS = new Set(['id','course_id','question','question_text','options','correct_index','correct_answer','explanation','image_url','svg','hint','ai_generated','source_quote','status','difficulty','created_at','updated_at']);
+const QUESTION_COLUMNS = new Set(['id','course_id','question','question_text','options','correct_index','correct_answer','explanation','image_url','svg','hint','ai_generated','source_quote','source_material_id','generation_job_id','is_active','created_by','status','difficulty','created_at','updated_at']);
 let cachedClient = null;
 let cachedIdentity = '';
 
@@ -36,16 +36,19 @@ function filterWhere(params, kind) {
     if (['select','limit','offset','order','or','and'].includes(key)) continue;
     const match = key.match(/^([a-z_]+)\.(eq|neq|ilike|is)$/i);
     if (!match || !allowed.has(match[1])) continue;
-    const column = match[1] === 'code' ? 'course_code' : match[1] === 'question' ? 'question_text' : match[1];
+    const field = match[1];
+    const column = field === 'code' ? 'course_code' : field === 'question' ? 'question_text' : field;
+    const metadataField = kind === 'questions' && ['image_url','svg','hint','ai_generated','source_quote','source_material_id','generation_job_id','is_active','created_by'].includes(field);
+    const sqlColumn = metadataField ? "json_extract(metadata_json, '$." + field + "')" : column;
     const op = match[2].toLowerCase();
     if (op === 'eq' || op === 'neq') {
-      clauses.push(column + (op === 'eq' ? ' = ?' : ' <> ?'));
-      args.push(value);
+      clauses.push(sqlColumn + (op === 'eq' ? ' = ?' : ' <> ?'));
+      args.push(value === 'true' ? 1 : value === 'false' ? 0 : value);
     } else if (op === 'ilike') {
-      clauses.push('lower(' + column + ') LIKE lower(?)');
-      args.push(String(value).replace(/^\*/, '').replace(/\*$/, '').replace(/\*/g, '%'));
+      clauses.push('lower(' + sqlColumn + ') LIKE lower(?)');
+      args.push(String(value).replace(/^\\*/, '').replace(/\\*$/, '').replace(/\\*/g, '%'));
     } else if (op === 'is' && value === 'null') {
-      clauses.push(column + ' IS NULL');
+      clauses.push(sqlColumn + ' IS NULL');
     }
   }
   const search = params.get('or') || '';
@@ -104,7 +107,7 @@ async function listQuestions(db, params) {
       options: options.map(option => option.text), correct_index: correctIndex < 0 ? 0 : correctIndex,
       explanation: row.explanation || '', image_url: meta.image_url || '',
       svg: meta.svg || '', hint: meta.hint || '', ai_generated: !!meta.ai_generated,
-      source_quote: meta.source_quote || '', status: row.status, difficulty: row.difficulty,
+      source_quote: meta.source_quote || '', source_material_id:meta.source_material_id || null, generation_job_id:meta.generation_job_id || null, is_active:meta.is_active !== false, created_by:meta.created_by || null, status: row.status, difficulty: row.difficulty,
       created_at: row.created_at, updated_at: row.updated_at
     };
   });
@@ -146,33 +149,44 @@ async function writeCourse(db, method, params, body) {
   }
   fail(405, 'Unsupported course operation.');
 }
+async function writeQuestionBatch(db, rows) {
+  if (!Array.isArray(rows) || !rows.length) return response([],0,201);
+  if (rows.length > 200) fail(400, 'Save questions in batches of 200 or fewer.');
+  const statements=[], saved=[];
+  for (const row of rows) {
+    const id = String(row.id || crypto.randomUUID());
+    const question = String(row.question || row.question_text || '').trim();
+    const courseId = String(row.course_id || '');
+    const options = Array.isArray(row.options) ? row.options : [];
+    if (!courseId || !question) fail(400, 'Every question needs a course and question text.');
+    if (options.length < 2 || options.length > 6) fail(400, 'Every question needs between two and six answer options.');
+    const correctIndex = Math.max(0,Math.min(options.length - 1,Number(row.correct_index) || 0));
+    const meta = {
+      image_url:row.image_url || '', svg:row.svg || '', hint:row.hint || '',
+      ai_generated:!!row.ai_generated, source_quote:row.source_quote || '',
+      source_material_id:row.source_material_id || null, generation_job_id:row.generation_job_id || null,
+      is_active:row.is_active !== false, created_by:row.created_by || null
+    };
+    statements.push(db.prepare('INSERT INTO questions (id,course_id,question_text,correct_answer,explanation,difficulty,status,metadata_json) VALUES (?,?,?,?,?,?,?,?)')
+      .bind(id,courseId,question,optionKey(correctIndex),row.explanation || null,row.difficulty || null,row.status || 'published',JSON.stringify(meta)));
+    options.forEach((value,index)=>{
+      const label = value && typeof value === 'object' ? (value.text || value.option_text || '') : value;
+      statements.push(db.prepare('INSERT INTO question_options (id,question_id,option_key,option_text,sort_order) VALUES (?,?,?,?,?)')
+        .bind(crypto.randomUUID(),id,optionKey(index),String(label),index));
+    });
+    saved.push({id,course_id:courseId,question,options:options.map(value=>String(value && typeof value==='object'?(value.text||value.option_text||''):value)),correct_index:correctIndex,explanation:row.explanation || '',status:row.status || 'published'});
+  }
+  await db.batch(statements,'write');
+  return response(saved,saved.length,201);
+}
 async function writeQuestion(db, method, params, body) {
-  const id = String(params.get('id') || '').replace(/^eq\./, '') || String(body.id || '');
+  const id = String(params.get('id') || '').replace(/^eq\\./, '') || String(body.id || '');
   if (method === 'DELETE') {
     if (!id) fail(400, 'A question ID is required.');
     await db.execute({ sql:'DELETE FROM questions WHERE id=?', args:[id] });
     return response([],0);
   }
-  if (method === 'POST') {
-    const newId = id || crypto.randomUUID();
-    const question = String(body.question || body.question_text || '').trim();
-    const courseId = String(body.course_id || '');
-    if (!courseId || !question) fail(400, 'Choose a course and enter a question.');
-    const options = Array.isArray(body.options) ? body.options : [];
-    if (options.length < 2 || options.length > 6) fail(400, 'Add between two and six answer options.');
-    const correctIndex = Math.max(0,Math.min(options.length - 1,Number(body.correct_index) || 0));
-    const meta = { image_url:body.image_url || '',svg:body.svg || '',hint:body.hint || '',ai_generated:!!body.ai_generated,source_quote:body.source_quote || '' };
-    const statements = [
-      db.prepare('INSERT INTO questions (id,course_id,question_text,correct_answer,explanation,status,metadata_json) VALUES (?,?,?,?,?,?,?)')
-        .bind(newId,courseId,question,optionKey(correctIndex),body.explanation || null,body.status || 'published',JSON.stringify(meta))
-    ];
-    options.forEach((value,index)=>{
-      const label = value && typeof value === 'object' ? (value.text || value.option_text || '') : value;
-      statements.push(db.prepare('INSERT INTO question_options (id,question_id,option_key,option_text,sort_order) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),newId,optionKey(index),String(label),index));
-    });
-    await db.batch(statements,'write');
-    return response([{id:newId,course_id:courseId,question,options:options.map(value=>String(value && typeof value==='object'?(value.text||value.option_text||''):value)),correct_index:correctIndex,explanation:body.explanation || ''}],1,201);
-  }
+  if (method === 'POST') return writeQuestionBatch(db,[body]);
   if (method === 'PATCH') {
     if (!id) fail(400, 'A question ID is required.');
     const sets=[],args=[];
@@ -180,10 +194,11 @@ async function writeQuestion(db, method, params, body) {
     if (body.explanation !== undefined) { sets.push('explanation = ?'); args.push(body.explanation || null); }
     if (body.status != null) { sets.push('status = ?'); args.push(body.status); }
     if (body.difficulty != null) { sets.push('difficulty = ?'); args.push(body.difficulty); }
-    if (body.image_url !== undefined || body.svg !== undefined || body.hint !== undefined || body.ai_generated !== undefined || body.source_quote !== undefined) {
+    const metadataKeys=['image_url','svg','hint','ai_generated','source_quote','source_material_id','generation_job_id','is_active','created_by'];
+    if (metadataKeys.some(key=>body[key]!==undefined)) {
       const existing=await db.execute({sql:'SELECT metadata_json FROM questions WHERE id=?',args:[id]});
       const meta=parseJson(existing.rows?.[0]?.metadata_json,{});
-      for (const key of ['image_url','svg','hint','ai_generated','source_quote']) if (body[key] !== undefined) meta[key]=body[key];
+      for (const key of metadataKeys) if (body[key] !== undefined) meta[key]=body[key];
       sets.push('metadata_json = ?'); args.push(JSON.stringify(meta));
     }
     const statements=[];
