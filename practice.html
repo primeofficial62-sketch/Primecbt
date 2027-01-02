@@ -254,8 +254,8 @@ function applyLevelCourses() {
   });
   const hasSaved = saved.length > 0;
   if (!hasSaved) courseScope = 'all';
-  else if (!courseScopeTouched) courseScope = 'saved';
-  else if (!['saved', 'all'].includes(courseScope)) courseScope = 'saved';
+  else if (!courseScopeTouched) courseScope = 'all';
+  else if (!['saved', 'all'].includes(courseScope)) courseScope = 'all';
 
   const levelCourses = all.filter(c => courseLevel(c) === selectedLevelView);
   const savedForLevel = levelCourses.filter(c => {
