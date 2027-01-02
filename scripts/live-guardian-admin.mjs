@@ -3,11 +3,12 @@ import { chromium } from "playwright";
 
 const email = process.env.GUARDIAN_ADMIN_EMAIL || "";
 const pin = process.env.GUARDIAN_ADMIN_PIN || "";
+const mainPin = process.env.GUARDIAN_MAIN_ADMIN_PIN || "";
 const base = process.env.GUARDIAN_BROWSER_BASE_URL || "https://prime-cbt.name.ng";
 const lines = ["", "## Authenticated admin smoke test", ""];
 
-if (!email || !pin) {
-  lines.push("SKIPPED — configure GUARDIAN_ADMIN_EMAIL and GUARDIAN_ADMIN_PIN as GitHub Actions secrets for a dedicated least-privilege sub-admin account. No admin login was attempted.");
+if ((!email || !pin) && !mainPin) {
+  lines.push("SKIPPED — configure GUARDIAN_MAIN_ADMIN_PIN for the main-admin PIN flow, or GUARDIAN_ADMIN_EMAIL and GUARDIAN_ADMIN_PIN for a dedicated least-privilege sub-admin. No admin login was attempted.");
   fs.appendFileSync("guardian-report.md", lines.join("\n") + "\n");
   console.log("Admin authenticated test skipped: dedicated sub-admin credentials are not configured.");
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=skipped\n");
@@ -27,20 +28,24 @@ try {
     waitUntil: "domcontentloaded",
     timeout: 30000
   });
-  await page.locator("#subLoginOpen").waitFor({ state: "visible", timeout: 20000 });
-  await page.locator("#subLoginOpen").click();
-  await page.locator("#subLoginEmail").fill(email);
-  await page.locator("#subLoginPin").fill(pin);
-  const initialSubLoginMessage = (await page.locator("#lockSub").textContent().catch(() => "") || "").trim();
-  await page.locator("#subLoginBtn").click();
+  let loginMode = "main";
+  if (mainPin) {
+    await page.locator("#pinIn").waitFor({ state: "visible", timeout: 20000 });
+    await page.locator("#pinIn").fill(mainPin);
+  } else {
+    loginMode = "sub-admin";
+    await page.locator("#subLoginOpen").waitFor({ state: "visible", timeout: 20000 });
+    await page.locator("#subLoginOpen").click();
+    await page.locator("#subLoginEmail").fill(email);
+    await page.locator("#subLoginPin").fill(pin);
+    await page.locator("#subLoginBtn").click();
+  }
 
-  await page.waitForFunction((initialMessage) => {
+  await page.waitForFunction(() => {
     const app = document.querySelector("#app");
     const lock = document.querySelector("#lock");
-    const message = (document.querySelector("#lockSub")?.textContent || "").trim();
-    const ready = Boolean(app && !app.hidden && lock && lock.hidden);
-    return ready || Boolean(message && message !== initialMessage);
-  }, initialSubLoginMessage, { timeout: 25000 });
+    return Boolean(app && !app.hidden && lock && lock.hidden);
+  }, null, { timeout: 25000 });
 
   const panelReady = await page.evaluate(() => {
     const app = document.querySelector("#app");
@@ -49,7 +54,7 @@ try {
   });
   if (!panelReady) {
     const message = (await page.locator("#lockSub").textContent().catch(() => "") || "").trim();
-    throw new Error("Sub-admin sign-in was rejected: " + (message || "the admin panel did not open."));
+    throw new Error("Admin sign-in was rejected: " + (message || "the admin panel did not open."));
   }
 
   const initialTitle = (await page.locator("#pageTitle").textContent().catch(() => "") || "").trim();
@@ -68,7 +73,7 @@ try {
   if (errors.length) throw new Error("Uncaught admin browser exceptions: " + errors.join(" | "));
 
   lines.push("- Result: PASS");
-  lines.push("- Dedicated least-privilege sub-admin sign-in, server session creation, admin panel rendering, and session persistence after reload passed.");
+  lines.push("- Dedicated admin sign-in (" + loginMode + "), server session creation, admin panel rendering, and session persistence after reload passed.");
   lines.push("- Test scope is read-only: no student records, payments, subscriptions, entitlements, settings, or admin data were changed.");
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=passed\n");
   console.log(JSON.stringify({ result: "PASS", panelLoaded: true, sessionReload: true, pageErrors: errors }));
