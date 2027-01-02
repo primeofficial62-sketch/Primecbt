@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS ai_message_attachments (
   id TEXT PRIMARY KEY,
   message_id TEXT NOT NULL,
   conversation_id TEXT NOT NULL,
-  user_id TEXT NOT NULL REFERENCES student_profiles(auth_user_id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL,
   file_name TEXT NOT NULL,
   mime_type TEXT NOT NULL,
   size_bytes INTEGER NOT NULL CHECK(size_bytes > 0 AND size_bytes <= 12582912),

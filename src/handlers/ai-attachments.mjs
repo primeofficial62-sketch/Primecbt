@@ -6,11 +6,11 @@ const allowedTypes = new Set([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/msword", "text/plain", "text/markdown", "text/csv"
 ]);
-const safeName = (value) => String(value || "attachment").replace(/[^\\p{L}\\p{N}._ -]/gu, "_").slice(0, 120) || "attachment";
+const safeName = (value) => String(value || "attachment").replace(/[^\p{L}\p{N}._ -]/gu, "_").slice(0, 120) || "attachment";
 async function getUser(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return { error: json({ error: "Please sign in to manage chat attachments." }, 401) };
-  const url = String(env.SUPABASE_AUTH_URL || env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\\/$/, "");
+  const url = String(env.SUPABASE_AUTH_URL || env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
   const key = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY;
   if (!key) return { error: json({ error: "Authentication service is not configured." }, 503) };
   const response = await fetch(url + "/auth/v1/user", {
@@ -81,7 +81,7 @@ export async function handleAIAttachments(request, env) {
     await Promise.all(rows.map(row => env.PDF_BUCKET.delete(row.storage_path)));
     return json({ ok: true, deleted: rows.length });
   }
-  const match = pathname.match(/^\\/api\\/ai-attachments\\/([0-9a-f-]{36})$/i);
+  const match = pathname.match(/^\/api\/ai-attachments\/([0-9a-f-]{36})$/i);
   if (!match) return json({ error: "Attachment not found." }, 404);
   const row = await db.prepare("SELECT id,file_name,mime_type,size_bytes,storage_path FROM ai_message_attachments WHERE id=? AND user_id=?")
     .bind(match[1], user.id).first();
@@ -96,7 +96,7 @@ export async function handleAIAttachments(request, env) {
   if (!object) return new Response("Not found", { status: 404 });
   const headers = new Headers({
     "content-type": row.mime_type || object.httpMetadata?.contentType || "application/octet-stream",
-    "content-disposition": 'inline; filename="' + safeName(row.file_name).replace(/["\\\\]/g, "") + '"',
+    "content-disposition": 'inline; filename="' + safeName(row.file_name).replace(/["\\]/g, "") + '"',
     "cache-control": "private, no-store",
     "x-content-type-options": "nosniff"
   });
