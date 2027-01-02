@@ -4,7 +4,7 @@ import test from "node:test";
 
 const api = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../admin/admin.html", import.meta.url), "utf8");
-const migration = readFileSync(new URL("../supabase/migrations/20261225003513_prime_premium_subscriber_management.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../migrations/0010_admin_panel_control_plane.sql", import.meta.url), "utf8");
 
 test("subscriber directory merges profile identity with auth email and subscription/payment state", () => {
   assert.match(api, /async premium_subscribers_list/);
@@ -26,9 +26,9 @@ test("subscription operations are validated and preserve the verified payment le
 });
 
 test("subscriber audit records before and after states and is private", () => {
-  assert.match(migration, /previous_state jsonb/);
-  assert.match(migration, /new_state jsonb/);
-  assert.match(migration, /enable row level security/);
+  assert.ok(migration.includes("previous_state TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(previous_state))"));
+  assert.ok(migration.includes("new_state TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(new_state))"));
+  assert.match(migration, /CREATE INDEX IF NOT EXISTS premium_subscription_audit_time_idx/);
   assert.match(migration, /revoke all on public\.premium_subscription_audit from anon, authenticated/);
 });
 
@@ -41,7 +41,7 @@ test("subscriber controls do not alter free unlimited practice or Unlimited over
 test("Phase 6 analytics uses verified payments, subscription records, usage events and audit history", () => {
   assert.match(api, /async premium_analytics/);
   assert.match(api, /status=eq\.success/);
-  assert.match(api, /premium_usage_events/);
+  assert.match(api, /ai_usage_events/);
   assert.match(api, /premium_subscription_audit/);
   assert.match(api, /gross_revenue_kobo/);
   assert.match(api, /revenue_complete/);
