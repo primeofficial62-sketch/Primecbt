@@ -54,3 +54,20 @@ test('profile API returns D1-resolved academic labels and supports semester/phot
 test('profile API validates that the selected institution is active', () => {
   assert.match(source, /FROM institutions WHERE id=\?1 AND status='active'/);
 });
+
+test('student preferences are validated and stored in D1 profile metadata', () => {
+  assert.match(source, /"settings"\s*\]\)/);
+  assert.match(source, /function cleanSettings/);
+  assert.match(source, /metadata\.settings/);
+  assert.match(source, /quiet_start/);
+  assert.match(source, /default_practice_mode/);
+  assert.match(source, /UPDATE student_profiles SET/);
+});
+
+test('Settings page uses D1 for application profile data and Supabase only for Auth', async () => {
+  const page = await readFile(new URL('../settings.html', import.meta.url), 'utf8');
+  assert.match(page, /fetch\('\/api\/student-profile'/);
+  assert.match(page, /studentProfileRequest\('PATCH'/);
+  assert.doesNotMatch(page, /sb\.from\(['"]profiles['"]\)/);
+  assert.doesNotMatch(page, /postgres_changes/);
+});
