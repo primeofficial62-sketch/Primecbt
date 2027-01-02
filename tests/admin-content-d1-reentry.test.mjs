@@ -63,7 +63,7 @@ test('admin notification fan-out writes to the canonical D1 notifications table'
       return {
         values: [],
         bind(...values) { this.values = values; return this; },
-        run: async function () { statements.push({ sql, values: this.values }); return { success: true }; }
+        run: async function () { statements.push({ sql, values: this.values }); return { success: true, meta: { changes: 1 } }; }
       };
     }
   };
