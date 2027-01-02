@@ -150,3 +150,25 @@ test("email verification routes immediately after Supabase returns a verified se
     assert.doesNotMatch(source, /setTimeout\(\(\) => routeAfterAuth\(verifiedData\.session\), 700\)/);
   }
 });
+
+test("unconfirmed sign-in never auto-resends and invalidates the code already in the inbox", () => {
+  for (const name of authPages) {
+    const source = read(name);
+    const start = source.indexOf("if (/not confirmed/i.test(error.message))");
+    assert.ok(start >= 0, name + " must handle unconfirmed sign-in");
+    const end = source.indexOf("\n      }", start);
+    const branch = source.slice(start, end);
+    assert.doesNotMatch(branch, /auth\.resend\(/, name + " must not auto-resend");
+    assert.match(branch, /pendingVerifyEmail = email/, name);
+    assert.match(branch, /stopCooldown\(/, name);
+    assert.match(branch, /Requesting another code invalidates earlier codes/, name);
+  }
+});
+
+test("manual OTP resend tells students to use only the newest code", () => {
+  for (const name of authPages) {
+    const source = read(name);
+    assert.match(source, /Use only the newest email; earlier codes are no longer valid\./, name);
+    assert.match(source, /runCooldown\(resendCodeLink, 60, 'Resend code'\)/, name);
+  }
+});
