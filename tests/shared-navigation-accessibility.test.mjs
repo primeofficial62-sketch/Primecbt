@@ -50,7 +50,7 @@ test('Home, Profile and Community share the current PRIME Auth session before na
   assert.match(profile, /prime-auth\.js\?v=20270101-navigation-auth-fix-v1/);
   assert.match(profile, /window\.PrimeAuth\.waitForInitialSession\(\)/);
   assert.match(profile, /sb = window\.PrimeAuth\.client/);
-  assert.match(community, /prime-auth\.js\?v=20270101-navigation-auth-fix-v1[\s\S]*?nav\.js\?v=20270101-navigation-auth-fix-v3/);
+  assert.match(community, /prime-auth\.js\?v=20270101-navigation-auth-fix-v1[\s\S]*?nav\.js\?v=20270102-practice-no-split-v1/);
 });
 
 test('the five primary sections load the same cache-busted navigation asset', async () => {
