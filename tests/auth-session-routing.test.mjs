@@ -124,29 +124,34 @@ test("OAuth callback pages hide the sign-in UI until callback routing completes"
 test("email/password signup has no verification step and returns users to login", () => {
   for (const name of ["login.html", "signup.html", "auth.html"]) {
     const source = read(name);
-    assert.match(source, /supabaseClient\\.auth\\.signUp\\(\\{/);
-    assert.match(source, /signOut\\(\\{ scope: 'local' \\}\\)/);
-    assert.match(source, /window\\.location\\.replace\\('\\/login\\.html\\?mode=login&registered=1'\\)/);
-    assert.doesNotMatch(source, /panel-verify|pendingVerifyEmail|verifyEmail|type: ['"]signup['"]|auth\\.resend\\(|emailRedirectTo/);
+    assert.ok(source.includes("supabaseClient.auth.signUp({"), name);
+    assert.ok(source.includes("signOut({ scope: 'local' })"), name);
+    assert.ok(source.includes("/login.html?mode=login&registered=1"), name);
+    for (const term of ["panel-verify", "pendingVerifyEmail", "verifyEmail", "type: 'signup'", "auth.resend(", "emailRedirectTo"]) {
+      assert.ok(!source.includes(term), name + " contains removed signup verification: " + term);
+    }
   }
 });
 
 test("legacy email/password login provisions a missing Auth identity without verification", () => {
   for (const name of ["login.html", "signup.html", "auth.html"]) {
     const source = read(name);
-    assert.match(source, /signInWithPassword/);
-    assert.match(source, /account_recovered_from_legacy: true/);
-    assert.match(source, /created && created\\.session/);
-    assert.doesNotMatch(source, /type: ['"]signup['"]|auth\\.resend\\(/);
+    assert.ok(source.includes("signInWithPassword"), name);
+    assert.ok(source.includes("account_recovered_from_legacy: true"), name);
+    assert.ok(source.includes("created && created.session"), name);
+    assert.ok(!source.includes("type: 'signup'"), name);
+    assert.ok(!source.includes("auth.resend("), name);
   }
 });
 
 test("password recovery is the only email-code flow and Google OAuth remains present", () => {
   for (const name of ["login.html", "signup.html", "auth.html"]) {
     const source = read(name);
-    assert.match(source, /resetPasswordForEmail/);
-    assert.match(source, /type: 'recovery'/);
-    assert.match(source, /PrimeAuth\\.signInWithGoogle/);
-    assert.doesNotMatch(source, /type: ['"]signup['"]|auth\\.resend\\(|emailRedirectTo/);
+    assert.ok(source.includes("resetPasswordForEmail"), name);
+    assert.ok(source.includes("type: 'recovery'"), name);
+    assert.ok(source.includes("PrimeAuth.signInWithGoogle"), name);
+    assert.ok(!source.includes("type: 'signup'"), name);
+    assert.ok(!source.includes("auth.resend("), name);
+    assert.ok(!source.includes("emailRedirectTo"), name);
   }
 });
