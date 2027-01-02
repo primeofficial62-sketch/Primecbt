@@ -43,7 +43,7 @@
     "question_options": "f94f7234e8092fcd9796f557d4e21b54248180af0590a6548ebfcd2d2493f388",
     "question_set_items": "7686fcc48f9c0f1da46fdae3f41d7cdf902f3d95a05f1d6ed1f9e68144c2ea5c",
     "question_category_links": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "course_materials": "04d28aaf476bd706aa54b3acbe82d54a153ccd1a26e645da4022b486cf9bcab9",
+    "course_materials": "b692e23b57730b408db585b3e6bb7c1ce4e6f5fb8d07af521a0ef32c2c632ec9",
     "content_import_batches": "7100f38567f5dcd85aef794e3be67ffd253214bb46a9338769204ece340a8719",
     "content_external_ids": "036d7e7c107dfd3baab4ead2bdb9c4f33ba68ae768e685f7e60c21cbeb05a77d"
   },
@@ -121342,7 +121342,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T08:50:39.908Z"
+        "updated_at": "2027-01-02 08:52:59"
       },
       {
         "id": "r2_2e0209443fd451fae0593085c2ec276c",
