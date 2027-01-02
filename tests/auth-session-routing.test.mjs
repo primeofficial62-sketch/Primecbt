@@ -161,11 +161,18 @@ test("password recovery is the only email-code flow and Google OAuth remains pre
 test("all inline JavaScript on authentication pages parses without syntax errors", () => {
   for (const name of ["login.html", "signup.html", "auth.html"]) {
     const source = read(name);
-    const scripts = [...source.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
-    for (const [, attrs, body] of scripts) {
-      if (!body.trim() || /type=["'](?:application\\/json|importmap)["']/i.test(attrs)) continue;
+    const scriptChunks = source.split("<script").slice(1);
+    let parsed = 0;
+    for (const chunk of scriptChunks) {
+      const open = chunk.indexOf(">");
+      const close = chunk.indexOf("</script>");
+      if (open < 0 || close < 0) continue;
+      const attrs = chunk.slice(0, open);
+      const body = chunk.slice(open + 1, close);
+      if (!body.trim() || attrs.includes("application/json") || attrs.includes("importmap")) continue;
       new vm.Script(body, { filename: name });
+      parsed++;
     }
-    assert.ok(scripts.length > 0, name + " must contain the expected inline scripts");
+    assert.ok(parsed > 0, name + " must contain inline JavaScript");
   }
 });
