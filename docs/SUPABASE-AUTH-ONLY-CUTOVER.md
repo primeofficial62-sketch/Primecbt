@@ -21,7 +21,7 @@ The active new project has six public tables. RLS is enabled on all inspected ta
 | pro_subscriptions | 0 |
 | payment_webhook_events | 0 |
 
-The current policies are restricted read policies (for example, owner-scoped profile/payment reads and active package reads); no anonymous write policy was found. The public schema name does not mean the rows are currently anonymously readable. However, these tables still violate the target single-owner architecture.
+The current policies are restricted read policies (for example, owner-scoped profile/payment reads and active package reads). A security hardening change has now revoked all direct INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER privileges from anon/authenticated roles and retained authenticated SELECT only for the temporary read-only UI. The webhook-event table is inaccessible to anon/authenticated. Default privileges now revoke access to future public tables. The public schema name does not mean the rows are anonymously readable. These tables still violate the target single-owner architecture and must be removed after D1 cutover.
 
 ## D1 readiness
 
