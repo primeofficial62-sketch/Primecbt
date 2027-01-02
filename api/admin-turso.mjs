@@ -238,5 +238,6 @@ export async function handleAdminTurso(path, opts, env) {
   const body = opts?.body && typeof opts.body === 'object' ? opts.body : {};
   const db = await getClient(env);
   if (method === 'GET' || method === 'HEAD') return table === 'courses' ? listCourses(db,params) : listQuestions(db,params);
+  if (table === 'questions' && method === 'POST' && Array.isArray(body)) return writeQuestionBatch(db,body);
   return table === 'courses' ? writeCourse(db,method,params,body) : writeQuestion(db,method,params,body);
 }
