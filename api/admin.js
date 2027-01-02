@@ -227,7 +227,7 @@ const TABLES = {
   learning_topics: { cols: ['department_course_id', 'title', 'description', 'sort_order', 'status', 'published_at'], search: ['title', 'description'], order: 'sort_order', asc: true, del: true },
   learning_lessons: { cols: ['topic_id', 'title', 'content', 'summary', 'estimated_minutes', 'sort_order', 'status', 'version', 'published_at'], search: ['title', 'summary'], order: 'sort_order', asc: true, del: true },
   learning_question_drafts: { cols: ['status'], search: ['question'], order: 'created_at', del: false },
-  courses: { cols: ['title', 'code', 'description'], search: ['title', 'code'], order: 'title', asc: true, del: true },
+  courses: { cols: ['institution_id','department_id','title','code','description','status'], search: ['title', 'code'], order: 'title', asc: true, del: true },
   questions: { cols: ['course_id', 'question', 'options', 'correct_index', 'explanation', 'image_url', 'svg', 'hint'], search: ['question'], order: 'created_at', del: true },
   materials: { cols: ['title', 'course', 'category', 'material_type', 'file_url', 'page_count', 'size_bytes', 'file_hash', 'content_fingerprint', 'drive_file_id', 'source_url', 'file_type', 'duplicate_flag', 'duplicate_candidates'], search: ['title', 'course'], order: 'created_at', del: true },
   material_topics: { cols: [], search: ['topic', 'course'], order: 'id', asc: false, del: false },
