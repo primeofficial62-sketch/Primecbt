@@ -182,6 +182,9 @@ function renderLevels(){
      open.setAttribute('aria-label','Open '+String(material.title||'PDF material'));
      open.addEventListener('click',event=>{event.stopPropagation();location.href='pdf-reader.html?id='+encodeURIComponent(material.id);});
      head.append(title,open);row.append(head);
+     const primaryCode=group.course?.code||material.course||'';
+     const relatedCodes=(material.course_code_candidates||[]).map(value=>String(value||'').replace(/-/g,' ')).filter(value=>value&&normalCourseKey(value)!==normalCourseKey(primaryCode));
+     if(relatedCodes.length){const related=document.createElement('small');related.className='learn-pdf-related-courses';related.textContent='Also references: '+[...new Set(relatedCodes)].join(', ');row.append(related);}
      if(material.review_status==='pending_review'){const status=document.createElement('small');status.textContent='Pending academic review';row.append(status);}
      details.append(row);
     });
