@@ -84,7 +84,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: b7a4fe2d9e838da6e925963b4fa4eeb6
         run: |
           set -euo pipefail
-          npx wrangler d1 migrations apply primecbt --remote --yes
+          npx wrangler d1 migrations apply primecbt --remote
 
       - name: Read-only live D1 schema and migration inventory
         env:
