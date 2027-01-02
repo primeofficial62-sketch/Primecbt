@@ -9,6 +9,11 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
+async function d1All(env, sql, args = []) {
+  const statement = env.DB.prepare(sql);
+  const result = args.length ? await statement.bind(...args).all() : await statement.all();
+  return Array.isArray(result?.results) ? result.results : [];
+}
 async function authenticate(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) throw new HttpError(401, "Sign in to view academic courses.");
@@ -58,21 +63,6 @@ function normalizeLevelCode(value) {
   const match = String(value || "").match(/(?:^|\D)([1-6])00(?:\s*(?:L|LEVEL))?(?:$|\D)/i);
   return match ? String(Number(match[1]) * 100) : "";
 }
-function levelsForCourse(row) {
-  const levels = new Set();
-  try {
-    const meta = JSON.parse(row.metadata_json || "{}");
-    if (Array.isArray(meta.offering_levels)) {
-      for (const value of meta.offering_levels) {
-        const level = normalizeLevelCode(value);
-        if (level) levels.add(level);
-      }
-    }
-  } catch (_) {}
-  const match = String(row.course_code || "").match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);
-  if (match) levels.add(String(Number(match[1]) * 100));
-  return [...levels];
-}
 export async function handleAcademicCourses(request, env) {
   let client;
   try {
@@ -85,15 +75,13 @@ export async function handleAcademicCourses(request, env) {
     client = createClient({ url: databaseUrl, authToken });
     const url = new URL(request.url);
     const courseId = String(url.searchParams.get("course_id") || "").trim();
-    const materialsScope = url.searchParams.get("scope") === "materials";
-
     if (courseId) {
-      const courseResult = await client.execute({
-        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND LOWER(COALESCE(c.status,'inactive')) NOT IN ('archived','deleted','rejected') LIMIT 1",
-        args: [courseId]
-      });
-      if (!courseResult.rows?.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
-      const row = courseResult.rows[0];
+      const courseRows = await d1All(env,
+        "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND LOWER(COALESCE(c.status,'inactive')) NOT IN ('archived','deleted','rejected') LIMIT 1",
+        [courseId]
+      );
+      if (!courseRows.length) throw new HttpError(404, "This course was not found in your institution's academic catalogue.");
+      const row = courseRows[0];
       const eligible = await eligibleCourseIds(client, [courseId]);
       if (!eligible.has(courseId)) throw new HttpError(403, "This course is not offered to your registered programme and academic level.");
       const [questionCount, topics, subtopics] = await Promise.all([
@@ -127,22 +115,9 @@ export async function handleAcademicCourses(request, env) {
       })) });
     }
 
-    let result;
-    try {
-      result = await client.execute({
-        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE LOWER(COALESCE(c.status,'inactive')) NOT IN ('archived','deleted','rejected') ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
-        args: []
-      });
-    } catch (error) {
-      // Institution status is descriptive metadata, not a prerequisite for
-      // browsing an existing course record. Fall back to the course catalogue.
-      console.warn("PRIME institution-filtered course catalogue unavailable; using course records:", error?.message || String(error));
-      result = await client.execute({
-        sql: "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json FROM courses c WHERE LOWER(COALESCE(c.status,'inactive')) NOT IN ('archived','deleted','rejected') ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE",
-        args: []
-      });
-    }
-    const allRows = result.rows.map(row => Object.fromEntries(Object.entries(row)));
+    const allRows = await d1All(env,
+      "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE LOWER(COALESCE(c.status,'inactive')) NOT IN ('archived','deleted','rejected') ORDER BY c.course_code COLLATE NOCASE,c.title COLLATE NOCASE"
+    );
     const courseIds = allRows.map(row => String(row.id));
     const eligible = await eligibleCourseIds(client, courseIds);
     // Both Practice and Materials use official course offerings for level grouping.
@@ -168,7 +143,7 @@ export async function handleAcademicCourses(request, env) {
         title: String(row.title || row.course_code || "Untitled course"),
         description: String(row.description || ""), status: String(row.status || "inactive"),
         count: questionCount, topic_count: topicCount,
-        offering_levels: [...new Set([...(offeringLevels.get(id) || []), ...levelsForCourse(row)])],
+        offering_levels: [...new Set(offeringLevels.get(id) || [])],
         // Course cards remain navigable; the course detail view shows readiness.
         // The CBT runner itself remains gated until the D1/Turso session flow is live.
         unavailable: false, practice_ready: row.status === "active" && questionCount > 0,
