@@ -9,8 +9,12 @@ const apiToken = process.env.CLOUDFLARE_API_TOKEN;
 const tursoUrl = process.env.TURSO_DATABASE_URL;
 const tursoToken = process.env.TURSO_AUTH_TOKEN;
 const bucketName = process.env.R2_BUCKET_NAME || "prime-cbt-pdfs";
-if (process.env.APPLY === "true") throw new Error("Turso topic/subtopic writes are disabled during GitHub-only Phase 2 work.");
-const apply = false;
+const apply = process.env.APPLY === "true";
+if (apply && (process.env.GITHUB_EVENT_NAME !== "push" ||
+    process.env.GITHUB_REF_NAME !== "phase2/turso-academic-content-completion" ||
+    process.env.IMPORT_DRAFTS_APPROVED !== "true")) {
+  throw new Error("Draft imports require the explicitly approved staging-branch push workflow.");
+}
 const maxMaterials = Math.max(1, Math.min(Number(process.env.MAX_MATERIALS || 139), 139));
 if (!accountId || !apiToken || !tursoUrl?.startsWith("libsql://") || !tursoToken) {
   throw new Error("Missing Cloudflare R2 read or Turso credentials.");
@@ -52,25 +56,25 @@ try {
   }
   console.log("TOPIC_EXTRACTION_TOTALS:", JSON.stringify({ batches, processed, ...totals }));
   if (totals.failed.length) console.log("TOPIC_EXTRACTION_NEEDS_REVIEW:", JSON.stringify(totals.failed));
-  if (!apply) {
-    await mkdir("artifacts", { recursive: true });
-    await writeFile("artifacts/topic-extraction-preview.json", JSON.stringify({
-      generated_at: new Date().toISOString(),
-      mode: "GITHUB_ONLY_DRY_RUN_NO_TURSO_WRITES",
-      linked_pending_review_pdfs_scanned: processed,
-      would_create_topics: totals.would_create_topics,
-      would_create_subtopics: totals.would_create_subtopics,
-      existing_skipped: totals.existing_skipped,
-      needs_ocr: totals.needs_ocr,
-      failed: totals.failed,
-      candidates: totals.preview,
-      turso_writes: 0,
-      published_records: 0
-    }, null, 2));
-    console.log("TOPIC_EXTRACTION_PREVIEW_ARTIFACT: artifacts/topic-extraction-preview.json");
-    console.log("NO_TURSO_WRITES_PERFORMED: true");
-  }
-  else console.log("DRAFT_ONLY_TURSO_WRITES_PERFORMED: true");
+  await mkdir("artifacts", { recursive: true });
+  const report = {
+    generated_at: new Date().toISOString(),
+    mode: apply ? "TURSO_DRAFT_IMPORT_ONLY" : "GITHUB_DRY_RUN_NO_TURSO_WRITES",
+    linked_pending_review_pdfs_scanned: processed,
+    inserted_topics: totals.created_topics,
+    inserted_subtopics: totals.created_subtopics,
+    would_create_topics: totals.would_create_topics,
+    would_create_subtopics: totals.would_create_subtopics,
+    existing_skipped: totals.existing_skipped,
+    needs_ocr: totals.needs_ocr,
+    failed: totals.failed,
+    candidates: totals.preview,
+    published_records: 0
+  };
+  const reportPath = apply ? "artifacts/topic-extraction-import-report.json" : "artifacts/topic-extraction-preview.json";
+  await writeFile(reportPath, JSON.stringify(report, null, 2));
+  console.log("TOPIC_EXTRACTION_REPORT_ARTIFACT:", reportPath);
+  console.log(apply ? "DRAFT_ONLY_TURSO_WRITES_PERFORMED: true" : "NO_TURSO_WRITES_PERFORMED: true");
 } finally {
   await db.close();
 }
