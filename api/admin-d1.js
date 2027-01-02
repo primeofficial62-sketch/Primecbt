@@ -95,7 +95,7 @@ const TABLES = Object.freeze({
   community_rejected_items: ['id','title','source_name','rejection_reason','status','review_category','review_note','reviewed_by','reviewed_at','source_url','created_at','updated_at'],
   achievements: ['id','title','slug','description','icon','metric','threshold','sort_order','created_at','updated_at']
 });
-const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'], student_profiles: ['metadata_json'], student_enrollments: ['metadata_json'], subscriptions: ['metadata_json'], payment_transactions: ['metadata_json'], payment_verifications: ['provider_payload_json'], premium_entitlements: ['metadata_json'], referral_rewards: ['metadata_json'], community_posts: ['metadata_json'], notifications: ['metadata_json'], study_plans: ['metadata_json'], study_plan_items: ['metadata_json'], app_settings: ['setting_value_json'], audit_logs: ['details_json'], exam_attempts: ['question_order_json','result_snapshot_json'], ai_usage_reservations: ['metadata_json'], ai_usage_events: ['metadata_json'], practice_attempt_sessions: ['snapshot_json','answers_json'], quiz_challenge_attempts: ['question_order_json','option_orders_json','answers_json'], material_registry: ['course_code_candidates_json'], prime_student_year_awards: ['scoring_weights_json','ranking_json'], prime_year_review_snapshots: ['payload_json'], prime_year_review_admin_audit: ['details_json'], staff_role_applications: ['requested_course_ids_json','requested_course_names_json'], connect_campus_posts: ['application_steps','application_steps_json','content_tags','content_tags_json'], connect_campus_events: ['content_tags'], community_news_sync_runs: ['failed_sources_json'] });
+const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'], student_profiles: ['metadata_json'], student_enrollments: ['metadata_json'], subscriptions: ['metadata_json'], payment_transactions: ['metadata_json'], payment_verifications: ['provider_payload_json'], premium_entitlements: ['metadata_json'], referral_rewards: ['metadata_json'], community_posts: ['metadata_json'], notifications: ['metadata_json'], study_plans: ['metadata_json'], study_plan_items: ['metadata_json'], app_settings: ['setting_value_json'], audit_logs: ['details_json'], exam_attempts: ['question_order_json','result_snapshot_json'], ai_usage_reservations: ['metadata_json'], ai_usage_events: ['metadata_json'], practice_attempt_sessions: ['snapshot_json','answers_json'], quiz_challenge_attempts: ['question_order_json','option_orders_json','answers_json'], material_registry: ['course_code_candidates_json'], prime_student_year_awards: ['scoring_weights_json','ranking_json'], prime_year_review_snapshots: ['payload_json'], prime_year_review_admin_audit: ['details_json'], staff_role_applications: ['requested_course_ids_json','requested_course_names_json'], connect_campus_posts: ['application_steps_json','content_tags_json'], connect_campus_events: ['content_tags'], community_news_sync_runs: ['failed_sources_json'] });
 const CONFLICT_KEYS = Object.freeze({
   institutions: ['id'], faculties: ['id'], departments: ['id'], programmes: ['id'], academic_levels: ['id'],
   api_keys: ['id'], courses: ['id'],
@@ -167,6 +167,17 @@ function normalizeRow(table, row) {
     }
   }
   if (allowed.includes('id') && !normalized.id) normalized.id = crypto.randomUUID();
+  if (table === 'connect_campus_posts') {
+    if (Object.prototype.hasOwnProperty.call(normalized, 'application_steps')) {
+      const steps = Array.isArray(normalized.application_steps) ? normalized.application_steps : String(normalized.application_steps || '').split(/\\r?\\n/).map(value => value.trim()).filter(Boolean);
+      if (!Object.prototype.hasOwnProperty.call(normalized, 'application_steps_json')) normalized.application_steps_json = JSON.stringify(steps);
+    }
+    if (Object.prototype.hasOwnProperty.call(normalized, 'content_tags')) {
+      const tags = Array.isArray(normalized.content_tags) ? normalized.content_tags : String(normalized.content_tags || '').split(',').map(value => value.trim()).filter(Boolean);
+      if (!Object.prototype.hasOwnProperty.call(normalized, 'content_tags_json')) normalized.content_tags_json = JSON.stringify(tags);
+      if (Array.isArray(normalized.content_tags)) normalized.content_tags = JSON.stringify(normalized.content_tags);
+    }
+  }
   if (table === 'courses' && Object.prototype.hasOwnProperty.call(normalized, 'code')) {
     if (Object.prototype.hasOwnProperty.call(normalized, 'course_code')) fail('Supply either code or course_code, not both.');
     normalized.course_code = normalized.code;
@@ -182,6 +193,11 @@ function decodeRows(table, data) {
     const out = { ...row };
     for (const key of jsonColumns) if (typeof out[key] === 'string') { try { out[key] = JSON.parse(out[key]); } catch { /* preserve malformed legacy values for diagnosis */ } }
     if (table === 'courses' && out.course_code != null) out.code = out.course_code;
+    if (table === 'connect_campus_posts') {
+      if ((!out.application_steps || !String(out.application_steps).trim()) && typeof out.application_steps_json === 'string') { try { const steps = JSON.parse(out.application_steps_json); out.application_steps = Array.isArray(steps) ? steps.join('\\n') : String(steps || ''); } catch { out.application_steps = out.application_steps_json; } }
+      if ((!out.content_tags || out.content_tags === '[]') && typeof out.content_tags_json === 'string') { try { const tags = JSON.parse(out.content_tags_json); out.content_tags = Array.isArray(tags) ? tags.join(', ') : String(tags || ''); } catch { out.content_tags = out.content_tags_json; } }
+    }
+
     if (table === 'community_news_sync_runs' && out.failed_sources == null && typeof out.failed_sources_json === 'string') { try { out.failed_sources = JSON.parse(out.failed_sources_json); } catch { out.failed_sources = []; } }
     if (table === 'staff_role_applications') { if (out.requested_course_ids == null) out.requested_course_ids = out.requested_course_ids_json || []; if (out.requested_course_names == null) out.requested_course_names = out.requested_course_names_json || []; }
     if (table === 'app_settings') {
