@@ -6534,6 +6534,8 @@ const actions = {
     const requestedIds = Array.isArray(application.requested_course_ids) ? application.requested_course_ids.map(String) : [];
     const assignedIds = Array.isArray(b.assigned_course_ids) ? Array.from(new Set(b.assigned_course_ids.map(String))) : requestedIds;
     if (assignedIds.some(function (courseId) { return !requestedIds.includes(courseId); })) throw new HttpError(400, 'Only courses requested by this applicant can be assigned.');
+    if (application.requested_role === 'lecturer' && !assignedIds.length) throw new HttpError(400, 'Assign at least one verified course to the lecturer.');
+    if (application.requested_role !== 'lecturer' && assignedIds.length !== 1) throw new HttpError(400, 'HOC and AHOC applications must be assigned to exactly one course.');
     if (assignedIds.length) {
       const courses = (await sb('/rest/v1/department_courses?select=id&id=in.(' + assignedIds.map(enc).join(',') + ')&limit=500')).data || [];
       const available = new Set(courses.map(function (course) { return String(course.id); }));
