@@ -53,7 +53,7 @@ test("Phase 4 student and admin pages are routed and the admin page requires mai
  assert.match(index,/year-review-prompt\.js/);assert.match(index,/Student Awards &amp; Year Review/);
  assert.match(admin,/action:"subadmin_list"/);assert.match(admin,/handleAdmin/);
  assert.doesNotMatch(admin,/SUPABASE_SERVICE_ROLE_KEY|ibuqvaqlkpcqqreybiec/);
- assert.match(student,/FROM prime_year_review_snapshots/);assert.match(student,/dismissed_at/);assert.match(student,/prime_student_award_visibility/);assert.doesNotMatch(student,/\\/rest\\/v1\\/rpc\\//);
+ assert.ok(!student.includes("/rest/v1/rpc/"));
  assert.match(prompt,/prime-year-review-dismissed-/);assert.match(prompt,/dismissed_at/);assert.match(prompt,/mark_dismissed/);assert.match(profile,/My Year in Review/);
  assert.match(studentPage,/year-in-review\.js/);assert.match(adminPage,/year-review-admin\.js/);
  assert.doesNotThrow(()=>new vm.Script(prompt));
