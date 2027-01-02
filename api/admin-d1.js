@@ -92,7 +92,7 @@ const TABLES = Object.freeze({
   community_categories: ['id','slug','name','content_type','sort_order','is_active','created_at','updated_at'],
   community_opportunity_sources: ['id','name','website_url','feed_url','source_type','category','is_active','check_interval_minutes','verification_status','verified_at','last_checked_at','last_http_status','last_items_found','last_success_at','last_error','created_at','updated_at'],
   community_rejected_items: ['id','title','source_name','source_url','rejection_reason','status','review_category','review_note','reviewed_by','reviewed_at','created_at'],
-  support_tickets: ['id','subject','email','message','status','created_at'],
+  support_tickets: ['id','user_id','subject','email','message','status','created_at','updated_at','resolved_at'],
   reviews: ['id','user_name','user_email','category','rating','message','status','created_at'],
   pro_packages: ['id','code','name','price_kobo','original_price_kobo','months','sort_order','active','benefits','created_at','updated_at'],
   pro_waitlist: ['user_id','email','created_at','notified_at','metadata_json'],
