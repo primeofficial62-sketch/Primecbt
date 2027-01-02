@@ -337,26 +337,40 @@ async function enrichThumbnails(items) {
   await Promise.all(workers);
 }
 async function saveItems(env, items) {
-  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) throw new Error("SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not configured.");
+  const db = env.DB;
+  if (!db || typeof db.prepare !== "function") throw new Error("D1 database binding is not configured.");
   if (!items.length) return { inserted: 0, updated: 0, skipped: 0 };
-  // One database round-trip handles source deduplication, enrichment and inserts.
-  const response = await fetch(base + "/rest/v1/rpc/prime_community_sync_upsert", {
-    method: "POST",
-    headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_items: items }),
-    signal: AbortSignal.timeout(20000)
-  });
-  if (!response.ok) throw new Error("Could not save Community feed batch (" + response.status + "): " + (await response.text()).slice(0, 500));
-  const result = await response.json();
-  return {
-    inserted: Number(result?.inserted) || 0,
-    updated: Number(result?.updated) || 0,
-    skipped: Number(result?.skipped) || 0
-  };
+  const now = new Date().toISOString();
+  const cutoff = new Date(Date.now() - MAX_AGE_DAYS * 86400000).toISOString();
+  let inserted = 0, updated = 0, skipped = 0;
+  for (const item of items) {
+    const sourceUrl = String(item.sourceUrl || "").trim();
+    const title = String(item.title || "").trim().slice(0, 240);
+    if (!sourceUrl || !title) { skipped++; continue; }
+    const existing = await db.prepare("SELECT id,image_url,full_content,application_steps_json,application_url,category,source_verified,application_deadline,opportunity_status FROM connect_campus_posts WHERE source_url=? LIMIT 1").bind(sourceUrl).first();
+    if (existing) {
+      const oldSteps = (() => { try { return JSON.parse(existing.application_steps_json || "[]"); } catch { return []; } })();
+      const nextSteps = Array.isArray(item.applicationSteps) && item.applicationSteps.length && (!Array.isArray(oldSteps) || !oldSteps.length) ? JSON.stringify(item.applicationSteps) : (existing.application_steps_json || "[]");
+      const nextContent = item.fullContent && String(item.fullContent).length > String(existing.full_content || "").length ? item.fullContent : existing.full_content;
+      const nextStatus = item.opportunityStatus === "expired" ? "expired" :
+        item.applicationDeadline ? (item.opportunityStatus || "open") :
+        (existing.opportunity_status || item.opportunityStatus || null);
+      await db.prepare("UPDATE connect_campus_posts SET image_url=COALESCE(NULLIF(? ,''),image_url),full_content=?,application_steps_json=?,application_url=COALESCE(NULLIF(? ,''),application_url),category=COALESCE(?,category),source_verified=CASE WHEN source_verified=1 OR ?='official' THEN 1 ELSE 0 END,application_deadline=COALESCE(?,application_deadline),opportunity_status=?,updated_at=? WHERE id=?")
+        .bind(item.imageUrl || "", nextContent || null, nextSteps, item.applicationUrl || "", item.category || null, item.sourceTier || "", item.applicationDeadline || null, nextStatus, now, existing.id).run();
+      updated++;
+      continue;
+    }
+    const duplicate = await db.prepare("SELECT id FROM connect_campus_posts WHERE title=? AND created_at>=? LIMIT 1").bind(title, cutoff).first();
+    if (duplicate || item.opportunityStatus === "expired") { skipped++; continue; }
+    const tags = [...new Set([...(Array.isArray(item.tags) ? item.tags : []), "automatic", item.sourceTier === "official" ? "official-source" : "publisher-reviewed"])];
+    const body = String(item.description || "").trim() || "Read the original announcement from " + String(item.sourceName || "the publisher") + ".";
+    const result = await db.prepare("INSERT INTO connect_campus_posts(id,title,body,full_content,application_steps_json,application_url,image_url,category,created_by,audience_scope,school_id,source_tag,content_tags_json,is_published,source_url,application_deadline,opportunity_status,source_verified,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,?,?) ON CONFLICT(source_url) DO NOTHING")
+      .bind(crypto.randomUUID(), title, body, item.fullContent || null, JSON.stringify(Array.isArray(item.applicationSteps) ? item.applicationSteps : []), item.applicationUrl || null, item.imageUrl || null, item.category || null, "PRIME CBT • Automatic update", "global", null, item.sourceName || null, JSON.stringify(tags), sourceUrl, item.applicationDeadline || null, item.opportunityStatus || null, item.sourceTier === "official" ? 1 : 0, item.publishedAt || now, now).run();
+    const changes = Number(result?.meta?.changes || 0);
+    if (changes) inserted++; else skipped++;
+  }
+  return { inserted, updated, skipped };
 }
-
 export async function runCommunityNewsSync(env) {
   const now = Date.now(), cutoff = now - MAX_AGE_DAYS * 86400000;
   // Poll one deterministic half of the source directory every five minutes.
@@ -415,28 +429,20 @@ export async function runCommunityNewsSync(env) {
 
 
 export async function startCommunityNewsSyncRun(env, startedAt) {
-  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) return null;
+  const db = env.DB;
+  if (!db || typeof db.prepare !== "function") return null;
+  const id = crypto.randomUUID();
   try {
-    const response = await fetch(base + "/rest/v1/community_news_sync_runs", {
-      method: "POST",
-      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=representation" },
-      body: JSON.stringify({ started_at: startedAt, status: "running" })
-    });
-    if (!response.ok) throw new Error("sync run start log HTTP " + response.status);
-    const rows = await response.json();
-    return rows[0]?.id ?? null;
+    await db.prepare("INSERT INTO community_news_sync_runs(id,started_at,status) VALUES(?,?,'running')")
+      .bind(id, startedAt || new Date().toISOString()).run();
+    return id;
   } catch (error) {
-    console.error("[community-news] could not start sync monitor row:", error?.message || String(error));
+    console.error("[community-news] could not start D1 sync monitor row:", error?.message || String(error));
     return null;
   }
 }
 export async function finishCommunityNewsSyncRun(env, runId, result, error) {
-  if (!runId) return;
-  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
-  const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) return;
+  if (!runId || !env.DB || typeof env.DB.prepare !== "function") return;
   const failedSources = result?.failures || [];
   const payload = {
     finished_at: new Date().toISOString(),
@@ -446,21 +452,16 @@ export async function finishCommunityNewsSyncRun(env, runId, result, error) {
     collected: result?.collected || 0,
     inserted: result?.inserted || 0,
     skipped: result?.skipped || 0,
-    failed_sources: failedSources,
+    failed_sources_json: JSON.stringify(failedSources),
     error_message: error ? String(error?.message || error).slice(0, 1000) : null
   };
   try {
-    const response = await fetch(base + "/rest/v1/community_news_sync_runs?id=eq." + encodeURIComponent(runId), {
-      method: "PATCH",
-      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify(payload)
-    });
-    if (!response.ok) throw new Error("sync run finish log HTTP " + response.status);
+    await env.DB.prepare("UPDATE community_news_sync_runs SET finished_at=?,status=?,sources_checked=?,registered_sources=?,collected=?,inserted=?,skipped=?,failed_sources_json=?,error_message=? WHERE id=?")
+      .bind(payload.finished_at,payload.status,payload.sources_checked,payload.registered_sources,payload.collected,payload.inserted,payload.skipped,payload.failed_sources_json,payload.error_message,runId).run();
   } catch (logError) {
-    console.error("[community-news] could not finish sync monitor row:", logError?.message || String(logError));
+    console.error("[community-news] could not finish D1 sync monitor row:", logError?.message || String(logError));
   }
 }
-
 
 const IMAGE_CDN_HOSTS = new Set([
   ...FEEDS.map(feed => feed.host),
