@@ -28,6 +28,7 @@ import { handleMaterialsCatalog } from "./handlers/materials-catalog.mjs";
 import { handleCheckins } from "./handlers/check-ins.mjs";
 import { handleYearReview } from "./handlers/year-review.mjs";
 import { handleYearReviewAdmin } from "./handlers/year-review-admin.mjs";
+import { handleSiteAccess } from "./handlers/site-access.mjs";
 import { handleAdmin } from "./handlers/admin.mjs";
 import { handleR2Upload, handleR2Pdf, handleR2Conversion } from "./handlers/r2-materials.mjs";
 import { runCommunityNewsSync, handleCommunityImage, startCommunityNewsSyncRun, finishCommunityNewsSyncRun } from "./handlers/community-news.mjs";
@@ -362,6 +363,7 @@ export default {
     if (incomingUrl.pathname === "/api/check-ins") return handleCheckins(request, env);
     if (incomingUrl.pathname === "/api/year-in-review") return handleYearReview(request, env);
     if (incomingUrl.pathname === "/api/year-review-admin") return handleYearReviewAdmin(request, env, ctx);
+    if (incomingUrl.pathname === "/api/site-access") return handleSiteAccess(request, env);
     if (incomingUrl.pathname === "/api/community-news-sync") {
       if (request.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers: { "content-type": "application/json", Allow: "POST", "cache-control": "no-store" } });
       const secret = env.COMMUNITY_SYNC_SECRET || env.CRON_SECRET || "";
