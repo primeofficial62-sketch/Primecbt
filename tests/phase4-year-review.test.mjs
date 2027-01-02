@@ -25,7 +25,7 @@ test("Year in Review rejects missing or invalid student sessions before querying
  try{
   globalThis.fetch=async()=>{calls++;return new Response("{}",{status:401});};
   const response=await handleYearReview(new Request("https://prime-cbt.name.ng/api/year-in-review?year=2026"),{SUPABASE_AUTH_URL:"https://ndwoatgzmrsvedvgbrpe.supabase.co",SUPABASE_AUTH_PUBLISHABLE_KEY:"public-key",DB});
-  assert.equal(response.status,401);assert.equal(calls,1);assert.equal(queries,0);
+  assert.equal(response.status,401);assert.equal(calls,0);assert.equal(queries,0);
  }finally{globalThis.fetch=original;}
 });
 
