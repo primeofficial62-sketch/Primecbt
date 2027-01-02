@@ -1803,7 +1803,7 @@ const meta = {
 
     setLoading(btn, true);
 
-    const { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
+    let { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
       email: email,
       password: password
     }));
@@ -1854,8 +1854,7 @@ const meta = {
   
   // ========== FORGOT PASSWORD ==========
   const CODE_LENGTH = 6;
-  // ========== FORGOT PASSWORD ==========
-let resetEmail = null;
+  let resetEmail = null;
 let resetVerified = false;
 let resetCooldown = false;
 let resetOtpInputs = [];
