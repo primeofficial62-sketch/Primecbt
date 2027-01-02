@@ -80,7 +80,7 @@ try {
   const sectionResults = [];
   for (const sectionId of sectionIds) {
     const nav = page.locator('[data-nav="' + sectionId.replace(/"/g, '\\"') + '"]').first();
-    await nav.click({ force: true, timeout: 10000 });
+    await nav.evaluate(node => node.click());
     await page.waitForFunction(id => document.querySelector("#pageTitle")?.textContent?.trim() === (document.querySelector('[data-nav="' + id + '"]')?.textContent || "").trim(), sectionId, { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(900);
     const result = await page.evaluate(() => {
@@ -92,7 +92,7 @@ try {
     const explicitError = /Could not load|failed to load|temporarily unavailable|Something went wrong|Unable to load/i.test(result.text);
     sectionResults.push({ id: sectionId, hasContent: result.hasContent, missingAdapter, explicitError, preview: result.text.slice(0, 180) });
   }
-  await page.locator('[data-nav="dashboard"]').first().click({ force: true }).catch(() => {});
+  await page.locator('[data-nav="dashboard"]').first().evaluate(node => node.click()).catch(() => {});
   await page.waitForTimeout(500);
   if (errors.length) throw new Error("Uncaught admin browser exceptions: " + errors.join(" | "));
   const sectionFailures = sectionResults.filter(item => !item.hasContent || item.missingAdapter || item.explicitError);
