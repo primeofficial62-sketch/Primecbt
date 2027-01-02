@@ -6134,7 +6134,6 @@ const actions = {
     const target = (authUsers.data && authUsers.data.users || []).find(function (user) { return user.id === userId; });
     await sb('/rest/v1/premium_subscription_audit', {
       method:'POST', body:{
-        id:crypto.randomUUID(),
         actor_email:String(actor.email || actor.name || (actor.role === 'main' ? 'Main administrator' : 'Sub-admin')).slice(0,254),
         actor_role:String(actor.role || 'admin').slice(0,40), action:action,
         target_user_id:userId, target_email:String(target && target.email || '').slice(0,254),
