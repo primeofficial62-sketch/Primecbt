@@ -1,149 +1,49 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleStudyTools } from "../src/handlers/study-tools.mjs";
+import { handleStudyTools, readMaterialBytes } from "../src/handlers/study-tools.mjs";
 
-test("study tools rejects non-POST requests", async () => {
-  const response = await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools"), {});
-  assert.equal(response.status, 405);
-  assert.deepEqual(await response.json(), { error: "Method not allowed." });
+const AUTH_URL="https://ndwoatgzmrsvedvgbrpe.supabase.co";
+const authEnv={SUPABASE_AUTH_URL:AUTH_URL,SUPABASE_AUTH_PUBLISHABLE_KEY:"sb_publishable_test_key"};
+
+test("study tools rejects non-POST requests",async()=>{
+ const response=await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools"),authEnv);
+ assert.equal(response.status,405);assert.deepEqual(await response.json(),{error:"Method not allowed."});
 });
 
-test("study tools rejects unauthenticated requests", async () => {
-  const response = await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action: "summary", material_id: "material_1" })
-  }), {
-    SUPABASE_URL: "https://example.supabase.co",
-    SUPABASE_PUBLISHABLE_KEY: "public-key",
-    GEMINI_API_KEY: "test-key"
-  });
-  assert.equal(response.status, 401);
-  assert.deepEqual(await response.json(), { error: "Please sign in to use study tools." });
+test("study tools rejects unauthenticated requests without touching application data",async()=>{
+ const response=await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"summary"})}),authEnv);
+ assert.equal(response.status,401);assert.deepEqual(await response.json(),{error:"Please sign in to use study tools."});
 });
 
-test("study tools rejects missing runtime configuration", async () => {
-  const response = await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({})
-  }), {});
-  assert.equal(response.status, 500);
-  assert.deepEqual(await response.json(), { error: "The assistant is not configured yet." });
+test("study tools refuses any Auth URL other than the current Supabase project",async()=>{
+ const response=await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer test-token"},body:JSON.stringify({action:"summary"})}),{...authEnv,SUPABASE_AUTH_URL:"https://ibuqvaqlkpcqqreybiec.supabase.co"});
+ assert.equal(response.status,503);assert.match((await response.json()).error,/current PRIME CBT Auth service/);
 });
 
-test("AI study tools do not perform a Premium entitlement lookup", async () => {
-  const originalFetch = globalThis.fetch;
-  let premiumLookupCalled = false;
-  try {
-    globalThis.fetch = async (url) => {
-      if (String(url).endsWith("/auth/v1/user")) {
-        return new Response(JSON.stringify({ id: "student-basic" }), { status: 200 });
-      }
-      if (String(url).endsWith("/rest/v1/rpc/premium_access_status")) {
-        premiumLookupCalled = true;
-        throw new Error("Premium lookup must not be required for AI study tools");
-      }
-      if (String(url).includes("/rest/v1/materials?")) {
-        return new Response("[]", { status: 200 });
-      }
-      throw new Error("Unexpected request: " + url);
-    };
-    for (const action of ["summary", "flashcards", "quiz", "mind_map", "mastery_test", "exam_insights", "audio_explainer", "video_recommendations", "personalised_plan"]) {
-      const response = await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools", {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: "Bearer test-token" },
-        body: JSON.stringify({ action, material_id: "material_1" })
-      }), {
-        SUPABASE_URL: "https://example.supabase.co",
-        SUPABASE_PUBLISHABLE_KEY: "public-key"
-      });
-      assert.equal(response.status, 404);
-    }
-    assert.equal(premiumLookupCalled, false);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+test("study tools requires the D1 AI usage gate after authenticating",async()=>{
+ const original=globalThis.fetch;
+ try{
+  globalThis.fetch=async url=>String(url).endsWith("/auth/v1/user")?new Response(JSON.stringify({id:"student-basic"}),{status:200}):(()=>{throw new Error("Unexpected request: "+url)})();
+  const response=await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer test-token"},body:JSON.stringify({action:"summary"})}),authEnv);
+  assert.equal(response.status,503);assert.match((await response.json()).error,/AI usage service is temporarily unavailable/);
+ }finally{globalThis.fetch=original;}
 });
 
-
-test("PRIME Learn AI summaries enforce the dedicated Premium entitlement on the server", async () => {
-  const originalFetch = globalThis.fetch;
-  try {
-    globalThis.fetch = async (url) => {
-      if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "student-basic" }), { status: 200 });
-      if (String(url).endsWith("/rest/v1/rpc/prime_premium_feature_allowed")) return new Response("false", { status: 200 });
-      throw new Error("Unexpected request: " + url);
-    };
-    const response = await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer test-token" },
-      body: JSON.stringify({ action: "learn_summary", lesson_text: "A sufficiently long lesson text for testing the premium gate. ".repeat(3) })
-    }), { SUPABASE_URL: "https://example.supabase.co", SUPABASE_PUBLISHABLE_KEY: "public-key" });
-    assert.equal(response.status, 403);
-    assert.match((await response.json()).error, /not included in your current plan/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+test("study tools reads mapped course materials from Turso and progress from D1",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const handler=await readFile(new URL("../src/handlers/study-tools.mjs",import.meta.url),"utf8");
+ assert.match(handler,/@libsql\/client\/web/);assert.match(handler,/FROM course_materials/);
+ assert.match(handler,/status!==\"mapped\"/);assert.match(handler,/env\.PDF_BUCKET\.get\(storageKey\)/);
+ assert.match(handler,/FROM lesson_reading_progress/);assert.match(handler,/FROM material_reading_progress/);
+ assert.match(handler,/reserveAiUsage/);assert.match(handler,/settleAiUsageResponse/);
+ assert.doesNotMatch(handler,/SUPABASE_URL|NEXT_PUBLIC_SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY|prime_premium_feature_allowed|\/rest\/v1\//);
 });
 
-test("PRIME Learn AI summary validates lesson content after confirming Premium access", async () => {
-  const originalFetch = globalThis.fetch;
-  try {
-    globalThis.fetch = async (url) => {
-      if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "student-pro" }), { status: 200 });
-      if (String(url).endsWith("/rest/v1/rpc/prime_premium_feature_allowed")) return new Response("true", { status: 200 });
-      throw new Error("AI generation should not run for an empty lesson.");
-    };
-    const response = await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer test-token" },
-      body: JSON.stringify({ action: "learn_summary", lesson_text: "Too short." })
-    }), { SUPABASE_URL: "https://example.supabase.co", SUPABASE_PUBLISHABLE_KEY: "public-key" });
-    assert.equal(response.status, 400);
-    assert.match((await response.json()).error, /Open a lesson with enough content/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-
-test("PRIME Learn AI flashcards enforce the dedicated Premium entitlement on the server", async () => {
-  const originalFetch = globalThis.fetch;
-  try {
-    globalThis.fetch = async (url) => {
-      if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "student-basic" }), { status: 200 });
-      if (String(url).endsWith("/rest/v1/rpc/prime_premium_feature_allowed")) return new Response("false", { status: 200 });
-      throw new Error("Unexpected request: " + url);
-    };
-    const response = await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer test-token" },
-      body: JSON.stringify({ action: "learn_flashcards", lesson_text: "A sufficiently long lesson text for testing the premium gate. ".repeat(3) })
-    }), { SUPABASE_URL: "https://example.supabase.co", SUPABASE_PUBLISHABLE_KEY: "public-key" });
-    assert.equal(response.status, 403);
-    assert.match((await response.json()).error, /not included in your current plan/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test("PRIME Learn AI flashcards validate lesson content after confirming Premium access", async () => {
-  const originalFetch = globalThis.fetch;
-  try {
-    globalThis.fetch = async (url) => {
-      if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "student-pro" }), { status: 200 });
-      if (String(url).endsWith("/rest/v1/rpc/prime_premium_feature_allowed")) return new Response("true", { status: 200 });
-      throw new Error("AI generation should not run for an empty lesson.");
-    };
-    const response = await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer test-token" },
-      body: JSON.stringify({ action: "learn_flashcards", lesson_text: "Too short." })
-    }), { SUPABASE_URL: "https://example.supabase.co", SUPABASE_PUBLISHABLE_KEY: "public-key" });
-    assert.equal(response.status, 400);
-    assert.match((await response.json()).error, /Open a lesson with enough content/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+test("R2 material reader loads the exact stored object without an external file URL",async()=>{
+ const bytes=new Uint8Array([0x25,0x50,0x44,0x46,0x2d]);
+ let requestedKey="";
+ const result=await readMaterialBytes({id:"material-1",storage_key:"course-materials/BIO101_notes.pdf"},{PDF_BUCKET:{async get(key){requestedKey=key;return {httpMetadata:{contentType:"application/pdf"},async arrayBuffer(){return bytes.buffer;}};}}});
+ assert.equal(requestedKey,"course-materials/BIO101_notes.pdf");
+ assert.equal(result.contentType,"application/pdf");
+ assert.deepEqual([...result.bytes],[0x25,0x50,0x44,0x46,0x2d]);
 });
