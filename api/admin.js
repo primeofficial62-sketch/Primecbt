@@ -6005,23 +6005,41 @@ const actions = {
 
   async premium_admin_audit_list(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/premium_admin_audit?select=id,actor_email,actor_role,action,category,target_type,target_id,previous_state,new_state,created_at&order=created_at.desc&limit=250')).data || [];
-    return { audit: rows };
+    const rows = (await sb('/rest/v1/premium_subscription_audit?select=id,actor_email,actor_role,action,target_user_id,target_email,previous_state,new_state,created_at&order=created_at.desc&limit=250')).data || [];
+    return { audit: rows.map(function (row) { return Object.assign({}, row, { category:'subscription', target_type:'user', target_id:row.target_user_id || '' }); }) };
   },
 
   async premium_subscribers_list(req) {
     await requireAuth(req);
-    const [profileRows, paymentRows, auditRows] = await Promise.all([
-      sb('/rest/v1/profiles?select=id,full_name,plan,plan_code,plan_expires_at,student_id,department,institution&order=id.asc&limit=5000'),
+    const [paymentRows, auditRows] = await Promise.all([
       sb('/rest/v1/pro_payments?select=id,user_id,reference,plan_code,package_name,amount_kobo,status,paid_at,created_at,expires_at,receipt_no&order=created_at.desc&limit=1000'),
       sb('/rest/v1/premium_subscription_audit?select=id,actor_email,actor_role,action,target_user_id,previous_state,new_state,created_at&order=created_at.desc&limit=200')
     ]);
-    const profiles = profileRows.data || [];
     const payments = paymentRows.data || [];
     const paymentUserIds = new Set(payments.map(function (payment) { return payment.user_id; }).filter(Boolean));
-    const candidates = profiles.filter(function (p) {
-      return p.plan === 'pro' || !!p.plan_code || paymentUserIds.has(p.id);
-    });
+    const profiles = [];
+    for (let offset = 0; offset < 5000; offset += 500) {
+      const page = (await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,institution_id,created_at,metadata_json&order=auth_user_id.asc&limit=500&offset=' + offset)).data || [];
+      profiles.push.apply(profiles, page);
+      if (page.length < 500) break;
+    }
+    const subscriptions = [];
+    for (let offset = 0; offset < 5000; offset += 500) {
+      const page = (await sb('/rest/v1/subscriptions?select=auth_user_id,plan_code,ends_at,status,created_at&plan_code=in.(pro_1m,premium_3m)&order=created_at.desc&limit=500&offset=' + offset)).data || [];
+      subscriptions.push.apply(subscriptions, page);
+      if (page.length < 500) break;
+    }
+    const latestSubscription = new Map();
+    subscriptions.forEach(function (row) { if (row.auth_user_id && !latestSubscription.has(row.auth_user_id)) latestSubscription.set(row.auth_user_id,row); });
+    const candidates = profiles.map(function (profile) {
+      const subscription = latestSubscription.get(profile.auth_user_id);
+      return {
+        id:profile.auth_user_id, full_name:profile.display_name || '', plan:subscription ? 'pro' : 'basic',
+        plan_code:subscription ? subscription.plan_code : '', plan_expires_at:subscription ? subscription.ends_at : null,
+        student_id:profile.matriculation_number || '', department:profile.department_id || '',
+        institution:profile.institution_id || '', created_at:profile.created_at || null
+      };
+    }).filter(function (profile) { return profile.plan === 'pro' || paymentUserIds.has(profile.id); });
     const latestAuditByUser = {};
     (auditRows.data || []).forEach(function (entry) {
       if (entry.target_user_id && !latestAuditByUser[entry.target_user_id]) latestAuditByUser[entry.target_user_id] = entry;
@@ -6030,39 +6048,31 @@ const actions = {
     for (let page = 1; page <= 10; page++) {
       const usersResult = await sb('/auth/v1/admin/users?per_page=1000&page=' + page);
       const users = usersResult.data && usersResult.data.users || [];
-      users.forEach(function (u) { usersById[u.id] = u; });
+      users.forEach(function (user) { usersById[user.id] = user; });
       if (users.length < 1000) break;
     }
-    const subscribers = candidates.map(function (p) {
-      const user = usersById[p.id] || {};
+    const subscribers = candidates.map(function (profile) {
+      const user = usersById[profile.id] || {};
       const meta = user.user_metadata || {};
-      const expiry = p.plan_expires_at ? new Date(p.plan_expires_at).getTime() : 0;
-      const paidCode = p.plan_code || '';
-      const matchingPayments = payments.filter(function (payment) { return payment.user_id === p.id; });
+      const expiry = profile.plan_expires_at ? new Date(profile.plan_expires_at).getTime() : 0;
+      const matchingPayments = payments.filter(function (payment) { return payment.user_id === profile.id; });
       return {
-        user_id: p.id,
-        name: p.full_name || p.name || meta.full_name || meta.name || '',
-        email: p.email || user.email || '',
-        student_id: p.student_id || '',
-        department: p.department || '',
-        institution: p.institution || '',
-        plan: p.plan || 'basic',
-        plan_code: paidCode,
-        expires_at: p.plan_expires_at || null,
-        created_at: p.created_at || user.created_at || null,
-        status: p.plan === 'pro' && (!expiry || expiry > Date.now()) ? 'active'
-          : p.plan === 'pro' ? 'expired'
+        user_id: profile.id, name: profile.full_name || meta.full_name || meta.name || '',
+        email: user.email || '', student_id: profile.student_id || '',
+        department: profile.department || '', institution: profile.institution || '',
+        plan: profile.plan || 'basic', plan_code: profile.plan_code || '',
+        expires_at: profile.plan_expires_at || null, created_at: profile.created_at || user.created_at || null,
+        status: profile.plan === 'pro' && (!expiry || expiry > Date.now()) ? 'active'
+          : profile.plan === 'pro' ? 'expired'
           : matchingPayments[0] && ['pending','initiated'].includes(matchingPayments[0].status) ? 'pending'
-          : latestAuditByUser[p.id] && latestAuditByUser[p.id].action === 'revoke' ? 'cancelled'
+          : latestAuditByUser[profile.id] && latestAuditByUser[profile.id].action === 'revoke' ? 'cancelled'
           : matchingPayments[0] && ['refunded','abandoned','expired','failed'].includes(matchingPayments[0].status) ? 'cancelled'
           : 'inactive',
-        payment_count: matchingPayments.length,
-        latest_payment: matchingPayments[0] || null
+        payment_count: matchingPayments.length, latest_payment: matchingPayments[0] || null
       };
     });
     return { subscribers: subscribers, payments: payments, audit: auditRows.data || [] };
   },
-
   async premium_subscription_update(req, res, b) {
     const actor = await requireAuth(req);
     let userId = String(b.user_id || '').trim();
