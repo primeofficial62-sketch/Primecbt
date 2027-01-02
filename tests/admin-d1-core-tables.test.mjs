@@ -86,7 +86,7 @@ test("admin operational sections map to additive D1 tables while Paystack record
   for (const table of [
     "achievements","discussion_posts","discussion_replies","connect_live_classes","connect_campus_events","pro_waitlist",
     "community_categories","community_opportunity_sources","community_rejected_items",
-    "support_tickets","reviews","pro_packages","site_settings"
+    "support_tickets","reviews","pro_packages","site_settings","premium_admin_audit"
   ]) assert.ok(source.includes("  " + table + ": ["), table);
   assert.doesNotMatch(source, /^  pro_payments: \[/m);
 });
