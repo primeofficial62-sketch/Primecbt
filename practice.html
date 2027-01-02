@@ -200,36 +200,68 @@ async function fetchAcademicApi(path) {
 async function loadCourses() {
   courseScopeError = false;
   const activeLevelAtStart = selectedLevel();
+  const normalizeCatalogue = rows => rows.map(c => ({
+    ...c,
+    id: String(c.id),
+    ids: [String(c.id)],
+    title: String(c.title || 'Untitled course'),
+    code: String(c.code || ''),
+    description: String(c.description || ''),
+    count: Number(c.count || 0),
+    unavailable: c.unavailable === true,
+    availability_reason: String(c.availability_reason || '')
+  }));
+  let showedCachedCatalogue = false;
+
+  // Paint cached public catalogue counts before waiting for Auth/session refresh.
+  // This makes level counts available immediately on repeat visits while the
+  // live D1 catalogue is revalidated in the background below.
+  try {
+    const cache = window.PrimeLocalStore;
+    const cached = cache && typeof cache.get === 'function'
+      ? await cache.get('catalog', 'courses-d1-v1')
+      : null;
+    if (Array.isArray(cached) && cached.length) {
+      catalogueCourses = normalizeCatalogue(cached);
+      loaded = true;
+      showedCachedCatalogue = true;
+      if (!selectedLevelView && selectedId()) {
+        const linkedCourse = catalogueCourses.find(c => String(c.id) === String(selectedId()));
+        if (linkedCourse) selectedLevelView = courseLevel(linkedCourse);
+      }
+      applyLevelCourses(activeLevelAtStart || selectedLevelView);
+    }
+  } catch (cacheError) {
+    console.warn('Practice catalogue cache unavailable; loading live catalogue.', cacheError);
+  }
+
   try {
     await loadStudentCourseScope();
-    const payload = await getLocalCachedValue('catalog', 'courses-d1-v1', async () => {
-      const result = await fetchAcademicApi('/api/academic-courses');
-      if (!result || result.ok !== true || !Array.isArray(result.courses)) {
-        throw new Error('The academic database returned an invalid course catalogue.');
-      }
-      return result.courses;
-    }, 2 * 60 * 1000);
-    catalogueCourses = payload.map(c => ({
-      ...c,
-      id: String(c.id),
-      ids: [String(c.id)],
-      title: String(c.title || 'Untitled course'),
-      code: String(c.code || ''),
-      description: String(c.description || ''),
-      count: Number(c.count || 0),
-      unavailable: c.unavailable === true,
-      availability_reason: String(c.availability_reason || '')
-    }));
+    const result = await fetchAcademicApi('/api/academic-courses');
+    if (!result || result.ok !== true || !Array.isArray(result.courses)) {
+      throw new Error('The academic database returned an invalid course catalogue.');
+    }
+    catalogueCourses = normalizeCatalogue(result.courses);
+    const cache = window.PrimeLocalStore;
+    if (cache && typeof cache.set === 'function') {
+      cache.set('catalog', 'courses-d1-v1', result.courses, { ttlMs: 2 * 60 * 1000 }).catch(() => {});
+    }
     $('dot').classList.add('on');
   } catch (error) {
-    loaded = true;
-    courses = [];
-    catalogueCourses = [];
+    if (!showedCachedCatalogue) {
+      loaded = true;
+      courses = [];
+      catalogueCourses = [];
+      $('dot').classList.remove('on');
+      render();
+      showHomeError(error && error.message ? error.message : 'Could not load the D1 course catalogue.');
+      return;
+    }
+    // Keep the cached level/course counts visible if the live refresh is unavailable.
     $('dot').classList.remove('on');
-    render();
-    showHomeError(error && error.message ? error.message : 'Could not load the D1 course catalogue.');
-    return;
+    console.warn('Using cached practice course catalogue:', error);
   }
+
   if (!selectedLevelView && selectedId()) {
     const linkedCourse = catalogueCourses.find(c => String(c.id) === String(selectedId()));
     if (linkedCourse) selectedLevelView = courseLevel(linkedCourse);
