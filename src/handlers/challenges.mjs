@@ -92,6 +92,31 @@ async function dbRequest(env, serviceKey, path, init = {}) {
   if (!result) throw new HttpError(503, "The requested D1 table is not configured: " + table);
   return result.data || [];
 }
+async function authenticate(request, url, publicKey) {
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!token) throw new HttpError(401, "Please sign in to view Quiz Challenges.");
+  const response = await fetch(url + "/auth/v1/user", {
+    headers: { apikey: publicKey, Authorization: "Bearer " + token },
+    signal: AbortSignal.timeout(10000)
+  });
+  const user = await response.json().catch(() => null);
+  if (!response.ok || !user?.id) throw new HttpError(401, "Your session could not be verified. Please sign in again.");
+  return user;
+}
+function inFilter(ids) { return "(" + ids.map((id) => encodeURIComponent(id)).join(",") + ")"; }
+function shuffle(values) {
+  const out = values.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const bytes = new Uint32Array(1);
+    crypto.getRandomValues(bytes);
+    const j = bytes[0] % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+function challengeDeadline(challenge) {
+  return Date.parse(challenge.starts_at) + Number(challenge.duration_minutes) * 60000;
+}
 async function challengeVisibilityAllows(url, key, user) {
   const rows = await dbRequest(url, key, "/rest/v1/admin_settings?select=key,value&key=in.(quiz_challenge_visibility_mode,quiz_challenge_test_emails)");
   const settings = Object.fromEntries((rows || []).map((row) => [row.key, row.value]));
