@@ -5736,7 +5736,7 @@ const actions = {
       sb('/rest/v1/referrals?select=id,referral_code_id,referrer_auth_user_id,referred_auth_user_id,status,registered_at,converted_at,created_at&order=created_at.desc&limit=5000'),
       sb('/rest/v1/referral_codes?select=id,owner_auth_user_id,code,created_at&limit=5000'),
       sb('/rest/v1/referral_clicks?select=referral_code_id,click_count&limit=20000'),
-      sb('/rest/v1/referral_rewards?select=id,referral_id,status,reward_type,reward_value,reward_points,approved_at,delivered_at,metadata_json&limit=5000'),
+      sb('/rest/v1/referral_rewards?select=id,referral_id,status,reward_points,approved_at,delivered_at,metadata_json&limit=5000'),
       sb('/rest/v1/admin_settings?select=key,value&key=in.(referral_reward_config,daily_checkin_config)')
     ]);
     const rows=referralResult.data||[],codes=codeResult.data||[],clicks=clickResult.data||[],rewards=rewardResult.data||[];
@@ -5784,8 +5784,8 @@ const actions = {
           referrer_user_id:row.referrer_auth_user_id,referred_user_id:row.referred_auth_user_id,
           referral_code:code.code||'',verified_at:row.status==='converted'?row.converted_at:null,
           converted_at:row.converted_at,first_payment_id:meta.first_payment_id||null,
-          reward_status:reward.status||'not_eligible',reward_type:reward.reward_type||null,
-          reward_value:reward.reward_value||reward.reward_points||0,reward_notes:meta.notes||'',
+          reward_status:reward.status||'not_eligible',reward_type:meta.reward_type||((settings.referral_reward_config||{}).type)||'points',
+          reward_value:meta.reward_value||reward.reward_points||0,reward_notes:meta.notes||'',
           reward_approved_at:reward.approved_at||null,reward_delivered_at:reward.delivered_at||null,
           referrer_name:ref.display_name||'Student',referrer_student_id:ref.matriculation_number||'',
           referrer_email:emailMap.get(row.referrer_auth_user_id)||'',
