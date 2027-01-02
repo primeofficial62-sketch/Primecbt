@@ -17,7 +17,7 @@ import { handleLearningIntelligence } from "./handlers/learning-intelligence.mjs
 import { handleAIIntelligence } from "./handlers/ai-intelligence.mjs";
 import { handleAIAttachments } from "./handlers/ai-attachments.mjs";
 import { handleR2UserFiles } from "./handlers/r2-user-files.mjs";
-import { handleConnect } from "./handlers/connect.mjs";
+import { handleConnect, getPublicConnectInvitePreview } from "./handlers/connect.mjs";
 import { handleChallenges, processEndedChallenges } from "./handlers/challenges.mjs";
 import { handleReferrals } from "./handlers/referrals.mjs";
 import { handleStudentProfile } from "./handlers/student-profile.mjs";
@@ -268,24 +268,15 @@ export default {
   async fetch(request, env, ctx) {
     const incomingUrl = new URL(request.url);
 
-    // Public invite preview: expose only group name, description and cover image for valid invite tokens.
-    const inviteMatch = incomingUrl.pathname.match(/^\/community-invite\/([0-9a-f-]{36})\/?$/i);
+    // Public invite previews use the D1 Connect invite registry; Supabase remains Auth-only.
+    const inviteMatch = incomingUrl.pathname.match(/^\\/community-invite\\/([0-9a-f]{64})\\/?$/i);
     if (inviteMatch) {
       const token = inviteMatch[1];
-      const supabaseUrl = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
-      if (supabaseUrl !== "https://ndwoatgzmrsvedvgbrpe.supabase.co") {
-        return new Response("This group invitation is unavailable.", { status: 404, headers: { "cache-control": "no-store" } });
+      if (!env.DB || typeof env.DB.prepare !== "function") {
+        return new Response("Group invitation preview is temporarily unavailable.", { status: 503, headers: { "cache-control": "no-store", "retry-after": "5" } });
       }
-      const publishableKey = env.SUPABASE_AUTH_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
       try {
-        const lookup = await fetch(supabaseUrl + "/rest/v1/rpc/connect_public_invite_preview", {
-          method: "POST",
-          headers: { apikey: publishableKey, "content-type": "application/json" },
-          body: JSON.stringify({ p_token: token }),
-          signal: AbortSignal.timeout(6500)
-        });
-        if (!lookup.ok) return new Response("This group invitation is unavailable.", { status: 404, headers: { "cache-control": "no-store" } });
-        const group = await lookup.json();
+        const group = await getPublicConnectInvitePreview(env.DB, token);
         if (!group || !group.name) return new Response("This group invitation is invalid or has expired.", { status: 404, headers: { "cache-control": "no-store" } });
         const pageUrl = new URL("/community.html?tab=connect&invite=" + token, request.url);
         const page = await env.ASSETS.fetch(new Request(pageUrl, request));
@@ -293,7 +284,7 @@ export default {
         const escapeMeta = (value) => String(value || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const title = escapeMeta(group.name + " | PRIME CBT Community");
         const description = escapeMeta(group.description || "Join this student community on PRIME CBT.");
-        const imageUrl = /^https?:\/\//i.test(String(group.image || "")) ? String(group.image) : "";
+        const imageUrl = /^https?:\\/\\//i.test(String(group.image || "")) ? String(group.image) : "";
         const imageTag = imageUrl ? '<meta property="og:image" content="' + escapeMeta(imageUrl) + '">' : "";
         const metadata = '<meta property="og:type" content="website"><meta property="og:title" content="' + title + '"><meta property="og:description" content="' + description + '"><meta property="og:url" content="' + escapeMeta(incomingUrl.href) + '">' + imageTag + '<meta name="twitter:card" content="' + (imageUrl ? "summary_large_image" : "summary") + '"><meta name="twitter:title" content="' + title + '"><meta name="twitter:description" content="' + description + '">';
         return new HTMLRewriter()
