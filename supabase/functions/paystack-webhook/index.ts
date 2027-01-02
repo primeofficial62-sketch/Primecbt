@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendProPaymentReceipt } from "../_shared/pro-payment-receipt.ts";
 const enc=new TextEncoder();
 function safeEq(a:string,b:string){if(a.length!==128||b.length!==128)return false;let d=0;for(let i=0;i<128;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;}
-async function hmac(secret:string,bytes:Uint8Array){const k=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);return [...new Uint8Array(await crypto.subtle.sign("HMAC",k,bytes))].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function hmac(secret:string,bytes:Uint8Array){const k=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);return [...new Uint8Array(await crypto.subtle.sign("HMAC",k,new Uint8Array(bytes).buffer as ArrayBuffer))].map(x=>x.toString(16).padStart(2,"0")).join("");}
 Deno.serve(async(req)=>{
  const admin=createClient(Deno.env.get("SUPABASE_URL")||"",Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"");
  const {data:mr}=await admin.from("admin_settings").select("value").eq("key","pro_mode").maybeSingle();
