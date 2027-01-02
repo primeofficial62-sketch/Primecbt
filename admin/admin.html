@@ -4386,9 +4386,11 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       row: function (r) { var c = (lookups.colleges || []).filter(function (x) { return x[0] === r.college_id; })[0]; return { title: r.name, tag: r.is_active === false ? 'Hidden' : 'Visible', tagClass: r.is_active === false ? 'amber' : 'green', sub: c ? 'Under ' + c[1] : 'No college linked' }; }
     },
     {
-      id: 'levels', label: 'Levels', group: 'Sign-up lists', icon: 'stairs', kind: 'list', table: 'levels', noun: 'level', search: false, empty: 'No levels yet.',
-      fields: [{ key: 'name', label: 'Level name', type: 'text', required: true, ph: 'e.g. 100 Level' }, { key: 'sort_order', label: 'Order', type: 'number', def: 0 }],
-      row: function (r) { return { title: r.name, sub: 'Order ' + r.sort_order }; }
+      id: 'levels', label: 'Academic Levels', group: 'Sign-up lists', icon: 'stairs', kind: 'list', table: 'academic_levels', noun: 'academic level', search: false, empty: 'No academic levels yet.',
+      filter: { key: 'institution_id', label: 'All institutions', lookup: 'institutions', lookupLabel: 'name' },
+      prepare: function () { return lookup('institutions', 'name'); },
+      fields: [{ key: 'institution_id', label: 'Institution', type: 'select', lookup: 'institutions', lookupLabel: 'name', required: true }, { key: 'name', label: 'Level name', type: 'text', required: true, ph: 'e.g. 100 Level' }, { key: 'sort_order', label: 'Order', type: 'number', def: 0 }],
+      row: function (r) { var x = (lookups.institutions || []).filter(function (v) { return v[0] === r.institution_id; })[0]; return { title: r.name, sub: (x ? x[1] + ' · ' : '') + 'Order ' + r.sort_order }; }
     },
     { id: 'primecommand', label: 'PRIME COMMAND', group: 'Intelligence', kind: 'primecommand', icon: 'star' },
     { id: 'security', label: 'Settings', group: 'Security', kind: 'security', icon: 'shield' }
