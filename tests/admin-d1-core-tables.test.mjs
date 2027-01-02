@@ -94,8 +94,7 @@ test("admin operational sections map to additive D1 tables while Paystack record
 
 test("admin Supabase access is restricted to Auth and Paystack ledger tables", async () => {
   const source = await readFile(new URL("../api/admin.js", import.meta.url), "utf8");
-  assert.match(source, /const authPath = String\(path \|\| ''\)\.startsWith\('\/auth\/v1\/'\)/);
-  assert.match(source, /const paymentPath = \/\^\\\/rest\\\/v1\\\//);
-  assert.match(source, /pro_payments\|payment_refunds\|payment_webhook_events/);
-  assert.match(source, /if \(!authPath && !paymentPath\)/);
+  assert.ok(source.includes("const authPath = String(path || '').startsWith('/auth/v1/')"));
+  assert.ok(source.includes("const paymentPath = /^\\/rest\\/v1\\/(pro_payments|payment_refunds|payment_webhook_events)(?:\\?|$)/"));
+  assert.ok(source.includes("if (!authPath && !paymentPath)"));
 });
