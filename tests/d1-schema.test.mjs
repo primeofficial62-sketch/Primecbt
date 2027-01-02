@@ -9,6 +9,7 @@ const aiUsageMigration = await readFile(new URL('../migrations/0016_ai_usage_res
 const pdfCacheMigration = await readFile(new URL('../migrations/0017_pdf_page_explanations_cache.sql', import.meta.url), 'utf8');
 const connectMigration = await readFile(new URL('../migrations/0027_prime_connect_d1_core.sql', import.meta.url), 'utf8');
 const connectSafetyMigration = await readFile(new URL('../migrations/0028_prime_connect_safety_and_collaboration.sql', import.meta.url), 'utf8');
+const operationalCutoverMigration = await readFile(new URL('../migrations/0032_operational_cutover_tables.sql', import.meta.url), 'utf8');
 const tursoOwnership = await readFile(new URL('../turso/README.md', import.meta.url), 'utf8');
 
 test('D1 migration creates the agreed application data domains', () => {
@@ -81,4 +82,23 @@ test('PRIME Connect operational records are owned by D1, with membership and mes
   for (const table of ['connect_user_blocks','connect_message_hidden','connect_message_reactions','connect_group_message_pins','connect_group_polls','connect_group_poll_votes','connect_group_mutes','connect_presence_settings']) {
     assert.ok(connectSafetyMigration.includes('CREATE TABLE IF NOT EXISTS ' + table + ' ('), 'missing Connect safety table: ' + table);
   }
+});
+
+test('additive operational cutover migration creates missing D1 feature tables and indexes', () => {
+  for (const table of [
+    'ai_conversations','ai_messages','ai_message_attachments','ai_agent_tasks','ai_knowledge_chunks',
+    'quiz_challenges','quiz_challenge_questions','quiz_challenge_participants','quiz_challenge_attempts',
+    'quiz_challenge_announcements','quiz_challenge_notification_deliveries',
+    'prime_student_year_awards','prime_student_award_visibility','prime_year_review_editions',
+    'prime_year_review_snapshots','prime_year_review_admin_audit',
+    'user_primary_roles','staff_role_applications','staff_course_assignments','email_prefs',
+    'material_reading_progress','lesson_reading_progress','connect_campus_posts','community_news_sync_runs'
+  ]) assert.ok(operationalCutoverMigration.includes('CREATE TABLE IF NOT EXISTS ' + table + ' ('), 'missing additive table: ' + table);
+  for (const index of [
+    'ai_conversations_user_updated_idx','ai_messages_conversation_created_idx','ai_knowledge_chunks_owner_source_idx',
+    'quiz_challenges_status_start_idx','quiz_challenge_attempts_leaderboard_idx',
+    'prime_year_review_snapshots_user_year_idx','staff_role_applications_pending_idx',
+    'email_prefs_optout_idx','material_reading_progress_user_updated_idx','connect_campus_posts_feed_idx'
+  ]) assert.ok(operationalCutoverMigration.includes('CREATE INDEX IF NOT EXISTS ' + index), 'missing index: ' + index);
+  assert.doesNotMatch(operationalCutoverMigration, /DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE|INSERT INTO|UPDATE /i);
 });
