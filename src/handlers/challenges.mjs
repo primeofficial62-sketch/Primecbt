@@ -11,51 +11,82 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const nowIso = () => new Date().toISOString();
 const cutoff = (seconds) => new Date(Date.now() - seconds * 1000).toISOString();
 
-async function dbRequest(url, serviceKey, path, init = {}) {
-  const response = await fetch(url + path, {
-    method: init.method || "GET",
-    headers: {
-      apikey: serviceKey,
-      Authorization: "Bearer " + serviceKey,
-      "Content-Type": "application/json",
-      ...(init.headers || {})
-    },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    signal: AbortSignal.timeout(12000)
-  });
-  const raw = await response.text();
-  let data = null;
-  try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
-  if (!response.ok) {
-    console.error("Quiz challenge database request failed:", response.status, String(raw).slice(0, 300));
-    throw new HttpError(response.status === 404 ? 404 : 502, "Quiz Challenges are temporarily unavailable. Please try again.");
+async function tursoQuestionRows(env, path) {
+  const params = new URL(path, "https://turso.internal").searchParams;
+  const idsRaw = params.get("id") || "";
+  const idsMatch = idsRaw.match(/^in\\.\\((.*)\\)$/);
+  const ids = idsMatch ? idsMatch[1].split(",").map((value) => decodeURIComponent(value.trim())).filter(Boolean) : [];
+  const courseFilter = params.get("course_id") || "";
+  const difficultyFilter = params.get("difficulty") || "";
+  const where = [];
+  const args = [];
+  if (ids.length) {
+    where.push("q.id IN (" + ids.map(() => "?").join(",") + ")");
+    args.push(...ids);
   }
-  return data;
-}
-async function authenticate(request, url, publicKey) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!token) throw new HttpError(401, "Please sign in to view Quiz Challenges.");
-  const response = await fetch(url + "/auth/v1/user", {
-    headers: { apikey: publicKey, Authorization: "Bearer " + token },
-    signal: AbortSignal.timeout(10000)
-  });
-  const user = await response.json().catch(() => null);
-  if (!response.ok || !user?.id) throw new HttpError(401, "Your session could not be verified. Please sign in again.");
-  return user;
-}
-function inFilter(ids) { return "(" + ids.map((id) => encodeURIComponent(id)).join(",") + ")"; }
-function shuffle(values) {
-  const out = values.slice();
-  for (let i = out.length - 1; i > 0; i--) {
-    const bytes = new Uint32Array(1);
-    crypto.getRandomValues(bytes);
-    const j = bytes[0] % (i + 1);
-    [out[i], out[j]] = [out[j], out[i]];
+  if (courseFilter.startsWith("eq.")) { where.push("q.course_id=?"); args.push(courseFilter.slice(3)); }
+  if (difficultyFilter.startsWith("eq.")) { where.push("LOWER(q.difficulty)=LOWER(?)"); args.push(difficultyFilter.slice(3)); }
+  const limit = Math.max(1, Math.min(5000, Number(params.get("limit") || 5000)));
+  const workerEnv = env || {};
+  const url = workerEnv.TURSO_DATABASE_URL || workerEnv.TURSO_URL;
+  const authToken = workerEnv.TURSO_AUTH_TOKEN;
+  if (!url || !authToken) throw new HttpError(503, "Turso academic question bank is unavailable.");
+  const { createClient } = await import("@libsql/client/web");
+  const client = createClient({ url, authToken });
+  try {
+    const result = await client.execute({
+      sql: "SELECT q.id,q.course_id,q.question_text,q.correct_answer,q.explanation,q.difficulty,q.status,q.metadata_json,s.source_reference,s.source_url,o.option_key,o.option_text,o.sort_order FROM questions q LEFT JOIN question_options o ON o.question_id=q.id LEFT JOIN question_sources s ON s.id=q.source_id" +
+        (where.length ? " WHERE " + where.join(" AND ") : "") +
+        " ORDER BY q.id,o.sort_order LIMIT ?",
+      args: [...args, limit * 4]
+    });
+    const grouped = new Map();
+    for (const row of result.rows || []) {
+      const id = String(row.id);
+      let item = grouped.get(id);
+      if (!item) {
+        let metadata = {};
+        try { metadata = JSON.parse(String(row.metadata_json || "{}")); } catch (_) {}
+        item = {
+          id,
+          course_id: row.course_id,
+          question: row.question_text || "",
+          options: [],
+          correct_index: -1,
+          explanation: row.explanation || "",
+          difficulty: row.difficulty || "",
+          status: row.status || "",
+          image_url: metadata.image_url || metadata.image || null,
+          svg: metadata.svg || null,
+          source_quote: metadata.source_quote || row.source_reference || row.source_url || ""
+        };
+        grouped.set(id, item);
+      }
+      if (row.option_key != null && row.option_text != null) {
+        item.options.push({ key:String(row.option_key), text:String(row.option_text), order:Number(row.sort_order || 0) });
+      }
+    }
+    return Array.from(grouped.values()).map((item) => {
+      item.options.sort((a,b) => a.order - b.order);
+      const answer = item.options.findIndex((option) => option.key === String(item.correct_answer || "").trim() || option.text === String(item.correct_answer || "").trim());
+      item.correct_index = answer;
+      item.options = item.options.map((option) => option.text);
+      return item;
+    });
+  } finally {
+    try { await client.close(); } catch (_) {}
   }
-  return out;
 }
-function challengeDeadline(challenge) {
-  return Date.parse(challenge.starts_at) + Number(challenge.duration_minutes) * 60000;
+
+async function dbRequest(env, serviceKey, path, init = {}) {
+  const workerEnv = env && typeof env === "object" ? env : {};
+  if (!workerEnv.DB) throw new HttpError(503, "Cloudflare D1 is unavailable.");
+  const url = new URL(path, "https://d1.internal");
+  const table = url.pathname.split("/").filter(Boolean).pop();
+  if (table === "questions") return tursoQuestionRows(workerEnv, url.pathname + url.search);
+  const result = await adminD1(url.pathname + url.search, init, workerEnv.DB);
+  if (!result) throw new HttpError(503, "The requested D1 table is not configured: " + table);
+  return result.data || [];
 }
 async function challengeVisibilityAllows(url, key, user) {
   const rows = await dbRequest(url, key, "/rest/v1/admin_settings?select=key,value&key=in.(quiz_challenge_visibility_mode,quiz_challenge_test_emails)");
