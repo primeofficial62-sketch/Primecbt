@@ -48,10 +48,12 @@ async function structure(env){
   };
 }
 async function coursesForDepartment(env,department){
-  const value=String(department||"").trim();
-  if(!value)return [];
-  const rows=await d1Rows("/rest/v1/department_courses?select=id,course_code,course_title,level,semester,department_id,department_key,institution_key&department_key=eq."+encodeURIComponent(value)+"&order=course_code.asc&limit=500",env);
-  return rows.map(x=>({id:x.id,course_code:x.course_code,course_title:x.course_title,level:x.level,semester:x.semester}));
+  const value=String(department||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");
+  const keys=value==="forestryandwildlifemanagement"?[value,"wem"]:value?[value]:[];
+  let path="/rest/v1/department_courses?select=id,course_code,course_title,level,semester,department_key,institution_key&institution_key=in.(funaab,federaluniversityofagricultureabeokuta,federaluniversityofagricultureabeokutafunaab)&order=course_code.asc&limit=3000";
+  if(keys.length)path+="&department_key=in.("+keys.map(encodeURIComponent).join(",")+")";
+  const rows=await d1Rows(path,env);
+  return rows.map(x=>({id:x.id,course_code:x.course_code,course_title:x.course_title,level:x.level,semester:x.semester,department_key:x.department_key,institution_key:x.institution_key}));
 }
 async function readProfile(db,userId){
   return db.prepare("SELECT auth_user_id,institution_id,faculty_id,department_id,programme_id,academic_level_id,matriculation_number,display_name,phone_number,avatar_url,metadata_json,profile_status FROM student_profiles WHERE auth_user_id=? LIMIT 1").bind(userId).first();
@@ -99,11 +101,20 @@ export async function handleStaffRoles(request,env){
     if(action==="status")return json(state);
     if(!state.can_access)throw new HttpError(403,"The staff portal is not available to this account yet.");
     if(action==="structure")return json(await structure(env));
-    if(action==="courses")return json({courses:await coursesForDepartment(env,url.searchParams.get("department"))});
+    if(action==="courses"||action==="catalogue")return json({courses:await coursesForDepartment(env,action==="catalogue"?"":url.searchParams.get("department"))});
     if(action==="profile"){
-      const profile=await readProfile(env.DB,user.id);
+      const profile=await env.DB.prepare(`
+        SELECT sp.*,i.name AS institution_name,f.name AS faculty_name,d.name AS department_name,al.name AS academic_level_name
+        FROM student_profiles sp
+        LEFT JOIN institutions i ON i.id=sp.institution_id
+        LEFT JOIN faculties f ON f.id=sp.faculty_id
+        LEFT JOIN departments d ON d.id=sp.department_id
+        LEFT JOIN academic_levels al ON al.id=sp.academic_level_id
+        WHERE sp.auth_user_id=? LIMIT 1
+      `).bind(user.id).first();
       if(!profile)throw new HttpError(404,"Student profile not found.");
-      return json({profile,role:state.primary_role,application:state.application});
+      const metadata=parseJson(profile.metadata_json,{});
+      return json({profile:{...profile,staff_id:metadata.staff_id||null,whatsapp:metadata.whatsapp||null},role:state.primary_role,application:state.application});
     }
     if(action==="assignments"){
       const rows=await dbRows(env.DB,"SELECT sca.role,sca.department_course_id,dc.course_code,dc.course_title,dc.level,dc.semester,dc.institution_key,dc.department_key FROM staff_course_assignments sca LEFT JOIN department_courses dc ON dc.id=sca.department_course_id WHERE sca.user_id=? ORDER BY sca.created_at",user.id);
