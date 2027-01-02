@@ -164,8 +164,8 @@ test("AI Tutor carries selected course identity into semantic retrieval and lear
   assert.match(chat, /payload\.course_id = activeCourseContext\.course_id/);
   assert.match(chat, /payload\.course_code = activeCourseContext\.course_code/);
   assert.match(chat, /course_code: learnerCourseCode/);
-  assert.match(retrieval, /metadata\\.course_code/);
-  assert.match(retrieval, /options\\.course_code/);
+  assert.match(retrieval, /metadata\.course_code/);
+  assert.match(retrieval, /options\.course_code/);
   assert.match(retrieval, /FROM ai_knowledge_chunks WHERE owner_id/);  assert.ok(assistant.includes('qb.course_id=?'));
   assert.ok(assistant.includes('excerpts(last.content, courseId)'));
   assert.match(assistant, /ACTIVE COURSE SCOPE/);
