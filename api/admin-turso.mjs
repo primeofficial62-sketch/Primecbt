@@ -145,7 +145,7 @@ async function writeCourse(db, method, params, body) {
   fail(405, 'Unsupported course operation.');
 }
 async function writeQuestion(db, method, params, body) {
-  const id = String(params.get('id') || '').replace(/^eq\\./, '') || String(body.id || '');
+  const id = String(params.get('id') || '').replace(/^eq\./, '') || String(body.id || '');
   if (method === 'DELETE') {
     if (!id) fail(400, 'A question ID is required.');
     await db.execute({ sql:'DELETE FROM questions WHERE id=?', args:[id] });
