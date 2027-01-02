@@ -16,7 +16,7 @@ test("study tools rejects unauthenticated requests without touching application 
 });
 
 test("study tools refuses any Auth URL other than the current Supabase project",async()=>{
- const response=await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer test-token"},body:JSON.stringify({action:"summary"})}),{...authEnv,SUPABASE_AUTH_URL:"https://ibuqvaqlkpcqqreybiec.supabase.co"});
+ const response=await handleStudyTools(new Request("https://prime-cbt.name.ng/api/study-tools",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer test-token"},body:JSON.stringify({action:"summary"})}),{...authEnv,SUPABASE_AUTH_URL:"https://retired.example.invalid"});
  assert.equal(response.status,503);assert.match((await response.json()).error,/current PRIME CBT Auth service/);
 });
 
