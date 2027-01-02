@@ -91,7 +91,7 @@ async function buildSnapshots(db, year, message) {
     item.lessons.forEach(row=>activity.add(dateKey(row.updated_at)));
     item.revisions.forEach(row=>activity.add(dateKey(row.last_reviewed_at)));
     item.revisionEvents.forEach(row=>activity.add(dateKey(row.created_at)));
-    const activeDays = [...activity].filter(Boolean);
+    const activeDays = [...activity].filter(day => Boolean(day) && day >= bounds.startDate && day < bounds.endDate);
     const courses = new Map();
     item.attempts.forEach(row=>{
       const code=String(row.course_code||"").trim();
@@ -110,7 +110,7 @@ async function buildSnapshots(db, year, message) {
       questions_answered:item.attempts.reduce((sum,row)=>sum+Number(row.question_count||0),0),
       strongest_courses:strongest,weak_topics:[],active_study_days:activeDays.length,longest_study_streak:longestStreak(activeDays),
       pdfs_opened:new Set(item.readings.filter(row=>row.last_opened_at).map(row=>String(row.material_id))).size,
-      pdf_pages_read:Math.round(pages),pdfs_completed:item.readings.filter(row=>row.completed_at).length,
+      pdf_pages_read:Math.round(pages),pdfs_completed:item.readings.filter(row=>row.completed_at && row.completed_at>=bounds.start && row.completed_at<bounds.end).length,
       lessons_completed:item.lessons.length,checkin_days:item.checkins.length,
       revision_tasks_completed:item.revisions.length+item.revisionEvents.length,
       first_half_average:firstAverage,second_half_average:secondAverage,
@@ -123,13 +123,14 @@ async function buildSnapshots(db, year, message) {
   const edition=await first(db,"SELECT status FROM prime_year_review_editions WHERE review_year=?",[year]);
   if(edition?.status==="published")throw new Error("Published Year in Review editions are immutable.");
   await run(db,
-    "INSERT INTO prime_year_review_editions(review_year,status,admin_message,updated_at) VALUES(?,'ready',?,?) ON CONFLICT(review_year) DO UPDATE SET status='ready',admin_message=excluded.admin_message,published_by=NULL,published_at=NULL,updated_at=excluded.updated_at",
+    "INSERT INTO prime_year_review_editions(review_year,status,admin_message,updated_at) VALUES(?,'draft',?,?) ON CONFLICT(review_year) DO UPDATE SET status='draft',admin_message=excluded.admin_message,published_by=NULL,published_at=NULL,updated_at=excluded.updated_at",
     [year,String(message||"").slice(0,500),new Date().toISOString()]
   );
   await run(db,"DELETE FROM prime_year_review_snapshots WHERE review_year=?",[year]);
   const statements=snapshots.map(row=>db.prepare("INSERT INTO prime_year_review_snapshots(id,review_year,user_id,payload_json,created_at) VALUES(?,?,?,?,?)").bind(row.id,row.review_year,row.user_id,row.payload_json,row.created_at));
-  if(statements.length&&typeof db.batch==="function")await db.batch(statements);
+  if(statements.length&&typeof db.batch==="function")for(let offset=0;offset<statements.length;offset+=100)await db.batch(statements.slice(offset,offset+100));
   else for(const statement of statements)await statement.run();
+  await run(db,"UPDATE prime_year_review_editions SET status='ready',updated_at=? WHERE review_year=? AND status='draft'",[new Date().toISOString(),year]);
   return {students:snapshots.length};
 }
 async function buildAward(db,year) {
