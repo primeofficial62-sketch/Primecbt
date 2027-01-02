@@ -8929,7 +8929,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
           } else if (b.action === 'premium_subscription_update') {
             let id = String(b.user_id || '');
             if (!id && b.operation === 'assign_by_email') { const u = await findAuthUserByEmail(String(b.email || '').trim().toLowerCase()); id = u && u.id || ''; }
-            premiumAuditBefore = id ? (((await sb('/rest/v1/profiles?select=id,plan,plan_code,plan_expires_at&id=eq.' + enc(id) + '&limit=1')).data || [])[0] || null) : null;
+            premiumAuditBefore = id ? (((await sb('/rest/v1/subscriptions?select=id,auth_user_id,plan_code,status,ends_at,metadata_json&auth_user_id=eq.' + enc(id) + '&plan_code=in.(pro,elite)&order=created_at.desc&limit=1')).data || [])[0] || null) : null;
             premiumAuditMeta = {category:'subscription',target_type:'student_profile',target_id:id,action:'subscription_' + String(b.operation || 'updated')};
           } else {
             let id = String(b.user_id || '');
@@ -8953,7 +8953,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
             premiumAuditMeta.target_id = id || premiumAuditMeta.target_id;
           } else if (premiumAuditMeta.category === 'subscription') {
             const id = String(out && out.user_id || premiumAuditMeta.target_id || '');
-            if (id) after = (((await sb('/rest/v1/profiles?select=id,plan,plan_code,plan_expires_at&id=eq.' + enc(id) + '&limit=1')).data || [])[0] || null);
+            if (id) after = (((await sb('/rest/v1/subscriptions?select=id,auth_user_id,plan_code,status,ends_at,metadata_json&auth_user_id=eq.' + enc(id) + '&plan_code=in.(pro,elite)&order=created_at.desc&limit=1')).data || [])[0] || null);
             premiumAuditMeta.target_id = id;
           } else {
             const id = String(out && out.user_id || premiumAuditMeta.target_id || '');
@@ -8962,6 +8962,7 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
           }
           const actor = req.adminActor || {};
           await sb('/rest/v1/premium_admin_audit', {method:'POST', body:{
+            id:crypto.randomUUID(),
             actor_email:String(actor.email || actor.name || '').slice(0,254),
             actor_role:String(actor.role || 'admin').slice(0,40),
             action:premiumAuditMeta.action,
