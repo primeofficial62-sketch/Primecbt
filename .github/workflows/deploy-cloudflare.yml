@@ -1,4 +1,5 @@
 name: Deploy PRIME CBT Worker
+# Safe retry trigger: deployment audits are read-only; no database migrations or record changes.
 
 on:
   push:
