@@ -60,3 +60,14 @@ test("PDF headings can populate a local topic list without writing to retired da
   assert.match(learn,/localStorage\.setItem\(topicCacheKey\(targetCourse\)/);
   assert.doesNotMatch(learn,/db\.from\(|db\.rpc\(/);
 });
+
+
+test("Materials page strictly isolates level, course and PDF screens", async () => {
+  const learn=await readFile(new URL("learn.js",root),"utf8");
+  const page=await readFile(new URL("materials.html",root),"utf8");
+  const css=await readFile(new URL("assets/phase4-materials-inline-1.css",root),"utf8");
+  assert.match(learn,/section\.hidden=!active;section\.style\.display=active\?'block':'none'/);
+  assert.match(page,/id="learnPdfMaterials" class="learn-pdf-materials" hidden/);
+  assert.match(learn,/box\.hidden=!selectedCourse/);
+  assert.match(css,/\.section\[hidden\].*display: none !important/);
+});
