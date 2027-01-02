@@ -5707,7 +5707,7 @@ const actions = {
     const days = Number(b.days);
     if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new HttpError(400, 'Enter a valid student User ID.');
     if (!Number.isInteger(days) || days < 1 || days > 3650) throw new HttpError(400, 'Enter an extension between 1 and 3650 days.');
-    const rows = (await sb('/rest/v1/subscriptions?select=id,plan_code,ends_at,status,created_at&auth_user_id=eq.' + enc(userId) + '&plan_code=in.(pro,elite)&order=created_at.desc&limit=10')).data || [];
+    const rows = (await sb('/rest/v1/subscriptions?select=id,plan_code,ends_at,status,created_at,metadata_json&auth_user_id=eq.' + enc(userId) + '&plan_code=in.(pro,elite)&order=created_at.desc&limit=10')).data || [];
     const subscription = rows[0];
     if (!subscription || !['pro','elite'].includes(subscription.plan_code)) throw new HttpError(404, 'No Pro or Elite subscription was found for that User ID.');
     const base = subscription.ends_at && new Date(subscription.ends_at).getTime() > Date.now() ? new Date(subscription.ends_at) : new Date();
