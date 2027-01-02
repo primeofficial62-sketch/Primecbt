@@ -16,6 +16,15 @@ on:
         required: true
         type: number
         default: 139
+  push:
+    branches:
+      - phase2/turso-academic-content-completion
+    paths:
+      - "api/academic-topic-extraction.js"
+      - "scripts/extract-r2-draft-topics.mjs"
+      - ".github/workflows/phase2-r2-topic-extraction.yml"
+      - "package.json"
+      - "package-lock.json"
   pull_request:
     branches:
       - main
