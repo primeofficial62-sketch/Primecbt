@@ -13,7 +13,7 @@ Deno.serve(async(req)=>{
  if(typeof reference!=="string"||!/^PCBT_[A-Za-z0-9]{10,40}$/.test(reference))return json({error:"bad_reference"},400);
  const {data:pay,error}=await admin.from("pro_payments").select("*").eq("reference",reference).eq("user_id",user.id).maybeSingle();
  if(error||!pay)return json({error:"not_found"},404);
- const mode=pay.raw?.gateway_environment==="test"?"test":"live";
+ const mode = pay.raw?.gateway_environment === "test" ? "test" : "live";
  const psk=mode==="test"?Deno.env.get("PAYSTACK_TEST_SECRET_KEY"):Deno.env.get("PAYSTACK_SECRET_KEY");
  if(!psk||(mode==="test"&&!psk.startsWith("sk_test_"))||(mode==="live"&&!psk.startsWith("sk_live_")))return json({error:"payments_not_configured_for_payment"},503);
  const view=(p:any,x:any={})=>({status:p.status,reference:p.reference,receipt_no:p.receipt_no||null,package_name:p.package_name,amount_kobo:p.amount_kobo,charged_amount_kobo:p.charged_amount_kobo||p.amount_kobo,currency:p.currency,channel:p.channel,paid_at:p.paid_at,gateway_environment:p.raw?.gateway_environment||mode,expires_at:p.expires_at,months:p.months,plan_code:p.plan_code,email:user.email,customer_name:user.user_metadata?.full_name||user.user_metadata?.name||user.email,receipt_email_status:p.receipt_email_status||"pending",...x});
