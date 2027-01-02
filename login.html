@@ -1838,8 +1838,6 @@ const meta = {
     // Do not race password sign-in against Supabase's first persisted-session restore.
     await window.PrimeAuth.waitForInitialSession();
 
-        await window.PrimeAuth.waitForInitialSession();
-
     let { data, error } = await authRequest(() => supabaseClient.auth.signInWithPassword({
       email: email,
       password: password
