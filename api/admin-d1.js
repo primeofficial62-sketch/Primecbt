@@ -111,6 +111,22 @@ function normalizeRow(table, row) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) fail('Expected a D1 row object.');
   const allowed = TABLES[table];
   const normalized = { ...row };
+  if (table === 'app_settings') {
+    if (Object.prototype.hasOwnProperty.call(normalized, 'id')) {
+      if (Object.prototype.hasOwnProperty.call(normalized, 'setting_key')) fail('Supply either id or setting_key, not both.');
+      normalized.setting_key = normalized.id;
+      delete normalized.id;
+    }
+    if (Object.prototype.hasOwnProperty.call(normalized, 'value')) {
+      if (Object.prototype.hasOwnProperty.call(normalized, 'setting_value_json')) fail('Supply either value or setting_value_json, not both.');
+      const value = normalized.value;
+      if (typeof value === 'string') {
+        try { JSON.parse(value); normalized.setting_value_json = value; }
+        catch { normalized.setting_value_json = JSON.stringify(value); }
+      } else normalized.setting_value_json = value;
+      delete normalized.value;
+    }
+  }
   if (table === 'courses' && !normalized.id) normalized.id = crypto.randomUUID();
   if (table === 'courses' && Object.prototype.hasOwnProperty.call(normalized, 'code')) {
     if (Object.prototype.hasOwnProperty.call(normalized, 'course_code')) fail('Supply either code or course_code, not both.');
@@ -127,6 +143,10 @@ function decodeRows(table, data) {
     const out = { ...row };
     for (const key of jsonColumns) if (typeof out[key] === 'string') { try { out[key] = JSON.parse(out[key]); } catch { /* preserve malformed legacy values for diagnosis */ } }
     if (table === 'courses' && out.course_code != null) out.code = out.course_code;
+    if (table === 'app_settings') {
+      if (out.setting_key != null) out.id = out.setting_key;
+      if (Object.prototype.hasOwnProperty.call(out, 'setting_value_json')) out.value = out.setting_value_json;
+    }
     return out;
   });
 }
@@ -184,6 +204,12 @@ async function adminD1(path, opts, db) {
   if (table === 'courses') {
     if (params.has('code')) { params.set('course_code', params.get('code')); params.delete('code'); }
     if (params.has('or')) params.set('or', params.get('or').replace(/(^|,)code\\./g, '$1course_code.'));
+  }
+  if (table === 'app_settings') {
+    if (params.has('id')) { params.set('setting_key', params.get('id')); params.delete('id'); }
+    if (params.has('select')) params.set('select', params.get('select').split(',').map((field) => ({ id: 'setting_key', value: 'setting_value_json' }[field.trim()] || field.trim()).join(','));
+    if (params.has('order')) params.set('order', params.get('order').replace(/(^|,)id(?=\\.|,|$)/g, '$1setting_key'));
+    if (params.has('on_conflict')) params.set('on_conflict', params.get('on_conflict').split(',').map((field) => field === 'id' ? 'setting_key' : field).join(','));
   }
   const where = whereClause(params, columns);
   const select = (params.get('select') || '*').split(',').map(s => s.trim());
