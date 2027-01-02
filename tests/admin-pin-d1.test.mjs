@@ -98,3 +98,33 @@ test('D1 notification retries are idempotent and report only newly inserted rows
   assert.equal(writes.length, 2);
   assert.match(writes[0].sql, /ON CONFLICT\(id\) DO NOTHING/);
 });
+
+test('legacy Admin app_settings requests map to canonical D1 setting_key and JSON value columns', async () => {
+  const { adminD1 } = require('../api/admin-d1.js');
+  const statements = [];
+  const db = {
+    prepare(sql) {
+      const statement = {
+        sql,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        all: async () => ({ results: [{ setting_key: 'theme', setting_value_json: '"dark"' }] }),
+        first: async () => ({ total: 1 }),
+        run: async function () { statements.push({ sql: this.sql, values: this.values }); return { meta: { changes: 1 } }; }
+      };
+      statements.push(statement);
+      return statement;
+    }
+  };
+  const read = await adminD1('/rest/v1/app_settings?id=eq.theme&select=id,value&order=id.asc', { method: 'GET' }, db);
+  assert.equal(read.data[0].id, 'theme');
+  assert.equal(read.data[0].value, 'dark');
+  assert.match(statements[0].sql, /^SELECT setting_key,setting_value_json FROM app_settings WHERE setting_key = \?/);
+  const saved = await adminD1('/rest/v1/app_settings?on_conflict=id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+    body: { id: 'theme', value: 'light' }
+  }, db);
+  assert.equal(saved.data[0].id, 'theme');
+  assert.deepEqual(statements.find(x => x.sql.startsWith('INSERT INTO app_settings')).values, ['theme', '"light"']);
+});
