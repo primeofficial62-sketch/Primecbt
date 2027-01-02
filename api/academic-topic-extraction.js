@@ -47,7 +47,7 @@ module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToke
   if (!String(tursoUrl || '').startsWith('libsql://') || !tursoToken) throw new Error('Turso academic database is not configured.');
   const { createClient } = await import('@libsql/client/web');
   const client = createClient({ url: tursoUrl, authToken: tursoToken });
-  const summary = { processed: 0, created_topics: 0, created_subtopics: 0, would_create_topics: 0, would_create_subtopics: 0, dry_run: !!dryRun, preview: [], existing_skipped: 0, needs_ocr: 0, failed: [], next_offset: null, done: false };
+  const summary = { processed: 0, created_topics: 0, created_subtopics: 0, would_create_topics: 0, would_create_subtopics: 0, dry_run: !!dryRun, preview: [], cleanup_preview: [], cleaned_subtopics: 0, would_clean_subtopics: 0, existing_skipped: 0, needs_ocr: 0, failed: [], next_offset: null, done: false };
   try {
     const materials = await client.execute({
       sql: "SELECT m.id,m.course_id,c.course_code,m.title,m.storage_key,m.source_etag FROM course_materials m JOIN courses c ON c.id=m.course_id WHERE m.status='pending_review' AND m.course_id IS NOT NULL AND m.storage_key LIKE 'course-materials/%.pdf' ORDER BY m.id LIMIT ? OFFSET ?",
@@ -110,8 +110,22 @@ module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToke
             summary.preview.push({ course_code: String(material.course_code || ''), material_id: String(material.id), storage_key: String(material.storage_key), source_etag: String(material.source_etag || ''), topic_title: candidate.title, topic_evidence: candidate.evidence, subtopics: candidate.subtopics.map(sub => ({ title: sub.title, evidence: sub.evidence, order: sub.order })) });
             continue;
           }
-          const existingSubs = await client.execute({ sql: 'SELECT title FROM topic_subtopics WHERE topic_id=?', args: [topic.id] });
-          const subTitles = new Set(existingSubs.rows.map(row => cleanLine(row.title).toLowerCase()));
+          const existingSubs = await client.execute({ sql: 'SELECT id,title FROM topic_subtopics WHERE topic_id=?', args: [topic.id] });
+          const subTitles = new Set();
+          for (const row of existingSubs.rows) {
+            const originalTitle = String(row.title || '');
+            const cleanedTitle = cleanLine(originalTitle);
+            if (cleanedTitle) subTitles.add(cleanedTitle.toLowerCase());
+            if (cleanedTitle && cleanedTitle !== originalTitle) {
+              if (dryRun) {
+                summary.would_clean_subtopics++;
+                summary.cleanup_preview.push({ id: String(row.id), topic_id: String(topic.id), old_title: originalTitle, cleaned_title: cleanedTitle });
+              } else {
+                await client.execute({ sql: 'UPDATE topic_subtopics SET title=? WHERE id=?', args: [cleanedTitle, row.id] });
+                summary.cleaned_subtopics++;
+              }
+            }
+          }
           let subOrder = Number((await client.execute({ sql: 'SELECT COALESCE(MAX(sort_order),0) AS n FROM topic_subtopics WHERE topic_id=?', args: [topic.id] })).rows[0]?.n || 0);
           for (const sub of candidate.subtopics) {
             if (subTitles.has(sub.title.toLowerCase())) { summary.existing_skipped++; continue; }
