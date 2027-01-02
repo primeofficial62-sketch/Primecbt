@@ -206,3 +206,12 @@ INSERT OR IGNORE INTO site_settings(id,maintenance_mode,message,allowed_emails) 
 ALTER TABLE community_news_sync_runs ADD COLUMN failed_sources TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(failed_sources));
 
 ALTER TABLE community_opportunity_sources ADD COLUMN last_items_found INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS pro_waitlist (
+  user_id TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  notified_at TEXT,
+  metadata_json TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(metadata_json))
+);
+CREATE INDEX IF NOT EXISTS pro_waitlist_notified_idx ON pro_waitlist(notified_at,created_at);
