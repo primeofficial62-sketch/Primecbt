@@ -44,3 +44,10 @@ test("Turso audit uses the live catalogue baseline and blocks missing topic cove
   assert.match(script, /active_courses_without_published_topics/);
   assert.match(script, /TOPIC_COVERAGE_PASSED/);
 });
+
+
+test("Turso audit reports inactive catalogue count from live query results, not stale literals", async () => {
+  const script = await readFile(new URL("../scripts/verify-turso-content-imports.mjs", import.meta.url), "utf8");
+  assert.match(script, /COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW:\",result\.inactive_funaab_courses/);
+  assert.doesNotMatch(script, /COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW: 39/);
+});

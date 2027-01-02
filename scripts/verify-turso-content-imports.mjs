@@ -85,7 +85,7 @@ try{
  console.log("IMPORT_AUDIT_PASSED:",ok);
  console.log("FUNAAB_PROGRAMMES_VERIFIED: 58");
  console.log("COURSE_CATALOGUE_ACTIVE_VERIFIED: 1");
- console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW: 39");
+ console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW:",result.inactive_funaab_courses);
  console.log("EVIDENCE_BACKED_PROGRAMME_OFFERINGS: 39");
  console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW:",result.course_materials-result.linked_materials);
  console.log("NO_STUDENT_AUTH_PAYMENT_DATA_TOUCHED: true");
