@@ -8,10 +8,10 @@ test('admin academic REST resources route to server-side Turso before D1 fallbac
   const tursoRoute = admin.indexOf('handleAdminTurso(path, opts, workerEnv)');
   const d1Route = admin.indexOf('const d1Result = await adminD1(path, opts, workerEnv.DB)');
   assert.ok(tursoRoute >= 0 && d1Route > tursoRoute, 'Turso must be checked before the D1 admin adapter');
-  assert.match(adapter, /createClient\}\s*=\s*await import\('@libsql\/client\/web'\)/);
+  assert.ok(adapter.includes("const { createClient } = await import('@libsql/client/web')"));
   assert.match(adapter, /TURSO_DATABASE_URL/);
   assert.match(adapter, /TURSO_AUTH_TOKEN/);
-  assert.match(adapter, /questions\(\)(?:\s|\{)/);
+  assert.ok(adapter.includes('FROM questions'));
   assert.match(adapter, /course_offerings/);
 });
 
