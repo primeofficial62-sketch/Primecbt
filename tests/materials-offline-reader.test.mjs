@@ -12,10 +12,10 @@ const read = async (path) => {
 
 test("PDF reader metadata cache helpers are defined for online and offline open paths", async () => {
   const reader = await read("pdf-reader.html");
-  assert.match(reader, /function readCached\\(\\)/);
-  assert.match(reader, /function cacheRow\\(row\\)/);
-  assert.match(reader, /const row = storeGet\\(key, null\\)/);
-  assert.match(reader, /storeSet\\(key, row\\)/);
+  assert.ok(reader.includes('function readCached()'));
+  assert.ok(reader.includes('function cacheRow(row)'));
+  assert.ok(reader.includes('const row = storeGet(key, null)'));
+  assert.ok(reader.includes('storeSet(key, row)'));
 });
 
 test("Offline downloads reopen inside the PRIME PDF reader", async () => {
