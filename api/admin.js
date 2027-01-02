@@ -6149,7 +6149,7 @@ const actions = {
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {};
     rows.forEach(function (row) { values[row.key] = Array.isArray(row.value) ? row.value : []; });
-    const current = Array.from(new Set((values.premium_preview_emails || [])
+    const current = Array.from(new Set((values.quiz_challenge_test_emails || [])
       .map(function (value) { return String(value || '').trim().toLowerCase(); }).filter(Boolean)));
     const alreadyApproved = current.includes(email);
     if (!alreadyApproved && current.length >= 500) throw new HttpError(400, 'The test-account list has reached its 500-account limit.');
@@ -8263,7 +8263,7 @@ const actions = {
     const keys = 'premium_preview_emails,quiz_challenge_visibility_mode';
     const rows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(' + keys + ')')).data || [];
     const values = {}; rows.forEach(function (row) { values[row.key] = row.value; });
-    const mode = values.quiz_challenge_visibility_mode === 'live' ? 'live' : 'test';
+    const mode = values.quiz_challenge_visibility_mode === 'test' ? 'test' : 'live';
     const test_emails = Array.from(new Set([].concat(
       values.premium_preview_emails || []
     ).map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(function (email) {
@@ -8280,7 +8280,7 @@ const actions = {
       method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
       body: { key: 'quiz_challenge_visibility_mode', value: mode, updated_at: new Date().toISOString() }
     });
-    return { ok: true, mode: mode, test_email: 'imodumicheal519@gmail.com' };
+    return { ok: true, mode: mode, test_email: '' };
   },
 
   async quiz_challenges_list(req) {
@@ -8523,11 +8523,14 @@ const actions = {
     })).data || [];
     let notified = 0;
     if (!wasPublished) {
-      const visibilityRows = (await sb('/rest/v1/admin_settings?select=value&key=eq.quiz_challenge_visibility_mode&limit=1')).data || [];
-      const testMode = !visibilityRows.length || visibilityRows[0].value !== 'live';
-      const profiles = testMode
-        ? [{ id: '69c7e2eb-b628-4986-b29c-ca19a4ce14b3' }]
-        : ((await sb('/rest/v1/profiles?select=id&limit=20000')).data || []);
+      const visibilityRows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(quiz_challenge_visibility_mode,quiz_challenge_test_emails)')).data || [];
+      const visibility = Object.fromEntries(visibilityRows.map(function (setting) { return [setting.key, setting.value]; }));
+      const testMode = visibility.quiz_challenge_visibility_mode === 'test';
+      const testEmails = Array.isArray(visibility.quiz_challenge_test_emails) ? visibility.quiz_challenge_test_emails.map(function (email) { return String(email).toLowerCase(); }) : [];
+      const profileQuery = testMode
+        ? (testEmails.length ? '/rest/v1/student_profiles?select=auth_user_id&profile_status=eq.complete&email=in.(' + testEmails.map(enc).join(',') + ')&limit=20000' : null)
+        : '/rest/v1/student_profiles?select=auth_user_id&profile_status=eq.complete&deleted_at=is.null&limit=20000';
+      const profiles = profileQuery ? ((await sb(profileQuery)).data || []).map(function (profile) { return {id:profile.auth_user_id}; }) : [];
       const course = ((await sb('/rest/v1/courses?select=code,title&id=eq.' + enc(row.course_id) + '&limit=1')).data || [])[0] || {};
       const courseLabel = [course.code, course.title].filter(Boolean).join(' · ');
       notified = await createChallengeNotifications(
