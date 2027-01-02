@@ -12,7 +12,7 @@ const unifiedModeMigration = await readFile(new URL('../supabase/migrations/2026
 
 test('Paystack production checkout refuses test or unknown API keys', () => {
   assert.match(init, /PSK\.startsWith\("sk_live_"/);
-  assert.match(verify, /PSK\.startsWith\("sk_live_"/);
+  assert.match(verify, /psk\.startsWith\("sk_live_"/);
 });
 
 test('Paystack webhook verifies modern timestamped signatures against raw bytes', () => {
