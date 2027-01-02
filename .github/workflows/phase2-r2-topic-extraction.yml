@@ -1,0 +1,78 @@
+name: PRIME CBT Phase 2 R2 Topic Extraction
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_dry_run:
+        description: "Explicitly allow a read-only R2 topic extraction preview (no Turso writes)"
+        required: true
+        type: boolean
+        default: false
+      max_materials:
+        description: "Maximum linked pending-review PDFs to scan (1–139)"
+        required: true
+        type: number
+        default: 139
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prime-cbt-phase2-r2-topic-extraction-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  extract-and-verify:
+    name: R2 extraction dry-run and safeguards
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: inputs.run_dry_run == true
+    env:
+      APPLY: "false"
+      IMPORT_DRAFTS_APPROVED: "false"
+      MAX_MATERIALS: ${{ inputs.max_materials || 139 }}
+      R2_BUCKET_NAME: prime-cbt-pdfs
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
+      - name: Validate extraction scripts
+        run: |
+          node --check api/academic-topic-extraction.js
+          node --check scripts/extract-r2-draft-topics.mjs
+      - name: Run extraction safeguards tests
+        run: |
+          node --test tests/turso-content-imports.test.mjs
+          node --test tests/academic-topic-extraction-scheduler.test.mjs
+      - name: Validate required read credentials
+        shell: bash
+        run: |
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1; }
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN secret"; exit 1; }
+          test -n "$TURSO_DATABASE_URL" || { echo "::error::Missing TURSO_DATABASE_URL secret"; exit 1; }
+          test -n "$TURSO_AUTH_TOKEN" || { echo "::error::Missing TURSO_AUTH_TOKEN secret"; exit 1; }
+      - name: Enforce read-only preview boundary
+        run: |
+          test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+          test "$APPLY" = "false"
+          test "$IMPORT_DRAFTS_APPROVED" = "false"
+          echo "Read-only preview only; topic/subtopic imports are disabled in Phase 2."
+      - name: Run R2-to-Turso extraction
+        run: node scripts/extract-r2-draft-topics.mjs
+      - name: Preserve extraction preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-r2-topic-extraction-report
+          path: artifacts/topic-extraction-*.json
+          if-no-files-found: error
+          retention-days: 30

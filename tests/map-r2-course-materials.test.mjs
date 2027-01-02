@@ -17,16 +17,21 @@ test("R2 material mapping requires strong course-code evidence and keeps ambiguo
   assert.ok(script.includes("D1/Turso material ETag differs"));
   assert.ok(script.includes("evidenceCodes"));
   assert.ok(script.includes("isQuestionCountFilename"));
+  assert.match(script, /APPLY_R2_COURSE_LINKS/);
+  assert.ok(script.indexOf("APPLY_R2_COURSE_LINKS") < script.indexOf("const accountId"));
   const audit = await readFile(new URL("../scripts/audit-r2-pdf-course-codes.mjs", import.meta.url), "utf8");
   assert.ok(audit.includes("filenameCodePattern"));
   assert.ok(audit.includes("matchAll(filenameCodePattern)"));
   assert.ok(script.includes("unresolvedFilenameAssignment"));
 });
 
-test("R2 remapping runs after evidence-backed FUNAAB course catalogue imports", async () => {
+test("R2 course-link writes require a manual dispatch and a separate owner gate", async () => {
   const workflow = await readFile(new URL("../.github/workflows/map-r2-course-materials.yml", import.meta.url), "utf8");
-  assert.ok(workflow.includes("PRIME CBT Evidence-backed FUNAAB Course Import"));
-  assert.ok(workflow.includes("workflow_run"));
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /default: "false"/);
+  assert.match(workflow, /PRIME_CBT_ALLOW_R2_COURSE_LINK_WRITES/);
+  assert.doesNotMatch(workflow, /workflow_run:|push:\s*\n\s*branches:/);
+  assert.match(workflow, /APPLY_R2_COURSE_LINKS: "true"/);
 });
 
 test("R2 material mapping preserves shared D1 and Turso course IDs", async () => {

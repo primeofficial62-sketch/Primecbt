@@ -16,6 +16,21 @@ try{
   course_materials:"SELECT COUNT(*) AS n FROM course_materials",
   linked_materials:"SELECT COUNT(*) AS n FROM course_materials WHERE course_id IS NOT NULL",
   duplicate_materials:"SELECT COUNT(*) AS n FROM course_materials WHERE status='duplicate'",
+  unlinked_pending_review_materials:"SELECT COUNT(*) AS n FROM course_materials WHERE status='pending_review' AND course_id IS NULL",
+  orphan_topics:"SELECT COUNT(*) AS n FROM course_topics t LEFT JOIN courses c ON c.id=t.course_id WHERE c.id IS NULL",
+  orphan_subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics st LEFT JOIN course_topics t ON t.id=st.topic_id WHERE t.id IS NULL",
+  topics:"SELECT COUNT(*) AS n FROM course_topics",
+  subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics",
+  draft_topics:"SELECT COUNT(*) AS n FROM course_topics WHERE status='draft'",
+  draft_subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics WHERE status='draft'",
+  published_topics:"SELECT COUNT(*) AS n FROM course_topics WHERE status='published'",
+  malformed_subtopic_titles:"SELECT COUNT(*) AS n FROM topic_subtopics WHERE title<>TRIM(title) OR instr(title,char(0))>0",
+  published_subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics WHERE status='published'",
+  orphan_questions:"SELECT COUNT(*) AS n FROM questions q LEFT JOIN courses c ON c.id=q.course_id LEFT JOIN course_topics t ON t.id=q.topic_id LEFT JOIN topic_subtopics st ON st.id=q.subtopic_id LEFT JOIN question_sources s ON s.id=q.source_id WHERE c.id IS NULL OR (q.topic_id IS NOT NULL AND (t.id IS NULL OR t.course_id<>q.course_id)) OR (q.subtopic_id IS NOT NULL AND (st.id IS NULL OR t.id IS NULL OR st.topic_id<>t.id)) OR (q.source_id IS NOT NULL AND s.id IS NULL)",
+  invalid_multiple_choice_questions:"SELECT COUNT(*) AS n FROM questions q WHERE q.question_type='multiple_choice' AND ((SELECT COUNT(*) FROM question_options o WHERE o.question_id=q.id)<>4 OR q.correct_answer IS NULL OR NOT EXISTS (SELECT 1 FROM question_options o WHERE o.question_id=q.id AND o.option_key=q.correct_answer))",
+  published_unverified_questions:"SELECT COUNT(*) AS n FROM questions q WHERE q.status='published' AND q.question_type='multiple_choice' AND (q.correct_answer IS NULL OR (SELECT COUNT(*) FROM question_options o WHERE o.question_id=q.id)<>4 OR NOT EXISTS (SELECT 1 FROM question_options o WHERE o.question_id=q.id AND o.option_key=q.correct_answer))",
+  set_item_count_mismatches:"SELECT COUNT(*) AS n FROM question_sets s WHERE s.question_count<>(SELECT COUNT(*) FROM question_set_items i WHERE i.question_set_id=s.id)",
+  published_set_unpublished_questions:"SELECT COUNT(*) AS n FROM question_sets s JOIN question_set_items i ON i.question_set_id=s.id JOIN questions q ON q.id=i.question_id WHERE s.status='published' AND q.status<>'published'",
   questions:"SELECT COUNT(*) AS n FROM questions",
   review_questions:"SELECT COUNT(*) AS n FROM questions WHERE status='review'",
   published_questions:"SELECT COUNT(*) AS n FROM questions WHERE status='published'",
@@ -23,7 +38,12 @@ try{
   question_sets:"SELECT COUNT(*) AS n FROM question_sets",
   draft_sets:"SELECT COUNT(*) AS n FROM question_sets WHERE status='draft'",
   published_sets:"SELECT COUNT(*) AS n FROM question_sets WHERE status='published'",
-  question_set_items:"SELECT COUNT(*) AS n FROM question_set_items"
+  question_set_items:"SELECT COUNT(*) AS n FROM question_set_items",
+  phy103_partial_questions:"SELECT COUNT(*) AS n FROM questions q JOIN courses c ON c.id=q.course_id WHERE c.course_code='PHY 103' AND q.source_id LIKE 'src_r2_partial_PHY103_%' AND q.status='review'",
+  geo101_partial_questions:"SELECT COUNT(*) AS n FROM questions q JOIN courses c ON c.id=q.course_id WHERE c.course_code='GEO 101' AND q.source_id LIKE 'src_r2_partial_GEO101_%' AND q.status='review'",
+  chm101_partial_questions:"SELECT COUNT(*) AS n FROM questions q JOIN courses c ON c.id=q.course_id WHERE c.course_code='CHM 101' AND q.source_id LIKE 'src_r2_partial_CHM101_%' AND q.status='review'",
+  partial_draft_sets:"SELECT COUNT(*) AS n FROM question_sets WHERE id LIKE 'set_r2_partial_%' AND status='draft'",
+  partial_published_questions:"SELECT COUNT(*) AS n FROM questions WHERE source_id LIKE 'src_r2_partial_%' AND status='published'"
  };
  const result={};
  for(const [key,sql] of Object.entries(queries)){const r=await db.execute(sql);result[key]=Number(r.rows[0].n);}
@@ -43,8 +63,8 @@ try{
  const sets=await db.execute("SELECT c.course_code,s.title,s.question_count,s.status,COUNT(DISTINCT q.id) AS actual_questions,COUNT(o.id) AS actual_options FROM question_sets s JOIN courses c ON c.id=s.course_id LEFT JOIN question_set_items i ON i.question_set_id=s.id LEFT JOIN questions q ON q.id=i.question_id LEFT JOIN question_options o ON o.question_id=q.id GROUP BY s.id ORDER BY c.course_code");
  console.log("TURSO_IMPORT_COUNTS:",JSON.stringify(result));
  console.log("QUESTION_SET_AUDIT:",JSON.stringify(sets.rows.map(x=>Object.fromEntries(Object.entries(x)))));
- const expectedSets={"AGX 211":{count:100,status:"draft"},"ANP 101":{count:30,status:"published"},"MTS 101":{count:100,status:"draft"},"PRM 263":{count:100,status:"draft"}};
- const setsOk=sets.rows.length===4&&sets.rows.every(x=>{
+ const expectedSets={"AGX 211":{count:100,status:"draft"},"ANP 101":{count:30,status:"published"},"CHM 101":{count:81,status:"draft"},"GEO 101":{count:19,status:"draft"},"MTS 101":{count:100,status:"draft"},"PHY 103":{count:20,status:"draft"},"PRM 263":{count:100,status:"draft"}};
+ const setsOk=sets.rows.length===7&&sets.rows.every(x=>{
   const expected=expectedSets[String(x.course_code)];
   return expected&&Number(x.question_count)===expected.count&&Number(x.actual_questions)===expected.count&&Number(x.actual_options)===expected.count*4&&String(x.status)===expected.status;
  });
@@ -66,14 +86,22 @@ try{
  ]);
  const actualOfferingKeys=offeringScope.rows.map(x=>String(x.course_code)+"|"+String(x.programme_id)+"|"+String(x.level_code));
  const offeringScopeOk=actualOfferingKeys.length===39&&new Set(actualOfferingKeys).size===39&&actualOfferingKeys.every(x=>expectedOfferingKeys.has(x))&&expectedOfferingKeys.size===39;
- const ok=result.funaab_courses===40&&result.inactive_funaab_courses===39&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===39&&result.inactive_course_offerings===26&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===83&&result.duplicate_materials===29&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
+ const integrityOk=result.orphan_questions===0&&result.invalid_multiple_choice_questions===0&&result.published_unverified_questions===0&&result.set_item_count_mismatches===0&&result.published_set_unpublished_questions===0;
+ const topicCoverageOk=result.topics>=43&&result.subtopics>=39&&result.draft_topics===result.topics&&result.draft_subtopics===result.subtopics&&result.published_topics===0&&result.published_subtopics===0&&result.orphan_topics===0&&result.orphan_subtopics===0&&result.malformed_subtopic_titles===0;
+ console.log("ACADEMIC_CONTENT_INTEGRITY_PASSED:",integrityOk);
+ console.log("TOPIC_SUBTOPIC_DRAFT_IMPORT_PASSED:",topicCoverageOk);
+ console.log("TOPIC_SUBTOPIC_COUNTS:",JSON.stringify({topics:result.topics,subtopics:result.subtopics,draft_topics:result.draft_topics,draft_subtopics:result.draft_subtopics,published_topics:result.published_topics,published_subtopics:result.published_subtopics,malformed_subtopic_titles:result.malformed_subtopic_titles}));
+ const questionCoverageOk=result.questions>=450&&result.review_questions>=420&&result.published_questions===30&&result.options>=1800&&result.question_sets>=7&&result.draft_sets>=6&&result.published_sets===1&&result.question_set_items>=450&&result.phy103_partial_questions===20&&result.geo101_partial_questions===19&&result.chm101_partial_questions===81&&result.partial_draft_sets===3&&result.partial_published_questions===0;
+ console.log("R2_PARTIAL_QUESTION_DRAFT_IMPORT_PASSED:",questionCoverageOk);
+ console.log("R2_PARTIAL_QUESTION_COUNTS:",JSON.stringify({phy103:result.phy103_partial_questions,geo101:result.geo101_partial_questions,chm101:result.chm101_partial_questions,draft_sets:result.partial_draft_sets,published_partial_questions:result.partial_published_questions}));
+ const ok=integrityOk&&topicCoverageOk&&questionCoverageOk&&result.funaab_courses===174&&result.inactive_funaab_courses===173&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===39&&result.inactive_course_offerings===26&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===109&&result.duplicate_materials===29&&result.unlinked_pending_review_materials===1&&result.questions>=450&&result.review_questions>=420&&result.published_questions===30&&result.options>=1800&&result.question_sets>=7&&result.draft_sets>=6&&result.published_sets===1&&result.question_set_items>=450&&setsOk;
  console.log("OFFERING_SCOPE_AUDIT_PASSED:",offeringScopeOk);
  console.log("IMPORT_AUDIT_PASSED:",ok);
  console.log("FUNAAB_PROGRAMMES_VERIFIED: 58");
  console.log("COURSE_CATALOGUE_ACTIVE_VERIFIED: 1");
- console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW: 39");
+ console.log("COURSE_CATALOGUE_INACTIVE_PENDING_REVIEW:",result.inactive_funaab_courses);
  console.log("EVIDENCE_BACKED_PROGRAMME_OFFERINGS: 39");
- console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW:",result.course_materials-result.linked_materials);
+ console.log("UNLINKED_R2_MATERIALS_PENDING_REVIEW:",result.unlinked_pending_review_materials);
  console.log("NO_STUDENT_AUTH_PAYMENT_DATA_TOUCHED: true");
  if(!ok)throw new Error("Turso import audit did not match expected counts.");
 }finally{await db.close();}

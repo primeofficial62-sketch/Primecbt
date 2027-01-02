@@ -3,7 +3,7 @@ name: PRIME CBT Full R2 Question PDF Discovery
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, phase2/turso-academic-content-completion]
     paths:
       - scripts/discover-all-r2-question-pdfs.mjs
       - .github/workflows/discover-all-r2-question-pdfs.yml

@@ -36,7 +36,9 @@ const filenameCodePattern = /(?<![A-Z0-9])[A-Z]{2,4}[-_ ]?\d{3}(?=$|[._ -]|PPT|P
 const nonCoursePrefixes = new Set(["OF","TO","IN","ON","FOR","AND","THE","WITH","FROM","ALL","MAY","BUT","NOT","HAS","CAN","WAS","ARE","HOW","WHO","WHY","USE","ONE","TWO","TEN","SIX","NEW","OLD","GET","SET","ANY","OUT","PER","DAY","JAN","FEB","MAR","APR","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]);
 const isCourseCode = value => !nonCoursePrefixes.has(String(value || "").toUpperCase().match(/^[A-Z]+/)?.[0] || "");
 const normalize = value => value.replace(/[-_ ]/g, "").toUpperCase();
-const objects = await listObjects();
+const onlyKey = String(process.env.R2_ONLY_KEY || "").trim();
+const objects = (await listObjects()).filter(object => !onlyKey || String(object.key || "") === onlyKey);
+if (onlyKey && objects.length !== 1) throw new Error("R2_ONLY_KEY did not resolve to exactly one object: " + onlyKey);
 const unique = new Map();
 for (const object of objects) {
   if (!String(object.key || "").toLowerCase().endsWith(".pdf")) continue;
@@ -72,13 +74,15 @@ for (const object of unique.values()) {
         const pdfPath = join(tempDir, "source.pdf");
         const prefix = join(tempDir, "page");
         await writeFile(pdfPath, buffer);
-        const pageLimit = Math.min(Number(data.numpages || 1), 4);
-        await execFileAsync("pdftoppm", ["-f", "1", "-l", String(pageLimit), "-r", "150", "-jpeg", pdfPath, prefix], { timeout: 120000, maxBuffer: 8 * 1024 * 1024 });
-        const images = (await readdir(tempDir)).filter(name => /^page-\d+\.jpg$/i.test(name)).sort((a,b) => Number(a.match(/\d+/)?.[0]||0)-Number(b.match(/\d+/)?.[0]||0));
+        const pageLimit = Math.min(Number(data.numpages || 1), onlyKey ? 2 : 4);
+        await execFileAsync("pdftoppm", ["-f", "1", "-l", String(pageLimit), "-r", "200", "-gray", "-png", pdfPath, prefix], { timeout: 180000, maxBuffer: 8 * 1024 * 1024 });
+        const images = (await readdir(tempDir)).filter(name => /^page-\d+\.png$/i.test(name)).sort((a,b) => Number(a.match(/\d+/)?.[0]||0)-Number(b.match(/\d+/)?.[0]||0));
         const ocrPages = [];
         for (const image of images) {
-          const result = await execFileAsync("tesseract", [join(tempDir, image), "stdout", "-l", "eng", "--psm", "6"], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 });
-          if (result.stdout) ocrPages.push(result.stdout);
+          for (const psm of ["6", "11"]) {
+            const result = await execFileAsync("tesseract", [join(tempDir, image), "stdout", "-l", "eng", "--psm", psm], { timeout: 90000, maxBuffer: 4 * 1024 * 1024 });
+            if (result.stdout) ocrPages.push(result.stdout);
+          }
         }
         if (ocrPages.join("\n").trim()) {
           text = (text + "\n" + ocrPages.join("\n")).toUpperCase();

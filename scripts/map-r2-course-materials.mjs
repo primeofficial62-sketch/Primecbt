@@ -1,4 +1,8 @@
-// Evidence-backed reconciliation only: it writes course IDs/candidate codes, never approval status or R2 object bytes.
+// Evidence-backed reconciliation only. This script can update D1/Turso course links,
+// so it is hard-gated behind an explicit manual-dispatch owner approval.
+if (process.env.APPLY_R2_COURSE_LINKS !== "true") {
+  throw new Error("R2 course-link writes are disabled. Set APPLY_R2_COURSE_LINKS=true only after explicit release approval.");
+}
 import { createClient } from "@libsql/client";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 const accountId=process.env.CLOUDFLARE_ACCOUNT_ID,apiToken=process.env.CLOUDFLARE_API_TOKEN,databaseId=process.env.PRIME_CBT_D1_ID;

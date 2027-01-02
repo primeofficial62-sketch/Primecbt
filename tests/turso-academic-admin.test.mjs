@@ -100,7 +100,7 @@ test('R2 material approval rejects duplicate records and changed object ETags',(
 
 
 test('R2 topic extraction only considers linked pending-review PDFs and inserts draft-only records',()=>{
-  assert.match(extraction,/status='pending_review' AND course_id IS NOT NULL/);
+  assert.match(extraction,/m\.status='pending_review' AND m\.course_id IS NOT NULL/);
   assert.ok(extraction.includes("storage_key LIKE 'course-materials/%.pdf'"));
   assert.ok(extraction.includes("VALUES (?,?,?,?,?,'draft',?)"));
   assert.ok(extraction.includes("VALUES (?,?,?,?,?,'draft')"));

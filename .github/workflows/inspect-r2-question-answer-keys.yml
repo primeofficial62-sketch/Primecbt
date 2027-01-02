@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - phase2/turso-academic-content-completion
     paths:
       - scripts/inspect-r2-question-answer-keys.mjs
       - .github/workflows/inspect-r2-question-answer-keys.yml
