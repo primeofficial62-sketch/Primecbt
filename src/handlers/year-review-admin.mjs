@@ -110,12 +110,18 @@ export async function handleYearReviewAdmin(request,env,ctx){
    return json({edition:edition||{},eligible_users:Number(eligible?.n)||0,snapshot_count:Number(counts?.snapshot_count)||0,viewed_count:Number(counts?.viewed_count)||0,unviewed_count:Number(counts?.unviewed_count)||0,sample:parse(sample?.payload_json,null)});
   }
   if(action==="review_publish"){
-   const edition=await db.prepare("SELECT status FROM prime_year_review_editions WHERE review_year=? LIMIT 1").bind(year).first();
+   const edition=await db.prepare("SELECT status,published_at FROM prime_year_review_editions WHERE review_year=? LIMIT 1").bind(year).first();
    if(!edition||!["ready","paused"].includes(edition.status))return json({error:"Build the Year in Review snapshots before publishing."},409);
    const now=new Date().toISOString();
-   await db.prepare("UPDATE prime_year_review_editions SET status='published',admin_message=?,published_by='main_admin',published_at=?,updated_at=? WHERE review_year=? AND status IN ('ready','paused')").bind(String(b.message||"").slice(0,500),now,now,year).run();
+   const missing=await all(db,"SELECT p.auth_user_id,p.display_name,p.created_at FROM student_profiles p LEFT JOIN user_primary_roles r ON r.user_id=p.auth_user_id WHERE p.deleted_at IS NULL AND (r.primary_role IS NULL OR r.primary_role='student') AND NOT EXISTS(SELECT 1 FROM prime_year_review_snapshots s WHERE s.review_year=? AND s.user_id=p.auth_user_id)",[year]);
+   for(const student of missing){
+    const payload={year,name:student.display_name||"Student",tests_completed:0,average_score:null,best_score:null,questions_answered:0,strongest_courses:[],weak_topics:[],improvement_points:null,active_study_days:0,pdfs_opened:0,pdf_pages_read:0,pdfs_completed:0,lessons_completed:0,checkin_days:0,revision_cards_reviewed:0,account_created_at:student.created_at,message:"Your PRIME CBT account joined after the activity snapshot was built. Your learning journey starts here.",next_year_goals:["Build a steady weekly study routine","Review weak topics after every test","Track your progress one session at a time"]};
+    await db.prepare("INSERT INTO prime_year_review_snapshots(id,review_year,user_id,payload_json) VALUES(?,?,?,?)").bind(crypto.randomUUID(),year,student.auth_user_id,JSON.stringify(payload)).run();
+   }
    const count=await db.prepare("SELECT COUNT(*) AS n FROM prime_year_review_snapshots WHERE review_year=?").bind(year).first();
-   await audit(db,"review_publish",year,{users:Number(count?.n)||0});
+   if(!(Number(count?.n)>0))return json({error:"No registered student profiles are available for this edition."},409);
+   await db.prepare("UPDATE prime_year_review_editions SET status='published',admin_message=?,published_by='main_admin',published_at=COALESCE(published_at,?),updated_at=? WHERE review_year=? AND status IN ('ready','paused')").bind(String(b.message||"").slice(0,500),now,now,year).run();
+   await audit(db,"review_publish",year,{users:Number(count?.n)||0,late_joiners:missing.length});
    return json({ok:true,year,users:Number(count?.n)||0});
   }
   if(action==="review_pause"){
