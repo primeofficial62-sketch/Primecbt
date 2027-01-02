@@ -6327,28 +6327,49 @@ const actions = {
     await requireAuth(req);
     const applications = (await sb('/rest/v1/staff_role_applications?select=*&order=created_at.desc&limit=100')).data || [];
     const ids = Array.from(new Set(applications.map(function (x) { return x.user_id; }).filter(Boolean)));
-    const collegeIds = Array.from(new Set(applications.map(function (x) { return x.college_id; }).filter(Boolean)));
-    const courseIds = Array.from(new Set(applications.flatMap(function (x) { return Array.isArray(x.requested_course_ids) ? x.requested_course_ids : []; })));
+    const courseIds = Array.from(new Set(applications.flatMap(function (x) {
+      const list = Array.isArray(x.requested_course_ids) ? x.requested_course_ids : (Array.isArray(x.requested_course_ids_json) ? x.requested_course_ids_json : []);
+      return list;
+    })));
     const requests = await Promise.all([
-      ids.length ? sb('/rest/v1/profiles?select=id,full_name,institution,department,school_id,student_id,staff_id,college,phone,whatsapp&id=in.(' + ids.map(enc).join(',') + ')') : Promise.resolve({data:[]}),
-      collegeIds.length ? sb('/rest/v1/colleges?select=id,name,code&id=in.(' + collegeIds.map(enc).join(',') + ')') : Promise.resolve({data:[]}),
+      ids.length ? sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,phone_number,metadata_json,department_id,faculty_id,institution_id&auth_user_id=in.(' + ids.map(enc).join(',') + ')') : Promise.resolve({data:[]}),
       courseIds.length ? sb('/rest/v1/department_courses?select=id,course_code,course_title,level,semester&id=in.(' + courseIds.map(enc).join(',') + ')') : Promise.resolve({data:[]}),
-      sb('/rest/v1/colleges?select=id,name,school_id&is_active=eq.true&order=name.asc'),
-      sb('/rest/v1/departments?select=id,name,college_id,school_id&is_active=eq.true&order=name.asc'),
+      sb('/rest/v1/faculties?select=id,name,institution_id&order=name.asc'),
+      sb('/rest/v1/departments?select=id,name,faculty_id,institution_id&order=name.asc'),
       Promise.all(['lecturer','hoc','ahoc'].map(function (role) { return count('staff_role_applications', '&status=eq.pending&requested_role=eq.' + role); }))
     ]);
-    const profiles = requests[0].data || [], colleges = requests[1].data || [], courses = requests[2].data || [];
-    const allColleges = requests[3].data || [], allDepartments = requests[4].data || [], roleCounts = requests[5];
+    const profiles = requests[0].data || [], courses = requests[1].data || [];
+    const allColleges = (requests[2].data || []).map(function (row) { return Object.assign({}, row, { school_id: row.institution_id }); });
+    const allDepartments = (requests[3].data || []).map(function (row) { return Object.assign({}, row, { college_id: row.faculty_id, school_id: row.institution_id }); });
+    const roleCounts = requests[4];
     const byId = {}, collegeById = {}, courseById = {};
-    profiles.forEach(function (p) { byId[String(p.id)] = p; });
-    colleges.forEach(function (x) { collegeById[String(x.id)] = x; });
-    courses.forEach(function (x) { courseById[String(x.id)] = x; });
+    profiles.forEach(function (p) {
+      let meta = {};
+      try { meta = p.metadata_json && typeof p.metadata_json === 'object' ? p.metadata_json : JSON.parse(p.metadata_json || '{}'); } catch (_) { meta = {}; }
+      byId[String(p.auth_user_id)] = {
+        id: p.auth_user_id, full_name: p.display_name || meta.full_name || meta.name || '',
+        student_id: p.matriculation_number || meta.student_id || '',
+        staff_id: meta.staff_id || '', institution: p.institution_id || '',
+        department: p.department_id || meta.department || '', school_id: p.institution_id || '',
+        college: meta.college || '', phone: p.phone_number || '', whatsapp: meta.whatsapp || ''
+      };
+    });
+    allColleges.forEach(function (row) { collegeById[String(row.id)] = row; });
+    courses.forEach(function (row) { courseById[String(row.id)] = row; });
     return {
-      applications: applications.map(function (a) {
-        return Object.assign({}, a, {
-          profile: byId[String(a.user_id)] || {},
-          college: collegeById[String(a.college_id)] || null,
-          requested_courses: (Array.isArray(a.requested_course_ids) ? a.requested_course_ids : []).map(function (id) { return courseById[String(id)] || { id:id }; })
+      applications: applications.map(function (application) {
+        const requestedIds = Array.isArray(application.requested_course_ids) ? application.requested_course_ids :
+          (Array.isArray(application.requested_course_ids_json) ? application.requested_course_ids_json : []);
+        const requestedNames = Array.isArray(application.requested_course_names) ? application.requested_course_names :
+          (Array.isArray(application.requested_course_names_json) ? application.requested_course_names_json : []);
+        const collegeId = application.college_id || application.school_id || null;
+        return Object.assign({}, application, {
+          requested_course_ids: requestedIds,
+          requested_course_names: requestedNames,
+          college_id: collegeId,
+          profile: byId[String(application.user_id)] || {},
+          college: collegeById[String(collegeId)] || null,
+          requested_courses: requestedIds.map(function (id) { return courseById[String(id)] || { id:id }; })
         });
       }),
       pending_counts: { total: roleCounts.reduce(function (sum, value) { return sum + value; }, 0), lecturer: roleCounts[0], hoc: roleCounts[1], ahoc: roleCounts[2] },
