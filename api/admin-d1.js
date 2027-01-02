@@ -169,7 +169,7 @@ function normalizeRow(table, row) {
   if (allowed.includes('id') && !normalized.id) normalized.id = crypto.randomUUID();
   if (table === 'connect_campus_posts') {
     if (Object.prototype.hasOwnProperty.call(normalized, 'application_steps')) {
-      const steps = Array.isArray(normalized.application_steps) ? normalized.application_steps : String(normalized.application_steps || '').split(/\\r?\\n/).map(value => value.trim()).filter(Boolean);
+      const steps = Array.isArray(normalized.application_steps) ? normalized.application_steps : String(normalized.application_steps || '').split(/\r?\n/).map(value => value.trim()).filter(Boolean);
       if (!Object.prototype.hasOwnProperty.call(normalized, 'application_steps_json')) normalized.application_steps_json = JSON.stringify(steps);
     }
     if (Object.prototype.hasOwnProperty.call(normalized, 'content_tags')) {
@@ -194,7 +194,7 @@ function decodeRows(table, data) {
     for (const key of jsonColumns) if (typeof out[key] === 'string') { try { out[key] = JSON.parse(out[key]); } catch { /* preserve malformed legacy values for diagnosis */ } }
     if (table === 'courses' && out.course_code != null) out.code = out.course_code;
     if (table === 'connect_campus_posts') {
-      if ((!out.application_steps || !String(out.application_steps).trim()) && typeof out.application_steps_json === 'string') { try { const steps = JSON.parse(out.application_steps_json); out.application_steps = Array.isArray(steps) ? steps.join('\\n') : String(steps || ''); } catch { out.application_steps = out.application_steps_json; } }
+      if ((!out.application_steps || !String(out.application_steps).trim()) && typeof out.application_steps_json === 'string') { try { const steps = JSON.parse(out.application_steps_json); out.application_steps = Array.isArray(steps) ? steps.join('\n') : String(steps || ''); } catch { out.application_steps = out.application_steps_json; } }
       if ((!out.content_tags || out.content_tags === '[]') && typeof out.content_tags_json === 'string') { try { const tags = JSON.parse(out.content_tags_json); out.content_tags = Array.isArray(tags) ? tags.join(', ') : String(tags || ''); } catch { out.content_tags = out.content_tags_json; } }
     }
 
