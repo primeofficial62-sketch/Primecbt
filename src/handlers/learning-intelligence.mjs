@@ -47,7 +47,97 @@ function parseObject(value) {
   if (start < 0 || end <= start) return null;
   try { return JSON.parse(raw.slice(start, end + 1)); } catch { return null; }
 }
-async function supa(url, key, token, path, options = {}) {
+async function supa(env, url, key, token, path, options = {}) {
+  if (path.startsWith("/rest/v1/")) {
+    const db = env.DB;
+    if (!db || typeof db.prepare !== "function") return { ok:false, status:503, data:{ message:"Learning database is unavailable." } };
+    const parsed = new URL(path, "https://d1.local");
+    const table = parsed.pathname.split("/").pop();
+    const params = parsed.searchParams;
+    const method = options.method || "GET";
+    const now = new Date().toISOString();
+    const json = value => JSON.stringify(value ?? {});
+    const decode = row => row ? {
+      ...row,
+      ...(typeof row.profile === "string" ? { profile: JSON.parse(row.profile || "{}") } : {}),
+      ...(typeof row.details === "string" ? { details: JSON.parse(row.details || "{}") } : {}),
+      ...(typeof row.plan === "string" ? { plan: JSON.parse(row.plan || "[]") } : {})
+    } : row;
+    try {
+      if (table === "ai_learning_events" && method === "POST") {
+        const rows = Array.isArray(options.body) ? options.body : [options.body || {}];
+        for (const row of rows) await db.prepare("INSERT INTO ai_learning_events (id,user_id,event_type,course_code,topic,details,created_at) VALUES (?,?,?,?,?,?,?)")
+          .bind(crypto.randomUUID(), row.user_id, row.event_type, row.course_code || null, row.topic || null, json(row.details), row.created_at || now).run();
+        return { ok:true, status:201, data:null };
+      }
+      if (table === "ai_learning_profiles" && method === "GET") {
+        const row = await db.prepare("SELECT profile,updated_at FROM ai_learning_profiles WHERE user_id=? LIMIT 1").bind(params.get("user_id")?.replace(/^eq\./,"") || "").first();
+        return { ok:true, status:200, data:row ? [decode(row)] : [] };
+      }
+      if (table === "ai_learning_profiles" && method === "POST") {
+        const row = options.body || {};
+        await db.prepare("INSERT INTO ai_learning_profiles (user_id,profile,updated_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET profile=excluded.profile,updated_at=excluded.updated_at")
+          .bind(row.user_id, json(row.profile), row.updated_at || now).run();
+        return { ok:true, status:201, data:null };
+      }
+      if (table === "ai_learning_events" && method === "GET") {
+        const userId = params.get("user_id")?.replace(/^eq\./,"") || "";
+        const eventType = params.get("event_type")?.replace(/^eq\./,"");
+        const limit = Math.max(1, Math.min(250, Number(params.get("limit")) || 100));
+        const order = params.get("order") === "created_at.asc" ? "ASC" : "DESC";
+        const sql = "SELECT event_type,course_code,topic,details,created_at FROM ai_learning_events WHERE user_id=?" + (eventType ? " AND event_type=?" : "") + " ORDER BY created_at " + order + " LIMIT " + limit;
+        const result = eventType ? await db.prepare(sql).bind(userId,eventType).all() : await db.prepare(sql).bind(userId).all();
+        return { ok:true, status:200, data:(result.results || []).map(decode) };
+      }
+      if (table === "ai_revision_cards" && method === "POST") {
+        const rows = Array.isArray(options.body) ? options.body : [options.body || {}];
+        for (const row of rows) await db.prepare("INSERT INTO ai_revision_cards (id,user_id,course_code,topic,front,back,due_at,interval_days,ease_factor,repetitions,last_reviewed_at,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(crypto.randomUUID(),row.user_id,row.course_code || null,row.topic || null,row.front,row.back,row.due_at || now,Number(row.interval_days)||0,Number(row.ease_factor)||2.5,Number(row.repetitions)||0,row.last_reviewed_at || null,row.created_at || now).run();
+        return { ok:true, status:201, data:null };
+      }
+      if (table === "ai_revision_cards" && method === "GET") {
+        const userId=params.get("user_id")?.replace(/^eq\./,"") || "";
+        const id=params.get("id")?.replace(/^eq\./,"");
+        const due=params.get("due_at")?.replace(/^lte\./,"");
+        const limit=Math.max(1,Math.min(100,Number(params.get("limit"))||30));
+        const order=params.get("order")==="due_at.asc"?"ASC":"DESC";
+        let sql="SELECT id,course_code,topic,front,back,due_at,interval_days,ease_factor,repetitions FROM ai_revision_cards WHERE user_id=?";
+        const binds=[userId];
+        if(id){sql+=" AND id=?";binds.push(id);}
+        if(due){sql+=" AND due_at<=?";binds.push(due);}
+        sql+=" ORDER BY due_at "+order+" LIMIT "+limit;
+        const result=await db.prepare(sql).bind(...binds).all();
+        return {ok:true,status:200,data:result.results||[]};
+      }
+      if (table === "ai_revision_cards" && method === "PATCH") {
+        const id=params.get("id")?.replace(/^eq\./,"") || "";
+        const userId=params.get("user_id")?.replace(/^eq\./,"") || "";
+        const row=options.body||{};
+        await db.prepare("UPDATE ai_revision_cards SET interval_days=?,ease_factor=?,repetitions=?,due_at=?,last_reviewed_at=? WHERE id=? AND user_id=?")
+          .bind(row.interval_days,row.ease_factor,row.repetitions,row.due_at,row.last_reviewed_at,id,userId).run();
+        return {ok:true,status:200,data:null};
+      }
+      if (table === "ai_study_plans" && method === "POST") {
+        const row=options.body||{}, id=crypto.randomUUID();
+        await db.prepare("INSERT INTO ai_study_plans (id,user_id,title,goal,plan,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(id,row.user_id,row.title,row.goal,json(row.plan),row.status||"active",now,now).run();
+        return {ok:true,status:201,data:[{id,title:row.title,goal:row.goal,plan:row.plan,status:row.status||"active",updated_at:now}]};
+      }
+      if (table === "ai_study_plans" && method === "GET") {
+        const userId=params.get("user_id")?.replace(/^eq\./,"") || "";
+        const status=params.get("status")?.replace(/^eq\./,"");
+        const limit=Math.max(1,Math.min(30,Number(params.get("limit"))||5));
+        const result=status
+          ? await db.prepare("SELECT id,title,goal,plan,status,updated_at FROM ai_study_plans WHERE user_id=? AND status=? ORDER BY updated_at DESC LIMIT "+limit).bind(userId,status).all()
+          : await db.prepare("SELECT id,title,goal,plan,status,updated_at FROM ai_study_plans WHERE user_id=? ORDER BY updated_at DESC LIMIT "+limit).bind(userId).all();
+        return {ok:true,status:200,data:(result.results||[]).map(decode)};
+      }
+      return {ok:false,status:400,data:{message:"Unsupported D1 learning-data operation: "+method+" "+table}};
+    } catch (error) {
+      console.error("PRIME learning D1 operation failed:", error?.message || String(error));
+      return {ok:false,status:500,data:{message:"Could not save or load learning data."}};
+    }
+  }
   const response = await fetch(url + path, {
     method: options.method || "GET",
     headers: {
@@ -133,11 +223,11 @@ export async function handleLearningIntelligence(request, env) {
   if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 50000) return json({ error: "Learning request is too large." }, 413);
-  const url = String(env.SUPABASE_URL || "https://ibuqvaqlkpcqqreybiec.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV";
+  const url = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || "";
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return json({ error: "Please sign in to use learning intelligence." }, 401);
-  const auth = await supa(url, key, token, "/auth/v1/user");
+  const auth = await supa(env, url, key, token, "/auth/v1/user");
   if (!auth.ok || !auth.data?.id) return json({ error: "Your session has expired. Please sign in again." }, 401);
   let body = {};
   if (request.method === "POST") {
@@ -149,7 +239,7 @@ export async function handleLearningIntelligence(request, env) {
     if (action === "record_exam_outcome") {
       const actual = Number(body.actual_score), predicted = Number(body.predicted_score);
       if (!Number.isFinite(actual) || actual < 0 || actual > 100 || !Number.isFinite(predicted) || predicted < 0 || predicted > 100) return json({error:"Enter an actual exam score and the estimate shown by PRIME (0–100)."},400);
-      const saved = await supa(url,key,token,"/rest/v1/ai_learning_events",{method:"POST",prefer:"return=minimal",body:{user_id:userId,event_type:"exam_outcome",course_code:safeText(body.course_code,80)||null,topic:safeText(body.exam_label,140)||"Exam outcome",details:{actual_score:actual,predicted_score:predicted,error:actual-predicted}}});
+      const saved = await supa(env,url,key,token,"/rest/v1/ai_learning_events",{method:"POST",prefer:"return=minimal",body:{user_id:userId,event_type:"exam_outcome",course_code:safeText(body.course_code,80)||null,topic:safeText(body.exam_label,140)||"Exam outcome",details:{actual_score:actual,predicted_score:predicted,error:actual-predicted}}});
       if(!saved.ok) return json({error:errorMessage(saved,"Could not save your exam outcome.")},saved.status);
       return json({saved:true,absolute_error:Math.abs(actual-predicted)});
     }
@@ -173,16 +263,16 @@ export async function handleLearningIntelligence(request, env) {
         JSON.stringify({ question, agents: outputs }), { maxTokens: 1800, timeoutMs: 35000, temperature: 0.2, responseFormat: { type: "json_object" } });
       const result = parseObject(synthesis);
       if (!result?.synthesis) return json({ error: "The agent coordinator could not reconcile the responses. Please try again." }, 502);
-      await supa(url,key,token,"/rest/v1/ai_learning_events",{method:"POST",prefer:"return=minimal",body:{user_id:userId,event_type:"tutor_turn",topic:"Multi-agent academic review",details:{agent_count:3,roles:outputs.map(x=>x.role)}}});
+      await supa(env,url,key,token,"/rest/v1/ai_learning_events",{method:"POST",prefer:"return=minimal",body:{user_id:userId,event_type:"tutor_turn",topic:"Multi-agent academic review",details:{agent_count:3,roles:outputs.map(x=>x.role)}}});
       return json({ completed:true, agents:outputs, synthesis:result.synthesis, disagreements:Array.isArray(result.disagreements)?result.disagreements.slice(0,6):[], next_steps:Array.isArray(result.next_steps)?result.next_steps.slice(0,6):[] });
     }
     if (action === "dashboard") {
       const [profile, events, practiceEvents, cards, plans] = await Promise.all([
-        supa(url,key,token,"/rest/v1/ai_learning_profiles?select=profile,updated_at&user_id=eq."+userId+"&limit=1"),
-        supa(url,key,token,"/rest/v1/ai_learning_events?select=event_type,course_code,topic,details,created_at&user_id=eq."+userId+"&order=created_at.desc&limit=100"),
-        supa(url,key,token,"/rest/v1/ai_learning_events?select=event_type,course_code,topic,details,created_at&user_id=eq."+userId+"&event_type=eq.practice_result&order=created_at.desc&limit=200"),
-        supa(url,key,token,"/rest/v1/ai_revision_cards?select=id,course_code,topic,front,back,due_at,interval_days,repetitions&user_id=eq."+userId+"&due_at=lte."+encodeURIComponent(new Date().toISOString())+"&order=due_at.asc&limit=30"),
-        supa(url,key,token,"/rest/v1/ai_study_plans?select=id,title,goal,plan,status,updated_at&user_id=eq."+userId+"&status=eq.active&order=updated_at.desc&limit=5")
+        supa(env,url,key,token,"/rest/v1/ai_learning_profiles?select=profile,updated_at&user_id=eq."+userId+"&limit=1"),
+        supa(env,url,key,token,"/rest/v1/ai_learning_events?select=event_type,course_code,topic,details,created_at&user_id=eq."+userId+"&order=created_at.desc&limit=100"),
+        supa(env,url,key,token,"/rest/v1/ai_learning_events?select=event_type,course_code,topic,details,created_at&user_id=eq."+userId+"&event_type=eq.practice_result&order=created_at.desc&limit=200"),
+        supa(env,url,key,token,"/rest/v1/ai_revision_cards?select=id,course_code,topic,front,back,due_at,interval_days,repetitions&user_id=eq."+userId+"&due_at=lte."+encodeURIComponent(new Date().toISOString())+"&order=due_at.asc&limit=30"),
+        supa(env,url,key,token,"/rest/v1/ai_study_plans?select=id,title,goal,plan,status,updated_at&user_id=eq."+userId+"&status=eq.active&order=updated_at.desc&limit=5")
       ]);
       for (const result of [profile,events,practiceEvents,cards,plans]) if (!result.ok) return json({ error: errorMessage(result,"Could not load your learning dashboard.") }, result.status);
       const practice = (practiceEvents.data || []).filter(e => e.details && Number.isFinite(Number(e.details.total)) && Number(e.details.total) > 0).slice(0, 100);
@@ -233,13 +323,13 @@ export async function handleLearningIntelligence(request, env) {
         "\nReturn {\"topics\":[{\"name\":\"\",\"status\":\"understood|developing|struggling|unknown\",\"evidence\":\"\",\"confidence\":0.0}],\"misconceptions\":[\"\"],\"strengths\":[\"\"],\"next_step\":\"\",\"flashcards\":[{\"front\":\"\",\"back\":\"\"}]}. Use empty arrays when evidence is insufficient.",
         { maxTokens: 1400, temperature: 0.1, timeoutMs: 30000 });
       const insight = parseObject(extraction) || { topics: [], misconceptions: [], strengths: [], next_step: "", flashcards: [] };
-      const event = await supa(url,key,token,"/rest/v1/ai_learning_events",{
+      const event = await supa(env,url,key,token,"/rest/v1/ai_learning_events",{
         method:"POST",prefer:"return=minimal",
         body:{ user_id:userId,event_type:"tutor_turn",course_code:courseCode,topic:(insight.topics||[]).slice(0,1).map(x=>safeText(x.name,120))[0]||null,
           details:{ question:userMessage, topics:(insight.topics||[]).slice(0,12), misconceptions:(insight.misconceptions||[]).slice(0,8), strengths:(insight.strengths||[]).slice(0,8), next_step:safeText(insight.next_step,500) } }
       });
       if (!event.ok) return json({ error:errorMessage(event,"Could not save learning progress.") },event.status);
-      const existing = await supa(url,key,token,"/rest/v1/ai_learning_profiles?select=profile&user_id=eq."+userId+"&limit=1");
+      const existing = await supa(env,url,key,token,"/rest/v1/ai_learning_profiles?select=profile&user_id=eq."+userId+"&limit=1");
       const previous = existing.data?.[0]?.profile || {};
       const topicMap = new Map((Array.isArray(previous.topics)?previous.topics:[]).map(t=>[String(t.name||"").toLowerCase(),t]));
       for (const topic of (insight.topics||[]).slice(0,12)) {
@@ -256,7 +346,7 @@ export async function handleLearningIntelligence(request, env) {
         misconceptions:[...new Set([...(previous.misconceptions||[]),...(insight.misconceptions||[]).map(x=>safeText(x,220)).filter(Boolean)])].slice(-40),
         next_step:safeText(insight.next_step,500), last_active_at:new Date().toISOString()
       };
-      const saved = await supa(url,key,token,"/rest/v1/ai_learning_profiles?on_conflict=user_id",{
+      const saved = await supa(env,url,key,token,"/rest/v1/ai_learning_profiles?on_conflict=user_id",{
         method:"POST",prefer:"resolution=merge-duplicates,return=minimal",body:{user_id:userId,profile,updated_at:new Date().toISOString()}
       });
       if (!saved.ok) return json({ error:errorMessage(saved,"Could not update your learning profile.") },saved.status);
@@ -264,19 +354,19 @@ export async function handleLearningIntelligence(request, env) {
         user_id:userId,course_code:courseCode,topic:safeText((insight.topics||[])[0]?.name,120)||"General revision",
         front:safeText(c.front,400),back:safeText(c.back,800)
       }));
-      if(cards.length) await supa(url,key,token,"/rest/v1/ai_revision_cards",{method:"POST",prefer:"return=minimal",body:cards});
+      if(cards.length) await supa(env,url,key,token,"/rest/v1/ai_revision_cards",{method:"POST",prefer:"return=minimal",body:cards});
       return json({ saved:true, insight:{topics:insight.topics||[],next_step:insight.next_step||"",misconceptions:insight.misconceptions||[]} });
     }
     if (action === "record_practice") {
       const courseCode=safeText(body.course_code,80)||null, topic=safeText(body.topic,140)||"General practice";
       const score=Math.max(0,Math.min(100,Number(body.score)||0)), total=Math.max(0,Math.min(500,Number(body.total)||0));
       const correct=Math.max(0,Math.min(total,Number(body.correct)||0));
-      const saved=await supa(url,key,token,"/rest/v1/ai_learning_events",{
+      const saved=await supa(env,url,key,token,"/rest/v1/ai_learning_events",{
         method:"POST",prefer:"return=minimal",
         body:{user_id:userId,event_type:"practice_result",course_code:courseCode,topic,details:{score,total,correct,source:safeText(body.source,40)||"AI Learning Tools"}}
       });
       if(!saved.ok) return json({error:errorMessage(saved,"Could not save practice performance.")},saved.status);
-      const existing=await supa(url,key,token,"/rest/v1/ai_learning_profiles?select=profile&user_id=eq."+userId+"&limit=1");
+      const existing=await supa(env,url,key,token,"/rest/v1/ai_learning_profiles?select=profile&user_id=eq."+userId+"&limit=1");
       const profile=existing.data?.[0]?.profile||{}, rows=Array.isArray(profile.topics)?profile.topics.slice():[];
       const keyName=topic.toLowerCase(), index=rows.findIndex(x=>String(x.name||"").toLowerCase()===keyName);
       const previous=index>=0?rows[index]:{name:topic,observations:0,history:[]};
@@ -286,7 +376,7 @@ export async function handleLearningIntelligence(request, env) {
       previous.history=[...(previous.history||[]).slice(-4),{status:previous.status,score,at:new Date().toISOString()}];
       if(index>=0) rows[index]=previous; else rows.push(previous);
       profile.topics=rows.slice(-150); profile.last_active_at=new Date().toISOString();
-      const update=await supa(url,key,token,"/rest/v1/ai_learning_profiles?on_conflict=user_id",{
+      const update=await supa(env,url,key,token,"/rest/v1/ai_learning_profiles?on_conflict=user_id",{
         method:"POST",prefer:"resolution=merge-duplicates,return=minimal",body:{user_id:userId,profile,updated_at:new Date().toISOString()}
       });
       if(!update.ok) return json({error:errorMessage(update,"Could not update mastery progress.")},update.status);
@@ -295,13 +385,13 @@ export async function handleLearningIntelligence(request, env) {
     if (action === "review_card") {
       const id=safeText(body.id,64), grade=Math.max(0,Math.min(5,Number(body.grade)||0));
       if(!id) return json({error:"Revision card is missing."},400);
-      const current=await supa(url,key,token,"/rest/v1/ai_revision_cards?select=id,interval_days,ease_factor,repetitions&user_id=eq."+userId+"&id=eq."+encodeURIComponent(id)+"&limit=1");
+      const current=await supa(env,url,key,token,"/rest/v1/ai_revision_cards?select=id,interval_days,ease_factor,repetitions&user_id=eq."+userId+"&id=eq."+encodeURIComponent(id)+"&limit=1");
       const card=current.data?.[0]; if(!current.ok||!card) return json({error:"Revision card not found."},404);
       const repetitions=grade<3?0:(Number(card.repetitions)||0)+1;
       const ease=Math.max(1.3,Math.min(3,(Number(card.ease_factor)||2.5)+(0.1-(5-grade)*(0.08+(5-grade)*0.02))));
       const interval=grade<3?1:repetitions===1?1:repetitions===2?6:Math.max(1,Math.round((Number(card.interval_days)||6)*ease));
       const due=new Date(Date.now()+interval*86400000).toISOString();
-      const updated=await supa(url,key,token,"/rest/v1/ai_revision_cards?id=eq."+encodeURIComponent(id)+"&user_id=eq."+userId,{
+      const updated=await supa(env,url,key,token,"/rest/v1/ai_revision_cards?id=eq."+encodeURIComponent(id)+"&user_id=eq."+userId,{
         method:"PATCH",prefer:"return=minimal",body:{interval_days:interval,ease_factor:Number(ease.toFixed(2)),repetitions,due_at:due,last_reviewed_at:new Date().toISOString()}
       });
       if(!updated.ok) return json({error:"Could not update revision schedule."},updated.status);
@@ -315,7 +405,7 @@ export async function handleLearningIntelligence(request, env) {
         {maxTokens:1600,temperature:0.2,timeoutMs:30000});
       const plan=parseObject(raw);
       if(!Array.isArray(plan?.days)||!plan.days.length) return json({error:"The study plan could not be generated. Try again."},502);
-      const saved=await supa(url,key,token,"/rest/v1/ai_study_plans",{
+      const saved=await supa(env,url,key,token,"/rest/v1/ai_study_plans",{
         method:"POST",prefer:"return=representation",body:{user_id:userId,title:safeText(body.title,100)||"My 7-day revision plan",goal,plan:plan.days.slice(0,7),status:"active"}
       });
       if(!saved.ok) return json({error:errorMessage(saved,"Could not save your plan.")},saved.status);
