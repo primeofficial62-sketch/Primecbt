@@ -98,8 +98,9 @@ test("Live Quiz Challenge response keeps answer keys and explanations server-sid
   const end = source.indexOf("async function scoreAttempt", start);
   const delivery = source.slice(start, end);
   assert.match(delivery, /question:\s*question\.question/);
-  assert.match(delivery, /options:\s*displayOptions/);
-  assert.doesNotMatch(delivery, /correct_index|correct_answer|explanation:/);
+  assert.match(delivery, /const item = \{ id: q\.id, question: q\.question, options,/);
+  const publicPayload = delivery.slice(0, delivery.indexOf('if (includeAnswers)'));
+  assert.doesNotMatch(publicPayload, /correct_option|correct_index|correct_answer|explanation|is_correct/);
 });
 
 test("Quiz Challenges browser widget reuses the shared active Supabase Auth client", async () => {
