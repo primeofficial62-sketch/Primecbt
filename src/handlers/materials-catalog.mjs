@@ -26,6 +26,7 @@ const safeCourseMaterialKey=value=>{
   return parts.length>=2&&parts.slice(1).every(part=>part&&part!=="."&&part!==".."&&/^[A-Za-z0-9 _().+-]+$/.test(part));
 };
 const signRead=(secret,key)=>crypto.createHmac("sha256",secret).update("read|"+key).digest("hex");
+const titleOnlyPast=title=>/past[\\s_-]*questions?/i.test(String(title||""));
 const displayTitle=key=>String(key.split("/").pop()||"PDF learning resource").replace(/\.pdf$/i,"").replace(/[_-]+/g," ").replace(/\s+/g," ").trim().slice(0,180)||"PDF learning resource";
 async function listCoursePdfs(bucket){
   if(typeof bucket.list!=="function")throw new HttpError(503,"PDF inventory is temporarily unavailable.");
@@ -66,7 +67,7 @@ export async function handleMaterialsCatalog(request,env){
     ]);
     const metadataByKey=new Map(registryResult.rows.map(row=>[String(row.storage_key),row]));
     const available=objects.map(object=>({key:String(object.key),object,row:metadataByKey.get(String(object.key))||null}));
-    const materials=available.map(({row,key,object})=>{
+    const materials=available.filter(({row,key})=>!titleOnlyPast(row?.title||displayTitle(key))).map(({row,key,object})=>{
       let candidates=[];try{const parsed=JSON.parse(row?.course_code_candidates_json||"[]");if(Array.isArray(parsed))candidates=parsed.filter(v=>typeof v==="string").slice(0,12);}catch(_){}
       const id=String(row?.id||("r2-"+crypto.createHash("sha256").update(key).digest("hex").slice(0,32)));
       return {
