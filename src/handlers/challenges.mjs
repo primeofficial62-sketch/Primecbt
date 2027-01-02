@@ -498,17 +498,21 @@ export async function handleChallenges(request, env) {
     if (request.method !== "GET" && request.method !== "POST") throw new HttpError(405, "Method not allowed.");
     const authUrl = String(env.SUPABASE_AUTH_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
     const publicKey = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
-    if (!env.DB || !authUrl || !publicKey) throw new HttpError(503, "Quiz Challenges are not configured yet.");
+    if (!authUrl || !publicKey) throw new HttpError(503, "Quiz Challenges are not configured yet.");
     const user = await authenticate(request, authUrl, publicKey);
     const db = env;
     const requestUrl = new URL(request.url);
     const challengeId = requestUrl.searchParams.get("challenge_id") || "";
+    const body = request.method === "POST" ? await request.json().catch(() => ({})) : null;
+    if (request.method === "POST" && body.action !== "join" && !challengeId) {
+      return json(await handlePost(db, null, null, user, body));
+    }
+    if (!env.DB) throw new HttpError(503, "Quiz Challenges are not configured yet.");
     const challenge = challengeId ? await getChallenge(db, null, challengeId, user) : null;
     if (request.method === "GET") {
       if (challenge) return json(await getRoom(db, null, challenge, user.id));
       return json(await listChallenges(db, null, user));
     }
-    const body = await request.json().catch(() => ({}));
     if (body.action === "join") return json(await handlePost(db, null, null, user, body));
     return json(await handlePost(db, null, challenge, user, body));
   } catch (error) {
