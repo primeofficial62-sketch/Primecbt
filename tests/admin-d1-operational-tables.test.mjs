@@ -20,7 +20,7 @@ test("D1 has typed adapters for Admin operational and community sections", async
     "connect_campus_events","community_categories","community_opportunity_sources",
     "community_rejected_items","achievements"
   ]) {
-    assert.match(migration, new RegExp("CREATE TABLE IF NOT EXISTS " + table + " \\\\("));
+    assert.match(migration, new RegExp("CREATE TABLE IF NOT EXISTS " + table + " \\("));
   }
   assert.match(migration, /ALTER TABLE connect_campus_posts ADD COLUMN moderation_status/);
   assert.match(migration, /ALTER TABLE connect_campus_posts ADD COLUMN attachment_url/);
@@ -40,7 +40,7 @@ test("maintenance and staff admin actions use D1, not the retired generic databa
   assert.match(staff, /student_profiles/);
   assert.match(staff, /institutions/);
   assert.match(staff, /faculties/);
-  assert.doesNotMatch(staff, /\\/rest\\/v1\\/profiles/);
+  assert.doesNotMatch(staff, /\/rest\/v1\/profiles/);
 });
 
 test("Quiz Challenge admin uses Turso questions and D1 student profiles without hard-coded test users", async () => {
@@ -48,22 +48,22 @@ test("Quiz Challenge admin uses Turso questions and D1 student profiles without 
   const start = api.indexOf("async quiz_challenge_control_room(req, res, b)");
   const end = api.indexOf("async turso_academic_extract_draft_topics", start);
   const quiz = api.slice(start, end);
-  assert.match(quiz, /@libsql\\/client\\/web/);
+  assert.match(quiz, /@libsql\/client\/web/);
   assert.match(quiz, /FROM questions q/);
   assert.match(quiz, /JOIN question_options/);
   assert.match(quiz, /student_profiles/);
-  assert.doesNotMatch(quiz, /\\/rest\\/v1\\/questions/);
-  assert.doesNotMatch(quiz, /\\/rest\\/v1\\/profiles/);
+  assert.doesNotMatch(quiz, /\/rest\/v1\/questions/);
+  assert.doesNotMatch(quiz, /\/rest\/v1\/profiles/);
   assert.doesNotMatch(quiz, /69c7e2eb-b628-4986-b29c-ca19a4ce14b3/);
 });
 
 test("legacy academic admin screens route to the dedicated Turso and R2 manager", async () => {
   const html = await readFile(new URL("../admin/admin.html", import.meta.url), "utf8");
   assert.match(html, /function renderAcademicContentHub/);
-  assert.match(html, /renderCoursesWorkspace\\(\\) \\{ return renderAcademicContentHub\\('courses'\\)/);
-  assert.match(html, /renderMaterialsWorkspace\\(\\) \\{ return renderAcademicContentHub\\('materials'\\)/);
-  assert.match(html, /renderQuestionBankWorkspace\\(\\) \\{ return renderAcademicContentHub\\('questions'\\)/);
-  assert.match(html, /href="\\/admin\\/academic-content\\.html"/);
-  assert.doesNotMatch(html, /supabase\\.co\\/storage/);
+  assert.match(html, /renderCoursesWorkspace\(\) \{ return renderAcademicContentHub\('courses'\)/);
+  assert.match(html, /renderMaterialsWorkspace\(\) \{ return renderAcademicContentHub\('materials'\)/);
+  assert.match(html, /renderQuestionBankWorkspace\(\) \{ return renderAcademicContentHub\('questions'\)/);
+  assert.match(html, /href="\/admin\/academic-content\.html"/);
+  assert.doesNotMatch(html, /supabase\.co\/storage/);
   assert.doesNotMatch(html, /supabaseusage/);
 });
