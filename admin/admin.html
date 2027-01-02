@@ -3750,7 +3750,6 @@ function renderAchievementsWorkspace() {
     {
       id: 'materials', label: 'Materials', group: 'Content', icon: 'file', kind: 'list', table: 'materials', noun: 'material', editBtn: true, empty: 'No course materials yet. Add a course PDF to get started.',
       afterEdit: function (oldRow, data) { if (!String(oldRow.course || '').trim() && String(data.course || '').trim() && isPdfMaterial(data)) autoGenerateForUpload(data); },
-      hideRows: function (r) { return /supabase\.(co|in)\/storage\//i.test(String(r.file_url || '')); },
       tools: [
         { label: 'Google Drive Import', icon: 'folder', run: function (done) { openDriveImporter(done); } },
       ],
