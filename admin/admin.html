@@ -6603,13 +6603,13 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     function row(item, open, sub, tag) {
       return '<div class="in-row">' + (open ? '<button class="btn small" data-open="' + esc(open) + '">Open</button>' : '') +
         '<div class="in-main"><b>' + esc(item.name) + '</b><div class="in-sub">' + esc(sub || '') + (tag ? ' · ' + esc(tag) : '') + '</div></div>' +
-        '<div class="in-actions"><button class="btn small" data-edit="' + esc(item.id) + '">Edit</button><button class="btn small danger" data-del="' + esc(item.id) + '">Delete</button></div></div>';
+        '<div class="in-actions"><button class="btn small" data-edit="' + esc(item.id) + '">Edit</button><button class="btn small danger" data-del="' + esc(item.id) + '">' + (level === 1 ? 'Deactivate' : 'Delete') + '</button></div></div>';
     }
     function heading(title, subtitle, add, back, edit, del) {
       return '<section class="in-panel"><div class="in-head"><div><h3>' + esc(title) + '</h3><div class="in-sub">' + esc(subtitle || '') + '</div></div><div class="in-actions">' +
         (back ? '<button class="btn small" data-back>Back</button>' : '') +
         (edit ? '<button class="btn small" data-head-edit>Edit</button>' : '') +
-        (del ? '<button class="btn small danger" data-head-del>Delete</button>' : '') +
+        (del ? '<button class="btn small danger" data-head-del>' + (level === 2 ? 'Deactivate' : 'Delete') + '</button>' : '') +
         (add ? '<button class="btn primary" data-add>' + esc(add) + '</button>' : '') + '</div></div></section>';
     }
     $('pageTitle').textContent = level === 1 ? 'Universities & Institutions' : level === 2 ? institution.name : (facultyId === 'none' ? 'Unassigned departments' : faculty.name);
@@ -6639,18 +6639,17 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       for (var i = 0; i < rows.length; i++) await api('remove', { table: table, id: rows[i].id });
     }
     async function deleteInstitution() {
-      var linkedProgrammes = (await fetchAllRows('programmes', { filters: { institution_id: institution.id } })).rows || [];
-      if (linkedProgrammes.length) { toast('This institution still has ' + linkedProgrammes.length + ' programme record(s). Set its status to inactive instead; no linked records were deleted.', true); return; }
-      if (!(await confirmBox({ title: 'Delete ' + institution.name + '?', text: 'This removes only its directory departments, faculties and institution record. Student profiles, programme records and academic content are never deleted.', yes: 'Delete', danger: true }))) return;
+      if (!(await confirmBox({ title: 'Deactivate ' + institution.name + '?', text: 'This marks the institution inactive while preserving every faculty, department, programme, course and student record. You can reactivate it by editing its status.', yes: 'Deactivate', danger: true }))) return;
       try {
-        await removeRows('departments', { institution_id: institution.id });
-        await removeRows('faculties', { institution_id: institution.id });
-        await api('remove', { table: 'institutions', id: institution.id });
-        delete lookups.institutions; delete lookups.faculties; delete lookups.departments; renderUniversities();
+        await api('save', { table: 'institutions', id: institution.id, data: { status: 'inactive' } });
+        delete lookups.institutions; renderUniversities();
+        toast('Institution deactivated. Its linked records were preserved.');
       } catch (e) { toast(e.message, true); }
     }
     async function deleteFaculty(item) {
-      if (!(await confirmBox({ title: 'Delete ' + item.name + '?', text: 'Departments assigned to this faculty / college will become unassigned only if the database permits it. No student or course records are deleted.', yes: 'Delete', danger: true }))) return;
+      var linkedProfiles = (await fetchAllRows('student_profiles', { filters: { faculty_id: item.id } })).rows || [];
+      if (linkedProfiles.length) { toast('This faculty is linked to ' + linkedProfiles.length + ' student profile(s). It cannot be deleted; keep it in the directory.', true); return; }
+      if (!(await confirmBox({ title: 'Delete ' + item.name + '?', text: 'Its department records will remain and become unassigned. Student profiles and academic content are not deleted.', yes: 'Delete', danger: true }))) return;
       try {
         var linked = departments.filter(function (d) { return String(d.faculty_id) === String(item.id); });
         for (var i = 0; i < linked.length; i++) await api('save', { table: 'departments', id: linked[i].id, data: { faculty_id: null } });
@@ -6658,7 +6657,14 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       } catch (e) { toast(e.message, true); }
     }
     async function deleteDepartment(item) {
-      if (!(await confirmBox({ title: 'Delete ' + item.name + '?', text: 'This removes the department directory record only.', yes: 'Delete', danger: true }))) return;
+      var refs = await Promise.all([
+        fetchAllRows('programmes', { filters: { department_id: item.id } }),
+        fetchAllRows('student_profiles', { filters: { department_id: item.id } }),
+        fetchAllRows('courses', { filters: { department_id: item.id } })
+      ]);
+      var linkedCount = refs.reduce(function (sum, result) { return sum + ((result.rows || []).length); }, 0);
+      if (linkedCount) { toast('This department is linked to ' + linkedCount + ' programme, student or course record(s). It cannot be deleted; keep it in the directory.', true); return; }
+      if (!(await confirmBox({ title: 'Delete ' + item.name + '?', text: 'This removes the unused department directory record only.', yes: 'Delete', danger: true }))) return;
       try { await api('remove', { table: 'departments', id: item.id }); delete lookups.departments; again(); } catch (e) { toast(e.message, true); }
     }
     view.onclick = function (e) {
