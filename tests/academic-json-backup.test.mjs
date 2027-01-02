@@ -18,8 +18,11 @@ test("GitHub academic backup exports only academic catalogue and question conten
 
 test("GitHub backup workflow runs daily and commits only changed academic JSON", async () => {
   const workflow = await readFile(new URL("../.github/workflows/backup-turso-academic-catalogue.yml", import.meta.url), "utf8");
-  assert.match(workflow, /cron: "0 2 \* \* \*"/);
+  assert.match(workflow, /cron: "0 \*\/6 \* \* \*"/);
   assert.match(workflow, /workflow_dispatch/);
+  assert.match(workflow, /workflow_run:/);
+  assert.match(workflow, /PRIME CBT R2 Course Material Mapping/);
+  assert.match(workflow, /PRIME CBT R2 D1 Registry Synchronization/);
   assert.match(workflow, /contents: write/);
   assert.match(workflow, /git diff --cached --quiet/);
   assert.match(workflow, /TURSO_DATABASE_URL/);
