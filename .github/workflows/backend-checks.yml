@@ -39,7 +39,7 @@ jobs:
           node --check challenges-widget.js
           node --check src/handlers/admin.mjs
           node --check api/admin-turso.mjs
-          node --test tests/daily-nudge.test.mjs tests/email.test.mjs tests/explain.test.mjs tests/study-tools.test.mjs tests/challenges.test.mjs tests/admin-adapter.test.mjs tests/admin-turso-adapter.test.mjs tests/payment-receipt.test.mjs
+          node --test tests/daily-nudge.test.mjs tests/email.test.mjs tests/explain.test.mjs tests/study-tools.test.mjs tests/challenges.test.mjs tests/admin-adapter.test.mjs tests/admin-turso-adapter.test.mjs tests/growth-admin-d1.test.mjs tests/payment-receipt.test.mjs
       - name: Validate R2 course mapping and student PDF reader contracts
         run: |
           node --check scripts/audit-r2-pdf-course-codes.mjs
