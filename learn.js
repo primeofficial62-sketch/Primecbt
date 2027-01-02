@@ -196,7 +196,30 @@ function renderLevels(){
   card.addEventListener('keydown',event=>{if(event.target!==card)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();openLevel(n);}});
   grid.append(card);
  });
- if(!levels.length)grid.innerHTML='<div class="learn-status">No matching level or PDF.</div>';
+ const unassigned=generalPdfMaterials.filter(material=>materialLevels(material).length===0).filter(material=>!q||[material.title,material.course,material.course_title,(material.course_code_candidates||[]).join(' ')].join(' ').toLowerCase().includes(q));
+ if(unassigned.length){
+  const card=document.createElement('article');card.className='learn-choice-card level-card learn-unassigned-pdf-card';card.setAttribute('role','region');
+  const icon=document.createElement('span');icon.className='learn-choice-icon';icon.setAttribute('aria-hidden','true');icon.textContent='PDF';
+  const copy=document.createElement('span');copy.className='learn-choice-copy';
+  const heading=document.createElement('strong');heading.textContent='Other materials';
+  const sub=document.createElement('small');sub.textContent=unassigned.length+' PDFs need a verified course or level link';
+  copy.append(heading,sub);card.append(icon,copy);
+  const details=document.createElement('details');details.className='learn-level-pdf-course';details.open=true;
+  const summary=document.createElement('summary');summary.textContent='Course link pending · '+unassigned.length+' PDFs';details.append(summary);
+  unassigned.forEach(material=>{
+   const row=document.createElement('div');row.className='learn-pdf-card';
+   const head=document.createElement('div');head.className='learn-pdf-head';
+   const title=document.createElement('b');title.className='learn-pdf-title';title.textContent=String(material.title||'PDF material');
+   const open=document.createElement('button');open.type='button';open.className='learn-pdf-open';open.textContent='Open PDF';
+   open.addEventListener('click',event=>{event.stopPropagation();location.href='pdf-reader.html?id='+encodeURIComponent(material.id);});
+   head.append(title,open);row.append(head);
+   const candidates=(material.course_code_candidates||[]).filter(Boolean);
+   const note=document.createElement('small');note.textContent=candidates.length?'Possible course codes: '+candidates.join(', '):'Course and level not verified yet';
+   row.append(note);details.append(row);
+  });
+  details.addEventListener('click',event=>event.stopPropagation());card.append(details);grid.append(card);
+ }
+ if(!levels.length&&!unassigned.length)grid.innerHTML='<div class="learn-status">No matching level or PDF.</div>';
 }
 function normalCourseKey(value){return String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,'');}
 async function getLocalCachedValue(namespace,key,loader,ttlMs,ownerId){
