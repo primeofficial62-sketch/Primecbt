@@ -105,7 +105,7 @@ export async function handleYearReviewAdmin(request,env,ctx){
   if(action==="review_get"){
    const edition=await db.prepare("SELECT review_year,status,admin_message,published_by,published_at,updated_at FROM prime_year_review_editions WHERE review_year=? LIMIT 1").bind(year).first();
    const counts=await db.prepare("SELECT COUNT(*) AS snapshot_count,SUM(CASE WHEN viewed_at IS NOT NULL THEN 1 ELSE 0 END) AS viewed_count,SUM(CASE WHEN viewed_at IS NULL THEN 1 ELSE 0 END) AS unviewed_count FROM prime_year_review_snapshots WHERE review_year=?").bind(year).first();
-   const eligible=await db.prepare("SELECT COUNT(*) AS n FROM student_profiles WHERE deleted_at IS NULL").first();
+   const eligible=await db.prepare("SELECT COUNT(*) AS n FROM student_profiles p LEFT JOIN user_primary_roles r ON r.user_id=p.auth_user_id WHERE p.deleted_at IS NULL AND (r.primary_role IS NULL OR r.primary_role='student')").first();
    const sample=await db.prepare("SELECT payload_json FROM prime_year_review_snapshots WHERE review_year=? ORDER BY created_at LIMIT 1").bind(year).first();
    return json({edition:edition||{},eligible_users:Number(eligible?.n)||0,snapshot_count:Number(counts?.snapshot_count)||0,viewed_count:Number(counts?.viewed_count)||0,unviewed_count:Number(counts?.unviewed_count)||0,sample:parse(sample?.payload_json,null)});
   }
