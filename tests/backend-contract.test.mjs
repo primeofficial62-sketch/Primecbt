@@ -41,6 +41,7 @@ const aiTutorScript = await readFile(new URL('../ai-tutor.js', import.meta.url),
 const aiConversationMigration = await readFile(new URL('../supabase/migrations/20261216005818_prime_ai_conversation_management.sql', import.meta.url), 'utf8');
 const lessonImage = await readFile(new URL('../api/lesson-image.js', import.meta.url), 'utf8');
 const aiAttachmentHandler = await readFile(new URL('../src/handlers/ai-attachments.mjs', import.meta.url), 'utf8');
+const aiChatHistoryHandler = await readFile(new URL('../src/handlers/ai-chat-history.mjs', import.meta.url), 'utf8');
 const aiMessageFeedbackMigration = await readFile(new URL('../supabase/migrations/20261216010446_prime_ai_message_feedback.sql', import.meta.url), 'utf8');
 
 const aiAccessScript = await readFile(new URL('../prime-ai-access.js', import.meta.url), 'utf8');
@@ -185,12 +186,11 @@ test('PRIME AI conversations preserve existing messages and expose owner-scoped 
   assert.match(aiConversationMigration, /auth\.uid\(\)/);
 });
 
-test('PRIME AI conversation restore loads the newest messages and restores recent attachments', () => {
+test('PRIME AI conversation restore loads the newest D1 messages and restores recent R2 attachments', () => {
   const loader = aiChat.match(/async function loadConversation\(id\) \{[\s\S]*?\n  \}\n  async function renameConversation/)?.[0] || '';
-  assert.match(loader, /order\('created_at', \{ ascending: false \}\)/);
-  assert.match(loader, /limit\(100\)/);
-  assert.match(loader, /slice\(\)\.reverse\(\)/);
-  assert.match(loader, /in\('message_id', messageIds\)/);
+  assert.match(loader, /historyRequest\('load', \{ id: id \}\)/);
+  assert.match(aiChatHistoryHandler, /ORDER BY created_at DESC,id DESC LIMIT 100/);
+  assert.match(aiChatHistoryHandler, /ai_message_attachments/);
   assert.match(loader, /var restoreWindow = entries\.slice\(-20\)/);
   assert.match(loader, /for \(var attachmentIndex = 0; attachmentIndex < entry\.attachments\.length; attachmentIndex\+\+\)/);
   assert.match(loader, /entry\.image = dataUrl/);
@@ -234,15 +234,16 @@ test('PRIME AI image creation is authenticated and calls the configured image ge
   assert.match(lessonImage, /OPENAI_API_KEY/);
 });
 
-test('PRIME AI chat attachments are private, owner-scoped and stored in R2', () => {
+test('PRIME AI chat attachments are private, owner-scoped, stored in R2 and indexed in D1', () => {
   assert.match(aiAttachmentHandler, /auth\/v1\/user/);
-  assert.match(aiAttachmentHandler, /ai_message_attachments/);
+  assert.match(aiAttachmentHandler, /INSERT INTO ai_message_attachments/);
   assert.match(aiAttachmentHandler, /PDF_BUCKET\.put/);
   assert.match(aiAttachmentHandler, /PDF_BUCKET\.get/);
   assert.match(workerEntry, /handleAIAttachments/);
   assert.match(aiChat, /persistChatAttachment/);
   assert.match(aiChat, /blobToDataUrl/);
-  assert.match(aiChat, /ai_message_attachments/);
+  assert.match(aiChatHistoryHandler, /ai_message_attachments/);
+  assert.doesNotMatch(aiChat, /\.from\(['"]ai_message_attachments['"]\)/);
 });
 
 test('PRIME AI response feedback is persisted with row-level ownership policies', () => {
