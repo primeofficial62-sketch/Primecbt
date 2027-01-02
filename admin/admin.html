@@ -4390,6 +4390,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       filter: { key: 'institution_id', label: 'All institutions', lookup: 'institutions', lookupLabel: 'name' },
       prepare: function () { return lookup('institutions', 'name'); },
       fields: [{ key: 'institution_id', label: 'Institution', type: 'select', lookup: 'institutions', lookupLabel: 'name', required: true }, { key: 'name', label: 'Level name', type: 'text', required: true, ph: 'e.g. 100 Level' }, { key: 'sort_order', label: 'Order', type: 'number', def: 0 }],
+      beforeSave: function (d, existing) { d.id = existing && existing.id ? existing.id : (d.id || crypto.randomUUID()); },
       row: function (r) { var x = (lookups.institutions || []).filter(function (v) { return v[0] === r.institution_id; })[0]; return { title: r.name, sub: (x ? x[1] + ' · ' : '') + 'Order ' + r.sort_order }; }
     },
     { id: 'primecommand', label: 'PRIME COMMAND', group: 'Intelligence', kind: 'primecommand', icon: 'star' },
@@ -6575,20 +6576,29 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     var sortFn = function (a, b) { return azCompare(a.name, b.name); };
     var again = function () { renderUniversities(institution && institution.id, facultyId); };
     var find = function (rows, id) { return rows.find(function (x) { return String(x.id) === String(id); }); };
+    function directorySlug(value, id) {
+      var base = String(value || '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'record';
+      return base + '-' + String(id).replace(/[^a-z0-9]/gi, '').slice(0, 8).toLowerCase();
+    }
+    function prepareDirectoryRow(data, existing) {
+      data.id = existing && existing.id ? existing.id : (data.id || crypto.randomUUID());
+      data.slug = directorySlug(data.name, data.id);
+      return data;
+    }
     var institutionSec = { id: 'institution', table: 'institutions', noun: 'institution', fields: [
       { key: 'name', label: 'Institution name', type: 'text', required: true },
       { key: 'institution_type', label: 'Institution type', type: 'select', opts: [['University','University'],['Polytechnic','Polytechnic'],['College of Education','College of Education'],['Other','Other']], def: 'University', required: true },
       { key: 'ownership', label: 'Ownership', type: 'select', opts: [['Federal','Federal'],['State','State'],['Private','Private'],['Other','Other']], def: 'Federal' },
       { key: 'state', label: 'State', type: 'text' },
       { key: 'status', label: 'Status', type: 'select', opts: [['active','Active'],['inactive','Inactive']], def: 'active', required: true }
-    ] };
+    ], beforeSave: function (d, existing) { prepareDirectoryRow(d, existing); } };
     var facultySec = { id: 'faculty', table: 'faculties', noun: 'faculty / college', fields: [
       { key: 'name', label: 'Faculty or college name', type: 'text', required: true }
-    ], beforeSave: function (d) { d.institution_id = institution.id; } };
+    ], beforeSave: function (d, existing) { d.institution_id = institution.id; prepareDirectoryRow(d, existing); } };
     var deptSec = { id: 'department', table: 'departments', noun: 'department', fields: [
       { key: 'faculty_id', label: 'Faculty / college', type: 'select', opts: [['','Not assigned']].concat(faculties.slice().sort(sortFn).map(function (x) { return [x.id, x.name]; })) },
       { key: 'name', label: 'Department name', type: 'text', required: true }
-    ], beforeSave: function (d) { d.institution_id = institution.id; if (!d.faculty_id) d.faculty_id = null; } };
+    ], beforeSave: function (d, existing) { d.institution_id = institution.id; if (!d.faculty_id) d.faculty_id = null; prepareDirectoryRow(d, existing); } };
     var styles = '<style>.in-shell{display:grid;gap:14px}.in-hero,.in-panel{padding:18px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}.in-hero{background:var(--surface-2)}.in-hero h2{margin:4px 0}.in-hero p,.in-sub{color:var(--muted);font-size:.8rem}.in-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.in-stat{padding:12px;border:1px solid var(--line);border-radius:12px}.in-stat small{display:block;color:var(--muted)}.in-stat strong{font-size:1.35rem}.in-toolbar,.in-head{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.in-list{display:grid;gap:8px}.in-row{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.in-main{flex:1;min-width:0}.in-actions{display:flex;gap:5px;flex-wrap:wrap}.in-tag{font-size:.7rem;color:var(--muted)}@media(max-width:600px){.in-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.in-row{flex-wrap:wrap}.in-actions{width:100%;padding-left:4px}}</style>';
     function row(item, open, sub, tag) {
       return '<div class="in-row">' + (open ? '<button class="btn small" data-open="' + esc(open) + '">Open</button>' : '') +
@@ -6602,7 +6612,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         (del ? '<button class="btn small danger" data-head-del>Delete</button>' : '') +
         (add ? '<button class="btn primary" data-add>' + esc(add) + '</button>' : '') + '</div></div></section>';
     }
-    $('pageTitle').textContent = level === 1 ? 'Universities & Institutions' : level === 2 ? institution.name : faculty.name;
+    $('pageTitle').textContent = level === 1 ? 'Universities & Institutions' : level === 2 ? institution.name : (facultyId === 'none' ? 'Unassigned departments' : faculty.name);
     if (level === 1) {
       var totalFaculties = (await fetchAllRows('faculties')).rows.length;
       var totalDepartments = (await fetchAllRows('departments')).rows.length;
