@@ -11,9 +11,14 @@ on:
       - "tests/auth-session-routing.test.mjs"
       - ".github/workflows/auth-division-tests.yml"
   push:
-    branches: [main]
+    branches:
+      - main
+      - fix/centralize-new-supabase-auth
     paths:
       - "index.html"
+      - "auth.html"
+      - "login.html"
+      - "signup.html"
       - "tests/auth-session-routing.test.mjs"
       - ".github/workflows/auth-division-tests.yml"
 
