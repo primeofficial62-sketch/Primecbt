@@ -104,7 +104,7 @@ async function fetchPdf(key) {
   return Buffer.from(await response.arrayBuffer());
 }
 try {
-  const report = { generated_at: new Date().toISOString(), mode: apply ? "TURSO_DRAFT_IMPORT_ONLY" : "READ_ONLY_DRY_RUN", packs: [], inserted_questions: 0, inserted_options: 0, inserted_sets: 0, published_records: 0 };
+  const report = { generated_at: new Date().toISOString(), mode: apply ? "TURSO_DRAFT_IMPORT_ONLY" : "READ_ONLY_DRY_RUN", packs: [], inserted_questions: 0, inserted_options: 0, inserted_sets: 0, failed_packs: 0, published_records: 0 };
   for (const pack of packs) {
     let parsedStats = {};
     try {
@@ -140,8 +140,20 @@ try {
     }
     valid.sort((a, b) => a.number - b.number);
     parsedStats = { detected_questions: questions.size, answer_keys: answers.size, structurally_valid_items: valid.length, valid_question_numbers: valid.map(item => item.number), rejected };
-    if (valid.length < pack.minimum) throw new Error(pack.code + " only has " + valid.length + " structurally valid answer-key questions; minimum is " + pack.minimum);
-    if (valid.length > pack.expectedAnswers) throw new Error(pack.code + " parsed more answer keys than the inspected baseline " + pack.expectedAnswers);
+    if (valid.length < pack.minimum || answers.size > pack.expectedAnswers) {
+      const reason = answers.size > pack.expectedAnswers
+        ? "Parsed " + answers.size + " answer entries, above the inspected baseline " + pack.expectedAnswers
+        : "Only " + valid.length + " structurally valid questions; minimum is " + pack.minimum;
+      report.failed_packs++;
+      report.packs.push({
+        course_code: pack.code, source_material_id: String(source.id), source_storage_key: String(source.storage_key),
+        detected_questions: questions.size, answer_keys: answers.size, structurally_valid_items: valid.length,
+        valid_question_numbers: valid.map(x => x.number), rejected, mode: "review_required", reason,
+        inserted_question_rows: 0, status: "review", question_set_status: "draft", official_past_paper: false
+      });
+      console.log("R2_PARTIAL_QUESTION_PACK_REVIEW:", JSON.stringify(report.packs[report.packs.length - 1]));
+      continue;
+    }
     const sourceId = "src_r2_partial_" + norm(pack.code) + "_" + hash(source.storage_key);
     const setId = "set_r2_partial_" + norm(pack.code) + "_" + hash(source.storage_key);
     const existing = await db.execute({ sql: "SELECT id,status FROM question_sets WHERE id=?", args: [setId] });
