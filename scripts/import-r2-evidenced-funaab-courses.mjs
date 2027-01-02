@@ -102,10 +102,6 @@ try{
   const d1DepartmentId=departmentKey?d1DeptMap.get(departmentKey)||null:null;
   const tursoDepartmentId=departmentKey?tursoDeptMap.get(departmentKey)||null:null;
   const departmentId=d1DepartmentId&&d1DepartmentId===tursoDepartmentId?d1DepartmentId:null;
-  const levelMatch=String(course.code).match(/([1-6])\d{2}$/);
-  const levelCode=levelMatch?String(Number(levelMatch[1])*100):null;
-  const levelId=levelCode?levelMap.get(levelCode)||null:null;
-  if(levelCode&&!levelId)throw new Error("Turso level "+levelCode+" is missing for "+course.code);
   const aliases=course.aliases||[];
   const metadata={
    review_status:"pending_review",
@@ -114,11 +110,10 @@ try{
    aliases,
    department_candidate:course.department||null,
    department_mapping_status:course.department?(departmentId?"matched":"pending_review"):"not_assigned",
-   offering_levels:levelCode?[levelCode]:[],
    note:"Course identity matched to official FUNAAB catalogue evidence and PRIME CBT material evidence. Imported inactive pending academic placement and programme-offering review; Practice remains locked until verified questions and the D1/Turso CBT runner are ready."
   };
   const description="Course identity matched to official FUNAAB catalogue evidence and PRIME CBT material evidence; academic placement and programme offering remain pending review.";
-  planned.push({ ...course,id,institutionId,departmentId,levelCode,levelId,metadata,description,d1Action:d1Prior?"existing":"insert",tursoAction:tursoPrior?"existing":"insert" });
+  planned.push({ ...course,id,institutionId,departmentId,metadata,description,d1Action:d1Prior?"existing":"insert",tursoAction:tursoPrior?"existing":"insert" });
  }
 
  // Validate all natural keys and IDs before the first write.
