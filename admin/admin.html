@@ -3412,8 +3412,6 @@ function renderAchievementsWorkspace() {
     }
     // With a filter on, load everything and filter here, so it works even if the server ignores the filter.
     async function fetchRows(limit, offset) {
-      // Keep legacy PDFs from the retired Supabase Storage project out of the admin list.
-      // Their database rows remain untouched and student-facing materials are unaffected.
       if (sec.hideRows) {
         var allRows = await fetchAllRows(sec.table, { q: st.q });
         var visibleRows = allRows.rows.filter(function (r) { return !sec.hideRows(r); });
