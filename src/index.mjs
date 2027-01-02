@@ -172,6 +172,25 @@ export default {
       return;
     }
 
+    if (controller.cron === "*/10 * * * *") {
+      const response = await handleAdmin(new Request("https://internal/api/admin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "turso_academic_extract_draft_topics", limit: 5 })
+      }), env, ctx);
+      if (!response.ok) {
+        console.error("Turso draft-topic extraction failed:", response.status, (await response.text()).slice(0, 500));
+      } else {
+        try {
+          const result = await response.clone().json();
+          console.log("Turso draft-topic extraction:", result);
+        } catch (_) {
+          console.log("Turso draft-topic extraction completed.");
+        }
+      }
+      return;
+    }
+
     if (controller.cron === "*/5 * * * *") {
       const startedAt = new Date().toISOString();
       const runId = await startCommunityNewsSyncRun(env, startedAt);
