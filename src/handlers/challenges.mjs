@@ -17,7 +17,7 @@ const cutoff = (seconds) => new Date(Date.now() - seconds * 1000).toISOString();
 async function tursoQuestionRows(env, path) {
   const params = new URL(path, "https://turso.internal").searchParams;
   const idsRaw = params.get("id") || "";
-  const idsMatch = idsRaw.match(/^in\\.\\((.*)\\)$/);
+  const idsMatch = idsRaw.match(/^in\.\((.*)\)$/);
   const ids = idsMatch ? idsMatch[1].split(",").map((value) => decodeURIComponent(value.trim())).filter(Boolean) : [];
   const courseFilter = params.get("course_id") || "";
   const difficultyFilter = params.get("difficulty") || "";
