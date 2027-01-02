@@ -62,7 +62,6 @@ test('D1 migration provisions only a salted hash and never overwrites an existin
 });
 
 test('challenge notifications use deterministic IDs in the existing D1 notifications table', () => {
-  const admin = require('../api/admin.js');
   const source = require('fs').readFileSync(new URL('../api/admin.js', import.meta.url), 'utf8');
   const adapter = require('fs').readFileSync(new URL('../api/admin-d1.js', import.meta.url), 'utf8');
   assert.match(source, /crypto\.createHash\('sha256'\)/);
@@ -70,7 +69,6 @@ test('challenge notifications use deterministic IDs in the existing D1 notificat
   assert.doesNotMatch(source, /quiz_challenge_notification_deliveries/);
   assert.match(adapter, /ON CONFLICT\(id\) DO NOTHING/);
   assert.match(adapter, /inserted\.meta\.changes/);
-  void admin;
 });
 
 test('D1 notification retries are idempotent and report only newly inserted rows', async () => {
