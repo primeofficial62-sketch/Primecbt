@@ -6,28 +6,24 @@ import { handleYearReview } from "../src/handlers/year-review.mjs";
 import { handleYearReviewAdmin } from "../src/handlers/year-review-admin.mjs";
 const read=p=>readFileSync(new URL(p,import.meta.url),"utf8");
 
-test("Year in Review endpoint authenticates the student and scopes reads to auth.uid RPCs",async()=>{
+test("Year in Review authenticates the student and scopes snapshot reads to their D1 identity",async()=>{
  const original=globalThis.fetch;const calls=[];
+ const DB={prepare(sql){return{bind(...args){return{async first(){calls.push({sql,args});if(sql.includes("prime_year_review_editions"))return{review_year:2026,status:"published",admin_message:"",published_at:"2027-01-01"};if(sql.includes("prime_year_review_snapshots"))return{payload_json:JSON.stringify({year:2026,tests_completed:0}),viewed_at:null,dismissed_at:null};if(sql.includes("prime_student_award_visibility"))return{allow_public_recognition:0};return null;}};}};}};
  try{
-  globalThis.fetch=async(url,options={})=>{
-   calls.push({url:String(url),options});
-   if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:"11111111-1111-4111-8111-111111111111"}),{status:200});
-   if(String(url).endsWith("/rpc/prime_get_student_award_visibility"))return new Response(JSON.stringify({allow_public_recognition:false}),{status:200});
-   assert.ok(String(url).includes("/rpc/prime_get_my_year_review"));
-   assert.equal(options.headers.authorization,"Bearer student-token");
-   return new Response(JSON.stringify({published:true,payload:{year:2026,tests_completed:0}}),{status:200});
-  };
-  const response=await handleYearReview(new Request("https://prime-cbt.name.ng/api/year-in-review?year=2026",{headers:{authorization:"Bearer student-token"}}),{SUPABASE_PUBLISHABLE_KEY:"public-key"});
+  globalThis.fetch=async(url)=>{calls.push({url:String(url)});return new Response(JSON.stringify({id:"11111111-1111-4111-8111-111111111111"}),{status:200});};
+  const response=await handleYearReview(new Request("https://prime-cbt.name.ng/api/year-in-review?year=2026",{headers:{authorization:"Bearer student-token"}}),{SUPABASE_AUTH_PUBLISHABLE_KEY:"public-key",DB});
   const data=await response.json();
-  assert.equal(response.status,200);assert.equal(data.published,true);assert.equal(data.payload.tests_completed,0);assert.equal(calls.length,3);
+  assert.equal(response.status,200);assert.equal(data.published,true);assert.equal(data.payload.tests_completed,0);
+  assert.equal(calls.length,4);assert.ok(calls.slice(1).every(x=>x.sql.includes("prime_")));
  }finally{globalThis.fetch=original;}
 });
 
-test("Year in Review rejects missing or invalid student sessions before querying snapshots",async()=>{
+test("Year in Review rejects missing student sessions before querying snapshots",async()=>{
  const original=globalThis.fetch;let calls=0;
+ const DB={prepare(){throw new Error("D1 must not be queried without a session");}};
  try{
   globalThis.fetch=async()=>{calls++;return new Response("{}",{status:401});};
-  const response=await handleYearReview(new Request("https://prime-cbt.name.ng/api/year-in-review?year=2026"),{SUPABASE_PUBLISHABLE_KEY:"public-key"});
+  const response=await handleYearReview(new Request("https://prime-cbt.name.ng/api/year-in-review?year=2026"),{SUPABASE_AUTH_PUBLISHABLE_KEY:"public-key",DB});
   assert.equal(response.status,401);assert.equal(calls,0);
  }finally{globalThis.fetch=original;}
 });
@@ -56,8 +52,8 @@ test("Phase 4 student and admin pages are routed and the admin page requires mai
  assert.match(index,/\/api\/year-in-review/);assert.match(index,/\/api\/year-review-admin/);
  assert.match(index,/year-review-prompt\.js/);assert.match(index,/Student Awards &amp; Year Review/);
  assert.match(admin,/action:"subadmin_list"/);assert.match(admin,/handleAdmin/);
- assert.match(admin,/SUPABASE_SERVICE_ROLE_KEY/);
- assert.match(student,/prime_get_my_year_review/);assert.match(student,/prime_dismiss_my_year_review/);assert.match(student,/prime_get_public_student_year_award/);
+ assert.doesNotMatch(admin,/SUPABASE_SERVICE_ROLE_KEY|ibuqvaqlkpcqqreybiec/);
+ assert.ok(!student.includes("/rest/v1/rpc/"));
  assert.match(prompt,/prime-year-review-dismissed-/);assert.match(prompt,/dismissed_at/);assert.match(prompt,/mark_dismissed/);assert.match(profile,/My Year in Review/);
  assert.match(studentPage,/year-in-review\.js/);assert.match(adminPage,/year-review-admin\.js/);
  assert.doesNotThrow(()=>new vm.Script(prompt));
@@ -70,20 +66,16 @@ test("Phase 4 admin endpoint blocks cross-origin requests before checking the ad
  assert.equal(response.status,403);
 });
 
-test("Year in Review dismissal writes a server-side per-user edition marker",async()=>{
+test("Year in Review dismissal writes a server-side per-user D1 edition marker",async()=>{
  const original=globalThis.fetch;const calls=[];
+ const DB={prepare(sql){return{bind(...args){return{async run(){calls.push({sql,args});return{success:true};}};}};}};
  try{
-  globalThis.fetch=async(url,options={})=>{
-   calls.push({url:String(url),options});
-   if(String(url).endsWith("/auth/v1/user"))return new Response(JSON.stringify({id:"11111111-1111-4111-8111-111111111111"}),{status:200});
-   assert.ok(String(url).includes("/rpc/prime_dismiss_my_year_review"));
-   assert.equal(options.headers.authorization,"Bearer student-token");
-   assert.deepEqual(JSON.parse(options.body),{p_year:2026});
-   return new Response(JSON.stringify({ok:true,dismissed:true}),{status:200});
-  };
-  const response=await handleYearReview(new Request("https://prime-cbt.name.ng/api/year-in-review?year=2026",{method:"POST",headers:{authorization:"Bearer student-token","content-type":"application/json"},body:JSON.stringify({action:"mark_dismissed"})}),{SUPABASE_PUBLISHABLE_KEY:"public-key"});
+  globalThis.fetch=async()=>new Response(JSON.stringify({id:"11111111-1111-4111-8111-111111111111"}),{status:200});
+  const response=await handleYearReview(new Request("https://prime-cbt.name.ng/api/year-in-review?year=2026",{method:"POST",headers:{authorization:"Bearer student-token","content-type":"application/json"},body:JSON.stringify({action:"mark_dismissed"})}),{SUPABASE_AUTH_PUBLISHABLE_KEY:"public-key",DB});
   const data=await response.json();
-  assert.equal(response.status,200);assert.equal(data.dismissed,true);assert.equal(calls.length,2);
+  assert.equal(response.status,200);assert.equal(data.ok,true);assert.equal(calls.length,1);
+  assert.match(calls[0].sql,/UPDATE prime_year_review_snapshots SET dismissed_at/);
+  assert.equal(calls[0].args[1],2026);assert.equal(calls[0].args[2],"11111111-1111-4111-8111-111111111111");
  }finally{globalThis.fetch=original;}
 });
 
