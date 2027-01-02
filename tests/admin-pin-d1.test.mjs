@@ -81,7 +81,7 @@ test('D1 notification retries are idempotent and report only newly inserted rows
         sql,
         values: [],
         bind(...values) { this.values = values; return this; },
-        run: async () => {
+        run: async function () {
           writes.push({ sql: this.sql, values: this.values });
           const changes = nextChanges;
           nextChanges = 0;
