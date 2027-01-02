@@ -22,15 +22,17 @@ async function settings(db){
   return Object.fromEntries((rows.results||[]).map(row=>[row.key,parseJson(row.value,null)]));
 }
 async function roleState(db,user){
-  const [role,application,config]=await Promise.all([
+  const [role,application,config,adminRole]=await Promise.all([
     db.prepare("SELECT primary_role FROM user_primary_roles WHERE user_id=? LIMIT 1").bind(user.id).first(),
     db.prepare("SELECT id,requested_role,status,review_note,requested_course_ids_json,requested_course_names_json FROM staff_role_applications WHERE user_id=? LIMIT 1").bind(user.id).first(),
-    settings(db)
+    settings(db),
+    db.prepare("SELECT r.role_key FROM admin_accounts a JOIN admin_account_roles ar ON ar.auth_user_id=a.auth_user_id JOIN admin_roles r ON r.id=ar.role_id WHERE a.auth_user_id=? AND a.status='active' ORDER BY r.role_key LIMIT 1").bind(user.id).first()
   ]);
   const mode=String(config.role_system_visibility_mode||"test").toLowerCase()==="live"?"live":"test";
   const allowed=Array.isArray(config.role_system_test_emails)?config.role_system_test_emails:[];
   const email=String(user.email||"").trim().toLowerCase();
-  return {mode,can_access:mode==="live"||allowed.some(x=>String(x||"").trim().toLowerCase()===email),primary_role:role?.primary_role||"student",application_status:application?.status||null,application:application?{id:application.id,requested_role:application.requested_role,status:application.status,review_note:application.review_note,requested_course_ids:parseJson(application.requested_course_ids_json,[]),requested_course_names:parseJson(application.requested_course_names_json,[])}:null};
+  const primaryRole=adminRole?.role_key||role?.primary_role||"student";
+  return {mode,can_access:!!adminRole||mode==="live"||allowed.some(x=>String(x||"").trim().toLowerCase()===email),primary_role:primaryRole,application_status:application?.status||null,application:application?{id:application.id,requested_role:application.requested_role,status:application.status,review_note:application.review_note,requested_course_ids:parseJson(application.requested_course_ids_json,[]),requested_course_names:parseJson(application.requested_course_names_json,[])}:null};
 }
 async function d1Rows(path,env){
   const result=await adminD1(path,{},env.DB);

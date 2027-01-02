@@ -2306,6 +2306,10 @@ resendResetLink.addEventListener('click', async (e) => {
       });
       const staffState = await staffResponse.json().catch(() => ({}));
       if (!staffResponse.ok) throw new Error(staffState.error || 'Your staff application status could not be verified.');
+      if (['admin','super_admin','owner'].includes(String(staffState.primary_role || '').toLowerCase())) {
+        window.location.replace('admin/admin.html');
+        return;
+      }
       if (staffState.primary_role && staffState.primary_role !== 'student') {
         window.location.replace('staff-dashboard.html');
         return;

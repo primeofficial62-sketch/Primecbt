@@ -13,7 +13,7 @@ test("staff role status requires current Auth and reads D1 roles/settings only",
     assert.equal(response.status,200);
     assert.equal(body.can_access,true);
     assert.equal(body.primary_role,"student");
-    assert.ok(queries>=3);
+    assert.ok(queries>=4);
   }finally{globalThis.fetch=original;}
 });
 
