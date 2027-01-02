@@ -5808,7 +5808,7 @@ const actions = {
     const config={enabled:b.enabled===true,type:type,value:value,description:String(b.description||'').trim().slice(0,180)};
     const before=((await sb('/rest/v1/admin_settings?select=value&key=eq.referral_reward_config&limit=1')).data||[])[0]?.value||{};
     await sb('/rest/v1/admin_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{key:'referral_reward_config',value:config,updated_at:new Date().toISOString()}});
-    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'referral_reward_config_updated',target_type:'referral_config',target_id:'global',previous_state:before,new_state:config}});
+    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{id:crypto.randomUUID(),actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'referral_reward_config_updated',target_type:'referral_config',target_id:'global',previous_state:before,new_state:config}});
     return {ok:true,config:config};
   },
 
@@ -5912,7 +5912,7 @@ const actions = {
     const config={points_per_day:points,monthly_rewards_enabled:b.monthly_rewards_enabled===true,monthly_reward_description:String(b.monthly_reward_description||'').trim().slice(0,180)};
     const before=((await sb('/rest/v1/admin_settings?select=value&key=eq.daily_checkin_config&limit=1')).data||[])[0]?.value||{};
     await sb('/rest/v1/admin_settings?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{key:'daily_checkin_config',value:config,updated_at:new Date().toISOString()}});
-    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'daily_checkin_config_updated',target_type:'checkin_config',target_id:'global',previous_state:before,new_state:config}});
+    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{id:crypto.randomUUID(),actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'daily_checkin_config_updated',target_type:'checkin_config',target_id:'global',previous_state:before,new_state:config}});
     return {ok:true,config:config};
   },
 
@@ -5922,11 +5922,11 @@ const actions = {
     if(!isId(userId))throw new HttpError(400,'Choose a valid student.');
     if(!/^\d{4}-\d{2}-01$/.test(period))throw new HttpError(400,'Reward period must be the first day of a month.');
     if(title.length<3||title.length>120)throw new HttpError(400,'Enter a reward title between 3 and 120 characters.');
-    const profile=((await sb('/rest/v1/profiles?select=id&id=eq.'+enc(userId)+'&limit=1')).data||[])[0];
+    const profile=((await sb('/rest/v1/student_profiles?select=auth_user_id&auth_user_id=eq.'+enc(userId)+'&limit=1')).data||[])[0];
     if(!profile)throw new HttpError(404,'Student profile not found.');
-    const created=(await sb('/rest/v1/daily_checkin_reward_awards',{method:'POST',headers:{Prefer:'return=representation'},body:{user_id:userId,reward_period:period,reward_title:title,notes:String(b.notes||'').trim().slice(0,300),created_by:String(actor.email||'admin').slice(0,254)}})).data||[];
+    const created=(await sb('/rest/v1/daily_checkin_reward_awards',{method:'POST',headers:{Prefer:'return=representation'},body:{id:crypto.randomUUID(),user_id:userId,reward_period:period,reward_title:title,notes:String(b.notes||'').trim().slice(0,300),created_by:String(actor.email||'admin').slice(0,254)}})).data||[];
     const row=created[0]||null;
-    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'daily_checkin_reward_awarded',target_type:'checkin_award',target_id:String(row?.id||''),previous_state:{},new_state:row||{user_id:userId,reward_period:period,reward_title:title}}});
+    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{id:crypto.randomUUID(),actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'daily_checkin_reward_awarded',target_type:'checkin_award',target_id:String(row?.id||''),previous_state:{},new_state:row||{user_id:userId,reward_period:period,reward_title:title}}});
     return {ok:true,award:row};
   },
 
@@ -5938,7 +5938,7 @@ const actions = {
     if(before.status==='delivered')return {ok:true,already:true};
     const after={status:'delivered',delivered_at:new Date().toISOString()};
     await sb('/rest/v1/daily_checkin_reward_awards?id=eq.'+enc(id),{method:'PATCH',body:after});
-    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'daily_checkin_reward_delivered',target_type:'checkin_award',target_id:id,previous_state:before,new_state:after}});
+    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{id:crypto.randomUUID(),actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'daily_checkin_reward_delivered',target_type:'checkin_award',target_id:id,previous_state:before,new_state:after}});
     return {ok:true};
   },
 
