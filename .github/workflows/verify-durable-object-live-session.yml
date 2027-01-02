@@ -3,7 +3,7 @@ name: PRIME CBT Durable Object Live Session Verification
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, phase2/turso-academic-content-completion]
     paths:
       - src/durable-objects/**
       - src/handlers/practice-questions.mjs
