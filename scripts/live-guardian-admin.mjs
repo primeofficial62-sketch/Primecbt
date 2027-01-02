@@ -19,7 +19,22 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
 const page = await context.newPage();
 const errors = [];
+const adminApiFailures = [];
 page.on("pageerror", error => errors.push(String(error)));
+page.on("response", async response => {
+  try {
+    const url = new URL(response.url());
+    if (url.pathname !== "/api/admin" || response.status() < 400) return;
+    const request = response.request();
+    const payload = request.postDataJSON() || {};
+    const body = await response.json().catch(() => ({}));
+    adminApiFailures.push({
+      action: String(payload.action || url.searchParams.get("action") || "unknown"),
+      status: response.status(),
+      error: String(body.error || body.message || body.details || "Admin API request failed").slice(0, 300)
+    });
+  } catch {}
+});
 let failure = null;
 let skipped = false;
 
@@ -86,6 +101,7 @@ try {
   const sectionIds = await page.locator("[data-nav]").evaluateAll(nodes => [...new Set(nodes.map(node => node.getAttribute("data-nav")).filter(Boolean))]);
   const sectionResults = [];
   for (const sectionId of sectionIds) {
+    const apiFailureStart = adminApiFailures.length;
     const nav = page.locator('[data-nav="' + sectionId.replace(/"/g, '\\"') + '"]').first();
     await clickAdminNav(nav);
     await page.waitForFunction(id => document.querySelector("#pageTitle")?.textContent?.trim() === (document.querySelector('[data-nav="' + id + '"]')?.textContent || "").trim(), sectionId, { timeout: 12000 }).catch(() => {});
@@ -97,7 +113,7 @@ try {
     });
     const missingAdapter = /no D1 adapter yet|database operation has no D1 adapter/i.test(result.text);
     const explicitError = /Could not load|failed to load|temporarily unavailable|Something went wrong|Unable to load/i.test(result.text);
-    sectionResults.push({ id: sectionId, hasContent: result.hasContent, missingAdapter, explicitError, preview: result.text.slice(0, 180) });
+    sectionResults.push({ id: sectionId, hasContent: result.hasContent, missingAdapter, explicitError, preview: result.text.slice(0, 180), apiFailures: adminApiFailures.slice(apiFailureStart) });
   }
   await clickAdminNav(page.locator('[data-nav="dashboard"]').first()).catch(() => {});
   await page.waitForTimeout(500);
@@ -110,7 +126,7 @@ try {
   for (const item of sectionFailures) lines.push("- Section issue [" + item.id + "]: " + (item.preview || "No content rendered."));
   lines.push("- Test scope is read-only: no student records, payments, subscriptions, entitlements, settings, or admin data were changed.");
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "result=" + (sectionFailures.length ? "partial" : "passed") + "\\n");
-  console.log(JSON.stringify({ result: sectionFailures.length ? "PARTIAL" : "PASS", panelLoaded: true, sessionReload: true, sectionsVisited: sectionResults.length, sectionFailures, pageErrors: errors }));
+  console.log(JSON.stringify({ result: sectionFailures.length ? "PARTIAL" : "PASS", panelLoaded: true, sessionReload: true, sectionsVisited: sectionResults.length, sectionFailures, adminApiFailures, pageErrors: errors }));
 } catch (error) {
   failure = String(error);
   if (/This account does not have active sub-admin access/i.test(failure)) {
