@@ -627,8 +627,8 @@
           <form id="formContact" novalidate>
             <div class="form-group">
               <label for="ecEmail">Email Address</label>
-              <input type="email" id="ecEmail" class="form-input" autocomplete="email" required>
-              <div class="hint">Changing your email sends a confirmation link.</div>
+              <input type="email" id="ecEmail" class="form-input" autocomplete="email" readonly aria-readonly="true">
+              <div class="hint">Your sign-in email is managed by your account and cannot be changed here. Password recovery is the only email-code flow.</div>
             </div>
             <div class="form-group">
               <label for="ecPhone">Phone Number</label>
@@ -999,28 +999,19 @@
     async function submitContact(e) {
       e.preventDefault();
       const form = e.target;
-      const email = $('ecEmail').value.trim();
       const phone = $('ecPhone').value.trim();
 
-      if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Enter a valid email address.', true); return; }
       if (phone && !/^[+\d][\d\s()-]{5,}$/.test(phone)) { toast('Enter a valid phone number.', true); return; }
 
-      const emailChanged = email.toLowerCase() !== String(user.email || '').toLowerCase();
       const phoneChanged = phone !== (profile.phone || '');
-      if (!emailChanged && !phoneChanged) { toast('Nothing to update.'); return; }
+      if (!phoneChanged) { toast('Nothing to update.'); return; }
 
       setBusy(form, true);
       try {
-        if (phoneChanged) await saveProfile({ phone: phone || null });
-        let message = 'Contact details saved!';
-        if (emailChanged) {
-          const { error } = await sb.auth.updateUser({ email });
-          if (error) throw error;
-          message = 'Check your inbox to confirm the new email address.';
-        }
+        await saveProfile({ phone: phone || null });
         dirty.contact = false;
         setBusy(form, false);
-        toast(message);
+        toast('Phone number saved!');
         setTimeout(goBack, 700);
       } catch (err) {
         setBusy(form, false);
