@@ -36,13 +36,18 @@ test("Turso content verification checks topic, question, option and set relation
 });
 
 
-test("Turso audit uses the live catalogue baseline and defers topic coverage", async () => {
+test("Turso audit verifies the R2-imported topic/subtopic drafts and keeps them unpublished", async () => {
   const script = await readFile(new URL("../scripts/verify-turso-content-imports.mjs", import.meta.url), "utf8");
-  assert.match(script, /funaab_courses===174/);
-  assert.match(script, /inactive_funaab_courses===173/);
-  assert.match(script, /linked_materials===109/);
-  assert.match(script, /TOPICS_AND_SUBTOPICS_DEFERRED_BY_USER/);
-  assert.doesNotMatch(script, /active_courses_without_published_topics/);
+  assert.match(script, /topics:"SELECT COUNT\(\*\) AS n FROM course_topics/);
+  assert.match(script, /subtopics:"SELECT COUNT\(\*\) AS n FROM topic_subtopics/);
+  assert.match(script, /result\.topics>=43/);
+  assert.match(script, /result\.subtopics>=39/);
+  assert.match(script, /draft_topics===result\.topics/);
+  assert.match(script, /draft_subtopics===result\.subtopics/);
+  assert.match(script, /published_topics===0/);
+  assert.match(script, /published_subtopics===0/);
+  assert.match(script, /TOPIC_SUBTOPIC_DRAFT_IMPORT_PASSED/);
+  assert.doesNotMatch(script, /TOPICS_AND_SUBTOPICS_DEFERRED_BY_USER/);
 });
 
 
