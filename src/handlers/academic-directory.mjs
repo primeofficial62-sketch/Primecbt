@@ -1,4 +1,4 @@
-// Authenticated, read-only academic directory backed by the existing D1 catalogue.
+// Public, read-only academic directory backed by the canonical D1 catalogue.
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=60, stale-while-revalidate=300" }
 });
