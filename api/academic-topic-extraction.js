@@ -41,7 +41,7 @@ function extractOutline(text) {
   return output;
 }
 
-// Approved incremental Phase 2 R2 draft-import pass: sanitize all extracted headings before insert.
+// Approved Phase 2 follow-up: normalize existing draft subtopic headings before any new insert.
 module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToken, offset = 0, limit = 3, dryRun = false }) {
   if (!bucket || typeof bucket.get !== 'function') throw new Error('Cloudflare R2 PDF storage is unavailable.');
   if (!String(tursoUrl || '').startsWith('libsql://') || !tursoToken) throw new Error('Turso academic database is not configured.');
