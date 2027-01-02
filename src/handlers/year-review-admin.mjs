@@ -178,6 +178,8 @@ export async function handleYearReviewAdmin(request,env,ctx){
   }else if(action==="review_publish"){
    const edition=await first(env.DB,"SELECT status FROM prime_year_review_editions WHERE review_year=?",[year]);
    if(!edition||edition.status!=="ready")return json({error:"Build and review this edition before publishing."},409);
+   const snapshotCount=await first(env.DB,"SELECT COUNT(*) AS total FROM prime_year_review_snapshots WHERE review_year=?",[year]);
+   if(Number(snapshotCount?.total||0)<1)return json({error:"There are no student snapshots to publish for this year."},409);
    await run(env.DB,"UPDATE prime_year_review_editions SET status='published',published_by='main_admin',published_at=?,updated_at=? WHERE review_year=? AND status='ready'",[new Date().toISOString(),new Date().toISOString(),year]);
    result={ok:true,year,status:"published"};
   }else if(action==="review_pause"){
