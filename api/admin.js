@@ -5740,17 +5740,16 @@ const actions = {
       sb('/rest/v1/referral_codes?select=id,owner_auth_user_id,code,created_at&limit=5000'),
       sb('/rest/v1/referral_clicks?select=referral_code_id,click_count&limit=20000'),
       sb('/rest/v1/referral_rewards?select=id,referral_id,status,reward_points,approved_at,delivered_at,metadata_json&limit=5000'),
-      sb('/rest/v1/admin_settings?select=key,value&key=in.(referral_reward_config,daily_checkin_config)')
+      sb('/rest/v1/admin_settings?select=key,value&limit=50')
     ]);
     const rows=referralResult.data||[],codes=codeResult.data||[],clicks=clickResult.data||[],rewards=rewardResult.data||[];
     const codeById=new Map(codes.map(function(row){return[row.id,row];}));
     const rewardByReferral=new Map(rewards.map(function(row){return[row.referral_id,row];}));
-    const ids=[...new Set(rows.flatMap(function(row){return[row.referrer_auth_user_id,row.referred_auth_user_id];}).concat(codes.map(function(row){return row.owner_auth_user_id;})).filter(Boolean))];
     const profiles=[];
-    for(let offset=0;offset<ids.length;offset+=100){
-      const batch=ids.slice(offset,offset+100);
-      const page=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,email,matriculation_number,department_id,academic_level_id&auth_user_id=in.('+batch.map(enc).join(',')+')&limit=200')).data||[];
+    for(let offset=0;offset<5000;offset+=500){
+      const page=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,email,matriculation_number,department_id,academic_level_id&order=auth_user_id.asc&limit=500&offset='+offset)).data||[];
       profiles.push.apply(profiles,page);
+      if(page.length<500)break;
     }
     const profileMap=new Map(profiles.map(function(profile){return[profile.auth_user_id,profile];}));
     const emailMap=new Map(profiles.map(function(profile){return[profile.auth_user_id,profile.email||''];}));
@@ -5844,7 +5843,8 @@ const actions = {
 
   async checkin_admin_get(req,res,b) {
     await requireAuth(req);
-    const period=String(b.period||new Date().toISOString().slice(0,7)+'-01');
+    let period=String(b.period||new Date().toISOString().slice(0,7));
+    if(/^\\d{4}-\\d{2}$/.test(period))period+='-01';
     if(!/^\\d{4}-\\d{2}-01$/.test(period))throw new HttpError(400,'Choose a valid month.');
     const periodStart=new Date(period+'T00:00:00.000Z');
     if(!Number.isFinite(periodStart.getTime())||periodStart.toISOString().slice(0,10)!==period)throw new HttpError(400,'Choose a valid month.');
