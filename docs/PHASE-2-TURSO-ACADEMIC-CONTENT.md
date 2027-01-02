@@ -100,7 +100,7 @@ Do not claim national course-catalogue completion until every institution in sco
 - Student-facing and Admin academic-content release acceptance remains gated on the reconciled dataset and a later authorized release.
 
 ## Safety
-No D1 reads or writes, no Cloudflare Worker deployments, no payment operations, no R2 object mutations, and no merge were performed by this phase. The explicitly authorized Turso operations inserted only draft topics/subtopics and review-only question records; no academic record was published. The retired Supabase project is never accessed.
+No D1 reads or writes, no Cloudflare Worker deployments, no payment operations, no R2 object mutations, and no merge were performed by this phase. The explicitly authorized Turso operations inserted only draft topics/subtopics and review-only question records; no newly imported academic record was published. The retired Supabase project is never accessed.
 
 
-The first post-import live audit overlapped with the import and saw a transient partial snapshot (423 questions, 1,796 options and one set-count mismatch). It failed closed; rerun the read-only audit after the import completed.
+The first post-import live audit overlapped with the import and saw a transient partial snapshot (423 questions, 1,796 options and one set-count mismatch), so it failed closed. The subsequent read-only audit completed successfully and confirmed 450 questions, 1,800 options, 420 review questions, 30 published questions, seven sets, zero set-count mismatches and zero invalid answer/option relationships.
