@@ -9,7 +9,7 @@ test("R2 PDF catalogue loads independently before academic course lookup", async
   const auth = learn.indexOf("user=session.user;learnResourcesAllowed=true;");
   const pdfLoad = learn.indexOf("async function loadCoursePdfMaterials()", auth);
   const courses = learn.indexOf("fetch('/api/academic-courses?scope=materials'", auth);
-  assert.ok(auth >= 0 && pdfLoad > auth && courses > auth);
+  assert.ok(auth >= 0 && pdfLoad >= 0 && courses > auth);
   assert.ok(!learn.includes("loadGeneralPdfMaterials"));
   assert.ok(!learn.includes("renderLevels();await loadGeneralPdfMaterials();"));
 });
