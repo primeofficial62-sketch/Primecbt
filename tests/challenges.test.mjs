@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleChallenges } from "../src/handlers/challenges.mjs";
@@ -203,4 +204,11 @@ test("Live challenge delivery never sends correct answers or explanations to stu
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("Quiz Challenges browser widget reuses the shared active Supabase Auth client", async () => {
+  const widget = await readFile(new URL("../challenges-widget.js", import.meta.url), "utf8");
+  assert.match(widget, /window\.PrimeAuth\?\.client/);
+  assert.doesNotMatch(widget, /ibuqvaqlkpcqqreybiec|sb_publishable_N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV|createClient\(SUPABASE_URL/);
 });
