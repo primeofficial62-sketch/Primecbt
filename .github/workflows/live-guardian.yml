@@ -77,6 +77,7 @@ jobs:
           GUARDIAN_BROWSER_BASE_URL: "https://prime-cbt.name.ng"
           GUARDIAN_ADMIN_EMAIL: ${{ secrets.GUARDIAN_ADMIN_EMAIL }}
           GUARDIAN_ADMIN_PIN: ${{ secrets.GUARDIAN_ADMIN_PIN }}
+          GUARDIAN_MAIN_ADMIN_PIN: ${{ secrets.GUARDIAN_MAIN_ADMIN_PIN }}
         run: node scripts/live-guardian-admin.mjs
 
       - name: Write audit summary
