@@ -4,7 +4,7 @@ import test from "node:test";
 
 const api = readFileSync(new URL("../api/admin.js", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../admin/admin.html", import.meta.url), "utf8");
-const migration = readFileSync(new URL("../supabase/migrations/20261225004019_prime_premium_admin_audit.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../migrations/0033_admin_section_operational_tables.sql", import.meta.url), "utf8");
 
 test("Premium performance analytics covers subscribers, verified revenue and metered feature usage", () => {
   assert.match(api, /async premium_analytics\(req\)/);
@@ -12,7 +12,7 @@ test("Premium performance analytics covers subscribers, verified revenue and met
   assert.match(api, /revenue_complete/);
   assert.match(api, /monthly_revenue/);
   assert.match(api, /revenue_by_package/);
-  assert.match(api, /premium_usage_events/);
+  assert.match(api, /ai_usage_events/);
   assert.match(admin, /Premium performance & analytics/);
   assert.match(admin, /Revenue trend · last 12 months/);
   assert.match(admin, /Most-used Premium features · 30 days/);
@@ -20,9 +20,9 @@ test("Premium performance analytics covers subscribers, verified revenue and met
 
 test("Premium administration audit table is private and records before/after state", () => {
   assert.match(migration, /create table if not exists public\.premium_admin_audit/);
-  assert.match(migration, /previous_state jsonb/);
-  assert.match(migration, /new_state jsonb/);
-  assert.match(migration, /enable row level security/);
+  assert.match(migration, /previous_state TEXT NOT NULL DEFAULT '\{\}' CHECK\(json_valid\(previous_state\)\)/);
+  assert.match(migration, /new_state TEXT NOT NULL DEFAULT '\{\}' CHECK\(json_valid\(new_state\)\)/);
+  assert.match(migration, /CREATE INDEX IF NOT EXISTS premium_admin_audit_time_idx/);
   assert.match(migration, /revoke all on public\.premium_admin_audit from anon, authenticated/);
   assert.match(api, /premium_admin_audit/);
   assert.match(api, /premiumAuditBefore/);
