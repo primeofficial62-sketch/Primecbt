@@ -275,7 +275,7 @@ async function sendStaffApplicationNotice(cfg, applicationId, expectedUserId) {
     ["Role", String(application.requested_role || "").toUpperCase()],
     ["Phone", profile.phone || profile.whatsapp || "Not provided"],
     ["Student ID", application.applicant_student_id || profile.student_id || "Not applicable"],
-    ["College", application.college_id ? (profile.college || "Selected by applicant") : "To be assigned by administrator"],
+    ["College", application.school_id ? (profile.college || "Selected by applicant") : "To be assigned by administrator"],
     ["Department", application.department || profile.department || "To be assigned by administrator"],
     ["Courses", courseDetails.length ? courseDetails.join("<br>") : "No courses supplied"],
     ["Application reference", application.id],
@@ -305,29 +305,6 @@ async function recordStaffApplicationNotificationFailure(cfg, applicationId, mes
     body: { notification_error: ("ATTEMPT " + attempt + ": " + String(message || "Email delivery failed.")).slice(0, 1000), updated_at: new Date().toISOString() }
   });
   return attempt;
-}
-
-async function listAllUsers(cfg) {
-  const users = [];
-  for (let page = 1; ; page++) {
-    const result = await d1Fetch(cfg, "/auth/v1/admin/users?page=" + page + "&per_page=1000");
-    const batch = result && Array.isArray(result.users) ? result.users : [];
-    users.push(...batch);
-    if (batch.length < 1000) break;
-  }
-  return users;
-}
-
-async function listAllPrefs(cfg) {
-  const prefs = [];
-  for (let offset = 0; ; offset += 1000) {
-    const batch = await d1Fetch(cfg,
-      "/d1/email_prefs?select=user_id,opted_out,last_seen&limit=1000&offset=" + offset
-    ) || [];
-    prefs.push(...batch);
-    if (batch.length < 1000) break;
-  }
-  return prefs;
 }
 
 export async function handleEmail(request, env) {
@@ -455,26 +432,7 @@ export async function handleEmail(request, env) {
       // Daily student email is intentionally disabled to conserve provider quota.
       // Daily study tips are delivered as in-site notifications by /api/daily-nudge.
       return json({ ok: true, disabled: true, channel: "in_app" });
-      /* Legacy batch sender retained temporarily for rollback reference.
-      const users = await listAllUsers(cfg);
-      const prefs = await listAllPrefs(cfg);
-      const prefMap = new Map(prefs.map((pref) => [pref.user_id, pref]));
-      const now = Date.now();
-      const messages = [];
-      for (const user of users) {
-        if (!user.email || (!user.email_confirmed_at && !user.confirmed_at)) continue;
-        const pref = prefMap.get(user.id);
-        if (pref && pref.opted_out) continue;
-        const lastActive = new Date(
-          (pref && pref.last_seen) || user.last_sign_in_at || user.created_at
-        ).getTime();
-        const daysAway = Math.floor((now - lastActive) / 86400000);
-        const mail = await dailyMail(cfg, user, daysAway);
-        messages.push({ from: cfg.from, to: [user.email], subject: mail.subject, html: mail.html });
-      }
-      await sendBatch(cfg, messages);
-      return json({ ok: true, sent: messages.length });
-      */
+
     }
 
     return json({ error: "unknown action" }, 400);
