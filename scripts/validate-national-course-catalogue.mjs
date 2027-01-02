@@ -10,7 +10,7 @@ if (!Array.isArray(institutions) || !Array.isArray(courses)) {
 }
 const norm = value => String(value || "").trim().toLowerCase();
 const codeNorm = value => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-const validLevelCode = value => /^(?:[1-6]00|ND\\s?(?:1|2|I|II)|HND\\s?(?:1|2|I|II)|NCE\\s?(?:1|2|3|I|II|III))$/i.test(String(value || "").trim());
+const validLevelCode = value => /^(?:[1-6]00|ND\s?(?:1|2|I|II)|HND\s?(?:1|2|I|II)|NCE\s?(?:1|2|3|I|II|III))$/i.test(String(value || "").trim());
 const institutionIds = new Set(institutions.map(row => String(row.id)));
 const duplicateInstitutionIds = institutions.length - institutionIds.size;
 const coursesWithUnknownInstitution = courses.filter(course => !institutionIds.has(String(course.institution_id || ""))).length;
