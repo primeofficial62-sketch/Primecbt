@@ -134,7 +134,7 @@ const JSON_COLUMNS = Object.freeze({
   prime_year_review_snapshots: ['payload_json'],
   prime_year_review_admin_audit: ['details_json'],
   staff_role_applications: ['requested_course_ids_json', 'requested_course_names_json'],
-  connect_campus_posts: ['application_steps_json', 'content_tags_json', 'application_steps', 'content_tags'],
+  connect_campus_posts: ['application_steps_json', 'application_steps', 'content_tags_json', 'content_tags'],
   community_news_sync_runs: ['failed_sources_json', 'failed_sources'],
   materials: ['duplicate_candidates'],
   connect_campus_events: ['content_tags'],
