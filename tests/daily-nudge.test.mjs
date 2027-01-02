@@ -31,9 +31,9 @@ test("daily nudge writes notifications to D1 and uses the Lagos calendar day", a
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.sent, 2);
-  assert.match(body.local_date, /^20\\d\\d-\\d\\d-\\d\\d$/);
+  assert.match(body.local_date, /^20\d\d-\d\d-\d\d$/);
   assert.equal(calls.batches.flat().length, 2);
-  assert.match(calls.queries[0].sql, /json_extract\\(metadata_json,'\\$\\.source'\\)='daily_nudge'/);
+  assert.match(calls.queries[0].sql, /json_extract\(metadata_json,'\$\.source'\)='daily_nudge'/);
   assert.match(calls.queries[1].sql, /FROM student_profiles/);
   assert.match(calls.batches[0][0].sql, /INSERT INTO notifications/);
   assert.equal(calls.batches[0][0].values[1], "student-1");
