@@ -8307,7 +8307,8 @@ const actions = {
     if (!challenge) throw new HttpError(404, 'Challenge not found.');
     const deadline = Date.parse(challenge.starts_at) + Number(challenge.duration_minutes) * 60000;
     if (challenge.status === 'published' && Number.isFinite(deadline) && deadline <= Date.now()) {
-      await sb('/rest/v1/rpc/finalize_quiz_challenge_attempts', {method:'POST', body:{p_challenge_id:id}});
+      const nowIso = new Date().toISOString();
+      await sb('/rest/v1/quiz_challenge_attempts?challenge_id=eq.' + enc(id) + '&status=eq.started&deadline_at=lte.' + enc(nowIso), {method:'PATCH', body:{status:'expired',submitted_at:nowIso,updated_at:nowIso}});
       await sb('/rest/v1/quiz_challenges?id=eq.' + enc(id) + '&status=eq.published', {
         method:'PATCH', body:{status:'completed',updated_at:new Date().toISOString()}
       });
@@ -8320,9 +8321,17 @@ const actions = {
     ]);
     const people = participants.data || [], tries = attempts.data || [];
     const userIds = [...new Set(people.map(x => x.user_id).filter(Boolean))];
-    const profiles = userIds.length ? ((await sb('/rest/v1/profiles?select=id,full_name,avatar_url,department,study_level,level&id=in.(' + userIds.map(enc).join(',') + ')&limit=5000')).data || []) : [];
+    const profileRows = userIds.length ? ((await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,avatar_url,department_id,academic_level_id&auth_user_id=in.(' + userIds.map(enc).join(',') + ')&limit=5000')).data || []) : [];
+    const departmentIds = [...new Set(profileRows.map(x => x.department_id).filter(Boolean).map(String))];
+    const levelIds = [...new Set(profileRows.map(x => x.academic_level_id).filter(Boolean).map(String))];
+    const [departmentRows, levelRows] = await Promise.all([
+      departmentIds.length ? sb('/rest/v1/departments?select=id,name&id=in.(' + departmentIds.map(enc).join(',') + ')') : Promise.resolve({data:[]}),
+      levelIds.length ? sb('/rest/v1/academic_levels?select=id,name&id=in.(' + levelIds.map(enc).join(',') + ')') : Promise.resolve({data:[]})
+    ]);
+    const departmentById = Object.fromEntries((departmentRows.data || []).map(x => [String(x.id), x.name]));
+    const levelById = Object.fromEntries((levelRows.data || []).map(x => [String(x.id), x.name]));
     const profileById = {};
-    profiles.forEach(x => { profileById[String(x.id)] = x; });
+    profileRows.forEach(x => { profileById[String(x.auth_user_id)] = {full_name:x.display_name,avatar_url:x.avatar_url,department:departmentById[String(x.department_id)] || null,study_level:levelById[String(x.academic_level_id)] || null}; });
     const attemptById = {};
     tries.forEach(x => { attemptById[String(x.user_id)] = x; });
     const activeAfter = Date.now() - 75000;
@@ -8434,16 +8443,46 @@ const actions = {
     const course = ((await sb('/rest/v1/courses?id=eq.' + enc(courseId) + '&select=id,title,code&limit=1')).data || [])[0];
     if (!course) throw new HttpError(400, 'Course not found.');
 
-    // Strict challenge pool: hard difficulty only, four distinct options, valid answer,
-    // explanation and a non-empty source quote. Easy/medium or incomplete bank items never qualify.
-    const bank = (await sb('/rest/v1/questions?select=id,options,correct_index,source_quote,explanation&course_id=eq.' + enc(courseId) + '&source_quote=not.is.null&explanation=not.is.null&limit=5000')).data || [];
-    const eligible = bank.filter(function(q){
-      const opts = Array.isArray(q.options) ? q.options.map(function(x){return String(x||'').trim();}) : [];
-      return String(q.source_quote||'').trim().length >= 12 &&
-        String(q.explanation||'').trim().length >= 8 && opts.length === 4 &&
-        opts.every(Boolean) && new Set(opts).size === 4 &&
-        Number.isInteger(Number(q.correct_index)) && Number(q.correct_index) >= 0 && Number(q.correct_index) <= 3;
-    });
+    // The question bank is owned by Turso. Only hard, published MCQs with four
+    // distinct options, a matching correct answer, an explanation and a source record qualify.
+    const workerEnv = req.workerEnv || {};
+    const tursoUrl = workerEnv.TURSO_DATABASE_URL || workerEnv.TURSO_URL;
+    const tursoToken = workerEnv.TURSO_AUTH_TOKEN;
+    if (!tursoUrl || !tursoToken) throw new HttpError(503, 'Turso academic question bank is unavailable.');
+    const { createClient } = await import('@libsql/client/web');
+    const turso = createClient({url:tursoUrl,authToken:tursoToken});
+    let eligible = [];
+    try {
+      const bank = await turso.execute({
+        sql: `SELECT q.id, q.correct_answer, q.explanation,
+                     GROUP_CONCAT(o.option_key || '::' || o.option_text, '||') AS option_pairs
+              FROM questions q
+              JOIN question_options o ON o.question_id=q.id
+              JOIN question_sources s ON s.id=q.source_id
+              WHERE q.course_id=? AND LOWER(TRIM(COALESCE(q.difficulty,'')))='hard'
+                AND LOWER(TRIM(COALESCE(q.question_type,''))) IN ('mcq','multiple_choice','multiple choice')
+                AND LOWER(TRIM(COALESCE(q.status,''))) IN ('published','approved','active')
+                AND TRIM(COALESCE(q.explanation,''))<>''
+                AND (TRIM(COALESCE(s.source_reference,''))<>'' OR TRIM(COALESCE(s.source_url,''))<>'')
+              GROUP BY q.id
+              HAVING COUNT(DISTINCT o.option_key)=4
+              LIMIT 5000`,
+        args:[courseId]
+      });
+      eligible = (bank.rows || []).map(function(q) {
+        const options = String(q.option_pairs || '').split('||').map(function(pair) {
+          const split = pair.indexOf('::');
+          return split < 0 ? null : {key:pair.slice(0,split).trim(),text:pair.slice(split+2).trim()};
+        }).filter(function(option){return option && option.key && option.text;});
+        const answer = String(q.correct_answer || '').trim();
+        const valid = options.length === 4 && new Set(options.map(function(option){return option.key;})).size === 4 &&
+          options.some(function(option){return option.key === answer || option.text === answer;}) &&
+          String(q.explanation || '').trim().length >= 8;
+        return valid ? {id:String(q.id)} : null;
+      }).filter(Boolean);
+    } finally {
+      try { await turso.close(); } catch (_) {}
+    }
     if (eligible.length < count) throw new HttpError(400, 'This course has only ' + eligible.length + ' challenge-ready hard questions. Add or improve hard questions in the Question Bank before creating a ' + count + '-question challenge.');
     for (let i = eligible.length - 1; i > 0; i--) {
       const j = crypto.randomInt(i + 1); const tmp = eligible[i]; eligible[i] = eligible[j]; eligible[j] = tmp;
