@@ -239,7 +239,7 @@ function renderCourses(){
   card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};
  });
 }
-function openLevel(n){pdfExtractionRun++;currentLevel=n;selectedCourse=null;selectedTopic=null;courseScopeTouched=false;courseScope='all';levelCourses=courses.slice();renderCourses();show('learnCourses');window.scrollTo(0,0);}
+function openLevel(n){pdfExtractionRun++;currentLevel=n;selectedCourse=null;selectedTopic=null;courseScopeTouched=false;courseScope='all';levelCourses=courses.filter(c=>Array.isArray(c.offering_levels)&&c.offering_levels.map(normalizeLevel).includes(n));renderCourses();show('learnCourses');window.scrollTo(0,0);}
 
 function topicKey(value){return String(value||'').toLowerCase().replace(/&/g,' and ').replace(/^the /,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').map(w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ');}
 let pdfJsLoadPromise=null;
