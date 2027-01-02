@@ -5897,12 +5897,11 @@ const actions = {
       sb('/rest/v1/daily_checkin_reward_awards?select=id,user_id,reward_period,reward_title,notes,status,created_by,created_at,delivered_at&reward_period=eq.'+enc(period)+'&order=created_at.desc&limit=500'),
       sb('/rest/v1/admin_settings?select=value&key=eq.daily_checkin_config&limit=1')
     ]);
-    const userIds=[...new Set(leaderboard.map(function(row){return row.user_id;}))];
     const profiles=[];
-    for(let offset=0;offset<userIds.length;offset+=100){
-      const batch=userIds.slice(offset,offset+100);
-      const page=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,email,matriculation_number,department_id,academic_level_id&auth_user_id=in.('+batch.map(enc).join(',')+')&limit=200')).data||[];
+    for(let offset=0;offset<5000;offset+=500){
+      const page=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,email,matriculation_number,department_id,academic_level_id&order=auth_user_id.asc&limit=500&offset='+offset)).data||[];
       profiles.push.apply(profiles,page);
+      if(page.length<500)break;
     }
     const profileMap=new Map(profiles.map(function(row){return[row.auth_user_id,row];}));
     const rows=leaderboard.map(function(entry){
