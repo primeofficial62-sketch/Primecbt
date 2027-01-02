@@ -88,9 +88,21 @@ test('admin notification fan-out writes to the canonical D1 notifications table'
   assert.ok(statements[1].values[5]);
 });
 
-test('admin notification D1 adapter rejects unsupported methods and malformed recipients', async () => {
+test('admin notification D1 adapter supports reads and rejects unsupported methods and malformed recipients', async () => {
   const { adminD1 } = require('../api/admin-d1.js');
-  const db = { prepare() { return { bind() { return this; }, run: async () => ({ success: true }) }; } };
-  await assert.rejects(() => adminD1('/rest/v1/notifications', { method: 'GET' }, db), /only support POST/);
+  const db = {
+    prepare() {
+      return {
+        bind() { return this; },
+        all: async () => ({ results: [] }),
+        first: async () => ({ total: 0 }),
+        run: async () => ({ success: true })
+      };
+    }
+  };
+  const read = await adminD1('/rest/v1/notifications?select=*', { method: 'GET' }, db);
+  assert.equal(read.res.status, 200);
+  assert.deepEqual(read.data, []);
+  await assert.rejects(() => adminD1('/rest/v1/notifications', { method: 'PUT' }, db), /Unsupported D1 Admin API method/);
   await assert.rejects(() => adminD1('/rest/v1/notifications', { method: 'POST', body: [{ title: 'Missing recipient' }] }, db), /invalid/);
 });

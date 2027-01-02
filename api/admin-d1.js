@@ -6,6 +6,38 @@ const TABLES = Object.freeze({
   test_results: ['id','user_id','course_code','course_title','score','total_questions','created_at'],
   admin_config: ['id','pin_hash','pin_length','pin_version','failed_attempts','locked_until','updated_at'],
   admin_settings: ['key','value','updated_at'],
+  student_profiles: ['auth_user_id','institution_id','faculty_id','department_id','programme_id','academic_level_id','matriculation_number','display_name','phone_number','avatar_url','verification_status','profile_status','metadata_json','created_at','updated_at','deleted_at'],
+  student_course_selections: ['id','auth_user_id','course_id','selected_at'],
+  student_enrollments: ['id','auth_user_id','institution_id','programme_id','academic_level_id','academic_session','status','enrolled_at','ended_at','metadata_json'],
+  course_registrations: ['id','auth_user_id','course_id','academic_session','semester','status','registered_at'],
+  subscriptions: ['id','auth_user_id','plan_code','status','starts_at','ends_at','source','external_reference','created_at','updated_at','metadata_json'],
+  payment_transactions: ['id','auth_user_id','subscription_id','provider','provider_reference','amount_minor','currency','status','purpose','created_at','updated_at','metadata_json'],
+  payment_verifications: ['id','transaction_id','verification_source','verification_status','verified_amount_minor','verified_currency','provider_payload_json','verified_at','created_at'],
+  premium_entitlements: ['id','auth_user_id','entitlement_key','source_type','source_id','status','starts_at','ends_at','created_at','updated_at','metadata_json'],
+  admin_accounts: ['auth_user_id','status','granted_by','created_at','updated_at'],
+  admin_roles: ['id','role_key','label','created_at'],
+  admin_permissions: ['id','permission_key','description'],
+  admin_account_roles: ['auth_user_id','role_id','granted_by','granted_at'],
+  admin_role_permissions: ['role_id','permission_id'],
+  referral_codes: ['id','owner_auth_user_id','code','status','created_at'],
+  referrals: ['id','referral_code_id','referrer_auth_user_id','referred_auth_user_id','status','registered_at','converted_at','created_at'],
+  referral_clicks: ['id','referral_code_id','visitor_hash','first_clicked_at','last_clicked_at','click_count'],
+  referral_rewards: ['id','referral_id','status','reward_type','reward_value','reward_points','approved_by_auth_user_id','approved_at','delivered_at','created_at','updated_at','metadata_json'],
+  community_posts: ['id','author_auth_user_id','category','title','body','status','created_at','updated_at','deleted_at','metadata_json'],
+  community_comments: ['id','post_id','author_auth_user_id','parent_comment_id','body','status','created_at','updated_at','deleted_at'],
+  community_connections: ['requester_auth_user_id','recipient_auth_user_id','status','created_at','updated_at'],
+  notifications: ['id','recipient_auth_user_id','notification_type','title','body','read_at','created_at','metadata_json'],
+  study_plans: ['id','auth_user_id','title','status','starts_on','ends_on','created_at','updated_at','metadata_json'],
+  study_plan_items: ['id','study_plan_id','title','scheduled_for','completed_at','sort_order','metadata_json'],
+  app_settings: ['setting_key','setting_value_json','updated_by','updated_at'],
+  audit_logs: ['id','actor_auth_user_id','action','resource_type','resource_id','outcome','request_id','details_json','created_at'],
+  exam_attempts: ['id','auth_user_id','course_id','exam_type','status','question_order_json','score','total_questions','correct_count','started_at','submitted_at','graded_at','result_snapshot_json'],
+  exam_answers: ['id','attempt_id','question_id','selected_answer','is_correct','answered_at','explanation_snapshot'],
+  ai_usage_reservations: ['id','auth_user_id','feature_key','status','period_key','expires_at','created_at','settled_at','metadata_json'],
+  ai_usage_events: ['id','reservation_id','auth_user_id','feature_key','outcome','units','created_at','metadata_json'],
+  permanent_exam_attempts: ['id','auth_user_id','course_id','course_code','exam_mode','status','started_at','ended_at','duration_seconds','question_count','answered_count','correct_count','score_percent','submission_key','created_at'],
+  permanent_exam_attempt_answers: ['id','attempt_id','question_id','question_position','selected_answer','correct_answer','is_correct','explanation','created_at'],
+  practice_attempt_sessions: ['id','auth_user_id','course_id','course_code','exam_mode','status','snapshot_json','answers_json','started_at','expires_at','submitted_at','result_id','created_at'],
   admin_subadmins: ['id','user_id','email','permissions','status','pin_hash','pin_set_at','email_verified_at','failed_attempts','locked_until','session_version','created_at','updated_at'],
   admin_subadmin_invites: ['id','user_id','email','token_hash','permissions','otp_hash','otp_expires_at','otp_sent_at','otp_attempts','verified_at','expires_at','used_at','created_by','created_at'],
   admin_subadmin_activity: ['id','actor_user_id','actor_email','action','resource','resource_id','details','created_at'],
@@ -25,14 +57,14 @@ const TABLES = Object.freeze({
   connect_message_reports: ['id','reporter_id','reported_user_id','message_id','reason','status','created_at','group_id','conversation_kind','reported_content','reviewed_at','resolution_note'],
   admin_storage_usage_history: ['id','database_name','measured_bytes','measurement_source','measured_at','metadata_json']
 });
-const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'] });
+const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'], student_profiles: ['metadata_json'], student_enrollments: ['metadata_json'], subscriptions: ['metadata_json'], payment_transactions: ['metadata_json'], payment_verifications: ['provider_payload_json'], premium_entitlements: ['metadata_json'], referral_rewards: ['metadata_json'], community_posts: ['metadata_json'], notifications: ['metadata_json'], study_plans: ['metadata_json'], study_plan_items: ['metadata_json'], app_settings: ['setting_value_json'], audit_logs: ['details_json'], exam_attempts: ['question_order_json','result_snapshot_json'], ai_usage_reservations: ['metadata_json'], ai_usage_events: ['metadata_json'], practice_attempt_sessions: ['snapshot_json','answers_json'] });
 const CONFLICT_KEYS = Object.freeze({
   api_keys: ['id'], courses: ['id'],
   admin_config: ['id'], admin_settings: ['key'], admin_subadmins: ['user_id'],
   admin_subadmin_invites: ['id'], admin_subadmin_activity: ['id'],
   app_flags: ['key'], premium_unlimited_users: ['user_id'], premium_subscription_audit: ['id'],
   course_syllabus_topics: ['id'], department_courses: ['id'], learning_topics: ['id'], learning_lessons: ['id'],
-  learning_question_drafts: ['id'], learning_progress: ['user_id','lesson_id'], learning_bookmarks: ['user_id','lesson_id'], student_department_courses: ['id'], material_topics: ['id'], connect_groups: ['id'], connect_message_reports: ['id'], admin_storage_usage_history: ['id']
+  learning_question_drafts: ['id'], student_profiles: ['auth_user_id'], student_course_selections: ['id'], student_enrollments: ['id'], course_registrations: ['id'], subscriptions: ['id'], payment_transactions: ['id'], payment_verifications: ['id'], premium_entitlements: ['id'], admin_accounts: ['auth_user_id'], admin_roles: ['id'], admin_permissions: ['id'], admin_account_roles: ['auth_user_id','role_id'], admin_role_permissions: ['role_id','permission_id'], referral_codes: ['id'], referrals: ['id'], referral_clicks: ['id'], referral_rewards: ['id'], community_posts: ['id'], community_comments: ['id'], community_connections: ['requester_auth_user_id','recipient_auth_user_id'], notifications: ['id'], study_plans: ['id'], study_plan_items: ['id'], app_settings: ['setting_key'], audit_logs: ['id'], exam_attempts: ['id'], exam_answers: ['id'], ai_usage_reservations: ['id'], ai_usage_events: ['id'], permanent_exam_attempts: ['id'], permanent_exam_attempt_answers: ['id'], practice_attempt_sessions: ['id'], learning_progress: ['user_id','lesson_id'], learning_bookmarks: ['user_id','lesson_id'], student_department_courses: ['id'], material_topics: ['id'], connect_groups: ['id'], connect_message_reports: ['id'], admin_storage_usage_history: ['id']
 });
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 function fail(message, status = 400) { const e = new Error(message); e.status = status; throw e; }
@@ -142,7 +174,7 @@ async function createD1Notifications(opts, db) {
 async function adminD1(path, opts, db) {
   if (!db || typeof db.prepare !== 'function') fail('Cloudflare D1 binding DB is unavailable.', 503);
   const url = new URL(path, 'https://d1.internal');
-  if (url.pathname === '/rest/v1/notifications') return createD1Notifications(opts || {}, db);
+  if (url.pathname === '/rest/v1/notifications' && String((opts && opts.method) || 'GET').toUpperCase() === 'POST') return createD1Notifications(opts || {}, db);
   const match = url.pathname.match(/^\/rest\/v1\/([a-z_]+)$/);
   if (!match || !Object.prototype.hasOwnProperty.call(TABLES, match[1])) return null;
   const table = match[1], storageTable = table === 'learning_progress' ? 'learning_lesson_progress' : table, columns = TABLES[table], method = String((opts && opts.method) || 'GET').toUpperCase();
