@@ -4863,34 +4863,36 @@ const actions = {
 
   async maintenance_get(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/site_settings?select=id,maintenance_mode,message,allowed_emails,updated_at&limit=1')).data || [];
-    let row = rows[0];
-    if (!row) {
-      const created = await sb('/rest/v1/site_settings?on_conflict=id', { method:'POST', headers:{Prefer:'resolution=merge-duplicates,return=representation'}, body:{id:1,maintenance_mode:0,message:'',allowed_emails:[],updated_at:new Date().toISOString()} });
-      row = (created.data || [])[0] || { maintenance_mode:0, message:'', allowed_emails:[] };
+    const workerEnv=configCtx.getStore()||{};
+    if(!workerEnv.DB)throw new HttpError(503,'D1 is not available for maintenance settings.');
+    let row=await workerEnv.DB.prepare('SELECT id,maintenance_mode,message,allowed_emails,updated_at FROM site_settings WHERE id=1 LIMIT 1').first();
+    if(!row){
+      await workerEnv.DB.prepare("INSERT INTO site_settings (id,maintenance_mode,message,allowed_emails,updated_at) VALUES (1,0,'','[]',?) ON CONFLICT(id) DO NOTHING").bind(new Date().toISOString()).run();
+      row=await workerEnv.DB.prepare('SELECT id,maintenance_mode,message,allowed_emails,updated_at FROM site_settings WHERE id=1 LIMIT 1').first();
     }
-    return { ok: true, maintenance_mode: !!row.maintenance_mode, message: row.message || '', allowed_emails: Array.isArray(row.allowed_emails) ? row.allowed_emails : [] };
+    let emails=[];
+    try{emails=Array.isArray(row&&row.allowed_emails)?row.allowed_emails:JSON.parse(String(row&&row.allowed_emails||'[]'));}catch(_){emails=[];}
+    return {ok:true,maintenance_mode:!!(row&&row.maintenance_mode),message:String(row&&row.message||''),allowed_emails:Array.isArray(emails)?emails:[]};
   },
 
-  async maintenance_set(req, res, b) {
+  async maintenance_set(req,res,b) {
     await requireAuth(req);
-    if (typeof b.p_enabled !== 'boolean') throw new HttpError(400, 'Choose whether maintenance mode is on or off.');
-    const message = String(b.p_message == null ? '' : b.p_message).trim();
-    if (message.length > 1000) throw new HttpError(400, 'The maintenance message must be 1,000 characters or fewer.');
-    if (!Array.isArray(b.p_emails) || b.p_emails.length > 100) throw new HttpError(400, 'Enter no more than 100 allowed email addresses.');
-    const emails = [...new Set(b.p_emails.map(function (email) { return String(email || '').trim().toLowerCase(); }).filter(Boolean))];
-    if (emails.some(function (email) { return email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) {
-      throw new HttpError(400, 'One or more allowed email addresses are invalid.');
-    }
-    const rows = (await sb('/rest/v1/site_settings?on_conflict=id', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-      body: { id: 1, maintenance_mode: b.p_enabled, message: message, allowed_emails: emails, updated_at: new Date().toISOString() }
-    })).data || [];
-    if (!rows.length) throw new HttpError(404, 'Maintenance settings were not updated.');
-    return { ok: true, maintenance_mode: !!rows[0].maintenance_mode };
+    if(typeof b.p_enabled!=='boolean')throw new HttpError(400,'Choose whether maintenance mode is on or off.');
+    const message=String(b.p_message==null?'':b.p_message).trim();
+    if(message.length>1000)throw new HttpError(400,'The maintenance message must be 1,000 characters or fewer.');
+    if(!Array.isArray(b.p_emails)||b.p_emails.length>100)throw new HttpError(400,'Enter no more than 100 allowed email addresses.');
+    const emails=[...new Set(b.p_emails.map(function(email){return String(email||'').trim().toLowerCase();}).filter(Boolean))];
+    if(emails.some(function(email){return email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);}))throw new HttpError(400,'One or more allowed email addresses are invalid.');
+    const workerEnv=configCtx.getStore()||{};
+    if(!workerEnv.DB)throw new HttpError(503,'D1 is not available for maintenance settings.');
+    const now=new Date().toISOString();
+    await workerEnv.DB.prepare(`
+      INSERT INTO site_settings (id,maintenance_mode,message,allowed_emails,updated_at)
+      VALUES (1,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET maintenance_mode=excluded.maintenance_mode,message=excluded.message,allowed_emails=excluded.allowed_emails,updated_at=excluded.updated_at
+    `).bind(b.p_enabled?1:0,message,JSON.stringify(emails),now).run();
+    return {ok:true,maintenance_mode:b.p_enabled,message:message,allowed_emails:emails};
   },
-
 
   async subadmin_lookup(req, res, b) {
     const actor = await requireAuth(req); requireMain(actor);
