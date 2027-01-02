@@ -109,7 +109,7 @@ test('admin section migration adds operational metadata tables without moving ac
   for (const table of [
     'connect_live_classes','connect_campus_events','community_categories','community_opportunity_sources',
     'community_rejected_items','achievements','discussion_posts','discussion_replies',
-    'support_tickets','reviews','pro_packages','site_settings'
+    'support_tickets','reviews','pro_packages','site_settings','pro_waitlist'
   ]) assert.ok(adminSectionsMigration.includes('CREATE TABLE IF NOT EXISTS ' + table + ' ('), 'missing admin table: ' + table);
   assert.ok(adminSectionsMigration.includes('ALTER TABLE connect_campus_posts ADD COLUMN moderation_status'));
   assert.ok(adminSectionsMigration.includes('ALTER TABLE material_registry ADD COLUMN file_url'));
