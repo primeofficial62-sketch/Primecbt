@@ -159,10 +159,9 @@ try {
     const existing = await db.execute({ sql: "SELECT id,status FROM question_sets WHERE id=?", args: [setId] });
     if (existing.rows.length && String(existing.rows[0].status) !== "draft") throw new Error("Existing set is not draft for " + pack.code + "; refusing to modify.");
     const existingQuestions = await db.execute({ sql: "SELECT COUNT(*) AS n FROM questions WHERE course_id=? AND source_id=?", args: [courseId, sourceId] });
-    if (Number(existingQuestions.rows[0]?.n || 0) !== 0 && Number(existingQuestions.rows[0]?.n || 0) !== valid.length) {
-      throw new Error("Partial prior import detected for " + pack.code + "; refusing to overwrite.");
-    }
-    if (apply && Number(existingQuestions.rows[0]?.n || 0) === 0) {
+    const existingQuestionCount = Number(existingQuestions.rows[0]?.n || 0);
+    if (existingQuestionCount > valid.length) throw new Error("More questions already exist than the verified source subset for " + pack.code + "; refusing to overwrite.");
+    if (apply && existingQuestionCount < valid.length) {
       await db.execute({
         sql: "INSERT OR IGNORE INTO question_sources (id,source_type,title,institution_id,publisher,source_reference,metadata_json) VALUES (?,'other',?,(SELECT id FROM institutions WHERE slug='funaab'),'PRESIDO',?,?)",
         args: [sourceId, pack.code + " R2 answer-key-verified subset", String(source.storage_key), JSON.stringify({ source_material_id: String(source.id), source_etag: String(source.source_etag || ""), classification: "partial_answer_key_verified_practice_pack", official_past_paper: false, review_required: true })]
@@ -199,7 +198,7 @@ try {
       course_code: pack.code, source_material_id: String(source.id), source_storage_key: String(source.storage_key),
       detected_questions: questions.size, answer_keys: answers.size, structurally_valid_items: valid.length,
       valid_question_numbers: valid.map(x => x.number), rejected, mode: apply ? "draft_import" : "dry_run",
-      existing_question_rows: Number(existingQuestions.rows[0]?.n || 0), inserted_question_rows: inserted,
+      existing_question_rows: existingQuestionCount, verified_question_rows_after_import: inserted,
       status: "review", question_set_status: "draft", official_past_paper: false
     });
     report.inserted_questions += inserted;
