@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS connect_live_classes (
   instructor_id TEXT,
   cover_image_url TEXT,
   transcript_text TEXT,
-  starts_at TEXT NOT NULL,
+  starts_at TEXT,
   ends_at TEXT,
   meeting_url TEXT,
   replay_url TEXT,
