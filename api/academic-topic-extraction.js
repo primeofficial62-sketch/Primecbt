@@ -41,12 +41,12 @@ function extractOutline(text) {
   return output;
 }
 
-module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToken, offset = 0, limit = 3 }) {
+module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToken, offset = 0, limit = 3, dryRun = false }) {
   if (!bucket || typeof bucket.get !== 'function') throw new Error('Cloudflare R2 PDF storage is unavailable.');
   if (!String(tursoUrl || '').startsWith('libsql://') || !tursoToken) throw new Error('Turso academic database is not configured.');
   const { createClient } = await import('@libsql/client/web');
   const client = createClient({ url: tursoUrl, authToken: tursoToken });
-  const summary = { processed: 0, created_topics: 0, created_subtopics: 0, existing_skipped: 0, needs_ocr: 0, failed: [], next_offset: null, done: false };
+  const summary = { processed: 0, created_topics: 0, created_subtopics: 0, would_create_topics: 0, would_create_subtopics: 0, dry_run: !!dryRun, existing_skipped: 0, needs_ocr: 0, failed: [], next_offset: null, done: false };
   try {
     const materials = await client.execute({
       sql: "SELECT id,course_id,title,storage_key,source_etag FROM course_materials WHERE status='pending_review' AND course_id IS NOT NULL AND storage_key LIKE 'course-materials/%.pdf' ORDER BY id LIMIT ? OFFSET ?",
@@ -79,24 +79,34 @@ module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToke
           let topic = byTitle.get(candidate.title.toLowerCase());
           if (!topic) {
             topicOrder++;
-            const id = crypto.randomUUID();
-            const metadata = {
-              source: 'r2_pdf_heading_extraction_v1',
-              source_material_id: String(material.id),
-              source_storage_key: String(material.storage_key),
-              source_etag: String(material.source_etag || ''),
-              evidence: candidate.evidence,
-              extracted_at: new Date().toISOString()
-            };
-            await client.execute({
-              sql: "INSERT INTO course_topics (id,course_id,title,description,sort_order,status,metadata_json) VALUES (?,?,?,?,?,'draft',?)",
-              args: [id, material.course_id, candidate.title, 'Draft extracted from ' + String(material.title || material.storage_key), topicOrder, JSON.stringify(metadata)]
-            });
-            topic = { id, title: candidate.title };
-            byTitle.set(candidate.title.toLowerCase(), topic);
-            summary.created_topics++;
+            if (dryRun) {
+              topic = { id: null, title: candidate.title, preview: true };
+              byTitle.set(candidate.title.toLowerCase(), topic);
+              summary.would_create_topics++;
+            } else {
+              const id = crypto.randomUUID();
+              const metadata = {
+                source: 'r2_pdf_heading_extraction_v1',
+                source_material_id: String(material.id),
+                source_storage_key: String(material.storage_key),
+                source_etag: String(material.source_etag || ''),
+                evidence: candidate.evidence,
+                extracted_at: new Date().toISOString()
+              };
+              await client.execute({
+                sql: "INSERT INTO course_topics (id,course_id,title,description,sort_order,status,metadata_json) VALUES (?,?,?,?,?,'draft',?)",
+                args: [id, material.course_id, candidate.title, 'Draft extracted from ' + String(material.title || material.storage_key), topicOrder, JSON.stringify(metadata)]
+              });
+              topic = { id, title: candidate.title };
+              byTitle.set(candidate.title.toLowerCase(), topic);
+              summary.created_topics++;
+            }
           } else {
             summary.existing_skipped++;
+          }
+          if (dryRun && !topic.id) {
+            summary.would_create_subtopics += candidate.subtopics.length;
+            continue;
           }
           const existingSubs = await client.execute({ sql: 'SELECT title FROM topic_subtopics WHERE topic_id=?', args: [topic.id] });
           const subTitles = new Set(existingSubs.rows.map(row => cleanLine(row.title).toLowerCase()));
@@ -104,6 +114,11 @@ module.exports = async function extractDraftTopics({ bucket, tursoUrl, tursoToke
           for (const sub of candidate.subtopics) {
             if (subTitles.has(sub.title.toLowerCase())) { summary.existing_skipped++; continue; }
             subOrder++;
+            if (dryRun) {
+              summary.would_create_subtopics++;
+              subTitles.add(sub.title.toLowerCase());
+              continue;
+            }
             await client.execute({
               sql: "INSERT INTO topic_subtopics (id,topic_id,title,description,sort_order,status) VALUES (?,?,?,?,?,'draft')",
               args: [crypto.randomUUID(), topic.id, sub.title, 'Draft extracted from ' + String(material.title || material.storage_key) + '; heading: ' + sub.evidence, subOrder]
