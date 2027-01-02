@@ -38,13 +38,13 @@ try {
   if (/\/login(?:\.html)?(?:[?#]|$)/i.test(new URL(afterLogin).pathname)) {
     const toast = (await page.locator("#toastContainer").textContent().catch(() => "") || "").trim();
     const fieldErrors = await page.locator(".field-error:visible").allTextContents().catch(() => []);
-    if (/verification code sent|check your inbox|verify your email|email verification/i.test(toast)) {
+    if (/verification code sent|check your inbox|verify your email|email verification|enter the latest code|resend only if you no longer have it/i.test(toast)) {
       throw new VerificationRequired(toast);
     }
     throw new Error("Student sign-in did not complete: " + (toast || fieldErrors.join(" | ") || "still on the login page."));
   }
   const readPersistedSession = async () => page.evaluate((expectedEmail) => {
-    const raw = window.localStorage.getItem("prime-cbt-auth");
+    const raw = window.localStorage.getItem("sb-ndwoatgzmrsvedvgbrpe-auth-token");
     if (!raw) return { present: false, accountMatches: false };
     try {
       const session = JSON.parse(raw);
