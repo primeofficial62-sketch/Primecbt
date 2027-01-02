@@ -330,8 +330,7 @@
       next = next.trim();
       try {
         if (entry.id) {
-          var saved = await sb.from('ai_messages').update({ content: next }).eq('id', entry.id).eq('user_id', userId);
-          if (saved.error) throw saved.error;
+          await historyRequest('edit_message', { id: entry.id, content: next });
         }
         entry.content = next;
         Array.from(node.childNodes).forEach(function (child) { if (child.nodeType === 3) child.remove(); });
