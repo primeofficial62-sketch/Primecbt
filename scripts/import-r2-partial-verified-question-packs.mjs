@@ -106,6 +106,7 @@ async function fetchPdf(key) {
 try {
   const report = { generated_at: new Date().toISOString(), mode: apply ? "TURSO_DRAFT_IMPORT_ONLY" : "READ_ONLY_DRY_RUN", packs: [], inserted_questions: 0, inserted_options: 0, inserted_sets: 0, published_records: 0 };
   for (const pack of packs) {
+    let parsedStats = {};
     try {
     const course = await db.execute({
       sql: "SELECT id FROM courses WHERE institution_id=(SELECT id FROM institutions WHERE slug='funaab') AND course_code=?",
@@ -138,6 +139,7 @@ try {
       valid.push({ number, stem: q.stem, options: q.options, answer });
     }
     valid.sort((a, b) => a.number - b.number);
+    parsedStats = { detected_questions: questions.size, answer_keys: answers.size, structurally_valid_items: valid.length, valid_question_numbers: valid.map(item => item.number), rejected };
     if (valid.length < pack.minimum) throw new Error(pack.code + " only has " + valid.length + " structurally valid answer-key questions; minimum is " + pack.minimum);
     if (valid.length > pack.expectedAnswers) throw new Error(pack.code + " parsed more answer keys than the inspected baseline " + pack.expectedAnswers);
     const sourceId = "src_r2_partial_" + norm(pack.code) + "_" + hash(source.storage_key);
@@ -197,6 +199,7 @@ try {
         mode: apply ? "draft_import" : "dry_run",
         status: "review",
         reason: String(error?.message || error).slice(0, 500),
+        ...parsedStats,
         inserted_question_rows: 0,
         question_set_status: "draft",
         official_past_paper: false
