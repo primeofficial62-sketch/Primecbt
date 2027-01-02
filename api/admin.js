@@ -4197,7 +4197,7 @@ async function collectStorageUsage() {
     throw new HttpError(502, 'Could not measure the R2 PDF bucket: ' + String(error && error.message || error).slice(0, 180));
   }
 
-  let quota = { plan_label: 'Cloudflare Free-tier reference (editable)', database_quota_bytes: 524288000, storage_quota_bytes: 1073741824 };
+  let quota = { plan_label: 'Cloudflare Free-tier reference (editable)', database_quota_bytes: 524288000, storage_quota_bytes: 10737418240 };
   try {
     const saved = await db.prepare("SELECT value FROM admin_settings WHERE key='storage_quota_config' LIMIT 1").first();
     if (saved && saved.value) {
@@ -4216,6 +4216,8 @@ async function collectStorageUsage() {
       database_page_size: pageSize,
       storage_bytes: storageBytes,
       storage_object_count: objectCount,
+      buckets: [{ bucket_id: 'prime-cbt-pdfs', bytes: storageBytes, object_count: objectCount }],
+      largest_tables: [],
       measured_at: measuredAt,
       database_source: 'Cloudflare D1',
       file_source: 'Cloudflare R2'
