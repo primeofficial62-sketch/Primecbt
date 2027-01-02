@@ -171,7 +171,8 @@
     }
 
     .section { margin-bottom: 26px; }
-    .section[hidden] { display: none; }
+    .section[hidden], main.content > .section[hidden] { display: none !important; }
+#learnPdfMaterials[hidden] { display: none !important; }
 
     .section-header {
       display: flex; align-items: center; justify-content: space-between;
