@@ -5864,11 +5864,31 @@ const actions = {
       WHERE checkin_date >= ? AND checkin_date < ?
     `).bind(period,periodEnd,period,periodEnd,period,periodEnd,last30,periodEnd,last30,periodEnd,queryStart,periodEnd).first();
     const leaderboardResult=await workerEnv.DB.prepare(`
-      SELECT auth_user_id AS user_id, COUNT(*) AS checkins,
-             COALESCE(SUM(points_awarded),0) AS points, MAX(checkin_date) AS last_checkin
-      FROM daily_checkins
-      WHERE checkin_date >= ? AND checkin_date < ?
-      GROUP BY auth_user_id
+      WITH user_dates AS (
+        SELECT DISTINCT auth_user_id, checkin_date FROM daily_checkins
+      ),
+      streak_islands AS (
+        SELECT auth_user_id, checkin_date,
+               julianday(checkin_date) - ROW_NUMBER() OVER (PARTITION BY auth_user_id ORDER BY checkin_date) AS streak_group
+        FROM user_dates
+      ),
+      streaks AS (
+        SELECT auth_user_id, COUNT(*) AS streak_length
+        FROM streak_islands
+        GROUP BY auth_user_id, streak_group
+      ),
+      best_streaks AS (
+        SELECT auth_user_id, MAX(streak_length) AS longest_streak
+        FROM streaks
+        GROUP BY auth_user_id
+      )
+      SELECT d.auth_user_id AS user_id, COUNT(*) AS checkins,
+             COALESCE(SUM(d.points_awarded),0) AS points, MAX(d.checkin_date) AS last_checkin,
+             COALESCE(MAX(best.longest_streak),0) AS longest_streak
+      FROM daily_checkins d
+      LEFT JOIN best_streaks best ON best.auth_user_id=d.auth_user_id
+      WHERE d.checkin_date >= ? AND d.checkin_date < ?
+      GROUP BY d.auth_user_id
       ORDER BY checkins DESC, points DESC
       LIMIT 100
     `).bind(period,periodEnd).all();
