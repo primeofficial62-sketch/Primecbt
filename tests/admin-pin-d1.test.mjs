@@ -19,7 +19,7 @@ test('PIN status/login/logout bypass the retired Supabase API-key precondition',
   assert.match(api, /const d1PinActions = \['status','setup','login','logout','turso_topic_mapping_catalog','turso_topic_mapping_assign','turso_academic_records','turso_academic_save','turso_academic_publish_set','turso_academic_r2_inventory','turso_academic_extract_draft_topics'\]/);
   assert.match(api, /Cloudflare D1 binding missing/);
   assert.match(api, /Admin session signing is not configured/);
-  assert.match(api, /else if \(!supabaseUrl\(\) \|\| !serviceKey\(\)/);
+  assert.match(api, /else if \(!adminSecret\(\) \|\| adminSecret\(\)\.length < 20\)/);
 });
 
 test('D1 PIN adapter only permits the admin_config singleton and safe fields', async () => {
