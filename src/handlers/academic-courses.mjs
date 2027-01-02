@@ -143,7 +143,7 @@ export async function handleAcademicCourses(request, env) {
         title: String(row.title || row.course_code || "Untitled course"),
         description: String(row.description || ""), status: String(row.status || "inactive"),
         count: questionCount, topic_count: topicCount,
-        offering_levels: [...new Set([...(offeringLevels.get(id) || []), ...levelsForCourse(row)])],
+        offering_levels: [...new Set(offeringLevels.get(id) || [])],
         // Course cards remain navigable; the course detail view shows readiness.
         // The CBT runner itself remains gated until the D1/Turso session flow is live.
         unavailable: false, practice_ready: row.status === "active" && questionCount > 0,
