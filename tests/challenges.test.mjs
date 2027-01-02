@@ -75,6 +75,7 @@ test("ended Quiz Challenges are discovered and processed from D1",async()=>{
 test("Quiz Challenge state stays in D1 while question content and answer keys come from Turso",async()=>{
  const handler=await readFile(new URL("../src/handlers/challenges.mjs",import.meta.url),"utf8");
  const migration=await readFile(new URL("../migrations/0032_operational_cutover_tables.sql",import.meta.url),"utf8");
+ const coreMigration=await readFile(new URL("../migrations/0001_prime_cbt_application_core.sql",import.meta.url),"utf8");
  assert.match(handler,/quiz_challenges/);assert.match(handler,/quiz_challenge_attempts/);
  assert.match(handler,/quiz_challenge_participants/);assert.match(handler,/quiz_challenge_notification_deliveries/);
  assert.match(handler,/@libsql\/client\/web/);assert.match(handler,/FROM questions/);assert.match(handler,/FROM question_options/);
@@ -84,7 +85,7 @@ test("Quiz Challenge state stays in D1 while question content and answer keys co
  assert.match(migration,/CREATE TABLE IF NOT EXISTS quiz_challenge_attempts/);
  assert.match(migration,/CREATE TABLE IF NOT EXISTS quiz_challenge_questions/);
  assert.match(migration,/CREATE TABLE IF NOT EXISTS quiz_challenge_participants/);
- assert.match(migration,/CREATE TABLE IF NOT EXISTS notifications/);
+ assert.match(coreMigration,/CREATE TABLE IF NOT EXISTS notifications/);
  assert.match(handler,/if\(includeAnswers\)/);
  assert.match(handler,/loadAttemptQuestions\(env,currentAttempt,false\)/);
  assert.match(handler,/loadAttemptQuestions\(env,currentAttempt,true\)/);
