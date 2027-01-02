@@ -8,7 +8,13 @@ on:
       - "turso/migrations/**"
       - ".github/workflows/backup-turso-academic-catalogue.yml"
   schedule:
-    - cron: "0 2 * * *"
+    - cron: "0 */6 * * *"
+  workflow_run:
+    workflows:
+      - "PRIME CBT R2 Course Material Mapping"
+      - "PRIME CBT R2 D1 Registry Synchronization"
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -20,6 +26,7 @@ concurrency:
 
 jobs:
   backup:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
