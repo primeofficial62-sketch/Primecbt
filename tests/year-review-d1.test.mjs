@@ -24,7 +24,7 @@ function envMock(){
       };
     }
   };
-  return {DB,queries};
+  return {DB,queries,SUPABASE_AUTH_URL:"https://ndwoatgzmrsvedvgbrpe.supabase.co",SUPABASE_AUTH_PUBLISHABLE_KEY:"sb_publishable_test_key"};
 }
 async function withAuth(fn){
   const original=globalThis.fetch;
