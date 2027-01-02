@@ -48,3 +48,12 @@ test("AI Intelligence task detail is read from D1 and maps JSON columns to the A
   assert.match(env.calls[0].sql,/owner_id = \? AND id = \?/);
   assert.deepEqual(env.calls[0].args,[userId,taskId]);
 });
+
+import { readFile } from "node:fs/promises";
+test("AI Intelligence semantic knowledge no longer calls Supabase REST or RPC storage", async () => {
+  const source=await readFile(new URL("../src/handlers/ai-intelligence.mjs",import.meta.url),"utf8");
+  assert.doesNotMatch(source,/\/rest\/v1\/ai_knowledge_chunks|match_ai_knowledge_chunks/);
+  assert.match(source,/INSERT INTO ai_knowledge_chunks/);
+  assert.match(source,/FROM ai_knowledge_chunks WHERE owner_id/);
+  assert.doesNotMatch(source,/ibuqvaqlkpcqqreybiec|N2zdA3sFJl0z5UwPBVeoQw_ACExpSEV/);
+});
