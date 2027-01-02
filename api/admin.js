@@ -4856,7 +4856,7 @@ const actions = {
 
   async maintenance_get(req) {
     await requireAuth(req);
-    const rows = (await sb('/rest/v1/site_settings?id=eq.1&select=maintenance_mode,message,allowed_emails&limit=1')).data || [];
+    const rows = (await sb('/rest/v1/site_settings?select=id,maintenance_mode,message,allowed_emails,updated_at&limit=1')).data || [];
     const row = rows[0];
     if (!row) throw new HttpError(404, 'Maintenance settings were not found.');
     return { ok: true, maintenance_mode: !!row.maintenance_mode, message: row.message || '', allowed_emails: Array.isArray(row.allowed_emails) ? row.allowed_emails : [] };
@@ -4872,10 +4872,10 @@ const actions = {
     if (emails.some(function (email) { return email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); })) {
       throw new HttpError(400, 'One or more allowed email addresses are invalid.');
     }
-    const rows = (await sb('/rest/v1/site_settings?id=eq.1', {
-      method: 'PATCH',
-      headers: { Prefer: 'return=representation' },
-      body: { maintenance_mode: b.p_enabled, message: message || undefined, allowed_emails: emails }
+    const rows = (await sb('/rest/v1/site_settings?on_conflict=id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: { id: 1, maintenance_mode: b.p_enabled, message: message, allowed_emails: emails, updated_at: new Date().toISOString() }
     })).data || [];
     if (!rows.length) throw new HttpError(404, 'Maintenance settings were not updated.');
     return { ok: true, maintenance_mode: !!rows[0].maintenance_mode };
