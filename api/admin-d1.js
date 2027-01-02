@@ -71,7 +71,7 @@ function fail(message, status = 400) { const e = new Error(message); e.status = 
 function parseFilter(value) {
   if (value.startsWith('eq.')) return { op: '=', value: value.slice(3) };
   if (value.startsWith('lt.')) return { op: '<', value: value.slice(3) };
-  if (value.startsWith('ilike.')) return { op: 'LIKE', value: value.slice(7).replace(/\*/g, '%') };
+  if (value.startsWith('ilike.')) return { op: 'LIKE', value: value.slice(6).replace(/\*/g, '%') };
   if (value === 'is.null') return { op: 'IS NULL' };
   if (value === 'not.is.null') return { op: 'IS NOT NULL' };
   if (value.startsWith('in.(') && value.endsWith(')')) {
