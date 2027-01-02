@@ -5850,9 +5850,10 @@ const actions = {
 
   async checkin_admin_get(req,res,b) {
     await requireAuth(req);
-    let period=String(b.period||new Date().toISOString().slice(0,7));
-    if(/^\\d{4}-\\d{2}$/.test(period))period+='-01';
-    if(!/^\\d{4}-\\d{2}-01$/.test(period))throw new HttpError(400,'Choose a valid month.');
+    const rawPeriod=String(b.period||new Date().toISOString().slice(0,7));
+    const periodMatch=rawPeriod.match(/^(\d{4}-\d{2})(?:-\d{2})?(?:T.*)?$/);
+    if(!periodMatch)throw new HttpError(400,'Choose a valid month.');
+    const period=periodMatch[1]+'-01';
     const periodStart=new Date(period+'T00:00:00.000Z');
     if(!Number.isFinite(periodStart.getTime())||periodStart.toISOString().slice(0,10)!==period)throw new HttpError(400,'Choose a valid month.');
     const periodEnd=new Date(Date.UTC(periodStart.getUTCFullYear(),periodStart.getUTCMonth()+1,1)).toISOString().slice(0,10);
