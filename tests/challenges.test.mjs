@@ -79,7 +79,7 @@ test("Quiz Challenge state stays in D1 while question content and answer keys co
  assert.match(handler,/quiz_challenges/);assert.match(handler,/quiz_challenge_attempts/);
  assert.match(handler,/quiz_challenge_participants/);assert.match(handler,/quiz_challenge_notification_deliveries/);
  assert.match(handler,/@libsql\/client\/web/);assert.match(handler,/FROM questions/);assert.match(handler,/FROM question_options/);
- assert.match(handler,/FROM admin_settings/);assert.match(handler,/INSERT INTO notifications/);
+ assert.match(handler,/FROM admin_settings/);assert.match(handler,/INSERT OR IGNORE INTO notifications/);
  assert.doesNotMatch(handler,/ibuqvaqlkpcqqreybiec|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_URL|\/rest\/v1\//);
  assert.match(migration,/CREATE TABLE IF NOT EXISTS quiz_challenges/);
  assert.match(migration,/CREATE TABLE IF NOT EXISTS quiz_challenge_attempts/);
