@@ -763,15 +763,38 @@
       show();
     }
 
-    /* ---------- Data ---------- */
+    /* ---------- D1-backed profile data ---------- */
+    async function studentProfileRequest(method, body) {
+      const sessionResult = await sb.auth.getSession();
+      const session = sessionResult.data && sessionResult.data.session;
+      if (sessionResult.error || !session || !session.access_token) throw new Error('Your session has expired. Please sign in again.');
+      const response = await fetch('/api/student-profile', {
+        method,
+        headers: { authorization: 'Bearer ' + session.access_token, 'content-type': 'application/json' },
+        body: method === 'GET' ? undefined : JSON.stringify(body || {})
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || 'Could not load your student profile.');
+      return payload.profile || {};
+    }
+
     async function loadProfile() {
-      const { data, error } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
-      if (error) { showBanner('profiles: ' + error.message); return; }
-      applyProfile(data || {});
+      try {
+        const data = await studentProfileRequest('GET');
+        applyProfile(data || {});
+      } catch (error) {
+        showBanner('Student profile: ' + (error.message || 'Could not load your profile.'));
+      }
     }
 
     function applyProfile(p) {
-      profile = p || {};
+      const metadata = p && p.metadata_json ? (typeof p.metadata_json === 'string' ? (() => { try { return JSON.parse(p.metadata_json); } catch (_) { return {}; } })() : p.metadata_json) : {};
+      profile = {
+        ...p,
+        full_name: p.full_name || p.display_name || '',
+        phone: p.phone || p.phone_number || '',
+        settings: p.settings || metadata.settings || {}
+      };
       settings = { ...DEFAULT_SETTINGS, ...(profile.settings || {}) };
       renderMain();
       const v = currentView();
@@ -780,9 +803,15 @@
     }
 
     async function saveProfile(patch) {
-      const { error } = await sb.from('profiles').upsert({ id: uid, ...patch }, { onConflict: 'id' });
-      if (error) throw error;
-      profile = { ...profile, ...patch };
+      const body = {};
+      if (Object.prototype.hasOwnProperty.call(patch, 'full_name')) body.display_name = patch.full_name;
+      if (Object.prototype.hasOwnProperty.call(patch, 'display_name')) body.display_name = patch.display_name;
+      if (Object.prototype.hasOwnProperty.call(patch, 'phone')) body.phone_number = patch.phone;
+      if (Object.prototype.hasOwnProperty.call(patch, 'phone_number')) body.phone_number = patch.phone_number;
+      if (Object.prototype.hasOwnProperty.call(patch, 'settings')) body.settings = patch.settings;
+      if (!Object.keys(body).length) throw new Error('No supported profile changes were provided.');
+      const saved = await studentProfileRequest('PATCH', body);
+      applyProfile(saved || { ...profile, ...patch });
     }
 
     async function saveSettings(patch) {
@@ -1131,17 +1160,9 @@
     }
 
     /* ---------- Realtime ---------- */
-    function subscribeRealtime() {
-      try {
-        channel = sb.channel('settings-' + uid)
-          .on('postgres_changes',
-            { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${uid}` },
-            (payload) => { if (payload.new && payload.new.id) applyProfile(payload.new); })
-          .subscribe((status, err) => { if (status === 'CHANNEL_ERROR') console.error('[settings] realtime error:', err); });
-      } catch (e) {
-        console.error('[settings] realtime failed to start:', e);
-      }
-    }
+    // Application profile/settings are D1-owned. Supabase Realtime is reserved
+    // for Auth; the page refreshes the D1 profile on load and after each save.
+    function subscribeRealtime() { return; }
 
     /* ---------- Init ---------- */
     async function init() {
