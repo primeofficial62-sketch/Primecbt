@@ -1066,11 +1066,10 @@ switcher.dataset.mode = mode;
   let lastAcadSchool = null;
   function schoolCfg() { return (typeof SCHOOL_ACADEMICS !== 'undefined' && SCHOOL_ACADEMICS[regSchool.value]) || null; }
   function currentAcademics() {
+    if (academicsInstitutionName === regSchool.value && Array.isArray(academics)) return academics;
     const c = schoolCfg();
-    // FUNAAB's registration colleges/departments are managed in Supabase Admin.
-    // Always prefer the live database list; static data is only a fallback.
-    if (regSchool.value === FUNAAB_SCHOOL) return academics || (c && c.list) || FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments }));
-    return c ? c.list : academics;
+    if (c && Array.isArray(c.list)) return c.list;
+    return regSchool.value === FUNAAB_SCHOOL ? FALLBACK_ACADEMICS.map(([name, departments]) => ({ name, departments })) : [];
   }
   
   const regSchool = document.getElementById('regSchool');
@@ -1084,6 +1083,8 @@ switcher.dataset.mode = mode;
   const fieldDeptOther = document.getElementById('fieldDeptOther');
 
   let academics = null;     // [{ name, departments: [name, ...] }]
+  let liveInstitutionRows = null;
+  let academicsInstitutionName = null;
   let pendingAcad = null;   // saved college/department waiting for the lists to load
 
   // ========== INSTITUTION LIST (from institutions.js) ==========
@@ -1101,6 +1102,9 @@ switcher.dataset.mode = mode;
   // every institution as [name, ownership, state, type]
   function rowsFor(type) {
     const types = type === 'all' ? REAL_TYPES : [type];
+    if (Array.isArray(liveInstitutionRows) && liveInstitutionRows.length) {
+      return liveInstitutionRows.filter(r => types.includes(r.type)).map(r => [r.name, r.ownershipCode, r.state, r.type]);
+    }
     return types.flatMap(t => (INST_DATA[t] || []).map(r => [r[0], r[1], r[2], t]));
   }
   function typeOf(name) {
@@ -1128,7 +1132,7 @@ switcher.dataset.mode = mode;
     applySchoolMode();
   }
 
-    function isFunaab() { return regSchool.value === FUNAAB_SCHOOL || (typeof SCHOOL_ACADEMICS !== 'undefined' && !!SCHOOL_ACADEMICS[regSchool.value]); }
+    function isFunaab() { const list = currentAcademics(); return Array.isArray(list) && list.length > 0; }
 
     function applySchoolMode() {
     const none = !regSchool.value;
@@ -1178,7 +1182,7 @@ switcher.dataset.mode = mode;
   function fillColleges(selected) {
     const previousCollege = selected || regCollege.value;
     const previousDepartment = regDept.value;
-    const word = (schoolCfg() && schoolCfg().label) || 'College';
+    const word = (schoolCfg() && schoolCfg().label) || 'Faculty';
         const lbl = fieldCollege.querySelector('.field-label');
     if (lbl) lbl.textContent = word;
     const errEl = fieldCollege.querySelector('.field-error');
@@ -1198,69 +1202,61 @@ switcher.dataset.mode = mode;
   let academicsRefreshTimer = null;
   let academicsHasRemoteData = false;
 
-  async function loadD1Directory(list, params, token) {
+  async function loadD1Directory(list, params) {
     const query = new URLSearchParams({ list, ...(params || {}) });
-    const response = await fetch('/api/academic-directory?' + query.toString(), {
-      headers: { Authorization: 'Bearer ' + token },
-      cache: 'no-store'
-    });
+    const response = await fetch('/api/academic-directory?' + query.toString(), { cache: 'no-store' });
     const payload = await response.json().catch(() => null);
-    if (!response.ok || !Array.isArray(payload?.items)) {
-      throw new Error(payload?.error || 'Academic directory is unavailable');
-    }
+    if (!response.ok || !Array.isArray(payload?.items)) throw new Error(payload?.error || 'Academic directory is unavailable');
     return payload.items;
   }
 
   async function loadAcademics() {
-    if (!supabaseClient || !supabaseClient.auth || typeof supabaseClient.auth.getSession !== 'function') return;
     if (academicsRefreshPromise) return academicsRefreshPromise;
-
     academicsRefreshPromise = (async () => {
+      const selectedName = regSchool.value;
+      const previousFaculty = regCollege.value;
+      const previousDepartment = regDept.value;
       try {
-        const sessionResult = await supabaseClient.auth.getSession();
-        const token = sessionResult?.data?.session?.access_token;
-        if (!token) throw new Error('Sign in to refresh the academic directory');
-
-        const institutions = await loadD1Directory('institutions', {}, token);
-        const institution = institutions.find(item => {
-          const name = String(item.name || '').toLowerCase();
-          return name === String(FUNAAB_SCHOOL).toLowerCase() ||
-            (name.includes('federal university of agriculture') && name.includes('abeokuta')) ||
-            name.includes('funaab');
-        });
-        if (!institution?.id) throw new Error('FUNAAB is not available in the academic directory');
-
-        const faculties = await loadD1Directory('faculties', { institution_id: institution.id }, token);
-        const adminList = await Promise.all(faculties.map(async faculty => {
-          const departments = await loadD1Directory('departments', {
-            institution_id: institution.id,
-            faculty_id: faculty.id
-          }, token);
-          return {
-            name: String(faculty.name || '').trim(),
-            departments: departments.map(item => String(item.name || '').trim()).filter(Boolean)
-          };
-        }));
-        const live = adminList.filter(faculty => faculty.name);
-        if (!live.length) throw new Error('No active FUNAAB faculties are available');
-
+        const institutions = await loadD1Directory('institutions');
+        if (!institutions.length) throw new Error('No active institutions are available in D1.');
+        liveInstitutionRows = institutions.map(item => {
+          const rawType = String(item.institution_type || '').toLowerCase();
+          const type = rawType.includes('polytechnic') ? 'polytechnic' : rawType.includes('college') ? 'college' : 'university';
+          const ownership = String(item.ownership || '').toLowerCase();
+          const ownershipCode = ownership === 'federal' ? 'F' : ownership === 'state' ? 'S' : ownership === 'private' ? 'P' : 'X';
+          return { id: String(item.id), name: String(item.name || '').trim(), type, ownershipCode, state: String(item.state || '') };
+        }).filter(item => item.name);
+        academics = null;
+        academicsInstitutionName = null;
+        fillSchools(selectedName);
+        const institution = liveInstitutionRows.find(item => item.name === regSchool.value);
+        if (!institution) return;
+        const [faculties, departments] = await Promise.all([
+          loadD1Directory('faculties', { institution_id: institution.id }),
+          loadD1Directory('departments', { institution_id: institution.id })
+        ]);
+        const live = faculties.map(faculty => ({
+          name: String(faculty.name || '').trim(),
+          departments: departments.filter(department => String(department.faculty_id || '') === String(faculty.id))
+            .map(department => String(department.name || '').trim()).filter(Boolean)
+        })).filter(faculty => faculty.name);
+        const unassigned = departments.filter(department => !department.faculty_id)
+          .map(department => String(department.name || '').trim()).filter(Boolean);
+        if (unassigned.length) live.push({ name: 'Unassigned departments', departments: unassigned });
         academics = live;
+        academicsInstitutionName = institution.name;
         academicsHasRemoteData = true;
-        fillColleges(regCollege.value);
-      } catch (error) {
-        if (!academicsHasRemoteData) {
-          console.warn('PRIME CBT D1 academic directory refresh skipped; bundled data remains active.', error);
+        applySchoolMode();
+        fillColleges(previousFaculty);
+        if (previousDepartment && currentAcademics().some(faculty => faculty.name === previousFaculty && faculty.departments.includes(previousDepartment))) {
+          regDept.value = previousDepartment;
         }
+      } catch (error) {
+        if (!academicsHasRemoteData) console.warn('PRIME CBT D1 academic directory refresh skipped; bundled catalogue remains active.', error);
       }
     })();
-
-    try {
-      await academicsRefreshPromise;
-    } finally {
-      academicsRefreshPromise = null;
-    }
+    try { await academicsRefreshPromise; } finally { academicsRefreshPromise = null; }
   }
-
   function scheduleAcademicsRefresh() {
     if (academicsRefreshTimer) clearTimeout(academicsRefreshTimer);
     academicsRefreshTimer = setTimeout(() => {
@@ -1515,7 +1511,7 @@ switcher.dataset.mode = mode;
   fillSchools();
   document.querySelectorAll("select").forEach(makeDropdown);
   regInstType.addEventListener('change', () => { fillSchools(); setFieldError(regSchool, false); });
-  regSchool.addEventListener('change', () => { setFieldError(regSchool, false); applySchoolMode(); });
+  regSchool.addEventListener('change', () => { setFieldError(regSchool, false); academics = null; academicsInstitutionName = null; applySchoolMode(); scheduleAcademicsRefresh(); });
   regCollege.addEventListener('change', () => {
     fillDepartments(regCollege.value);
     setFieldError(regCollege, false);
