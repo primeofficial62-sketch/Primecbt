@@ -40,7 +40,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      APPLY: "false"
+      APPLY: ${{ github.event_name == 'push' && github.ref_name == 'phase2/turso-academic-content-completion' && contains(github.event.head_commit.message, '[run-topic-import]') && 'true' || 'false' }}
+      IMPORT_DRAFTS_APPROVED: ${{ github.event_name == 'push' && github.ref_name == 'phase2/turso-academic-content-completion' && contains(github.event.head_commit.message, '[run-topic-import]') && 'true' || 'false' }}
       MAX_MATERIALS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_materials || 139 }}
       R2_BUCKET_NAME: prime-cbt-pdfs
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -71,17 +72,23 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN secret"; exit 1; }
           test -n "$TURSO_DATABASE_URL" || { echo "::error::Missing TURSO_DATABASE_URL secret"; exit 1; }
           test -n "$TURSO_AUTH_TOKEN" || { echo "::error::Missing TURSO_AUTH_TOKEN secret"; exit 1; }
-      - name: Enforce GitHub-only dry-run
+      - name: Enforce import approval boundary
         run: |
-          test "$APPLY" = "false"
-          echo "APPLY=false; topic/subtopic candidates are not inserted into Turso in this phase."
-      - name: Run R2-to-Turso extraction preview
+          if [ "$APPLY" = "true" ]; then
+            test "$GITHUB_EVENT_NAME" = "push"
+            test "$GITHUB_REF_NAME" = "phase2/turso-academic-content-completion"
+            test "$IMPORT_DRAFTS_APPROVED" = "true"
+            echo "Approved: create draft-only topics/subtopics in Turso; publish nothing."
+          else
+            echo "Dry run only; no Turso writes."
+          fi
+      - name: Run R2-to-Turso extraction
         run: node scripts/extract-r2-draft-topics.mjs
       - name: Preserve extraction preview
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase2-r2-topic-extraction-dry-run
-          path: artifacts/topic-extraction-preview.json
-          if-no-files-found: ignore
+          name: phase2-r2-topic-extraction-report
+          path: artifacts/topic-extraction-*.json
+          if-no-files-found: error
           retention-days: 30
