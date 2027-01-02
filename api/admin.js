@@ -4863,8 +4863,7 @@ const actions = {
   },
 
   async maintenance_set(req, res, b) {
-    const actor = await requireAuth(req);
-    requireMain(actor);
+    await requireAuth(req);
     if (typeof b.p_enabled !== 'boolean') throw new HttpError(400, 'Choose whether maintenance mode is on or off.');
     const message = String(b.p_message == null ? '' : b.p_message).trim();
     if (message.length > 1000) throw new HttpError(400, 'The maintenance message must be 1,000 characters or fewer.');
