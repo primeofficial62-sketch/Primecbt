@@ -11,7 +11,7 @@ async function buildAward(db,year){
  const existing=await db.prepare("SELECT status FROM prime_student_year_awards WHERE award_year=?").bind(year).first();
  if(existing?.status==="published")throw new Error("Published award snapshots are immutable.");
  const [students,attempts,lessons,checkins,revisions,lifetimeRows]=await Promise.all([
-  all(db,"SELECT p.auth_user_id,p.display_name,p.matriculation_number,d.name AS department FROM student_profiles p LEFT JOIN departments d ON d.id=p.department_id WHERE p.deleted_at IS NULL ORDER BY p.auth_user_id"),
+  all(db,"SELECT p.auth_user_id,p.display_name,p.matriculation_number,d.name AS department FROM student_profiles p LEFT JOIN departments d ON d.id=p.department_id LEFT JOIN user_primary_roles r ON r.user_id=p.auth_user_id WHERE p.deleted_at IS NULL AND (r.primary_role IS NULL OR r.primary_role='student') ORDER BY p.auth_user_id"),
   all(db,"SELECT auth_user_id,course_code,score_percent,question_count,ended_at FROM permanent_exam_attempts WHERE status='submitted' AND ended_at>=? AND ended_at<? AND score_percent BETWEEN 0 AND 100 ORDER BY ended_at",[year+"-01-01T00:00:00.000Z",(year+1)+"-01-01T00:00:00.000Z"]),
   all(db,"SELECT user_id,completed_at FROM learning_progress WHERE completed=1 AND completed_at>=? AND completed_at<?",[year+"-01-01",(year+1)+"-01-01"]),
   all(db,"SELECT auth_user_id,checkin_date FROM daily_checkins WHERE checkin_date>=? AND checkin_date<?",[year+"-01-01",(year+1)+"-01-01"]),
@@ -53,7 +53,7 @@ async function buildReview(db,year,message){
  const existing=await db.prepare("SELECT status,published_at FROM prime_year_review_editions WHERE review_year=?").bind(year).first();
  if(existing?.published_at||existing?.status==="published")throw new Error("Published Year in Review editions are immutable.");
  const [students,attempts,lessons,checkins,revisions]=await Promise.all([
-  all(db,"SELECT auth_user_id,display_name,created_at FROM student_profiles WHERE deleted_at IS NULL ORDER BY auth_user_id"),
+  all(db,"SELECT p.auth_user_id,p.display_name,p.created_at FROM student_profiles p LEFT JOIN user_primary_roles r ON r.user_id=p.auth_user_id WHERE p.deleted_at IS NULL AND (r.primary_role IS NULL OR r.primary_role='student') ORDER BY p.auth_user_id"),
   all(db,"SELECT auth_user_id,course_code,score_percent,question_count,ended_at FROM permanent_exam_attempts WHERE status='submitted' AND ended_at>=? AND ended_at<? AND score_percent BETWEEN 0 AND 100",[year+"-01-01T00:00:00.000Z",(year+1)+"-01-01T00:00:00.000Z"]),
   all(db,"SELECT user_id,completed_at FROM learning_progress WHERE completed=1 AND completed_at>=? AND completed_at<?",[year+"-01-01",(year+1)+"-01-01"]),
   all(db,"SELECT auth_user_id,checkin_date FROM daily_checkins WHERE checkin_date>=? AND checkin_date<?",[year+"-01-01",(year+1)+"-01-01"]),
