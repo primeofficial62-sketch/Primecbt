@@ -6528,10 +6528,10 @@ const actions = {
     if (!db || typeof db.batch !== 'function') throw new HttpError(503, 'D1 transactional writes are unavailable.');
     const gate = "EXISTS (SELECT 1 FROM staff_role_applications WHERE id=? AND status=? AND reviewed_at=? AND reviewed_by=?)";
     const gateValues = [id, decision === 'approve' ? 'approved' : 'rejected', now, actorLabel];
-    const audit = (action, details) => db.prepare(
-      "INSERT INTO audit_logs (id,actor_auth_user_id,action,resource_type,resource_id,outcome,request_id,details_json,created_at) SELECT ?,?,?,?,?,?,?,?,? WHERE " + gate
+    const audit = (action, details, extraGate = "", extraValues = []) => db.prepare(
+      "INSERT INTO audit_logs (id,actor_auth_user_id,action,resource_type,resource_id,outcome,request_id,details_json,created_at) SELECT ?,?,?,?,?,?,?,?,? WHERE " + gate + extraGate
     ).bind(crypto.randomUUID(), actorId || null, action, 'staff_role_application', id, 'success',
-      req.headers?.get('cf-ray') || crypto.randomUUID(), JSON.stringify(details), now, ...gateValues);
+      req.headers?.get('cf-ray') || crypto.randomUUID(), JSON.stringify(details), now, ...gateValues, ...extraValues);
     if (decision === 'reject') {
       await db.batch([
         db.prepare("UPDATE staff_role_applications SET status='rejected',review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=? AND status='pending'")
@@ -6554,23 +6554,39 @@ const actions = {
       const available = new Set(courses.map(function (course) { return String(course.id); }));
       if (assignedIds.some(function (courseId) { return !available.has(courseId); })) throw new HttpError(409, 'One or more requested courses are no longer available.');
     }
-    const statements = [
-      db.prepare("UPDATE staff_role_applications SET status='approved',review_note=?,reviewed_by=?,reviewed_at=?,notification_sent_at=?,updated_at=? WHERE id=? AND status='pending'")
-        .bind(reviewNote, actorLabel, now, now, now, id),
-      db.prepare("INSERT INTO user_primary_roles (user_id,primary_role,approved_by,approved_at,updated_at) SELECT ?,?,?,?,? WHERE " + gate + " ON CONFLICT(user_id) DO UPDATE SET primary_role=excluded.primary_role,approved_by=excluded.approved_by,approved_at=excluded.approved_at,updated_at=excluded.updated_at")
-        .bind(application.user_id, application.requested_role, actorLabel, now, now, ...gateValues)
-    ];
-    for (const courseId of assignedIds) {
-      statements.push(db.prepare("INSERT INTO staff_course_assignments (user_id,department_course_id,role,assigned_by,created_at) SELECT ?,?,?,?,? WHERE " + gate + " ON CONFLICT(user_id,department_course_id) DO UPDATE SET role=excluded.role,assigned_by=excluded.assigned_by")
-        .bind(application.user_id, courseId, application.requested_role, actorLabel, now, ...gateValues));
+    const isLecturer = application.requested_role === 'lecturer';
+    const sequenceToken = isLecturer ? crypto.randomUUID() : null;
+    const sequence = isLecturer ? await db.prepare("SELECT next_value FROM prime_staff_id_sequence WHERE id=1 LIMIT 1").first() : null;
+    if (isLecturer && (!sequence || !Number.isInteger(Number(sequence.next_value)))) throw new HttpError(503, 'The D1 Staff ID sequence is not configured.');
+    const staffId = isLecturer ? 'PRIME-STF-' + String(Number(sequence.next_value)).padStart(6,'0') : (application.staff_id || null);
+    const extraGate = isLecturer ? " AND EXISTS (SELECT 1 FROM prime_staff_id_sequence WHERE id=1 AND last_claim_token=?)" : "";
+    const extraValues = isLecturer ? [sequenceToken] : [];
+    const statements = [];
+    if (isLecturer) {
+      statements.push(db.prepare("UPDATE prime_staff_id_sequence SET next_value=next_value+1,last_claim_token=? WHERE id=1 AND next_value=?")
+        .bind(sequenceToken, Number(sequence.next_value)));
     }
-    statements.push(audit('staff_role_approved', { requested_role:application.requested_role, assigned_course_ids:assignedIds, review_note:reviewNote }));
-    statements.push(db.prepare("INSERT INTO notifications (id,recipient_auth_user_id,notification_type,title,body,read_at,created_at,metadata_json) SELECT ?,?,'staff_application','Staff access approved','Your PRIME CBT staff application has been approved.',NULL,?,? WHERE " + gate + " ON CONFLICT(id) DO NOTHING")
-      .bind(crypto.randomUUID(), application.user_id, now, JSON.stringify({application_id:id,role:application.requested_role}), ...gateValues));
+    statements.push(db.prepare(
+      "UPDATE staff_role_applications SET status='approved',staff_id=?,review_note=?,reviewed_by=?,reviewed_at=?,notification_sent_at=?,updated_at=? WHERE id=? AND status='pending'" +
+      (isLecturer ? " AND EXISTS (SELECT 1 FROM prime_staff_id_sequence WHERE id=1 AND last_claim_token=?)" : "")
+    ).bind(staffId, reviewNote, actorLabel, now, now, now, id, ...(isLecturer ? [sequenceToken] : [])));
+    statements.push(db.prepare("INSERT INTO user_primary_roles (user_id,primary_role,approved_by,approved_at,updated_at) SELECT ?,?,?,?,? WHERE " + gate + extraGate + " ON CONFLICT(user_id) DO UPDATE SET primary_role=excluded.primary_role,approved_by=excluded.approved_by,approved_at=excluded.approved_at,updated_at=excluded.updated_at")
+      .bind(application.user_id, application.requested_role, actorLabel, now, now, ...gateValues, ...extraValues));
+    for (const courseId of assignedIds) {
+      statements.push(db.prepare("INSERT INTO staff_course_assignments (user_id,department_course_id,role,assigned_by,created_at) SELECT ?,?,?,?,? WHERE " + gate + extraGate + " ON CONFLICT(user_id,department_course_id) DO UPDATE SET role=excluded.role,assigned_by=excluded.assigned_by")
+        .bind(application.user_id, courseId, application.requested_role, actorLabel, now, ...gateValues, ...extraValues));
+    }
+    if (isLecturer) {
+      statements.push(db.prepare("UPDATE student_profiles SET metadata_json=json_set(COALESCE(metadata_json,'{}'),'$.staff_id',?),updated_at=? WHERE auth_user_id=? AND EXISTS (SELECT 1 FROM staff_role_applications WHERE id=? AND status='approved' AND staff_id=? AND reviewed_at=? AND reviewed_by=?)")
+        .bind(staffId, now, application.user_id, id, staffId, now, actorLabel));
+    }
+    statements.push(audit('staff_role_approved', { requested_role:application.requested_role, assigned_course_ids:assignedIds, staff_id:staffId, review_note:reviewNote }, extraGate, extraValues));
+    statements.push(db.prepare("INSERT INTO notifications (id,recipient_auth_user_id,notification_type,title,body,read_at,created_at,metadata_json) SELECT ?,?,'staff_application','Staff access approved','Your PRIME CBT staff application has been approved.',NULL,?,? WHERE " + gate + extraGate + " ON CONFLICT(id) DO NOTHING")
+      .bind(crypto.randomUUID(), application.user_id, now, JSON.stringify({application_id:id,role:application.requested_role,staff_id:staffId}), ...gateValues, ...extraValues));
     await db.batch(statements);
-    const verified = await db.prepare("SELECT status,reviewed_at,reviewed_by FROM staff_role_applications WHERE id=? LIMIT 1").bind(id).first();
-    if (verified?.status !== 'approved' || verified.reviewed_at !== now || verified.reviewed_by !== actorLabel) throw new HttpError(409, 'The application was reviewed by another administrator. Refresh the queue.');
-    return {ok:true,decision:'approved',assigned_courses:assignedIds.length};
+    const verified = await db.prepare("SELECT status,reviewed_at,reviewed_by,staff_id FROM staff_role_applications WHERE id=? LIMIT 1").bind(id).first();
+    if (verified?.status !== 'approved' || verified.reviewed_at !== now || verified.reviewed_by !== actorLabel || (isLecturer && verified.staff_id !== staffId)) throw new HttpError(409, 'The application was reviewed by another administrator. Refresh the queue.');
+    return {ok:true,decision:'approved',assigned_courses:assignedIds.length,staff_id:staffId};
   },
 
   // Tells everyone on the waitlist that Pro is live. Each person gets one notification (the database function marks them as told).
