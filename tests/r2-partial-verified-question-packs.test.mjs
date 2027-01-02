@@ -35,3 +35,5 @@ test("partial R2 import workflow is staging-only and requires an explicit import
   assert.match(workflow, /workflow_dispatch/);
   assert.doesNotMatch(workflow, /branches:\s*\[main\]/);
 });
+
+// User-authorised draft-only import run: 2 January 2027. No questions are published.
