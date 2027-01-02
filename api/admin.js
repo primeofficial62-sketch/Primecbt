@@ -6448,23 +6448,52 @@ const actions = {
     if (!['approve','reject'].includes(decision)) throw new HttpError(400, 'Choose Approve or Reject.');
     const application = ((await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id) + '&select=*&limit=1')).data || [])[0];
     if (!application) throw new HttpError(404, 'Staff application not found.');
-    if (application.status === 'approved') throw new HttpError(409, 'This application has already been approved.');
-    if (decision === 'approve') {
-      const payload = {
-        p_application_id: id,
-        p_assigned_course_ids: Array.isArray(b.assigned_course_ids) ? b.assigned_course_ids : null,
-        p_review_note: String(b.review_note || '').slice(0,1000) || null,
-        p_college_id: b.college_id || null,
-        p_department: String(b.department || '').slice(0,160) || null
-      };
-      const result = await sb('/rest/v1/rpc/approve_staff_role_application', { method: 'POST', body: payload });
-      return Object.assign({ ok: true }, result.data || {});
+    if (application.status === 'approved' || application.status === 'rejected') throw new HttpError(409, 'This application has already been reviewed.');
+    const now = new Date().toISOString();
+    const reviewNote = String(b.review_note || '').slice(0,1000) || null;
+    const reviewer = actor.user_id || actor.email || 'admin';
+    if (decision === 'reject') {
+      await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {
+        method:'PATCH',
+        body:{status:'rejected',review_note:reviewNote,reviewed_by:reviewer,reviewed_at:now,updated_at:now}
+      });
+      return {ok:true,decision:'rejected'};
     }
-    const rejected = await sb('/rest/v1/rpc/reject_staff_role_application', {
-      method: 'POST',
-      body: { p_application_id: id, p_review_note: String(b.review_note || '').slice(0,1000) || null }
+    const role = String(application.requested_role || '');
+    if (!['lecturer','hoc','ahoc'].includes(role)) throw new HttpError(409, 'The requested staff role is not supported.');
+    const requestedIds = Array.isArray(application.requested_course_ids) ? application.requested_course_ids.map(String) :
+      (Array.isArray(application.requested_course_ids_json) ? application.requested_course_ids_json.map(String) : []);
+    const assignedIds = Array.isArray(b.assigned_course_ids) ? Array.from(new Set(b.assigned_course_ids.map(String))) : requestedIds;
+    if (assignedIds.some(function (courseId) { return !requestedIds.includes(courseId); })) throw new HttpError(400, 'Only courses requested by this applicant can be assigned.');
+    if (assignedIds.length) {
+      const courses = (await sb('/rest/v1/department_courses?select=id&id=in.(' + assignedIds.map(enc).join(',') + ')&limit=500')).data || [];
+      const available = new Set(courses.map(function (course) { return String(course.id); }));
+      if (assignedIds.some(function (courseId) { return !available.has(courseId); })) throw new HttpError(409, 'One or more requested courses are no longer available.');
+    }
+    await sb('/rest/v1/user_primary_roles?on_conflict=user_id', {
+      method:'POST', headers:{Prefer:'resolution=merge-duplicates'},
+      body:{user_id:application.user_id,primary_role:role,approved_by:reviewer,approved_at:now,updated_at:now}
     });
-    return Object.assign({ ok: true }, rejected.data || {});
+    if (assignedIds.length) {
+      await sb('/rest/v1/staff_course_assignments?on_conflict=user_id,department_course_id', {
+        method:'POST', headers:{Prefer:'resolution=merge-duplicates'},
+        body:assignedIds.map(function (courseId) { return {user_id:application.user_id,department_course_id:courseId,role:role,assigned_by:reviewer}; })
+      });
+    }
+    await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {
+      method:'PATCH',
+      body:{status:'approved',review_note:reviewNote,reviewed_by:reviewer,reviewed_at:now,updated_at:now}
+    });
+    try {
+      await sb('/rest/v1/notifications', {
+        method:'POST',
+        body:{recipient_auth_user_id:application.user_id,notification_type:'staff_application',title:'Staff access approved',body:'Your PRIME CBT staff application has been approved.',metadata_json:{application_id:id,role:role}}
+      });
+      await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {method:'PATCH',body:{notification_sent_at:now,notification_error:null}});
+    } catch (notificationError) {
+      await sb('/rest/v1/staff_role_applications?id=eq.' + enc(id), {method:'PATCH',body:{notification_error:String(notificationError.message || notificationError).slice(0,500)}});
+    }
+    return {ok:true,decision:'approved',assigned_courses:assignedIds.length};
   },
 
   // Tells everyone on the waitlist that Pro is live. Each person gets one notification (the database function marks them as told).
