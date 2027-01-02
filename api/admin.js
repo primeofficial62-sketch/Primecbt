@@ -5916,7 +5916,7 @@ const actions = {
       plan_features: values.premium_plan_features && typeof values.premium_plan_features === 'object' ? values.premium_plan_features : defaultPremiumPlanFeatures(),
       popup_enabled: values.premium_popup_enabled === true,
       usage_limits: values.premium_usage_limits && typeof values.premium_usage_limits === 'object' ? values.premium_usage_limits : {},
-      recent_usage: (await sb('/rest/v1/premium_usage_events?select=id,user_id,feature_key,plan_tier,created_at&order=created_at.desc&limit=150')).data || []
+      recent_usage: ((await sb('/rest/v1/ai_usage_events?select=id,auth_user_id,feature_key,outcome,created_at,metadata_json&order=created_at.desc&limit=150')).data || []).map(function (event) { const meta = event.metadata_json && typeof event.metadata_json === 'object' ? event.metadata_json : {}; return { id:event.id, user_id:event.auth_user_id, feature_key:event.feature_key, plan_tier:meta.plan_tier || 'basic', outcome:event.outcome, created_at:event.created_at }; })
     };
   },
 
@@ -5931,14 +5931,14 @@ const actions = {
       safeCount('pro_payments', '&status=eq.initiated'),
       safeCount('pro_payments', '&status=eq.failed'),
       safeCount('pro_payments', '&status=eq.refunded'),
-      safeCount('premium_usage_events', '&created_at=gte.' + enc(since30))
+      safeCount('ai_usage_events', '&created_at=gte.' + enc(since30))
     ]);
 
     const profiles = [];
-    for (let offset = 0; offset < 5000; offset += 1000) {
-      const page = (await sb('/rest/v1/profiles?select=id,plan_code,plan_expires_at&plan=eq.pro&order=id.asc&limit=1000&offset=' + offset)).data || [];
-      profiles.push.apply(profiles, page);
-      if (page.length < 1000) break;
+    for (let offset = 0; offset < 5000; offset += 500) {
+      const page = (await sb('/rest/v1/subscriptions?select=auth_user_id,plan_code,ends_at,status,created_at&plan_code=in.(pro_1m,premium_3m)&order=created_at.desc&limit=500&offset=' + offset)).data || [];
+      profiles.push.apply(profiles, page.map(function (row) { return { id:row.auth_user_id, plan:'pro', plan_code:row.plan_code, plan_expires_at:row.ends_at, status:row.status }; }));
+      if (page.length < 500) break;
     }
     let activeSubscribers = 0, expiredSubscribers = 0;
     profiles.forEach(function (profile) {
@@ -5973,10 +5973,10 @@ const actions = {
     if (paymentOffset >= 20000) revenueComplete = false;
 
     const usage = [];
-    for (let offset = 0; offset < 5000; offset += 1000) {
-      const page = (await sb('/rest/v1/premium_usage_events?select=user_id,feature_key,plan_tier,created_at&created_at=gte.' + enc(since30) + '&order=created_at.desc&limit=1000&offset=' + offset)).data || [];
-      usage.push.apply(usage, page);
-      if (page.length < 1000) break;
+    for (let offset = 0; offset < 5000; offset += 500) {
+      const page = (await sb('/rest/v1/ai_usage_events?select=auth_user_id,feature_key,created_at,metadata_json&created_at=gte.' + enc(since30) + '&order=created_at.desc&limit=500&offset=' + offset)).data || [];
+      usage.push.apply(usage, page.map(function (event) { const meta = event.metadata_json && typeof event.metadata_json === 'object' ? event.metadata_json : {}; return { user_id:event.auth_user_id, feature_key:event.feature_key, plan_tier:meta.plan_tier || 'basic', created_at:event.created_at }; }));
+      if (page.length < 500) break;
     }
     const featureUsage = {}, planUsage = {}, usageUsers = new Set();
     usage.forEach(function (event) {
