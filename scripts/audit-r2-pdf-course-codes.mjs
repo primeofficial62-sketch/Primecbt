@@ -1,5 +1,10 @@
 import { createRequire } from "node:module";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile, mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+const execFileAsync = promisify(execFile);
 const require = createRequire(import.meta.url);
 
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -57,7 +62,32 @@ for (const object of unique.values()) {
     const buffer = Buffer.from(await response.arrayBuffer());
     // Parse the full document so course codes are not limited to the first three pages.
     const data = await pdfParse(buffer);
-    const text = String(data.text || "").toUpperCase();
+    let text = String(data.text || "").toUpperCase();
+    let ocrUsed = false;
+    // Several student-uploaded PDFs are image scans with no selectable text.
+    // OCR only the first four pages of those files for course/department clues.
+    if (text.trim().length < 200 && Number(data.numpages || 0) > 0) {
+      const tempDir = await mkdtemp(join(tmpdir(), "prime-r2-ocr-"));
+      try {
+        const pdfPath = join(tempDir, "source.pdf");
+        const prefix = join(tempDir, "page");
+        await writeFile(pdfPath, buffer);
+        const pageLimit = Math.min(Number(data.numpages || 1), 4);
+        await execFileAsync("pdftoppm", ["-f", "1", "-l", String(pageLimit), "-r", "150", "-jpeg", pdfPath, prefix], { timeout: 120000, maxBuffer: 8 * 1024 * 1024 });
+        const images = (await readdir(tempDir)).filter(name => /^page-\d+\.jpg$/i.test(name)).sort((a,b) => Number(a.match(/\d+/)?.[0]||0)-Number(b.match(/\d+/)?.[0]||0));
+        const ocrPages = [];
+        for (const image of images) {
+          const result = await execFileAsync("tesseract", [join(tempDir, image), "stdout", "-l", "eng", "--psm", "6"], { timeout: 60000, maxBuffer: 4 * 1024 * 1024 });
+          if (result.stdout) ocrPages.push(result.stdout);
+        }
+        if (ocrPages.join("\n").trim()) {
+          text = (text + "\n" + ocrPages.join("\n")).toUpperCase();
+          ocrUsed = true;
+        }
+      } finally {
+        await rm(tempDir, { recursive: true, force: true });
+      }
+    }
     const name = filename.toUpperCase();
     const matches = new Map();
     for (const match of name.matchAll(filenameCodePattern)) {
@@ -96,6 +126,7 @@ for (const object of unique.values()) {
       etag: object.etag || null,
       size_bytes: Number(object.size || 0),
       parsed_pages: Number(data.numpages || 0),
+      ocr_used: ocrUsed,
       candidates,
       // Bounded text excerpts are used only to manually classify still-unassigned PDFs.
       text_preview: text.slice(0, 12000)
