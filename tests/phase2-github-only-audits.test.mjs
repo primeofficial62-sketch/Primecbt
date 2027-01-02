@@ -18,7 +18,9 @@ test("R2 material review planner is GitHub-artifact-only and never writes databa
   assert.doesNotMatch(script, /CLOUDFLARE_API_TOKEN|PRIME_CBT_D1_ID|INSERT\s+INTO|UPDATE\s+course_materials|DELETE\s+FROM/i);
   assert.match(script, /single_course_candidate/);
   assert.match(script, /multi_course_document/);
-  assert.match(script, /course_missing_from_catalogue/);\n  assert.match(script, /MANUAL_REVIEW_DETAIL/);\n  assert.match(script, /r2_key/);
+  assert.match(script, /course_missing_from_catalogue/);
+  assert.match(script, /MANUAL_REVIEW_DETAIL/);
+  assert.match(script, /r2_key/);
 });
 
 test("national course catalogue audit requires official course-level evidence, not just an institution directory", async () => {
