@@ -58,7 +58,7 @@ function setting(name, fallback) {
   return value === undefined || value === null || value === '' ? fallback : value;
 }
 const supabaseUrl = function () { return String(setting('SUPABASE_URL', setting('NEXT_PUBLIC_SUPABASE_URL', ''))).replace(/\/$/, ''); };
-const serviceKey = function () { return String(setting('SUPABASE_SERVICE_ROLE_KEY', '')); };
+const serviceKey = function () { return String(setting('SUPABASE_SECRET_KEY', setting('SUPABASE_SERVICE_ROLE_KEY', ''))); };
 const adminSecret = function () { return String(setting('ADMIN_SESSION_SECRET', '')); };
 const storageBucket = function () { return String(setting('STORAGE_BUCKET', 'materials')); };
 const geminiKey = function () { return String(setting('GEMINI_API_KEY', setting('GOOGLE_API_KEY', ''))); };
@@ -312,7 +312,7 @@ async function sb(path, opts) {
     const msg = (data && (data.message || data.msg || data.error_description || data.error)) || 'Database error';
     if (String(path || '').startsWith('/auth/v1/') && (res.status === 401 || res.status === 403) && /invalid api key|invalid authentication credentials|not authorized|unauthorized/i.test(String(msg))) {
       console.error('PRIME admin Auth identity lookup rejected the configured current-project service key.');
-      throw new HttpError(503, 'Supabase Auth Admin rejected its configured key. Update the Cloudflare Worker SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to the current Auth-only Supabase project; no database records were changed.');
+      throw new HttpError(503, 'Supabase Auth Admin rejected its configured key. Check the Cloudflare Worker SUPABASE_URL and SUPABASE_SECRET_KEY (or legacy SUPABASE_SERVICE_ROLE_KEY) for the current project; no database records were changed.');
     }
     if (/foreign key|violates/i.test(msg)) {
       // Preserve the exact constraint/column detail for queue diagnostics. The previous
