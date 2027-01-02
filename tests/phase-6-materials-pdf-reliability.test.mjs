@@ -64,7 +64,7 @@ test("Materials catalogue reads authenticated Turso R2 records and provides a re
   assert.match(handler, /bucket\.list\(\{prefix:"course-materials\/",limit:1000/);
   assert.match(handler, /TURSO_DATABASE_URL/);
   assert.match(handler, /FROM course_materials m LEFT JOIN courses c/);
-  assert.match(materials, /learn\.js\?v=20270102-level-course-pdf-groups-v8/);
+  assert.match(materials, /learn\.js\?v=20270102-level-course-pdf-groups-v9/);
 });
 
 
