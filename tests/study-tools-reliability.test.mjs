@@ -35,7 +35,7 @@ test("AI Learning Tools supports extensionless R2 materials and its clean Cloudf
   const worker = await read("src/index.mjs");
   assert.match(page, /fetch\("\/api\/materials"/);
   assert.doesNotMatch(page, /sb\.from\("materials"\)/);
-  assert.match(page, /m\.file_type\|\|m\.mime_type/);
+  assert.match(page, /m\.review_status==="mapped"/);
   assert.match(worker, /Let Cloudflare Assets resolve clean URLs itself/);
   assert.match(worker, /assetResponse = await env\.ASSETS\.fetch\(request\)/);
 });
