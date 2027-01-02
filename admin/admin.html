@@ -7568,12 +7568,15 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     ],
     row: function (r) {
       var cooling = r.exhausted_until && new Date(r.exhausted_until) > new Date();
+      var lastError = String(r.last_error || '');
+      var invalid = /\\b401\\b|invalid or revoked key|invalid.*api key/i.test(lastError);
+      var status = invalid ? 'Invalid key — replace it' : !r.enabled ? 'Disabled' : cooling ? 'Limit hit' : 'Active';
       return {
         title: r.label || 'API key',
-        tag: !r.enabled ? 'Disabled' : cooling ? 'Limit hit' : 'Active',
-        tagClass: !r.enabled ? 'red' : cooling ? 'amber' : 'green',
+        tag: status,
+        tagClass: invalid || !r.enabled ? 'red' : cooling ? 'amber' : 'green',
         sub: '••••••••' + String(r.key || '').slice(-4),
-        sub2: ({gemini:'Gemini',nvidia:'NVIDIA NIM',xkiro:'xKiro',groq:'Groq',openai:'OpenAI',openrouter:'OpenRouter',sambanova:'SambaNova',cohere:'Cohere',cloudflare:'Cloudflare Workers AI'}[r.provider] || r.provider || 'Gemini') + ' · ' + (Number(r.priority) === 0 ? 'Primary' : 'Backup') + ' · ' + (r.uses || 0) + ' uses' + (cooling ? ' · Limited until ' + fmtDate(r.exhausted_until) : '')
+        sub2: ({gemini:'Gemini',nvidia:'NVIDIA NIM',xkiro:'xKiro',groq:'Groq',openai:'OpenAI',openrouter:'OpenRouter',sambanova:'SambaNova',cohere:'Cohere',cloudflare:'Cloudflare Workers AI'}[r.provider] || r.provider || 'Gemini') + ' · ' + (Number(r.priority) === 0 ? 'Primary' : 'Backup') + ' · ' + (r.uses || 0) + ' uses' + (cooling ? ' · Limited until ' + fmtDate(r.exhausted_until) : '') + (lastError ? ' · ' + lastError.replace(/\\s+/g, ' ').slice(0, 120) : '')
       };
     }
   });
