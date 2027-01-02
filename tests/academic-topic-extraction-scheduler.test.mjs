@@ -28,7 +28,10 @@ test("R2 topic extraction is scheduled, resumable and restricted to draft conten
   assert.match(extractor, /topic_evidence/);
   assert.match(extractor, /source_etag/);
   const runner = await read("scripts/extract-r2-draft-topics.mjs");
-  assert.match(runner, /Turso topic\/subtopic writes are disabled during GitHub-only Phase 2 work/);
+  assert.match(runner, /const apply = process\.env\.APPLY === "true"/);
+  assert.match(runner, /GITHUB_EVENT_NAME/);
+  assert.match(runner, /IMPORT_DRAFTS_APPROVED/);
   assert.match(runner, /topic-extraction-preview\.json/);
-  assert.match(runner, /GITHUB_ONLY_DRY_RUN_NO_TURSO_WRITES/);
+  assert.match(runner, /topic-extraction-import-report\.json/);
+  assert.match(runner, /published_records: 0/);
 });
