@@ -75,8 +75,6 @@ export async function handleAcademicCourses(request, env) {
     client = createClient({ url: databaseUrl, authToken });
     const url = new URL(request.url);
     const courseId = String(url.searchParams.get("course_id") || "").trim();
-    const materialsScope = url.searchParams.get("scope") === "materials";
-
     if (courseId) {
       const courseRows = await d1All(env,
         "SELECT c.id,c.institution_id,c.course_code,c.title,c.description,c.status,c.metadata_json,i.status AS institution_status FROM courses c LEFT JOIN institutions i ON i.id=c.institution_id WHERE c.id=? AND LOWER(COALESCE(c.status,'inactive')) NOT IN ('archived','deleted','rejected') LIMIT 1",
