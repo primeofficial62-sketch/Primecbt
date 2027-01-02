@@ -16,6 +16,9 @@ test('Practice catalogue uses the six academic levels and reversible level/cours
   assert.match(practice, /pushPracticeRoute\('courses'/);
   assert.match(practice, /pushPracticeRoute\('course'/);
   assert.match(practice, /restorePracticeRoute/);
+  assert.match(practice, /function courseLevels\(course\)/);
+  assert.doesNotMatch(practice, /String\(course\.code \|\| course\.title \|\| ''\)\.match/);
+  assert.match(practice, /courseLevels\(c\)\.includes\(level\)/);
 });
 
 test('Practice setup loads the selected course from the authenticated D1/Turso Worker API', () => {
