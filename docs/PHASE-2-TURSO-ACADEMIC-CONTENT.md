@@ -35,6 +35,24 @@ The earlier R2 registry audit found 148 total R2 objects (139 course-material PD
 - Ambiguous, multi-course, missing-catalogue and OCR/manual-review files remain unassigned.
 - The legacy D1/Turso mapping workflow is now manual-dispatch only, defaults to no writes, and requires both an explicit input and a repository owner gate before it can write. Do not enable that gate in this phase.
 
+## R2 question-pack review
+
+A GitHub-only dry-run inspected three R2 practice PDFs:
+- PHY 103: 20 structurally valid items with answer-key entries; all 20 passed.
+- GEO 101: 19 valid items; question 4 was rejected because its stem/four-option structure was incomplete.
+- CHM 101: held for manual review. The parser found 81 structurally valid items against the earlier inspected baseline of 13, so the workflow records the mismatch rather than importing the pack.
+- This run was read-only: zero question rows were inserted and zero were published. No question-pack import has been approved.
+
+## Official FUNAAB source references
+
+The following official university sources were located as evidence inputs for future catalogue reconciliation:
+- 2019–2022 University Calendar, `third.pdf`: https://funaab.edu.ng/wp-content/uploads/third.pdf
+- 2019–2022 University Calendar, `fifth.pdf`: https://funaab.edu.ng/wp-content/uploads/fifth.pdf
+- 2019–2022 University Calendar, `sixth.pdf`: https://funaab.edu.ng/wp-content/uploads/sixth.pdf
+- FUNAAB OpenCourseware: https://funaab.edu.ng/opencourseware/
+
+These sources are historical snapshots (the calendar is 2019–2022 and OpenCourseware was last updated in 2010). They can support course-title and historical curriculum evidence, but must not be treated as proof of current programme offerings without a newer official source.
+
 ## National course catalogue
 
 The 377-institution directory is not a 377-institution course catalogue. The committed academic snapshot contains 174 course rows associated with FUNAAB; it does not establish official course lists for all 377 institutions. Course titles, programme/department relationships, level and semester assignments must be backed by institution-published sources. Placeholder course titles and unsupported mappings remain inactive/pending review.
