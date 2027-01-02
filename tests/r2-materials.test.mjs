@@ -128,3 +128,23 @@ test("R2 PDF range and HEAD requests use metadata-only reads and honor validator
   assert.deepEqual(Buffer.from(await changed.arrayBuffer()), full);
   assert.equal(fullGets, 1);
 });
+
+test("R2 PDF reads support safely nested course folders and filenames containing spaces", async () => {
+  const nestedKey = "course-materials/100 Level/ACC 101/lecture 1.pdf";
+  const bytes = Buffer.from("%PDF-nested");
+  const env = {
+    ADMIN_SESSION_SECRET: secret,
+    PDF_BUCKET: {
+      async get(path) {
+        assert.equal(path, nestedKey);
+        return { size: bytes.length, httpMetadata: { contentType: "application/pdf" }, body: new Response(bytes).body };
+      }
+    }
+  };
+  const signature = sign("read|" + nestedKey);
+  const response = await handleR2Pdf(new Request(
+    "https://prime-cbt.name.ng/api/material-pdf/" + encodeURIComponent(nestedKey) + "?s=" + signature
+  ), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+});
