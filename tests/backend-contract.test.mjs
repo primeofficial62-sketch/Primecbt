@@ -649,30 +649,26 @@ test('course question generation uses bounded 50-question batches and structured
 });
 
 
-test('admin sign-up lists can manage colleges and their departments', async () => {
-  const admin = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
-  const api = await readFile(new URL('../api/admin.js', import.meta.url), 'utf8');
-  const auth = await readFile(new URL('../auth.html', import.meta.url), 'utf8');
-  assert.match(admin, /id: 'colleges'.*table: 'colleges'/);
-  assert.match(admin, /id: 'departments'.*table: 'departments'/);
-  assert.match(admin, /key: 'college_id'.*lookup: 'colleges'/);
-  assert.match(api, /colleges: \{ cols: \['name', 'sort_order', 'is_active'\]/);
-  assert.ok(api.includes("departments: { cols: ['school_id', 'faculty_id', 'college_id', 'name', 'sort_order', 'is_active']"));
-  assert.match(auth, /'Public Health'/);
+test('admin manages the canonical institution directory through D1', async () => {
+  const adminPage = await readFile(new URL('../admin/admin.html', import.meta.url), 'utf8');
+  assert.match(adminPage, /table: 'institutions'/);
+  assert.match(adminPage, /table: 'faculties'/);
+  assert.match(adminPage, /table: 'departments'/);
+  assert.match(adminPage, /table: 'programmes'/);
+  assert.match(adminPage, /table: 'academic_levels'/);
+  assert.match(admin, /institutions: \{ cols: \['id','name','slug','status','institution_type','ownership','state'\]/);
+  assert.match(admin, /faculties: \{ cols: \['id','institution_id','name','slug'\]/);
+  assert.match(admin, /departments: \{ cols: \['id','institution_id','faculty_id','name','slug'\]/);
+  assert.match(adminD1, /academic_levels: \['id','institution_id','name','sort_order'/);
 });
 
-test('FUNAAB Auth college and department dropdowns use admin-managed live records', () => {
-  assert.match(admin, /institutions: \{ cols: \['name', 'type', 'ownership', 'state', 'label', 'faculties', 'is_active', 'updated_at'\]/);
-  assert.match(admin, /institutions:'universities'/);
-  assert.match(auth, /if \(regSchool\.value === FUNAAB_SCHOOL\) return academics/);
-  assert.match(auth, /from\('institutions'\)\s*\.select\('name,label,faculties'\)/);
-  assert.match(auth, /\.eq\('name', FUNAAB_SCHOOL\)/);
-  assert.match(auth, /table: 'institutions'/);
-  assert.match(auth, /from\('colleges'\)\.select\('id,name,sort_order'\)/);
-  assert.match(auth, /from\('departments'\)\.select\('name,college_id,sort_order'\)/);
-  assert.match(auth, /table: 'colleges'/);
-  assert.match(auth, /table: 'departments'/);
-  assert.doesNotMatch(auth, /\.filter\(col => col\.departments\.length\)/);
+test('FUNAAB Auth college and department dropdowns use the authenticated D1 directory', () => {
+  assert.match(workerEntry, /incomingUrl\.pathname === "\/api\/academic-directory"/);
+  assert.match(auth, /async function loadD1Directory\(list, params, token\)/);
+  assert.match(auth, /loadD1Directory\('institutions'/);
+  assert.match(auth, /loadD1Directory\('faculties'/);
+  assert.match(auth, /loadD1Directory\('departments'/);
+  assert.doesNotMatch(auth, /supabaseClient\.from\('(institutions|colleges|departments)'\)/);
   assert.match(auth, /College of Biosciences', \['Biochemistry', 'Biotechnology', 'Microbiology', 'Public Health'/);
 });
 
@@ -688,21 +684,23 @@ test('authentication institution search remains typeable when the mobile keyboar
   assert.match(authStyles, /overscroll-behavior:\s*contain/);
 });
 
-test('academic selectors show bundled options immediately and refresh admin records in the background', () => {
+test('academic selectors keep bundled options immediately and refresh canonical D1 records in the background', () => {
   assert.match(auth, /academics\.js\?v=20261229/);
   assert.match(auth, /let academicsRefreshPromise = null/);
-  assert.match(auth, /departmentsByCollege = new Map\(\)/);
+  assert.match(auth, /function scheduleAcademicsRefresh\(\)/);
+  assert.match(auth, /loadD1Directory\('faculties'/);
+  assert.match(auth, /loadD1Directory\('departments'/);
   assert.match(auth, /No departments available for this/);
-  assert.doesNotMatch(auth, /\.filter\(col => col\.departments\.length\)/);
+  assert.doesNotMatch(auth, /supabaseClient\.from\('(institutions|colleges|departments)'\)/);
 });
 
-test('admin exposes college creation and department-to-college assignment', () => {
-  assert.match(adminHtml, /id: 'colleges', label: 'Registration Colleges'/);
-  assert.match(adminHtml, /id: 'departments', label: 'Departments by College'/);
-  assert.match(adminHtml, /key: 'college_id', label: 'College', type: 'select', lookup: 'colleges'/);
-  assert.match(adminHtml, /This college appears on the student Auth page/);
+test('admin exposes canonical institution and faculty directory management', () => {
+  assert.match(adminHtml, /id: 'universities'/);
+  assert.match(adminHtml, /table: 'institutions'/);
+  assert.match(adminHtml, /table: 'faculties'/);
+  assert.match(adminHtml, /table: 'departments'/);
+  assert.match(adminHtml, /table: 'academic_levels'/);
 });
-
 
 test('admin dashboard refresh never starts automatic PDF question generation', () => {
   const start = admin.indexOf('async stats(req)');
