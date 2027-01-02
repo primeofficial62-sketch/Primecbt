@@ -29,6 +29,10 @@ test("Formula Library indexes course materials and uses the existing source-grou
   assert.match(handler, /semanticSearch\(env,url,key,token,userId,query/);
   assert.match(handler, /slice\(0,8\)/);
   assert.match(handler, /course_material/);
+  assert.match(handler, /loadTursoCourseMaterial/);
+  assert.match(handler, /FROM course_materials m LEFT JOIN courses c/);
+  assert.match(handler, /m\.status='mapped'/);
+  assert.match(handler, /api\/material-pdf\//);
   assert.match(worker, /smart_revision_planner/);
   assert.match(worker, /action === "formula_library"\) return "ai_summaries"/);
 });

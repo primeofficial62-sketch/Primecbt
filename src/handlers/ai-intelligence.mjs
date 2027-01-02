@@ -2,6 +2,7 @@ import { listD1ProviderKeys, updateD1ProviderKey } from "../lib/d1-provider-keys
 import { groqChat, groqText as providerGroqText } from "../lib/ai-provider.mjs";
 import { PRIME_AI_INTELLIGENCE_STANDARD } from "../lib/prime-ai-standard.mjs";
 import { extractOfficeText, readMaterialBytes } from "./study-tools.mjs";
+import { createClient } from "@libsql/client/web";
 
 const groqText = (env, url, system, prompt, options = {}) => providerGroqText(env, url, PRIME_AI_INTELLIGENCE_STANDARD + "\n\n" + system, prompt, options);
 
@@ -34,26 +35,30 @@ async function d1All(env, sql, args = []) {
 }
 function taskFromD1(row) {
   if (!row) return null;
-  const parse = (value, fallback) => { try { return value == null ? fallback : JSON.parse(value); } catch { return fallback; } };
-  return { id:row.id,task_type:row.task_type,title:row.title,status:row.status,plan:parse(row.plan_json,[]),result:parse(row.result_json,null),error_message:row.error_message,created_at:row.created_at,updated_at:row.updated_at,completed_at:row.completed_at };
+  const parse=(value,fallback)=>{try{return value==null?fallback:JSON.parse(value);}catch{return fallback;}};
+  const state=parse(row.plan_json,{});
+  return {id:row.id,task_type:row.task_type,title:row.title,status:row.status,plan:Array.isArray(state)?state:(state.steps||[]),input:Array.isArray(state)?{}:(state.input||state),result:parse(row.result_json,null),error_message:row.error_message,created_at:row.created_at,updated_at:row.updated_at,completed_at:row.completed_at};
 }
 async function createD1Task(env,userId,task) {
-  const id=crypto.randomUUID(), now=iso();
+  const id=crypto.randomUUID(),now=iso();
   await env.DB.prepare("INSERT INTO ai_agent_tasks (id,owner_id,task_type,title,status,plan_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)")
-    .bind(id,userId,task.task_type,task.title,"queued",JSON.stringify({goal:task.goal,context:task.context,course_code:task.course_code}),now,now).run();
+    .bind(id,userId,task.task_type,task.title,"queued",JSON.stringify({input:{goal:task.goal,context:task.context,course_code:task.course_code},steps:[]}),now,now).run();
   return id;
 }
 async function updateD1Task(env,userId,taskId,patch) {
-  const columns={status:"status",plan:"plan_json",result:"result_json",error_message:"error_message",completed_at:"completed_at"};
-  const sets=[],args=[];
-  for(const [key,column] of Object.entries(columns)) if(Object.prototype.hasOwnProperty.call(patch,key)) {
+  const current=await env.DB.prepare("SELECT plan_json FROM ai_agent_tasks WHERE id=? AND owner_id=? LIMIT 1").bind(taskId,userId).first();
+  if(!current)return {ok:false};
+  let state={input:{},steps:[]};
+  try{const parsed=JSON.parse(current.plan_json||"{}");if(Array.isArray(parsed))state.steps=parsed;else if(parsed&&typeof parsed==="object")state={...state,...parsed};}catch{}
+  if(Array.isArray(patch.plan))state.steps=patch.plan;
+  const columns={status:"status",result:"result_json",error_message:"error_message",completed_at:"completed_at"};
+  const sets=["plan_json = ?"],args=[JSON.stringify(state)];
+  for(const [key,column] of Object.entries(columns))if(Object.prototype.hasOwnProperty.call(patch,key)){
     sets.push(column+" = ?");
-    args.push(key==="plan"||key==="result"?(patch[key]==null?null:JSON.stringify(patch[key])):patch[key]);
+    args.push(key==="result"?(patch[key]==null?null:JSON.stringify(patch[key])):patch[key]);
   }
-  if(!sets.length)return;
-  sets.push("updated_at = ?");
-  args.push(iso(),taskId,userId);
-  await env.DB.prepare("UPDATE ai_agent_tasks SET "+sets.join(",")+" WHERE id = ? AND owner_id = ?").bind(...args).run();
+  sets.push("updated_at = ?");args.push(iso(),taskId,userId);
+  await env.DB.prepare("UPDATE ai_agent_tasks SET "+sets.join(",")+" WHERE id=? AND owner_id=?").bind(...args).run();
   return {ok:true};
 }
 async function getD1Task(env,userId,taskId) {
@@ -206,7 +211,7 @@ async function extractVisualText(env, dataUrl, prompt) {
   const mimeType = match[1].toLowerCase();
   const defaultInstruction = mimeType.startsWith("audio/") ? "Transcribe the audio faithfully. Preserve speaker turns when distinguishable, meaningful pauses, technical terms and numbers. Add timestamps at clear topic or speaker changes when possible. Mark uncertain words instead of guessing; do not summarise in place of transcription." : mimeType.startsWith("video/") ? "Analyze this short video lecture in time order. Transcribe spoken content where possible, capture on-screen text, explain visible diagrams and charts, and attach approximate timestamps to key points. Separate what is visible from what is inferred; mark uncertain speech instead of guessing." : "Transcribe all readable text faithfully. Preserve headings, numbered lists, equations, tables, labels, units and page order. For handwriting, mark uncertain words rather than guessing. Describe charts, diagrams and figures with their visible labels and relationships. Do not add facts that are not visible. Add page markers only when the source makes page boundaries clear.";
   const instruction = text(prompt, 1800) || defaultInstruction;
-  const keys = await activeGeminiKeys(env, String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, ""));
+  const keys = await activeGeminiKeys(env, "");
   if (!keys.length) throw new Error("Visual document extraction needs an active Gemini key in PRIME's existing key pool.");
   const model = env.GEMINI_VISION_MODEL || env.GEMINI_MODEL || "gemini-3.8-flash";
   let lastStatus = 0;
@@ -227,10 +232,10 @@ async function extractVisualText(env, dataUrl, prompt) {
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
         const output = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || "").join("").trim();
-        if (output) { await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, ""), key, false, ""); return output; }
+        if (output) { await updateGeminiKey(env, "", key, false, ""); return output; }
       }
       lastStatus = response.status;
-      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, ""), key, true, data?.error?.message || "");
+      if ([403,429,503].includes(response.status)) await updateGeminiKey(env, "", key, true, data?.error?.message || "");
       if (![403,429,503].includes(response.status)) break;
     } catch (error) { console.warn("PRIME visual extraction request failed:", error?.message || String(error)); }
   }
@@ -303,12 +308,34 @@ async function groqResearchText(env, url, input) {
   return typeof answer === "string" && answer.trim() ? answer.trim() : null;
 }
 
+
+async function loadTursoCourseMaterial(env,materialId) {
+  const databaseUrl=String(env.TURSO_DATABASE_URL||""),authToken=String(env.TURSO_AUTH_TOKEN||"");
+  if(!databaseUrl.startsWith("libsql://")||!authToken)throw new Error("Turso academic materials are not configured.");
+  if(!env.ADMIN_SESSION_SECRET)throw new Error("Private R2 material access is not configured.");
+  const client=createClient({url:databaseUrl,authToken});
+  try {
+    const result=await client.execute({
+      sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.course_id,m.status,c.course_code FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.id=? AND m.status='mapped' LIMIT 1",
+      args:[materialId]
+    });
+    const row=result.rows?.[0];if(!row?.storage_key)return null;
+    const storageKey=String(row.storage_key);
+    if(!/^course-materials\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt)$/i.test(storageKey))throw new Error("The material has an unsupported R2 storage key.");
+    const cryptoKey=await crypto.subtle.importKey("raw",new TextEncoder().encode(String(env.ADMIN_SESSION_SECRET)),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+    const digest=new Uint8Array(await crypto.subtle.sign("HMAC",cryptoKey,new TextEncoder().encode("read|"+storageKey)));
+    const signature=Array.from(digest,value=>value.toString(16).padStart(2,"0")).join("");
+    const fileUrl="https://prime-cbt.name.ng/api/material-pdf/"+storageKey.split("/").map(encodeURIComponent).join("/")+"?s="+signature;
+    return {id:String(row.id),title:String(row.title||"Course material"),course:String(row.course_code||""),topic:"",file_url:fileUrl,status:String(row.status||"")};
+  } finally { try{await client.close();}catch{} }
+}
+
 export async function handleAIIntelligence(request, env) {
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 12000000) return json({error:"This file is too large. Use a supported PDF, image, audio or video file smaller than 8 MB."},413);
   if (request.method !== "POST" && request.method !== "GET") return json({ error: "Method not allowed." }, 405);
-  const url = String(env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
-  const key = env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
+  const url = String(env.SUPABASE_AUTH_URL || env.SUPABASE_URL || "https://ndwoatgzmrsvedvgbrpe.supabase.co").replace(/\/$/, "");
+  const key = env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || "sb_publishable_CF7z0HbJPd4I6xdNloCuXQ_LM4nAd5y";
   if (url !== "https://ndwoatgzmrsvedvgbrpe.supabase.co") return json({ error: "Authentication is not configured for the current PRIME CBT project." }, 503);
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return json({ error: "Please sign in to use PRIME Intelligence." }, 401);
@@ -355,9 +382,7 @@ export async function handleAIIntelligence(request, env) {
     if (action === "index_existing_material") {
       const materialId=text(body.material_id,64);
       if(!/^[0-9a-zA-Z_-]{1,64}$/.test(materialId)) return json({error:"Select a valid course material."},400);
-      const record=await supa(url,key,token,"/rest/v1/materials?select=id,title,course,topic,file_url&id=eq."+encodeURIComponent(materialId)+"&limit=1");
-      if(!record.ok) return json({error:errorText(record,"Could not load that course material.")},record.status);
-      const material=record.data?.[0];
+      const material=await loadTursoCourseMaterial(env,materialId);
       if(!material?.file_url) return json({error:"That course material has no downloadable file."},404);
       let fileUrl;
       try { fileUrl=new URL(material.file_url); } catch { return json({error:"The material file link is invalid."},400); }
@@ -397,9 +422,7 @@ export async function handleAIIntelligence(request, env) {
       const indexed = [], failures = [];
       for (const materialId of materialIds) {
         try {
-          const record = await supa(url,key,token,"/rest/v1/materials?select=id,title,course,topic,file_url&id=eq."+encodeURIComponent(materialId)+"&limit=1");
-          if (!record.ok) throw new Error(errorText(record,"Could not load this course material."));
-          const material = record.data?.[0];
+          const material = await loadTursoCourseMaterial(env,materialId);
           if (!material?.file_url) throw new Error("This material has no downloadable file.");
           if (String(material.course||"").trim().toLowerCase() !== courseCode.trim().toLowerCase()) throw new Error("This material does not belong to the selected course.");
           const fileUrl = new URL(material.file_url);

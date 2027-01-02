@@ -112,6 +112,11 @@ test("semantic knowledge and durable task storage are owner-scoped with vector s
   assert.ok(sql.includes("extensions.vector(768)"));
   assert.ok(sql.includes("match_ai_knowledge_chunks"));
   assert.ok(sql.includes("security invoker"));
+  const liveHandler = await read("src/handlers/ai-intelligence.mjs");
+  assert.match(liveHandler, /loadTursoCourseMaterial/);
+  assert.match(liveHandler, /\/auth\/v1\/user/);
+  assert.doesNotMatch(liveHandler, /\/rest\/v1\/materials/);
+  assert.doesNotMatch(liveHandler, /SUPABASE_SERVICE_ROLE_KEY|ibuqvaqlkpcqqreybiec/);
 });
 
 test("AI Intelligence workspace exposes semantic search, memory, tasks and safe maths", async () => {
