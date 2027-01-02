@@ -4,10 +4,10 @@
 - All changes in this phase are staged and tested in GitHub only.
 - Keep PR #766 open and unmerged. Do not deploy or merge until the user explicitly authorizes a later release.
 - Do not query or mutate Cloudflare D1 during this phase.
-- Do not write to Turso during GitHub-only validation. R2 and Turso access is read-only.
+- The explicitly approved R2 topic import writes only evidence-backed draft topics/subtopics to Turso; all other validation queries remain read-only.
 - Turso owns academic catalogue, offerings, topics/subtopics, question sources, questions/options/answers/explanations, question sets and past-question metadata.
 - R2 remains the sole byte store for PDFs and course materials. Do not copy, move, rename or delete R2 objects.
-- New Supabase remains Auth/Identity and Paystack only. Never access the retired Supabase project.
+- Supabase is Auth/Identity only. D1 owns application profiles, payments, subscriptions and entitlements. Never access the retired Supabase project.
 - External Exams are out of scope.
 
 ## Latest verified live baseline — 2 January 2027
@@ -22,7 +22,7 @@ The read-only Turso audit on the current PR head reported:
 - Question/source/option/set integrity checks passed: zero orphan questions, zero invalid multiple-choice answer/option sets, zero question-set count mismatches, and zero published sets containing unpublished questions.
 - 0 topics and 0 subtopics were present in the live Turso snapshot at the time of that audit.
 
-A separate R2 extraction dry-run previously identified **45 topic candidates and 44 subtopic candidates** from linked PDFs. These are candidates only: they have not been inserted into Turso. The extraction workflow is now hard-locked to GitHub-only dry-run mode. The user requested bringing these into the academic catalogue, but insertion is intentionally not performed during this GitHub-only phase.
+A controlled R2 extraction scanned 109 linked, pending-review PDFs and identified 45 topic candidates and 44 subtopic candidates. The explicitly approved draft-only import inserted **43 topics and 39 subtopics** into Turso. Nine duplicate/existing records were skipped. All inserted records remain drafts and none were published. Twelve PDFs need OCR/manual review and 85 PDFs did not yield reliably numbered headings.
 
 The earlier R2 registry audit found 148 total R2 objects (139 course-material PDFs), 139 matching D1/Turso registry rows, valid duplicate links and no missing R2 object references. This does not mean all 139 PDFs are correctly mapped to a course: the latest audit still reports 30 unlinked metadata rows.
 
@@ -49,10 +49,11 @@ Do not claim national course-catalogue completion until every institution in sco
 
 ## Topics and subtopics
 
-- The R2 dry-run found 45 topic candidates and 44 subtopic candidates.
-- Keep all candidates as uncommitted/uninserted review output during this GitHub-only phase.
-- No topic or subtopic may be auto-published.
-- Require source PDF key, ETag, course identity and extracted heading evidence for every candidate before a future controlled Turso draft import.
+- 43 topics and 39 subtopics were inserted from the R2 evidence extraction as draft records.
+- 45 topic candidates and 44 subtopic candidates were detected; existing/duplicate candidates were skipped where appropriate.
+- 12 PDFs need OCR/manual review; 85 did not yield reliably numbered headings and require manual outlines or better source files.
+- All imported records remain drafts; no topic or subtopic was published.
+- Preserve source PDF key, ETag, course identity and extracted heading evidence for every imported record.
 
 ## Phase 2 acceptance checks
 
@@ -71,10 +72,10 @@ Do not claim national course-catalogue completion until every institution in sco
 ## Current outstanding items
 
 - 30 R2 course-material metadata rows remain unlinked in the last live audit; the new evidence artifact must be reviewed before any mapping is applied.
-- The 45/44 topic/subtopic candidates have not been inserted into Turso.
+- The first controlled R2 import inserted 43 topics and 39 subtopics as drafts; the live post-import audit must confirm counts and relationships.
 - The national course catalogue is not complete: the institution directory has 377 entries, but the current committed course snapshot does not provide verified course catalogues for all 377.
 - Only 1 of 174 FUNAAB course rows is active in the latest live audit; 173 remain inactive pending official evidence review.
 - Student-facing and Admin academic-content release acceptance remains gated on the reconciled dataset and a later authorized release.
 
 ## Safety
-No D1 reads or writes, no Turso writes, no Cloudflare deployments, no payment operations, no Auth changes, no R2 object mutations, and no merge are performed by this GitHub-only phase. The retired Supabase project is never accessed.
+No D1 reads or writes, no Cloudflare Worker deployments, no payment operations, no Auth changes, no R2 object mutations, and no merge are performed by this phase. The authorized Turso operation was limited to inserting draft topics/subtopics. The retired Supabase project is never accessed.
