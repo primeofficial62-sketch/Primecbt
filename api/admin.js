@@ -8523,14 +8523,9 @@ const actions = {
     })).data || [];
     let notified = 0;
     if (!wasPublished) {
-      const visibilityRows = (await sb('/rest/v1/admin_settings?select=key,value&key=in.(quiz_challenge_visibility_mode,quiz_challenge_test_emails)')).data || [];
-      const visibility = Object.fromEntries(visibilityRows.map(function (setting) { return [setting.key, setting.value]; }));
-      const testMode = visibility.quiz_challenge_visibility_mode === 'test';
-      const testEmails = Array.isArray(visibility.quiz_challenge_test_emails) ? visibility.quiz_challenge_test_emails.map(function (email) { return String(email).toLowerCase(); }) : [];
-      const profileQuery = testMode
-        ? (testEmails.length ? '/rest/v1/student_profiles?select=auth_user_id&profile_status=eq.complete&email=in.(' + testEmails.map(enc).join(',') + ')&limit=20000' : null)
-        : '/rest/v1/student_profiles?select=auth_user_id&profile_status=eq.complete&deleted_at=is.null&limit=20000';
-      const profiles = profileQuery ? ((await sb(profileQuery)).data || []).map(function (profile) { return {id:profile.auth_user_id}; }) : [];
+      // Test accounts are ordinary students; publication notifications go to all active D1 profiles.
+      const profiles = ((await sb('/rest/v1/student_profiles?select=auth_user_id&profile_status=eq.active&deleted_at=is.null&limit=20000')).data || [])
+        .map(function (profile) { return {id:profile.auth_user_id}; });
       const course = ((await sb('/rest/v1/courses?select=code,title&id=eq.' + enc(row.course_id) + '&limit=1')).data || [])[0] || {};
       const courseLabel = [course.code, course.title].filter(Boolean).join(' · ');
       notified = await createChallengeNotifications(
