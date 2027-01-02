@@ -13,9 +13,13 @@ test("R2 PDF catalogue loads independently before academic course lookup", async
   assert.ok(!learn.includes("renderLevels();await loadGeneralPdfMaterials();"));
 });
 
-test("student R2 catalogue scans beyond the first 250 records and isolates per-object HEAD failures", async () => {
+test("student R2 catalogue paginates the actual bucket inventory instead of trusting registry rows", async () => {
   const handler = await read("../src/handlers/materials-catalog.mjs");
-  assert.match(handler, /m\.id LIMIT 1000/);
-  assert.match(handler, /try\s*\{\s*const object=await bucket\.head\(key\);/);
-  assert.match(handler, /One transient\/missing R2 object must not fail the entire student catalogue/);
+  assert.match(handler, /bucket\.list\(\{prefix:"course-materials\/",limit:1000/);
+  assert.match(handler, /result\.truncated/);
+  assert.match(handler, /result\.cursor/);
+  assert.match(handler, /WHERE m\.storage_key LIKE 'course-materials\/%'/);
+  assert.match(handler, /row\?\.status\|\|\(row\?"pending_review":"unregistered"\)/);
+  assert.match(handler, /displayTitle\(key\)/);
+  assert.doesNotMatch(handler, /titleOnlyPast/);
 });
