@@ -162,11 +162,13 @@ async function createD1Notifications(opts, db) {
       action_url: typeof raw.action_url === 'string' ? raw.action_url.slice(0, 500) : null,
       send_email: false
     });
-    await execute(db,
-      'INSERT INTO notifications (id, recipient_auth_user_id, notification_type, title, body, read_at, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    const inserted = await execute(db,
+      'INSERT INTO notifications (id, recipient_auth_user_id, notification_type, title, body, read_at, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING',
       [id, recipient, type, title, body, readAt, JSON.stringify(metadata)]
     );
-    saved.push({ id, user_id: recipient, title, body, type, is_read: Boolean(readAt), send_email: false, action_url: metadata.action_url });
+    if (Number(inserted && inserted.meta && inserted.meta.changes || 0) > 0) {
+      saved.push({ id, user_id: recipient, title, body, type, is_read: Boolean(readAt), send_email: false, action_url: metadata.action_url });
+    }
   }
   return response(saved, 201);
 }
