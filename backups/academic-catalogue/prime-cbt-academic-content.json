@@ -43,7 +43,7 @@
     "question_options": "f94f7234e8092fcd9796f557d4e21b54248180af0590a6548ebfcd2d2493f388",
     "question_set_items": "7686fcc48f9c0f1da46fdae3f41d7cdf902f3d95a05f1d6ed1f9e68144c2ea5c",
     "question_category_links": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "course_materials": "573fa9cf8414a9afce46d69cbdad6ce5ecccf16cea8db59a2c0f7839a840abf5",
+    "course_materials": "b3028900ab5cd29287a5aa1cb081be05e2795a1f35d9a577db2da33d9dd19bd7",
     "content_import_batches": "7100f38567f5dcd85aef794e3be67ffd253214bb46a9338769204ece340a8719",
     "content_external_ids": "036d7e7c107dfd3baab4ead2bdb9c4f33ba68ae768e685f7e60c21cbeb05a77d"
   },
@@ -121264,7 +121264,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:43.083Z"
+        "updated_at": "2027-01-02 07:56:30"
       },
       {
         "id": "r2_25f1b0a33d3913eff2e33fe200079169",
@@ -121504,7 +121504,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:57.605Z"
+        "updated_at": "2027-01-02 07:56:43"
       },
       {
         "id": "r2_400a0d0a0ae091382dc3a58e7ef3d9cc",
@@ -121536,7 +121536,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:53.333Z"
+        "updated_at": "2027-01-02 07:56:39"
       },
       {
         "id": "r2_444c5d26e5efdc7f60424912af77206e",
@@ -121568,7 +121568,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:55:02.041Z"
+        "updated_at": "2027-01-02 07:56:47"
       },
       {
         "id": "r2_4564bdc38683f9492ebae3f3a934dbfb",
@@ -121616,7 +121616,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:51.066Z"
+        "updated_at": "2027-01-02 07:56:37"
       },
       {
         "id": "r2_4bc5989a779d98119bef755e33b03fa7",
@@ -121648,7 +121648,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:48.733Z"
+        "updated_at": "2027-01-02 07:56:35"
       },
       {
         "id": "r2_534479dee54932b2dfa858c035b5029e",
@@ -121664,7 +121664,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:44.165Z"
+        "updated_at": "2027-01-02 07:56:31"
       },
       {
         "id": "r2_54df11d76076e468bfeef6cc14386c41",
@@ -121744,7 +121744,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:46.607Z"
+        "updated_at": "2027-01-02 07:56:33"
       },
       {
         "id": "r2_5b668dda6b9a4896ee0718722598ba5b",
@@ -121856,7 +121856,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:59.616Z"
+        "updated_at": "2027-01-02 07:56:45"
       },
       {
         "id": "r2_660335ef4dea55f7fd0eb1d78e1e40af",
@@ -121920,7 +121920,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:39.589Z"
+        "updated_at": "2027-01-02 07:56:26"
       },
       {
         "id": "r2_6a7ec24fcafb6e6bfc266943fa76433a",
@@ -122096,7 +122096,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:49.825Z"
+        "updated_at": "2027-01-02 07:56:36"
       },
       {
         "id": "r2_802ab4c6142037e2f2eae4593e5c6751",
@@ -122176,7 +122176,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:58.646Z"
+        "updated_at": "2027-01-02 07:56:44"
       },
       {
         "id": "r2_88e365dd21bb689b6e001d08ace32385",
@@ -122496,7 +122496,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:37.366Z"
+        "updated_at": "2027-01-02 07:56:25"
       },
       {
         "id": "r2_a889596fa6372a5613c15763f88d0ce7",
@@ -122512,7 +122512,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:40.690Z"
+        "updated_at": "2027-01-02 07:56:27"
       },
       {
         "id": "r2_ada4d2c6ddf70fc94f985c2a613eccf7",
@@ -122624,7 +122624,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:54.452Z"
+        "updated_at": "2027-01-02 07:56:40"
       },
       {
         "id": "r2_c24d2479751a47abd594bf9f87f93b54",
@@ -122640,7 +122640,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:45.461Z"
+        "updated_at": "2027-01-02 07:56:32"
       },
       {
         "id": "r2_c516de7bb87aeb4f79bda541a1933d37",
@@ -122704,7 +122704,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:47.718Z"
+        "updated_at": "2027-01-02 07:56:34"
       },
       {
         "id": "r2_cea3887166c13bd234c2cac089871258",
@@ -122768,7 +122768,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:55.455Z"
+        "updated_at": "2027-01-02 07:56:41"
       },
       {
         "id": "r2_d7f511a72dd686b8baff4775292612cd",
@@ -122896,7 +122896,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:55:03.238Z"
+        "updated_at": "2027-01-02 07:56:48"
       },
       {
         "id": "r2_eda0e5b383345ede7f9b147ab9465e84",
@@ -122992,7 +122992,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:41.833Z"
+        "updated_at": "2027-01-02 07:56:28"
       },
       {
         "id": "r2_f435005a80b2ac1a6a7320fb04c0321d",
@@ -123008,7 +123008,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:38.364Z"
+        "updated_at": "2027-01-02 07:56:26"
       },
       {
         "id": "r2_f91eba7c24583e9881fe34df434700c5",
@@ -123024,7 +123024,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:52.160Z"
+        "updated_at": "2027-01-02 07:56:38"
       },
       {
         "id": "r2_fab69ad361e0a1244cc89f9e8e8372ef",
@@ -123072,7 +123072,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:54:56.606Z"
+        "updated_at": "2027-01-02 07:56:42"
       },
       {
         "id": "r2_fdcc5377cf2982729eaea4a8f97ad502",
@@ -123088,7 +123088,7 @@
         "duplicate_of_id": null,
         "source_system": "cloudflare_r2",
         "created_at": "2026-12-31 19:57:36",
-        "updated_at": "2027-01-02T07:55:00.788Z"
+        "updated_at": "2027-01-02 07:56:46"
       },
       {
         "id": "r2_fde0fc618ada9ee316ca27843e639602",
