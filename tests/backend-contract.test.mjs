@@ -662,13 +662,21 @@ test('admin manages the canonical institution directory through D1', async () =>
   assert.match(adminD1, /academic_levels: \['id','institution_id','name','sort_order'/);
 });
 
-test('FUNAAB Auth college and department dropdowns use the authenticated D1 directory', () => {
+test('registration selectors use the public read-only D1 academic directory', async () => {
+  const directory = await readFile(new URL('../src/handlers/academic-directory.mjs', import.meta.url), 'utf8');
   assert.match(workerEntry, /incomingUrl\.pathname === "\/api\/academic-directory"/);
-  assert.match(auth, /async function loadD1Directory\(list, params, token\)/);
-  assert.match(auth, /loadD1Directory\('institutions'/);
-  assert.match(auth, /loadD1Directory\('faculties'/);
-  assert.match(auth, /loadD1Directory\('departments'/);
-  assert.doesNotMatch(auth, /supabaseClient\.from\('(institutions|colleges|departments)'\)/);
+  for (const page of [auth, login, signup]) {
+    assert.match(page, /async function loadD1Directory\(list, params\)/);
+    assert.match(page, /loadD1Directory\('institutions'/);
+    assert.match(page, /loadD1Directory\('faculties'/);
+    assert.match(page, /loadD1Directory\('departments'/);
+    assert.match(page, /fetch\('\/api\/academic-directory\?' \+ query\.toString\(\)/);
+    assert.doesNotMatch(page, /supabaseClient\.from\('(institutions|colleges|departments)'\)/);
+  }
+  assert.match(directory, /FROM institutions WHERE status='active'/);
+  assert.match(directory, /institution_type,ownership,state/);
+  assert.match(directory, /public, max-age=60/);
+  assert.doesNotMatch(directory, /authenticate\(request, env\)/);
   assert.match(auth, /College of Biosciences', \['Biochemistry', 'Biotechnology', 'Microbiology', 'Public Health'/);
 });
 
