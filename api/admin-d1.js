@@ -78,7 +78,7 @@ const TABLES = Object.freeze({
   user_primary_roles: ['user_id','primary_role','approved_by','approved_at','updated_at'],
   staff_role_applications: ['id','user_id','requested_role','school_id','department','staff_id','verification_document_url','reason','applicant_name','applicant_email','applicant_student_id','requested_course_ids_json','requested_course_names_json','status','review_note','reviewed_by','reviewed_at','notification_sent_at','notification_error','created_at','updated_at'],
   staff_course_assignments: ['user_id','department_course_id','role','assigned_by','created_at'],
-  email_prefs: ['user_id','opted_out','last_seen','updated_at'],
+  email_prefs: ['user_id','opted_out','welcomed','last_seen','updated_at'],
   material_reading_progress: ['id','user_id','material_id','material_title','course','progress_percent','total_pages','completed_at','last_opened_at','updated_at'],
   lesson_reading_progress: ['id','user_id','lesson_id','last_position','completed','updated_at'],
   connect_campus_posts: ['id','title','body','full_content','application_steps_json','application_steps','application_url','image_url','category','created_by','audience_scope','school_id','source_tag','content_tags_json','content_tags','is_published','source_url','application_deadline','opportunity_status','source_verified','attachment_url','attachment_name','attachment_type','attachment_size','is_pinned','employer_name','job_location','job_state','job_type','job_work_mode','job_industry','job_qualifications','job_experience','salary_range','eligibility_text','offer_business_name','offer_discount','offer_valid_until','offer_terms','offer_status','moderation_status','moderation_note','created_at','updated_at'],
