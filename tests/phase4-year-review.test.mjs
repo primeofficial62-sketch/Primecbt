@@ -37,22 +37,24 @@ test("Phase 4 D1 migration stores private year-specific award and review snapsho
  assert.match(sql,/winner_public/);assert.match(sql,/top10_public/);assert.match(sql,/payload_json/);
 });
 
-test("Phase 4 student and admin pages are routed and the admin page requires main-admin verification",()=>{
+test("Phase 4 student and admin pages use D1 snapshots with Auth-only Supabase access",()=>{
  const index=read("../src/index.mjs"),admin=read("../src/handlers/year-review-admin.mjs");
  const student=read("../src/handlers/year-review.mjs"),prompt=read("../year-review-prompt.js");
  const studentPage=read("../year-in-review.html"),adminPage=read("../admin/year-review.html"),profile=read("../profile.html");
  assert.match(index,/\/api\/year-in-review/);assert.match(index,/\/api\/year-review-admin/);
  assert.match(index,/year-review-prompt\.js/);assert.match(index,/Student Awards &amp; Year Review/);
  assert.match(admin,/action:"subadmin_list"/);assert.match(admin,/handleAdmin/);
- assert.match(admin,/SUPABASE_SERVICE_ROLE_KEY/);
- assert.match(student,/prime_get_my_year_review/);assert.match(student,/prime_dismiss_my_year_review/);assert.match(student,/prime_get_public_student_year_award/);
+ assert.match(admin,/prime_year_review_admin_audit/);assert.match(admin,/prime_year_review_snapshots/);
+ assert.doesNotMatch(admin,/SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY|\/rest\/v1\/rpc/);
+ assert.match(student,/prime_year_review_editions/);assert.match(student,/prime_year_review_snapshots/);
+ assert.match(student,/prime_student_award_visibility/);
+ assert.doesNotMatch(student,/SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY|\/rest\/v1\/rpc/);
  assert.match(prompt,/prime-year-review-dismissed-/);assert.match(prompt,/dismissed_at/);assert.match(prompt,/mark_dismissed/);assert.match(profile,/My Year in Review/);
  assert.match(studentPage,/year-in-review\.js/);assert.match(adminPage,/year-review-admin\.js/);
  assert.doesNotThrow(()=>new vm.Script(prompt));
  assert.doesNotThrow(()=>new vm.Script(read("../year-in-review.js")));
  assert.doesNotThrow(()=>new vm.Script(read("../year-review-admin.js")));
 });
-
 test("Phase 4 admin endpoint blocks cross-origin requests before checking the admin session",async()=>{
  const response=await handleYearReviewAdmin(new Request("https://prime-cbt.name.ng/api/year-review-admin",{method:"POST",headers:{origin:"https://evil.example","content-type":"application/json"},body:"{}"}),{},{});
  assert.equal(response.status,403);
