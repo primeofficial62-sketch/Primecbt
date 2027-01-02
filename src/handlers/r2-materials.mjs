@@ -13,7 +13,12 @@ const equal = (a, b) => {
 const safeKey = (raw) => {
   let key = "";
   try { key = decodeURIComponent(raw || ""); } catch { return ""; }
-  return /^(?:course-materials\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt)|community-media\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|gif)|community-documents\/[A-Za-z0-9_-]+\.(pdf|pptx?|docx?|txt))$/.test(key) ? key : "";
+  const segments=key.split("/");
+  if(segments.some(part=>!part||part==="."||part===".."||!/^[A-Za-z0-9 _().+-]+$/.test(part)))return "";
+  if(key.startsWith("course-materials/")&&/\.(pdf|pptx?|docx?|txt)$/i.test(key))return key;
+  if(key.startsWith("community-media/")&&segments.length===2&&/\.(jpg|jpeg|png|webp|gif)$/i.test(key))return key;
+  if(key.startsWith("community-documents/")&&segments.length===2&&/\.(pdf|pptx?|docx?|txt)$/i.test(key))return key;
+  return "";
 };
 
 export async function handleR2Upload(request, env) {
