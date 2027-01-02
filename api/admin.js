@@ -5814,31 +5814,35 @@ const actions = {
 
   async referral_admin_reward_update(req,res,b) {
     const actor=await requireAuth(req);
-    const id=String(b.id||'');
-    if(!isId(id))throw new HttpError(400,'Choose a valid referral record.');
+    const referralId=String(b.id||'');
+    if(!isId(referralId))throw new HttpError(400,'Choose a valid referral record.');
     const operation=String(b.operation||'');
-    const before=((await sb('/rest/v1/referrals?select=id,status,reward_status,reward_type,reward_value,reward_notes,referrer_user_id&id=eq.'+enc(id)+'&limit=1')).data||[])[0];
-    if(!before)throw new HttpError(404,'Referral record not found.');
+    const before=((await sb('/rest/v1/referral_rewards?select=id,referral_id,referrer_auth_user_id,reward_points,status,approved_by_auth_user_id,approved_at,delivered_at,metadata_json&referral_id=eq.'+enc(referralId)+'&limit=1')).data||[])[0];
+    if(!before)throw new HttpError(404,'No reward record exists for this referral.');
+    const meta=before.metadata_json&&typeof before.metadata_json==='object'?before.metadata_json:{};
     const transitions={
-      approve:{from:['pending'],to:'approved',extra:{reward_approved_at:new Date().toISOString()}},
-      reject:{from:['pending','approved'],to:'rejected',extra:{}},
-      deliver:{from:['approved'],to:'delivered',extra:{}},
-      reverse:{from:['pending','approved','delivered'],to:'reversed',extra:{}}
+      approve:{from:['pending'],to:'approved'},
+      reject:{from:['pending','approved'],to:'rejected'},
+      deliver:{from:['approved'],to:'delivered'},
+      reverse:{from:['pending','approved','delivered'],to:'rejected'}
     };
     const transition=transitions[operation];
     if(!transition)throw new HttpError(400,'Choose approve, reject, deliver or reverse.');
-    if(!transition.from.includes(before.reward_status))throw new HttpError(409,'This reward cannot be moved from its current status.');
-    let after;
-    if(operation==='deliver'||operation==='reverse'){
-      const rpc=operation==='deliver'?'prime_deliver_referral_reward':'prime_reverse_referral_reward';
-      await sb('/rest/v1/rpc/'+rpc,{method:'POST',body:{p_referral_id:id}});
-      after=((await sb('/rest/v1/referrals?select=id,status,reward_status,reward_type,reward_value,reward_notes,reward_approved_at,reward_delivered_at&id=eq.'+enc(id)+'&limit=1')).data||[])[0]||{};
-    }else{
-      after=Object.assign({reward_status:transition.to,reward_notes:String(b.notes||before.reward_notes||'').trim().slice(0,500),updated_at:new Date().toISOString()},transition.extra);
-      await sb('/rest/v1/referrals?id=eq.'+enc(id),{method:'PATCH',body:after});
+    if(!transition.from.includes(before.status))throw new HttpError(409,'This reward cannot be moved from its current status.');
+    const now=new Date().toISOString();
+    const notes=String(b.notes||meta.notes||'').trim().slice(0,500);
+    const nextMeta=Object.assign({},meta,{notes:notes});
+    if(operation==='reverse'){nextMeta.reversed=true;nextMeta.reversed_at=now;}
+    const update={status:transition.to,metadata_json:nextMeta};
+    if(operation==='approve'){update.approved_by_auth_user_id=actor.id||actor.user_id||null;update.approved_at=now;}
+    if(operation==='deliver')update.delivered_at=now;
+    await sb('/rest/v1/referral_rewards?id=eq.'+enc(before.id),{method:'PATCH',body:update});
+    if(operation==='reject'||operation==='reverse'){
+      await sb('/rest/v1/referrals?id=eq.'+enc(referralId),{method:'PATCH',body:{status:'rejected'}});
     }
-    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'referral_reward_'+operation,target_type:'referral',target_id:id,previous_state:before,new_state:after}});
-    return {ok:true,reward_status:after.reward_status||transition.to,delivery_type:after.reward_type||before.reward_type};
+    const after=Object.assign({},before,update);
+    await sb('/rest/v1/growth_admin_audit',{method:'POST',body:{id:crypto.randomUUID(),actor_email:String(actor.email||'').slice(0,254),actor_role:String(actor.role||'admin'),action:'referral_reward_'+operation,target_type:'referral',target_id:referralId,previous_state:before,new_state:after}});
+    return {ok:true,reward_status:after.status,delivery_type:meta.reward_type||'points'};
   },
 
   async checkin_admin_get(req,res,b) {
