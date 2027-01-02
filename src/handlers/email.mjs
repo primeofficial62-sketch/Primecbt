@@ -1,5 +1,5 @@
 // Cloudflare Worker handler for /api/email.
-// Uses Supabase Auth/PostgREST HTTP APIs and Brevo; no Vercel or Node runtime.
+// Uses Supabase Auth for identity, D1 for operational records, and Brevo for delivery.
 const INACTIVE_DAYS = 2;
 const REASONS = [
   "Practice with real CBT-style questions so exam hall interface feels familiar, not scary.",
@@ -27,7 +27,7 @@ const esc = (value) => String(value).replace(/[&<>"]/g, (c) => ({
 
 function config(env) {
   return {
-    url: (env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, ""),
+    url: (env.SUPABASE_AUTH_URL || env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, ""),
     publicKey: env.SUPABASE_AUTH_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || "",
     DB: env.DB,
     site: (env.SITE_URL || "https://prime-cbt.name.ng").replace(/\/$/, ""),
