@@ -176,3 +176,12 @@ test("all inline JavaScript on authentication pages parses without syntax errors
     assert.ok(parsed > 0, name + " must contain inline JavaScript");
   }
 });
+
+
+test("account settings cannot trigger a non-recovery email confirmation", () => {
+  const settings = read("settings.html");
+  assert.ok(settings.includes('id="ecEmail"'));
+  assert.ok(settings.includes("readonly aria-readonly="));
+  assert.ok(!settings.includes("auth.updateUser({ email })"));
+  assert.ok(settings.includes("Password recovery is the only email-code flow."));
+});
