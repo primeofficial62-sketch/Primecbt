@@ -36,6 +36,7 @@ test("Materials page loads the course catalogue across offered levels from D1 an
   assert.match(learn,/fetch\('\/api\/academic-courses\?scope=materials'/);
   assert.match(learn,/offering_levels/);
   assert.match(learn,/function openLevel/);
+  assert.match(learn,/levelCourses=courses\.filter\(c=>courseLevels\(c\)\.includes\(n\)\)/);
   assert.match(learn,/courseScope='all'/);
   assert.match(learn,/const levelOf=c=>\{const levels=Array\.isArray\(c\?\.offering_levels\)/);
   assert.doesNotMatch(learn,/String\(c\.code\|\|c\.title\|\|''\)\.match/);
