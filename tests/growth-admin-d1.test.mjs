@@ -18,7 +18,8 @@ test('Growth check-in admin dashboard reads D1 check-ins and awards without Supa
   const start = source.indexOf('async checkin_admin_get');
   const end = source.indexOf('async checkin_admin_config_set', start);
   const block = source.slice(start, end);
-  for (const table of ['daily_checkins','daily_checkin_reward_awards','admin_settings','student_profiles']) {
+  assert.ok(block.includes('FROM daily_checkins'), 'missing direct D1 check-in aggregate');
+  for (const table of ['daily_checkin_reward_awards','admin_settings','student_profiles']) {
     assert.ok(block.includes('/rest/v1/' + table), 'missing D1 check-in source ' + table);
   }
   assert.doesNotMatch(block, /rpc\/prime_get_checkin_admin_dashboard|\/rest\/v1\/profiles/);
