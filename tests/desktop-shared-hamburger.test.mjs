@@ -25,10 +25,10 @@ test('Home retires its legacy sidebar and uses the same shared desktop hamburger
 
 test('Practice and Materials retain bottom-only mobile tabs while Profile uses the standard desktop hamburger', () => {
   for (const page of [practice, materials]) {
-    assert.ok(page.includes('nav.js?v=20270101-navigation-auth-fix-v3'));
+    assert.ok(page.includes('nav.js?v=20270102-practice-no-split-v1'));
     assert.ok(page.includes('data-nav="bottom-only"'));
   }
-  assert.ok(profile.includes('nav.js?v=20270101-navigation-auth-fix-v3'));
+  assert.ok(profile.includes('nav.js?v=20270102-practice-no-split-v1'));
   assert.ok(!profile.includes('data-nav="bottom-only"'));
 });
 
