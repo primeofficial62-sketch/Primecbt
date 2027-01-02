@@ -1214,8 +1214,8 @@
     ["duplicatesquality_scan","Scan duplicates"],
     ["duplicatesquality_upgrade","Queue question upgrades"],
     ["duplicatesquality_review","Review question upgrades"],
-    ["supabaseusage_view","View Supabase Usage"],
-    ["supabaseusage_manage","Manage Supabase Usage"],
+    ["supabaseusage_view","View Cloudflare Usage"],
+    ["supabaseusage_manage","Manage Cloudflare Usage"],
     ["maintenance_view","View Maintenance Settings"],
     ["maintenance_manage","Change Maintenance Settings"],
     ["apikeys_view","View API Keys"],
@@ -7089,7 +7089,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   SECTIONS=SECTIONS.filter(function(s){return s.id!=='topics'&&s.id!=='learningstudio';});
   SECTIONS.splice(SECTIONS.map(function(s){return s.id;}).indexOf('materials')+1,0,{id:'duplicatesquality',label:'Duplicates & Quality',group:'Content',kind:'duplicatesquality',icon:'shield-check'});
   // Keep the storage monitor near the top of the admin menu so it is easy to find.
-  SECTIONS.splice(1, 0, { id: 'supabaseusage', label: 'Supabase Usage', group: 'System', icon: 'activity', kind: 'storageusage' });
+  SECTIONS.splice(1, 0, { id: 'supabaseusage', label: 'D1 & R2 Usage', group: 'System', icon: 'activity', kind: 'storageusage' });
   SECTIONS.splice(SECTIONS.length - 1, 0, { id: 'systemsecurity', label: 'System & Security', group: 'Security', kind: 'systemsecurity', icon: 'lock' }, { id: 'maintenance', label: 'Maintenance', group: 'Security', kind: 'maintenance', icon: 'shield' });
     // Exam preparation switch + Universities manager, placed right after "Levels" in the menu
   SECTIONS.splice(SECTIONS.map(function (s) { return s.id; }).indexOf('levels') + 1, 0,
@@ -7466,7 +7466,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
     }
   }
 
-  /* ================= Supabase usage monitor ================= */
+  /* ================= Cloudflare D1 and R2 usage monitor ================= */
   function storageBytes(value) {
     var n = Math.max(0, Number(value) || 0);
     if (n < 1024) return Math.round(n) + ' B';
@@ -7476,7 +7476,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
   }
   function renderStorageUsage() {
     var view = $('view');
-    view.innerHTML = '<div class="card"><div class="loading">Reading Supabase storage usage…</div></div>';
+    view.innerHTML = '<div class="card"><div class="loading">Reading Cloudflare D1 and R2 usage…</div></div>';
     function progress(label, used, quota, note) {
       var pct = quota > 0 ? used / quota * 100 : 0;
       var state = pct >= 95 ? 'danger' : pct >= 85 ? 'warn' : '';
@@ -7505,7 +7505,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         var dbUsed = Number(current.database_bytes || 0), fileUsed = Number(current.storage_bytes || 0);
         var buckets = (current.buckets || []).map(function (b) {
           return '<tr><td>' + esc(b.bucket_id || '—') + '</td><td>' + storageBytes(b.bytes) + '</td><td>' + num(b.object_count) + '</td></tr>';
-        }).join('') || '<tr><td colspan="3" class="muted">No uploaded objects were reported in Supabase Storage.</td></tr>';
+        }).join('') || '<tr><td colspan="3" class="muted">No uploaded objects were reported in the R2 bucket.</td></tr>';
         var tables = (current.largest_tables || []).map(function (t) {
           return '<tr><td>' + esc(t.schema + '.' + t.table) + '</td><td>' + storageBytes(t.bytes) + '</td></tr>';
         }).join('') || '<tr><td colspan="2" class="muted">No table-size details available.</td></tr>';
@@ -7517,23 +7517,23 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
         if (maxPct >= 95) alert = '<div class="card" style="border-color:var(--danger);background:var(--danger-soft)"><b style="color:var(--danger)">Critical storage warning</b><p class="small">At least one configured storage limit is at 95% or higher. Plan migration or a quota increase immediately.</p></div>';
         else if (maxPct >= 85) alert = '<div class="card" style="border-color:var(--warn);background:var(--warn-soft)"><b style="color:var(--warn)">Storage is approaching its limit</b><p class="small">At least one configured storage limit is at 85% or higher. Start preparing a migration or quota increase.</p></div>';
         view.innerHTML = '<div class="stack">' +
-          '<div class="pc-intro"><div><h2>Supabase Usage Monitor</h2><p>Track database and file storage growth so we can prepare a migration before capacity becomes a problem.</p></div><span class="pc-status">● Snapshot available</span></div>' +
+          '<div class="pc-intro"><div><h2>Cloudflare D1 & R2 Usage Monitor</h2><p>Track the live Cloudflare D1 database and R2 file bucket usage against their configured limits.</p></div><span class="pc-status">● Snapshot available</span></div>' +
           alert +
           '<div class="su-grid">' +
-          progress('Database data', dbUsed, dbQuota, 'Postgres database size; excludes separate disk WAL/system allocation.') +
-          progress('Uploaded file storage', fileUsed, fileQuota, num(current.storage_object_count || 0) + ' stored object(s) across all buckets.') +
+          progress('Database data', dbUsed, dbQuota, 'Cloudflare D1 SQLite database size, estimated from page count × page size.') +
+          progress('Uploaded file storage', fileUsed, fileQuota, num(current.storage_object_count || 0) + ' stored object(s) in the prime-cbt-pdfs R2 bucket.') +
           '<div class="su-metric"><div class="su-label">Student profiles</div><div class="su-value">' + num(await api('stats').then(function(x){return x.students;}).catch(function(){return '—';})) + '</div><div class="count">Current registered profile count</div><div class="count" style="margin-top:12px">Last measured: ' + esc(fmtDate(data.sampled_at)) + '</div></div></div>' +
           '<div class="card stack"><div class="card-head"><h2>Migration forecast</h2><button class="btn small" id="suRefresh">' + icon('refresh') + ' Refresh</button></div>' +
           '<div class="su-grid"><div><b>Database growth</b><p class="small muted">' + esc(forecast(history, 'database_bytes', dbUsed, dbQuota)) + '</p></div><div><b>File storage growth</b><p class="small muted">' + esc(forecast(history, 'storage_bytes', fileUsed, fileQuota)) + '</p></div></div>' +
           '<p class="count">Forecasts are estimates from daily snapshots, not guarantees. At least 7 days of readings are required.</p></div>' +
           '<div class="card stack"><div class="card-head"><h2>Quota settings</h2><span class="tag amber">' + esc(quota.plan_label || 'Custom limits') + '</span></div>' +
-          '<p class="small muted">Set these to match the limits on the current Supabase billing plan. Defaults are Free-tier reference values and must be confirmed against the organisation usage page.</p>' +
+          '<p class="small muted">Set these to the Cloudflare D1 and R2 limits for the current account. Free-tier reference values are editable.</p>' +
           '<div class="su-form"><div class="fld"><label for="suPlan">Plan / quota label</label><input id="suPlan" maxlength="80" value="' + esc(quota.plan_label || 'Custom plan') + '"></div>' +
           '<div class="fld"><label for="suDbQuota">Database quota (MB)</label><input id="suDbQuota" type="number" min="1" step="1" value="' + (dbQuota / 1048576).toFixed(0) + '"></div>' +
           '<div class="fld"><label for="suFileQuota">File storage quota (MB)</label><input id="suFileQuota" type="number" min="1" step="1" value="' + (fileQuota / 1048576).toFixed(0) + '"></div>' +
           '<button class="btn primary" id="suSave">Save limits</button></div><p class="count" id="suFeedback">Current configured limits are used for alerts and forecasts.</p></div>' +
           '<div class="su-grid"><div class="card stack"><div class="card-head"><h2>Storage buckets</h2></div><table class="su-table"><thead><tr><th>Bucket</th><th>Used</th><th>Objects</th></tr></thead><tbody>' + buckets + '</tbody></table></div>' +
-          '<div class="card stack"><div class="card-head"><h2>Largest database tables</h2></div><table class="su-table"><thead><tr><th>Table</th><th>Size</th></tr></thead><tbody>' + tables + '</tbody></table></div></div>' +
+          '<div class="card stack"><div class="card-head"><h2>D1 table details</h2></div><table class="su-table"><thead><tr><th>Table</th><th>Size</th></tr></thead><tbody>' + tables + '</tbody></table></div></div>' +
           '<div class="card stack"><div class="card-head"><h2>Usage history</h2><span class="count">Last ' + Math.min(10, history.length) + ' readings</span></div><table class="su-table"><thead><tr><th>Recorded</th><th>Database</th><th>File storage</th></tr></thead><tbody>' + readings + '</tbody></table></div>' +
           '<div class="card"><b>Measurement notes</b><p class="small muted">Database data size is not the same as total disk usage (which also includes WAL and system files). File storage here is the current sum of object sizes; Supabase billing uses GB-hours averaged across the billing period. This panel is an early-warning estimate, not a replacement for the Supabase organisation Usage page.</p></div>' +
           '</div>';
@@ -7548,7 +7548,7 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
           finally { if($('suSave')) $('suSave').disabled=false; }
         };
       } catch (e) {
-        view.innerHTML = '<div class="card">' + emptyHtml(e.message || 'Could not load Supabase usage.', true) + '</div>';
+        view.innerHTML = '<div class="card">' + emptyHtml(e.message || 'Could not load Cloudflare D1 and R2 usage.', true) + '</div>';
         view.onclick = function(ev){ if(ev.target.closest('[data-retry]')) pull(); };
       }
     }
