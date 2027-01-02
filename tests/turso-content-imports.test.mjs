@@ -47,6 +47,7 @@ test("Turso audit verifies the R2-imported topic/subtopic drafts and keeps them 
   assert.match(script, /draft_subtopics===result\.subtopics/);
   assert.match(script, /published_topics===0/);
   assert.match(script, /published_subtopics===0/);
+  assert.match(script, /malformed_subtopic_titles===0/);
   assert.match(script, /TOPIC_SUBTOPIC_DRAFT_IMPORT_PASSED/);
   assert.doesNotMatch(script, /TOPICS_AND_SUBTOPICS_DEFERRED_BY_USER/);
 });

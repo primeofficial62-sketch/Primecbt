@@ -24,6 +24,7 @@ try{
   draft_topics:"SELECT COUNT(*) AS n FROM course_topics WHERE status='draft'",
   draft_subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics WHERE status='draft'",
   published_topics:"SELECT COUNT(*) AS n FROM course_topics WHERE status='published'",
+  malformed_subtopic_titles:"SELECT COUNT(*) AS n FROM topic_subtopics WHERE title<>TRIM(title) OR instr(title,char(0))>0",
   published_subtopics:"SELECT COUNT(*) AS n FROM topic_subtopics WHERE status='published'",
   orphan_questions:"SELECT COUNT(*) AS n FROM questions q LEFT JOIN courses c ON c.id=q.course_id LEFT JOIN course_topics t ON t.id=q.topic_id LEFT JOIN topic_subtopics st ON st.id=q.subtopic_id LEFT JOIN question_sources s ON s.id=q.source_id WHERE c.id IS NULL OR (q.topic_id IS NOT NULL AND (t.id IS NULL OR t.course_id<>q.course_id)) OR (q.subtopic_id IS NOT NULL AND (st.id IS NULL OR t.id IS NULL OR st.topic_id<>t.id)) OR (q.source_id IS NOT NULL AND s.id IS NULL)",
   invalid_multiple_choice_questions:"SELECT COUNT(*) AS n FROM questions q WHERE q.question_type='multiple_choice' AND ((SELECT COUNT(*) FROM question_options o WHERE o.question_id=q.id)<>4 OR q.correct_answer IS NULL OR NOT EXISTS (SELECT 1 FROM question_options o WHERE o.question_id=q.id AND o.option_key=q.correct_answer))",
@@ -81,10 +82,10 @@ try{
  const actualOfferingKeys=offeringScope.rows.map(x=>String(x.course_code)+"|"+String(x.programme_id)+"|"+String(x.level_code));
  const offeringScopeOk=actualOfferingKeys.length===39&&new Set(actualOfferingKeys).size===39&&actualOfferingKeys.every(x=>expectedOfferingKeys.has(x))&&expectedOfferingKeys.size===39;
  const integrityOk=result.orphan_questions===0&&result.invalid_multiple_choice_questions===0&&result.published_unverified_questions===0&&result.set_item_count_mismatches===0&&result.published_set_unpublished_questions===0;
- const topicCoverageOk=result.topics>=43&&result.subtopics>=39&&result.draft_topics===result.topics&&result.draft_subtopics===result.subtopics&&result.published_topics===0&&result.published_subtopics===0&&result.orphan_topics===0&&result.orphan_subtopics===0;
+ const topicCoverageOk=result.topics>=43&&result.subtopics>=39&&result.draft_topics===result.topics&&result.draft_subtopics===result.subtopics&&result.published_topics===0&&result.published_subtopics===0&&result.orphan_topics===0&&result.orphan_subtopics===0&&result.malformed_subtopic_titles===0;
  console.log("ACADEMIC_CONTENT_INTEGRITY_PASSED:",integrityOk);
  console.log("TOPIC_SUBTOPIC_DRAFT_IMPORT_PASSED:",topicCoverageOk);
- console.log("TOPIC_SUBTOPIC_COUNTS:",JSON.stringify({topics:result.topics,subtopics:result.subtopics,draft_topics:result.draft_topics,draft_subtopics:result.draft_subtopics,published_topics:result.published_topics,published_subtopics:result.published_subtopics}));
+ console.log("TOPIC_SUBTOPIC_COUNTS:",JSON.stringify({topics:result.topics,subtopics:result.subtopics,draft_topics:result.draft_topics,draft_subtopics:result.draft_subtopics,published_topics:result.published_topics,published_subtopics:result.published_subtopics,malformed_subtopic_titles:result.malformed_subtopic_titles}));
  const ok=integrityOk&&topicCoverageOk&&result.funaab_courses===174&&result.inactive_funaab_courses===173&&result.active_funaab_courses===1&&result.programmes===58&&result.course_offerings===39&&result.inactive_course_offerings===26&&result.programme_unrestricted_offerings===0&&result.anp101_bagric_offerings===13&&offeringScopeOk&&result.course_materials===139&&result.linked_materials===109&&result.duplicate_materials===29&&result.unlinked_pending_review_materials===1&&result.questions===330&&result.review_questions===300&&result.published_questions===30&&result.options===1320&&result.question_sets===4&&result.draft_sets===3&&result.published_sets===1&&result.question_set_items===330&&setsOk;
  console.log("OFFERING_SCOPE_AUDIT_PASSED:",offeringScopeOk);
  console.log("IMPORT_AUDIT_PASSED:",ok);
