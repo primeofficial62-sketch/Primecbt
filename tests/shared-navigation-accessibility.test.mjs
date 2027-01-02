@@ -57,6 +57,6 @@ test('the five primary sections load the same cache-busted navigation asset', as
   const fs = await import('node:fs/promises');
   for (const page of ['home.html', 'practice.html', 'materials.html', 'community.html', 'profile.html']) {
     const html = await fs.readFile(new URL('../' + page, import.meta.url), 'utf8');
-    assert.match(html, /nav\.js\?v=20270101-navigation-auth-fix-v3/, page);
+    assert.match(html, /nav\\.js\\?v=20270102-practice-no-split-v1/, page);
   }
 });
