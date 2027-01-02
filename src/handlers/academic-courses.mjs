@@ -63,6 +63,19 @@ function normalizeLevelCode(value) {
   const match = String(value || "").match(/(?:^|\D)([1-6])00(?:\s*(?:L|LEVEL))?(?:$|\D)/i);
   return match ? String(Number(match[1]) * 100) : "";
 }
+function metadataOfferingLevels(row) {
+  const levels = new Set();
+  try {
+    const metadata = JSON.parse(row?.metadata_json || "{}");
+    if (Array.isArray(metadata.offering_levels)) {
+      for (const value of metadata.offering_levels) {
+        const level = normalizeLevelCode(value);
+        if (level) levels.add(level);
+      }
+    }
+  } catch (_) {}
+  return [...levels];
+}
 export async function handleAcademicCourses(request, env) {
   let client;
   try {
@@ -143,7 +156,7 @@ export async function handleAcademicCourses(request, env) {
         title: String(row.title || row.course_code || "Untitled course"),
         description: String(row.description || ""), status: String(row.status || "inactive"),
         count: questionCount, topic_count: topicCount,
-        offering_levels: [...new Set(offeringLevels.get(id) || [])],
+        offering_levels: [...new Set([...(offeringLevels.get(id) || []), ...metadataOfferingLevels(row)])],
         // Course cards remain navigable; the course detail view shows readiness.
         // The CBT runner itself remains gated until the D1/Turso session flow is live.
         unavailable: false, practice_ready: row.status === "active" && questionCount > 0,
