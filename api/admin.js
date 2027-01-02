@@ -4882,7 +4882,7 @@ const actions = {
     if(message.length>1000)throw new HttpError(400,'The maintenance message must be 1,000 characters or fewer.');
     if(!Array.isArray(b.p_emails)||b.p_emails.length>100)throw new HttpError(400,'Enter no more than 100 allowed email addresses.');
     const emails=[...new Set(b.p_emails.map(function(email){return String(email||'').trim().toLowerCase();}).filter(Boolean))];
-    if(emails.some(function(email){return email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);}))throw new HttpError(400,'One or more allowed email addresses are invalid.');
+    if(emails.some(function(email){return email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);}))throw new HttpError(400,'One or more allowed email addresses are invalid.');
     const workerEnv=configCtx.getStore()||{};
     if(!workerEnv.DB)throw new HttpError(503,'D1 is not available for maintenance settings.');
     const now=new Date().toISOString();
