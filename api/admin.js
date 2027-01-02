@@ -269,6 +269,15 @@ async function sb(path, opts) {
   if (pinD1Result) return pinD1Result;
   const d1Result = await adminD1(path, opts, workerEnv.DB);
   if (d1Result) return d1Result;
+  // PRIME admin application data is D1-only. Supabase is retained solely as
+  // the Auth identity provider; never fall back to Supabase PostgREST/Storage
+  // for admin records when a D1 adapter does not recognize a resource.
+  if (!String(path || '').startsWith('/auth/v1/')) {
+    throw new HttpError(503, 'This admin database operation has no D1 adapter yet. Supabase database access is disabled; complete the D1 mapping for this feature.');
+  }
+  if (!supabaseUrl() || !serviceKey()) {
+    throw new HttpError(503, 'Supabase Auth identity lookup is not configured.');
+  }
   const requestSignal = opts.signal || null;
   const controller = new AbortController();
   if (requestSignal) {
@@ -8763,8 +8772,8 @@ module.exports = async function handler(req, res, cloudflareContext, workerEnv) 
         if (b.action !== 'logout' && (!adminSecret() || adminSecret().length < 20)) {
           throw new HttpError(500, 'Admin session signing is not configured on the Cloudflare Worker.');
         }
-      } else if (!supabaseUrl() || !serviceKey() || !adminSecret() || adminSecret().length < 20) {
-        throw new HttpError(503, 'This Admin Panel feature is not yet available on the D1-only service. Please use the main administrator PIN screen or try again after the Admin migration is complete.');
+      } else if (!adminSecret() || adminSecret().length < 20) {
+        throw new HttpError(500, 'Admin session signing is not configured on the Cloudflare Worker.');
       }
       // Only the Worker adapter can mark its private scheduled invocation as internal.
       // Public requests still need a valid admin session; optional CRON_SECRET remains
