@@ -654,7 +654,7 @@ test('admin manages the canonical institution directory through D1', async () =>
   assert.match(adminPage, /table: 'institutions'/);
   assert.match(adminPage, /table: 'faculties'/);
   assert.match(adminPage, /table: 'departments'/);
-  assert.match(adminPage, /table: 'programmes'/);
+  assert.match(adminPage, /fetchAllRows\('programmes'/);
   assert.match(adminPage, /table: 'academic_levels'/);
   assert.match(admin, /institutions: \{ cols: \['id','name','slug','status','institution_type','ownership','state'\]/);
   assert.match(admin, /faculties: \{ cols: \['id','institution_id','name','slug'\]/);
