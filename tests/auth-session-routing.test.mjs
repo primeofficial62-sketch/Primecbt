@@ -159,7 +159,7 @@ test("password recovery is the only email-code flow and Google OAuth remains pre
 
 
 test("all inline JavaScript on authentication pages parses without syntax errors", () => {
-  for (const name of ["login.html", "signup.html", "auth.html"]) {
+  for (const name of ["login.html", "signup.html", "auth.html", "settings.html"]) {
     const source = read(name);
     const scriptChunks = source.split("<script").slice(1);
     let parsed = 0;
