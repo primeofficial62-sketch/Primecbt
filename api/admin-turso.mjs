@@ -1,5 +1,5 @@
 const COURSE_COLUMNS = new Set(['id','code','course_code','title','description','status','institution_id','department_id','created_at','updated_at']);
-const QUESTION_COLUMNS = new Set(['id','course_id','question','question_text','options','correct_index','correct_answer','explanation','image_url','svg','hint','ai_generated','source_quote','source_material_id','generation_job_id','is_active','created_by','status','difficulty','created_at','updated_at']);
+const QUESTION_COLUMNS = new Set(['id','course_id','topic_id','subtopic_id','category_id','source_id','question_type','question','question_text','options','correct_index','correct_answer','explanation','marks','image_url','svg','hint','ai_generated','source_quote','source_material_id','generation_job_id','is_active','created_by','status','difficulty','created_at','updated_at']);
 let cachedClient = null;
 let cachedIdentity = '';
 
@@ -90,7 +90,7 @@ async function listQuestions(db, params) {
   const limit = Math.min(500, Math.max(1, Number(params.get('limit')) || 30));
   const offset = Math.max(0, Number(params.get('offset')) || 0);
   const result = await db.execute({
-    sql: `SELECT q.id,q.course_id,q.question_text,q.correct_answer,q.explanation,q.status,q.difficulty,q.created_at,q.updated_at,q.metadata_json,
+    sql: `SELECT q.id,q.course_id,q.topic_id,q.subtopic_id,q.category_id,q.source_id,q.question_type,q.marks,q.question_text,q.correct_answer,q.explanation,q.status,q.difficulty,q.created_at,q.updated_at,q.metadata_json,
       (SELECT json_group_array(json_object('key',o.option_key,'text',o.option_text)) FROM (SELECT option_key,option_text FROM question_options WHERE question_id=q.id ORDER BY sort_order) o) AS options_json
       FROM questions q${where.sql.replace(/\b(course_id|id|question_text|status|difficulty|created_at|updated_at)\b/g,'q.$1')}
       ORDER BY q.${parseOrder(params,'questions').replace(/\b(created_at|updated_at|question_text|status)\b/g,'$1')} LIMIT ? OFFSET ?`,
@@ -103,7 +103,7 @@ async function listQuestions(db, params) {
     let correctIndex = options.findIndex(option => String(option.key || '').toUpperCase() === correct.toUpperCase());
     if (correctIndex < 0) correctIndex = options.findIndex(option => String(option.text || '') === correct);
     return {
-      id: row.id, course_id: row.course_id, question: row.question_text,
+      id: row.id, course_id: row.course_id, topic_id:row.topic_id, subtopic_id:row.subtopic_id, category_id:row.category_id, source_id:row.source_id, question_type:row.question_type, marks:row.marks, question: row.question_text,
       options: options.map(option => option.text), correct_index: correctIndex < 0 ? 0 : correctIndex,
       explanation: row.explanation || '', image_url: meta.image_url || '',
       svg: meta.svg || '', hint: meta.hint || '', ai_generated: !!meta.ai_generated,
@@ -167,8 +167,8 @@ async function writeQuestionBatch(db, rows) {
       source_material_id:row.source_material_id || null, generation_job_id:row.generation_job_id || null,
       is_active:row.is_active !== false, created_by:row.created_by || null
     };
-    statements.push(db.prepare('INSERT INTO questions (id,course_id,question_text,correct_answer,explanation,difficulty,status,metadata_json) VALUES (?,?,?,?,?,?,?,?)')
-      .bind(id,courseId,question,optionKey(correctIndex),row.explanation || null,row.difficulty || null,row.status || 'published',JSON.stringify(meta)));
+    statements.push(db.prepare('INSERT INTO questions (id,course_id,topic_id,subtopic_id,category_id,source_id,question_type,question_text,correct_answer,explanation,difficulty,marks,status,metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(id,courseId,row.topic_id || null,row.subtopic_id || null,row.category_id || null,row.source_id || null,row.question_type || 'multiple_choice',question,optionKey(correctIndex),row.explanation || null,row.difficulty || null,Number(row.marks) || 1,row.status || 'published',JSON.stringify(meta)));
     options.forEach((value,index)=>{
       const label = value && typeof value === 'object' ? (value.text || value.option_text || '') : value;
       statements.push(db.prepare('INSERT INTO question_options (id,question_id,option_key,option_text,sort_order) VALUES (?,?,?,?,?)')
@@ -194,6 +194,7 @@ async function writeQuestion(db, method, params, body) {
     if (body.explanation !== undefined) { sets.push('explanation = ?'); args.push(body.explanation || null); }
     if (body.status != null) { sets.push('status = ?'); args.push(body.status); }
     if (body.difficulty != null) { sets.push('difficulty = ?'); args.push(body.difficulty); }
+    for (const key of ['course_id','topic_id','subtopic_id','category_id','source_id','question_type','marks']) if (body[key] !== undefined) { sets.push(key + ' = ?'); args.push(body[key] == null ? null : body[key]); }
     const metadataKeys=['image_url','svg','hint','ai_generated','source_quote','source_material_id','generation_job_id','is_active','created_by'];
     if (metadataKeys.some(key=>body[key]!==undefined)) {
       const existing=await db.execute({sql:'SELECT metadata_json FROM questions WHERE id=?',args:[id]});
