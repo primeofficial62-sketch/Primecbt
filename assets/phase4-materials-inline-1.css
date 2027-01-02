@@ -1135,3 +1135,20 @@ html body #learnLevels { border-color: transparent !important; }
 /* Compact, content-growing Ask PRIME AI composer. */
 #learnQuestion{height:48px;min-height:48px;max-height:180px;resize:none;overflow-y:hidden;box-sizing:border-box}
 #learnQuestion::placeholder{opacity:.78}
+
+
+/* Materials PDF hierarchy: keep each document inside its official level/course card. */
+#learnLevelGrid .level-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;grid-template-columns:none!important;grid-template-areas:none!important}
+#learnLevelGrid .level-card::before,#learnLevelGrid .level-card::after{content:none!important;display:none!important}
+#learnLevelGrid .level-card>.learn-choice-icon{display:flex;align-items:center;justify-content:center;flex:0 0 46px;width:46px;height:46px;border-radius:14px;background:rgba(49,211,162,.12);border:1px solid rgba(49,211,162,.28);color:#31D3A2}
+#learnLevelGrid .level-card>.learn-choice-copy{display:flex;flex-direction:column;gap:3px;color:var(--text);font-size:14px}
+#learnLevelGrid .level-card>.learn-choice-copy strong{font-size:15px;color:#31D3A2}
+#learnLevelGrid .level-card>.learn-choice-copy small{font-size:12px;color:var(--muted)}
+.learn-level-pdf-groups{display:grid;gap:8px;width:100%;cursor:default}
+.learn-level-pdf-course{border:1px solid rgba(49,211,162,.18);border-radius:12px;background:rgba(7,15,29,.46);padding:9px 11px}
+.learn-level-pdf-course>summary{cursor:pointer;color:var(--text);font-size:12px;font-weight:750;list-style-position:inside}
+.learn-level-pdf-course[open]>summary{margin-bottom:9px;color:#31D3A2}
+.learn-level-pdf-course .learn-pdf-card{margin-top:8px;padding:10px;background:#0B1530;border-color:#405477}
+.learn-level-pdf-course .learn-pdf-card:first-of-type{margin-top:0}
+.learn-level-pdf-course .learn-pdf-title{font-size:12px}
+.learn-level-pdf-course .learn-pdf-open{cursor:pointer;border:0}
