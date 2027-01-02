@@ -63,11 +63,14 @@ test('Academic Content Manager exposes the Turso academic record workflows',()=>
   assert.match(page,/turso_academic_save/);
 });
 
-test('Student academic course catalogue reads course identities and offerings from Turso',async()=>{
+test('Student academic course identities are read from D1 and academic offerings/topics from Turso',async()=>{
   const academic=await readFile(new URL('../src/handlers/academic-courses.mjs',import.meta.url),'utf8');
-  assert.match(academic,/client\.execute\(\{\s*sql: "SELECT c\.id,c\.institution_id,c\.course_code,c\.title/);
+  assert.match(academic,/async function d1All\(env, sql, args = \[\]\)/);
+  assert.match(academic,/const courseRows = await d1All\(env/);
+  assert.match(academic,/const allRows = await d1All\(env/);
   assert.match(academic,/FROM courses c LEFT JOIN institutions i ON i\.id=c\.institution_id/);
-  assert.doesNotMatch(academic,/env\.DB\.prepare\([\s\S]*?FROM courses c/);
+  assert.match(academic,/FROM course_topics t LEFT JOIN eligible_questions eq/);
+  assert.match(academic,/FROM course_offerings co/);
   assert.match(academic,/Course visibility is independent of student profile completion/);
   assert.match(academic,/return new Set\(courseIds\.map\(String\)\)/);
 });
