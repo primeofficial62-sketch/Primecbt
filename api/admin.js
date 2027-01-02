@@ -5707,13 +5707,13 @@ const actions = {
     const days = Number(b.days);
     if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new HttpError(400, 'Enter a valid student User ID.');
     if (!Number.isInteger(days) || days < 1 || days > 3650) throw new HttpError(400, 'Enter an extension between 1 and 3650 days.');
-    const rows = (await sb('/rest/v1/profiles?select=id,plan,plan_code,plan_expires_at&id=eq.' + enc(userId) + '&limit=1')).data || [];
-    const profile = rows[0];
-    if (!profile || profile.plan !== 'pro' || !['pro_1m','premium_3m'].includes(profile.plan_code)) throw new HttpError(404, 'No Pro or Elite subscription was found for that User ID.');
-    const base = profile.plan_expires_at && new Date(profile.plan_expires_at).getTime() > Date.now() ? new Date(profile.plan_expires_at) : new Date();
+    const rows = (await sb('/rest/v1/subscriptions?select=id,plan_code,ends_at,status,created_at&auth_user_id=eq.' + enc(userId) + '&plan_code=in.(pro_1m,premium_3m)&order=created_at.desc&limit=10')).data || [];
+    const subscription = rows[0];
+    if (!subscription || !['pro_1m','premium_3m'].includes(subscription.plan_code)) throw new HttpError(404, 'No Pro or Elite subscription was found for that User ID.');
+    const base = subscription.ends_at && new Date(subscription.ends_at).getTime() > Date.now() ? new Date(subscription.ends_at) : new Date();
     const expiry = new Date(base.getTime() + days * 86400000).toISOString();
-    await sb('/rest/v1/profiles?id=eq.' + enc(userId), { method: 'PATCH', body: { plan_expires_at: expiry, plan_semester_id: null } });
-    return { ok: true, plan_code: profile.plan_code, expires_at: expiry, added_days: days };
+    await sb('/rest/v1/subscriptions?id=eq.' + enc(subscription.id), { method: 'PATCH', body: { ends_at: expiry, status: 'active', updated_at: new Date().toISOString() } });
+    return { ok: true, plan_code: subscription.plan_code, expires_at: expiry, added_days: days };
   },
   async pro_set_mode(req, res, b) {
     await requireAuth(req);
