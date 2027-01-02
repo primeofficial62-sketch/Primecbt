@@ -96,8 +96,8 @@ async function d1Fetch(cfg,path,init={}) {
   if(resource==="/d1/department_courses"&&method==="GET"){
     const raw=params.get("id")||"",ids=raw.startsWith("in.(")?raw.slice(4,-1).split(",").map(decodeURIComponent):[];
     if(!ids.length)return[];
-    const rows=await db.prepare("SELECT id,course_code,title FROM courses WHERE id IN ("+ids.map(()=>"?").join(",")+")").bind(...ids).all();
-    return(rows.results||[]).map(row=>({id:row.id,course_code:row.course_code,course_title:row.title,level:null,semester:null}));
+    const rows=await db.prepare("SELECT id,course_code,course_title,level,semester FROM department_courses WHERE id IN ("+ids.map(()=>"?").join(",")+")").bind(...ids).all();
+    return rows.results||[];
   }
   throw new Error("Unsupported D1 email data operation: "+resource);
 }
