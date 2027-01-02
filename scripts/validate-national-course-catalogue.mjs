@@ -27,23 +27,6 @@ const byInstitution = new Map(institutions.map(row => [String(row.id), []]));
 for (const course of courses) {
   if (byInstitution.has(String(course.institution_id))) byInstitution.get(String(course.institution_id)).push(course);
 }
-const institutionCoverage = institutions.map(institution => {
-  const rows = byInstitution.get(String(institution.id)) || [];
-  const verified = rows.filter(course => {
-    let metadata = {};
-    try { metadata = JSON.parse(course.metadata_json || "{}"); } catch {}
-    return metadata.official_scope_verified === true &&
-      typeof metadata.official_scope_source === "string" &&
-      /^https:\/\//i.test(metadata.official_scope_source);
-  });
-  return {
-    institution_id: String(institution.id),
-    institution_name: String(institution.name || ""),
-    course_rows: rows.length,
-    official_scope_verified_courses: verified.length,
-    coverage: rows.length ? (verified.length ? "partial_verified" : "unverified_course_rows") : "missing_course_catalogue"
-  };
-});
 const courseRows = courses.map(course => {
   let metadata = {};
   let metadataParseError = false;
@@ -73,6 +56,19 @@ const courseRows = courses.map(course => {
     active_unverified: String(course.status || "").toLowerCase() === "active" && !fullyVerified
   };
 });
+const institutionCoverage = institutions.map(institution => {
+  const rows = courseRows.filter(course => course.institution_id === String(institution.id));
+  const verified = rows.filter(course => course.official_scope_verified && course.official_scope_source_present &&
+    !course.placeholder_title && course.official_level_code_valid && course.official_programme_scope_present &&
+    !course.metadata_parse_error);
+  return {
+    institution_id: String(institution.id),
+    institution_name: String(institution.name || ""),
+    course_rows: rows.length,
+    official_scope_verified_courses: verified.length,
+    coverage: rows.length ? (verified.length === rows.length ? "fully_verified" : verified.length ? "partial_verified" : "unverified_course_rows") : "missing_course_catalogue"
+  };
+});
 const covered = institutionCoverage.filter(row => row.course_rows > 0).length;
 const fullyVerified = institutionCoverage.filter(row => row.course_rows > 0 && row.official_scope_verified_courses === row.course_rows).length;
 const report = {
@@ -92,9 +88,9 @@ const report = {
   course_metadata_parse_errors: courseRows.filter(row => row.metadata_parse_error).length,
   course_rows_with_invalid_official_level: courseRows.filter(row => row.official_level_code && !row.official_level_code_valid).length,
   active_unverified_course_rows: courseRows.filter(row => row.active_unverified).length,
-  officially_scope_verified_course_rows: courseRows.filter(row => row.official_scope_verified && row.official_scope_source_present).length,
+  officially_scope_verified_course_rows: courseRows.filter(row => row.official_scope_verified && row.official_scope_source_present && !row.placeholder_title && row.official_level_code_valid && row.official_programme_scope_present && !row.metadata_parse_error).length,
   placeholder_course_titles: courseRows.filter(row => row.placeholder_title).length,
-  course_rows_missing_official_level_or_programme_evidence: courseRows.filter(row => !row.official_level_code || !row.official_programme_scope_present).length,
+  course_rows_missing_official_level_or_programme_evidence: courseRows.filter(row => !row.official_level_code_valid || !row.official_programme_scope_present).length,
   national_course_catalogue_complete: covered === institutions.length && fullyVerified === institutions.length &&
     duplicateInstitutionIds === 0 && coursesWithUnknownInstitution === 0 && coursesMissingCodeOrTitle === 0 &&
     duplicateCourseCodes === 0 && courseRows.every(row => row.official_scope_verified && row.official_scope_source_present &&

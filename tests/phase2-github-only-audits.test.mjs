@@ -30,6 +30,17 @@ test("national course catalogue audit requires official course-level evidence, n
   assert.match(script, /GITHUB_BACKUP_SNAPSHOT_AUDIT_NO_DATABASE_WRITES/);
 });
 
+test("R2 topic extraction is dormant unless a read-only preview is explicitly requested", async () => {
+  const workflow = await read(".github/workflows/phase2-r2-topic-extraction.yml");
+  assert.ok(workflow.includes("workflow_dispatch:"));
+  assert.ok(workflow.includes("run_dry_run:"));
+  assert.ok(workflow.includes("default: false"));
+  assert.ok(workflow.includes('APPLY: "false"'));
+  assert.ok(workflow.includes('IMPORT_DRAFTS_APPROVED: "false"'));
+  assert.ok(!workflow.includes("pull_request:"));
+  assert.ok(!workflow.includes("push:"));
+});
+
 test("R2 course mapping workflow cannot run automatically or write without explicit gates", async () => {
   const workflow = await read(".github/workflows/map-r2-course-materials.yml");
   const script = await read("scripts/map-r2-course-materials.mjs");

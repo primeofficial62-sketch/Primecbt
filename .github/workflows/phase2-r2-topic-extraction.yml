@@ -3,29 +3,16 @@ name: PRIME CBT Phase 2 R2 Topic Extraction
 on:
   workflow_dispatch:
     inputs:
+      run_dry_run:
+        description: "Explicitly allow a read-only R2 topic extraction preview (no Turso writes)"
+        required: true
+        type: boolean
+        default: false
       max_materials:
         description: "Maximum linked pending-review PDFs to scan (1–139)"
         required: true
         type: number
         default: 139
-  push:
-    branches:
-      - phase2/turso-academic-content-completion
-    paths:
-      - "api/academic-topic-extraction.js"
-      - "scripts/extract-r2-draft-topics.mjs"
-      - ".github/workflows/phase2-r2-topic-extraction.yml"
-      - "package.json"
-      - "package-lock.json"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "api/academic-topic-extraction.js"
-      - "scripts/extract-r2-draft-topics.mjs"
-      - ".github/workflows/phase2-r2-topic-extraction.yml"
-      - "package.json"
-      - "package-lock.json"
 
 permissions:
   contents: read
@@ -39,10 +26,11 @@ jobs:
     name: R2 extraction dry-run and safeguards
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    if: inputs.run_dry_run == true
     env:
-      APPLY: ${{ github.event_name == 'push' && github.ref_name == 'phase2/turso-academic-content-completion' && contains(github.event.head_commit.message, '[run-topic-import]') && 'true' || 'false' }}
-      IMPORT_DRAFTS_APPROVED: ${{ github.event_name == 'push' && github.ref_name == 'phase2/turso-academic-content-completion' && contains(github.event.head_commit.message, '[run-topic-import]') && 'true' || 'false' }}
-      MAX_MATERIALS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_materials || 139 }}
+      APPLY: "false"
+      IMPORT_DRAFTS_APPROVED: "false"
+      MAX_MATERIALS: ${{ inputs.max_materials || 139 }}
       R2_BUCKET_NAME: prime-cbt-pdfs
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -72,16 +60,12 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN secret"; exit 1; }
           test -n "$TURSO_DATABASE_URL" || { echo "::error::Missing TURSO_DATABASE_URL secret"; exit 1; }
           test -n "$TURSO_AUTH_TOKEN" || { echo "::error::Missing TURSO_AUTH_TOKEN secret"; exit 1; }
-      - name: Enforce import approval boundary
+      - name: Enforce read-only preview boundary
         run: |
-          if [ "$APPLY" = "true" ]; then
-            test "$GITHUB_EVENT_NAME" = "push"
-            test "$GITHUB_REF_NAME" = "phase2/turso-academic-content-completion"
-            test "$IMPORT_DRAFTS_APPROVED" = "true"
-            echo "Approved: create draft-only topics/subtopics in Turso; publish nothing."
-          else
-            echo "Dry run only; no Turso writes."
-          fi
+          test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+          test "$APPLY" = "false"
+          test "$IMPORT_DRAFTS_APPROVED" = "false"
+          echo "Read-only preview only; topic/subtopic imports are disabled in Phase 2."
       - name: Run R2-to-Turso extraction
         run: node scripts/extract-r2-draft-topics.mjs
       - name: Preserve extraction preview
