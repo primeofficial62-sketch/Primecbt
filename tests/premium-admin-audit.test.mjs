@@ -18,12 +18,13 @@ test("Premium performance analytics covers subscribers, verified revenue and met
   assert.match(admin, /Most-used Premium features · 30 days/);
 });
 
-test("Premium administration audit table is private and records before/after state", () => {
-  assert.match(migration, /create table if not exists public\.premium_admin_audit/);
-  assert.match(migration, /previous_state TEXT NOT NULL DEFAULT '\{\}' CHECK\(json_valid\(previous_state\)\)/);
-  assert.match(migration, /new_state TEXT NOT NULL DEFAULT '\{\}' CHECK\(json_valid\(new_state\)\)/);
+test("Premium administration audit table is private and records before/after state in D1", () => {
+  const adapter = readFileSync(new URL("../api/admin-d1.js", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS premium_admin_audit/);
+  assert.match(migration, /previous_state TEXT NOT NULL DEFAULT '\\{\\}' CHECK\\(json_valid\\(previous_state\\)\\)/);
+  assert.match(migration, /new_state TEXT NOT NULL DEFAULT '\\{\\}' CHECK\\(json_valid\\(new_state\\)\\)/);
   assert.match(migration, /CREATE INDEX IF NOT EXISTS premium_admin_audit_time_idx/);
-  assert.match(migration, /revoke all on public\.premium_admin_audit from anon, authenticated/);
+  assert.match(adapter, /premium_admin_audit: \\['id','actor_email','actor_role','action','category','target_type','target_id','previous_state','new_state','created_at'\\]/);
   assert.match(api, /premium_admin_audit/);
   assert.match(api, /premiumAuditBefore/);
   assert.match(api, /previous_state:premiumAuditBefore/);
