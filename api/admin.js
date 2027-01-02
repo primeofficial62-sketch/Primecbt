@@ -5847,33 +5847,61 @@ const actions = {
 
   async checkin_admin_get(req,res,b) {
     await requireAuth(req);
-    const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Lagos'});
-    const period=String(b&&b.period||today.slice(0,7)+'-01');
-    if(!/^\\d{4}-\\d{2}-01$/.test(period))throw new HttpError(400,'Choose the first day of a valid month.');
-    const periodDate=new Date(period+'T00:00:00Z');
-    if(Number.isNaN(periodDate.getTime())||periodDate.toISOString().slice(0,10)!==period)throw new HttpError(400,'Choose the first day of a valid month.');
-    const [configRows,awardsRows,dashboardResult]=await Promise.all([
-      sb('/rest/v1/admin_settings?select=value&key=eq.daily_checkin_config&limit=1'),
-      sb('/rest/v1/daily_checkin_reward_awards?select=id,user_id,reward_period,reward_title,status,notes,created_at,delivered_at&order=reward_period.desc,created_at.desc&limit=500'),
-      sb('/rest/v1/rpc/prime_get_checkin_admin_dashboard',{method:'POST',body:{p_period:period}})
-    ]);
-    const dashboard=dashboardResult.data||{};
-    const awardRows=awardsRows.data||[];
-    const ids=[...new Set(awardRows.map(function(r){return r.user_id;}).filter(Boolean))];
-    const profiles=[];
-    for(let offset=0;offset<ids.length;offset+=100){
-      const batch=ids.slice(offset,offset+100);
-      const page=(await sb('/rest/v1/profiles?select=id,full_name,student_id,department,level&id=in.('+batch.map(enc).join(',')+')&limit=200')).data||[];
-      profiles.push(...page);
+    const period=String(b.period||new Date().toISOString().slice(0,7)+'-01');
+    if(!/^\\d{4}-\\d{2}-01$/.test(period))throw new HttpError(400,'Choose a valid month.');
+    const periodStart=new Date(period+'T00:00:00.000Z');
+    const periodEnd=new Date(Date.UTC(periodStart.getUTCFullYear(),periodStart.getUTCMonth()+1,1));
+    const last30=new Date(periodEnd.getTime()-30*86400000).toISOString().slice(0,10);
+    const queryStart=period<last30?period:last30;
+    const checkins=[];
+    for(let offset=0;offset<10000;offset+=500){
+      const page=(await sb('/rest/v1/daily_checkins?select=auth_user_id,checkin_date,points_awarded,created_at&checkin_date=gte.'+enc(queryStart)+'&order=checkin_date.desc&limit=500&offset='+offset)).data||[];
+      checkins.push.apply(checkins,page);
+      if(page.length<500)break;
     }
-    const profileMap=new Map(profiles.map(function(p){return[p.id,p];}));
-    const config=(configRows.data||[])[0]?.value||{points_per_day:10,monthly_rewards_enabled:true,monthly_reward_description:'Monthly PRIME CBT Check-in Champion rewards'};
+    const [awardResult,configResult]=await Promise.all([
+      sb('/rest/v1/daily_checkin_reward_awards?select=id,user_id,reward_period,reward_title,notes,status,created_by,created_at,delivered_at&reward_period=eq.'+enc(period)+'&order=created_at.desc&limit=500'),
+      sb('/rest/v1/admin_settings?select=value&key=eq.daily_checkin_config&limit=1')
+    ]);
+    const monthRows=checkins.filter(function(row){return row.checkin_date>=period&&row.checkin_date<periodEnd.toISOString().slice(0,10);});
+    const last30Rows=checkins.filter(function(row){return row.checkin_date>=last30&&row.checkin_date<periodEnd.toISOString().slice(0,10);});
+    const leaderboardMap=new Map();
+    monthRows.forEach(function(row){
+      const id=row.auth_user_id;
+      if(!id)return;
+      const entry=leaderboardMap.get(id)||{user_id:id,checkins:0,points:0,last_checkin:null};
+      entry.checkins+=1;entry.points+=Number(row.points_awarded)||0;
+      if(!entry.last_checkin||row.checkin_date>entry.last_checkin)entry.last_checkin=row.checkin_date;
+      leaderboardMap.set(id,entry);
+    });
+    const leaderboard=[...leaderboardMap.values()].sort(function(a,b){return b.checkins-a.checkins||b.points-a.points;}).slice(0,100);
+    const userIds=[...new Set(leaderboard.map(function(row){return row.user_id;}))];
+    const profiles=[];
+    for(let offset=0;offset<userIds.length;offset+=100){
+      const batch=userIds.slice(offset,offset+100);
+      const page=(await sb('/rest/v1/student_profiles?select=auth_user_id,display_name,matriculation_number,department_id,academic_level_id&auth_user_id=in.('+batch.map(enc).join(',')+')&limit=200')).data||[];
+      profiles.push.apply(profiles,page);
+    }
+    const profileMap=new Map(profiles.map(function(row){return[row.auth_user_id,row];}));
+    const emailMap=new Map();
+    for(let page=1;page<=10;page++){
+      const result=await sb('/auth/v1/admin/users?per_page=1000&page='+page);
+      const users=result.data&&result.data.users||[];
+      users.forEach(function(user){if(user.id&&user.email)emailMap.set(user.id,user.email);});
+      if(users.length<1000)break;
+    }
+    const rows=leaderboard.map(function(entry){
+      const profile=profileMap.get(entry.user_id)||{};
+      return Object.assign({},entry,{name:profile.display_name||'Student',student_id:profile.matriculation_number||'',department:profile.department_id||'',level:profile.academic_level_id||'',email:emailMap.get(entry.user_id)||''});
+    });
+    const monthActive=new Set(monthRows.map(function(row){return row.auth_user_id;}));
+    const recentActive=new Set(last30Rows.map(function(row){return row.auth_user_id;}));
+    const configRow=(configResult.data||[])[0]||{};
     return {
-      period:period,
-      stats:dashboard.stats||{total_checkins:0,total_points:0,active_users:0,checkins_30_days:0,active_users_30_days:0},
-      config:config,
-      leaderboard:Array.isArray(dashboard.leaderboard)?dashboard.leaderboard:[],
-      awards:awardRows.map(function(r){const p=profileMap.get(r.user_id)||{};return Object.assign({},r,{name:p.full_name||'Student',student_id:p.student_id||''});})
+      config:configRow.value||{enabled:true,points_per_checkin:10,monthly_reward_enabled:false,monthly_reward_title:'Monthly consistency reward'},
+      stats:{total_checkins:monthRows.length,total_points:monthRows.reduce(function(sum,row){return sum+(Number(row.points_awarded)||0);},0),active_users:monthActive.size,checkins_30_days:last30Rows.length,active_users_30_days:recentActive.size},
+      leaderboard:rows,
+      awards:awardResult.data||[]
     };
   },
 
