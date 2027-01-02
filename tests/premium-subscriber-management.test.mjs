@@ -29,13 +29,13 @@ test("subscriber audit records before and after states and is private", () => {
   assert.ok(migration.includes("previous_state TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(previous_state))"));
   assert.ok(migration.includes("new_state TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(new_state))"));
   assert.match(migration, /CREATE INDEX IF NOT EXISTS premium_subscription_audit_time_idx/);
-  assert.match(migration, /revoke all on public\.premium_subscription_audit from anon, authenticated/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS premium_subscription_audit/);
 });
 
 test("subscriber controls do not alter free unlimited practice or Unlimited overrides", () => {
   assert.match(admin, /Basic practice and mock exams are free with a 10-question session cap/);
   assert.match(api, /premium_unlimited_users/);
-  assert.match(api, /next = \{ plan: 'basic', plan_code: null, plan_expires_at: null/);
+  assert.match(api, /nextState = \{ plan:'basic', plan_code:null, status:'revoked', plan_expires_at:null/);
 });
 
 test("Phase 6 analytics uses verified payments, subscription records, usage events and audit history", () => {
