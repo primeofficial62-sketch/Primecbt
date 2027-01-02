@@ -1,6 +1,14 @@
 // Typed Cloudflare D1 adapter for the Admin Panel control-plane tables.
 // This deliberately does not emulate arbitrary PostgREST or permit arbitrary SQL.
 const TABLES = Object.freeze({
+  // Canonical institution-scoped academic directory. These names and columns
+  // match migrations/0001 and 0009; legacy schools/colleges aliases are not
+  // silently mapped because their old fields have different semantics.
+  institutions: ['id','name','slug','status','institution_type','ownership','state','created_at','updated_at'],
+  faculties: ['id','institution_id','name','slug','created_at','updated_at'],
+  departments: ['id','institution_id','faculty_id','name','slug','created_at','updated_at'],
+  programmes: ['id','institution_id','department_id','name','award','slug','status','created_at','updated_at'],
+  academic_levels: ['id','institution_id','name','sort_order','created_at'],
   api_keys: ['id','label','key','provider','priority','enabled','uses','exhausted_until','last_error','last_used','created_at','updated_at'],
   courses: ['id','course_code','title','description','institution_id','department_id','credit_units','status','metadata_json','created_at','updated_at'],
   test_results: ['id','user_id','course_code','course_title','score','total_questions','created_at'],
@@ -59,6 +67,7 @@ const TABLES = Object.freeze({
 });
 const JSON_COLUMNS = Object.freeze({ admin_settings: ['value'], admin_subadmins: ['permissions'], admin_subadmin_invites: ['permissions'], admin_subadmin_activity: ['details'], app_flags: ['value'], premium_subscription_audit: ['previous_state','new_state'], learning_question_drafts: ['options'], student_profiles: ['metadata_json'], student_enrollments: ['metadata_json'], subscriptions: ['metadata_json'], payment_transactions: ['metadata_json'], payment_verifications: ['provider_payload_json'], premium_entitlements: ['metadata_json'], referral_rewards: ['metadata_json'], community_posts: ['metadata_json'], notifications: ['metadata_json'], study_plans: ['metadata_json'], study_plan_items: ['metadata_json'], app_settings: ['setting_value_json'], audit_logs: ['details_json'], exam_attempts: ['question_order_json','result_snapshot_json'], ai_usage_reservations: ['metadata_json'], ai_usage_events: ['metadata_json'], practice_attempt_sessions: ['snapshot_json','answers_json'] });
 const CONFLICT_KEYS = Object.freeze({
+  institutions: ['id'], faculties: ['id'], departments: ['id'], programmes: ['id'], academic_levels: ['id'],
   api_keys: ['id'], courses: ['id'],
   admin_config: ['id'], admin_settings: ['key'], admin_subadmins: ['user_id'],
   admin_subadmin_invites: ['id'], admin_subadmin_activity: ['id'],
