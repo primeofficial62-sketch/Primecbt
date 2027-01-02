@@ -48,7 +48,9 @@ test('automatic Community news sync is scheduled and source attribution is rende
  assert.match(sync,/length: 5/);
  assert.match(sync,/activeFeeds = FEEDS\.filter/);
  assert.match(sync,/sourceBatches: 2/);
- assert.match(sync,/prime_community_sync_upsert/);
+ assert.match(sync,/saveCommunityNewsItems/);
+ assert.match(sync,/INSERT INTO connect_campus_posts/);
+ assert.doesNotMatch(sync,/SUPABASE_SERVICE_ROLE_KEY|\\/rest\\/v1\\/|prime_community_sync_upsert/);
  assert.match(sync,/category: "Grant"/);
  assert.match(sync,/category: "Tech"/);
  assert.match(sync,/TechCabal/);
