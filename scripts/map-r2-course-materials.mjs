@@ -71,7 +71,8 @@ const manualCourseByStorageKey=new Map([
  ["course-materials/1796822355423-d72bd739c7a24b0ed86d3aff-Presido_PHY_103_PHY_105_-_General_Physics_I_Past_Questions.pdf","funaab_course_0211268aec5facad21155dc6"],
  ["course-materials/1797764389765-d2c2f827f3dfab5bc33c56c7-Copy_of_Morphology_and_Plant_Classification.pdf","funaab_course_857303f0d37ce170ad38056c"],
  ["course-materials/1797878554290-0005b82d76737c79933897d7-STS_Past_Questions-1.pdf","funaab_course_7cf01c698bca5ce3a315f721"],
- ["course-materials/1796823643032-51b9642c0504339768a28a4d-POWER_211.pdf","funaab_course_d75a21d3d5d33aabd56da136"]
+ ["course-materials/1796823643032-51b9642c0504339768a28a4d-POWER_211.pdf","funaab_course_d75a21d3d5d33aabd56da136"],
+ ["course-materials/1796822516840-0c183f71d73415f56ad73919-crispr_200l_1st_semester.pdf","funaab_course_1cb015e9fe8fb466a92e6599"]
 ]);
 const manualEvidenceCodesByStorageKey=new Map([
  ["course-materials/1796821956929-2199735b3e22b1b1998b8674-English_Language_100_Likely_Objective_Questions_Boss_Man_Student_Voice.pdf",["GST 111"]],
@@ -92,7 +93,8 @@ const manualEvidenceCodesByStorageKey=new Map([
  ["course-materials/1796822355423-d72bd739c7a24b0ed86d3aff-Presido_PHY_103_PHY_105_-_General_Physics_I_Past_Questions.pdf",["PHY 103","PHY 105"]],
  ["course-materials/1797764389765-d2c2f827f3dfab5bc33c56c7-Copy_of_Morphology_and_Plant_Classification.pdf",["BIO 101"]],
  ["course-materials/1797878554290-0005b82d76737c79933897d7-STS_Past_Questions-1.pdf",["STS 201"]],
- ["course-materials/1796823643032-51b9642c0504339768a28a4d-POWER_211.pdf",["CHM 221"]]
+ ["course-materials/1796823643032-51b9642c0504339768a28a4d-POWER_211.pdf",["CHM 221"]],
+ ["course-materials/1796822516840-0c183f71d73415f56ad73919-crispr_200l_1st_semester.pdf",["PCP 201"]]
 ]);
 const courseByCode=new Map();
  const addCourseCode=(value,course)=>{
