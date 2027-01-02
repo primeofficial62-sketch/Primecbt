@@ -26,8 +26,22 @@ const safeCourseMaterialKey=value=>{
   return parts.length>=2&&parts.slice(1).every(part=>part&&part!=="."&&part!==".."&&/^[A-Za-z0-9 _().+-]+$/.test(part));
 };
 const signRead=(secret,key)=>crypto.createHmac("sha256",secret).update("read|"+key).digest("hex");
-const titleOnlyPast=title=>/past[\s_-]*questions?/i.test(String(title||""));
 const displayTitle=key=>String(key.split("/").pop()||"PDF learning resource").replace(/\.pdf$/i,"").replace(/[_-]+/g," ").replace(/\s+/g," ").trim().slice(0,180)||"PDF learning resource";
+async function listCoursePdfs(bucket){
+  if(typeof bucket.list!=="function")throw new HttpError(503,"PDF inventory is temporarily unavailable.");
+  const objects=[];let cursor;
+  for(let page=0;page<50;page++){
+    const result=await bucket.list({prefix:"course-materials/",limit:1000,...(cursor?{cursor}:{})});
+    for(const object of result.objects||[]){
+      const key=String(object.key||"");
+      if(safeCourseMaterialKey(key))objects.push(object);
+    }
+    if(!result.truncated)return objects;
+    if(!result.cursor)throw new HttpError(503,"PDF inventory pagination is incomplete.");
+    cursor=result.cursor;
+  }
+  throw new HttpError(503,"PDF inventory exceeds the safe catalogue scan limit.");
+}
 
 export async function handleMaterialsCatalog(request,env){
   let client;
@@ -37,29 +51,21 @@ export async function handleMaterialsCatalog(request,env){
     const secret=String(env.ADMIN_SESSION_SECRET||"");
     if(!secret)throw new HttpError(503,"PDF access is temporarily unavailable.");
     const bucket=env.PDF_BUCKET;
-    if(!bucket||typeof bucket.head!=="function")throw new HttpError(503,"PDF storage is temporarily unavailable.");
+    if(!bucket||typeof bucket.list!=="function")throw new HttpError(503,"PDF storage is temporarily unavailable.");
     const databaseUrl=String(env.TURSO_DATABASE_URL||""),authToken=String(env.TURSO_AUTH_TOKEN||"");
     if(!databaseUrl.startsWith("libsql://")||!authToken)throw new HttpError(503,"The academic materials database is not configured.");
     client=createClient({url:databaseUrl,authToken});
     const requestedId=String(new URL(request.url).searchParams.get("id")||"").trim();
     if(requestedId&&!/^[A-Za-z0-9_-]{8,100}$/.test(requestedId))throw new HttpError(400,"Invalid material ID.");
-    // Turso is the authoritative index. Do not scan the entire R2 bucket on
-    // every student page load; only inspect explicitly mapped course records.
-    const registryResult=await client.execute({
-      sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.course_code_candidates_json,m.created_at,m.course_id,m.status,c.course_code,c.title AS course_title FROM course_materials m INNER JOIN courses c ON c.id=m.course_id WHERE m.storage_key LIKE 'course-materials/%' AND m.status='mapped' ORDER BY c.course_code,m.title COLLATE NOCASE,m.id LIMIT 5000",
-      args:[]
-    });
-    const rows=registryResult.rows.filter(row=>safeCourseMaterialKey(row.storage_key)&&!titleOnlyPast(row.title));
-    const available=[];
-    for(let offset=0;offset<rows.length;offset+=40){
-      const batch=rows.slice(offset,offset+40);
-      const checked=await Promise.all(batch.map(async row=>{
-        const key=String(row.storage_key);
-        const object=await bucket.head(key);
-        return object?{key,object,row}:null;
-      }));
-      available.push(...checked.filter(Boolean));
-    }
+    const [registryResult,objects]=await Promise.all([
+      client.execute({
+        sql:"SELECT m.id,m.title,m.storage_key,m.content_type,m.file_size_bytes,m.course_code_candidates_json,m.created_at,m.course_id,m.status,c.course_code,c.title AS course_title FROM course_materials m LEFT JOIN courses c ON c.id=m.course_id WHERE m.storage_key LIKE 'course-materials/%' ORDER BY CASE WHEN m.status='mapped' THEN 0 WHEN m.status='pending_review' THEN 1 ELSE 2 END,COALESCE(c.course_code,''),m.title COLLATE NOCASE,m.id LIMIT 5000",
+        args:[]
+      }),
+      listCoursePdfs(bucket)
+    ]);
+    const metadataByKey=new Map(registryResult.rows.map(row=>[String(row.storage_key),row]));
+    const available=objects.map(object=>({key:String(object.key),object,row:metadataByKey.get(String(object.key))||null}));
     const materials=available.map(({row,key,object})=>{
       let candidates=[];try{const parsed=JSON.parse(row?.course_code_candidates_json||"[]");if(Array.isArray(parsed))candidates=parsed.filter(v=>typeof v==="string").slice(0,12);}catch(_){}
       const id=String(row?.id||("r2-"+crypto.createHash("sha256").update(key).digest("hex").slice(0,32)));
