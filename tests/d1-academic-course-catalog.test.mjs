@@ -16,6 +16,11 @@ test("student academic catalogue authenticates with the new Auth project and rea
   assert.match(handler, /Course visibility is independent of student profile completion/);
   assert.match(handler, /return new Set\(courseIds\.map\(String\)\)/);
   assert.match(handler, /source: "d1\+turso"/);
+  assert.match(handler, /async function d1All\(env, sql, args = \[\]\)/);
+  assert.match(handler, /const courseRows = await d1All\(env/);
+  assert.match(handler, /const allRows = await d1All\(env/);
+  assert.doesNotMatch(handler, /function levelsForCourse/);
+  assert.match(handler, /offering_levels: \[\.\.\.new Set\(offeringLevels\.get\(id\) \|\| \[\]\)\]/);
   assert.doesNotMatch(handler, /SUPABASE_URL \|\|/);
 });
 
