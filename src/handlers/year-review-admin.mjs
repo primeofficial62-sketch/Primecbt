@@ -10,14 +10,15 @@ function streakLength(days){const sorted=[...new Set(days)].sort();let best=0,cu
 async function buildAward(db,year){
  const existing=await db.prepare("SELECT status FROM prime_student_year_awards WHERE award_year=?").bind(year).first();
  if(existing?.status==="published")throw new Error("Published award snapshots are immutable.");
- const [students,attempts,lessons,checkins,revisions]=await Promise.all([
+ const [students,attempts,lessons,checkins,revisions,lifetimeRows]=await Promise.all([
   all(db,"SELECT p.auth_user_id,p.display_name,p.matriculation_number,d.name AS department FROM student_profiles p LEFT JOIN departments d ON d.id=p.department_id WHERE p.deleted_at IS NULL ORDER BY p.auth_user_id"),
   all(db,"SELECT auth_user_id,course_code,score_percent,question_count,ended_at FROM permanent_exam_attempts WHERE status='submitted' AND ended_at>=? AND ended_at<? AND score_percent BETWEEN 0 AND 100 ORDER BY ended_at",[year+"-01-01T00:00:00.000Z",(year+1)+"-01-01T00:00:00.000Z"]),
   all(db,"SELECT user_id,completed_at FROM learning_progress WHERE completed=1 AND completed_at>=? AND completed_at<?",[year+"-01-01",(year+1)+"-01-01"]),
   all(db,"SELECT auth_user_id,checkin_date FROM daily_checkins WHERE checkin_date>=? AND checkin_date<?",[year+"-01-01",(year+1)+"-01-01"]),
-  all(db,"SELECT user_id,last_reviewed_at FROM ai_revision_cards WHERE last_reviewed_at>=? AND last_reviewed_at<?",[year+"-01-01T00:00:00.000Z",(year+1)+"-01-01T00:00:00.000Z"])
+  all(db,"SELECT user_id,last_reviewed_at FROM ai_revision_cards WHERE last_reviewed_at>=? AND last_reviewed_at<?",[year+"-01-01T00:00:00.000Z",(year+1)+"-01-01T00:00:00.000Z"]),
+  all(db,"SELECT auth_user_id,COUNT(*) AS n FROM permanent_exam_attempts WHERE status='submitted' AND score_percent BETWEEN 0 AND 100 GROUP BY auth_user_id")
  ]);
- const attemptsBy=groupRows(attempts,"auth_user_id"),lessonsBy=groupRows(lessons,"user_id"),checkinsBy=groupRows(checkins,"auth_user_id"),revisionsBy=groupRows(revisions,"user_id");
+ const attemptsBy=groupRows(attempts,"auth_user_id"),lessonsBy=groupRows(lessons,"user_id"),checkinsBy=groupRows(checkins,"auth_user_id"),revisionsBy=groupRows(revisions,"user_id"),lifetimeBy=new Map(lifetimeRows.map(row=>[row.auth_user_id,Number(row.n)||0]));
  const ranking=[];
  for(const p of students){
   const user=p.auth_user_id,tests=attemptsBy.get(user)||[],lp=lessonsBy.get(user)||[],ci=checkinsBy.get(user)||[],rc=revisionsBy.get(user)||[];
@@ -38,8 +39,8 @@ async function buildAward(db,year){
   const score=round(performance*.4+consistency*.25+completion*.2+improvement*.15);
   const byCourse=new Map();
   for(const x of valid){const course=x.course_code||"Course";const entry=byCourse.get(course)||{course,total:0,tests:0};entry.total+=Number(x.score_percent);entry.tests++;byCourse.set(course,entry);}
-  const lifetime=await db.prepare("SELECT COUNT(*) AS n FROM permanent_exam_attempts WHERE auth_user_id=? AND status='submitted' AND score_percent BETWEEN 0 AND 100").bind(user).first();
-  ranking.push({user_id:user,name:p.display_name||"Student",student_id:p.matriculation_number||"",department:p.department||"",tests_completed:valid.length,lifetime_tests_completed:Number(lifetime?.n)||valid.length,average_score:avg,best_score:scores.length?Math.max(...scores):null,active_study_days:uniqueDays.length,longest_study_streak:streakLength(uniqueDays),questions_answered:valid.reduce((n,x)=>n+(Number(x.question_count)||0),0),first_half_average:firstAvg,second_half_average:secondAvg,improvement_points:firstAvg===null||secondAvg===null?null:round(secondAvg-firstAvg),components:{test_performance:round(performance),consistency:round(consistency),completed_tests:round(completion),improvement:round(improvement)},score,eligible,data_quality_flags:[...(valid.length<5?["fewer_than_5_completed_tests"]:[]),...(uniqueDays.length<5?["fewer_than_5_active_study_days"]:[]),...(!p.matriculation_number?["missing_student_id"]:[])] ,strongest_courses:[...byCourse.values()].sort((a,b)=>b.total/b.tests-a.total/a.tests).slice(0,3).map(x=>({course:x.course,average_score:round(x.total/x.tests),tests:x.tests}))});
+  const lifetime=Number(lifetimeBy.get(user))||valid.length;
+  ranking.push({user_id:user,name:p.display_name||"Student",student_id:p.matriculation_number||"",department:p.department||"",tests_completed:valid.length,lifetime_tests_completed:lifetime,average_score:avg,best_score:scores.length?Math.max(...scores):null,active_study_days:uniqueDays.length,longest_study_streak:streakLength(uniqueDays),questions_answered:valid.reduce((n,x)=>n+(Number(x.question_count)||0),0),first_half_average:firstAvg,second_half_average:secondAvg,improvement_points:firstAvg===null||secondAvg===null?null:round(secondAvg-firstAvg),components:{test_performance:round(performance),consistency:round(consistency),completed_tests:round(completion),improvement:round(improvement)},score,eligible,data_quality_flags:[...(valid.length<5?["fewer_than_5_completed_tests"]:[]),...(uniqueDays.length<5?["fewer_than_5_active_study_days"]:[]),...(!p.matriculation_number?["missing_student_id"]:[])] ,strongest_courses:[...byCourse.values()].sort((a,b)=>b.total/b.tests-a.total/a.tests).slice(0,3).map(x=>({course:x.course,average_score:round(x.total/x.tests),tests:x.tests}))});
  }
  ranking.sort((a,b)=>Number(b.eligible)-Number(a.eligible)||b.score-a.score||(b.average_score??-1)-(a.average_score??-1)||b.active_study_days-a.active_study_days||b.tests_completed-a.tests_completed||a.user_id.localeCompare(b.user_id));
  ranking.forEach((row,index)=>row.rank=index+1);
