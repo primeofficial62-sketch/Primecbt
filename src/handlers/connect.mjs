@@ -17,6 +17,18 @@ async function authenticate(request,env){
 const uuid=()=>crypto.randomUUID();
 const sha256Hex=async value=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))).map(x=>x.toString(16).padStart(2,"0")).join("");
 const validId=v=>/^[0-9a-f-]{36}$/i.test(String(v||""));
+export async function getPublicConnectInvitePreview(db, token) {
+ const value=String(token||"");
+ if(!/^[a-f0-9]{64}$/i.test(value))return null;
+ const tokenHash=await sha256Hex(value);
+ return db.prepare(`SELECT g.name,substr(COALESCE(g.description,''),1,240) AS description,COALESCE(g.cover_image_url,'') AS image
+  FROM connect_group_invites i JOIN connect_groups g ON g.id=i.group_id
+  WHERE i.token_hash=? AND i.revoked_at IS NULL AND g.is_active=1
+   AND (i.expires_at IS NULL OR i.expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+   AND (i.max_uses IS NULL OR i.use_count<i.max_uses)
+  LIMIT 1`).bind(tokenHash).first();
+}
+
 async function isMember(db,groupId,userId){
  return !!(await db.prepare("SELECT 1 FROM connect_group_members WHERE group_id=? AND user_id=?").bind(groupId,userId).first());
 }
