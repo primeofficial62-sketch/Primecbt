@@ -269,17 +269,19 @@ test("automatic payment refunds unwind stacked referral grants and exclude fully
 });
 
 
-test("check-in admin dashboard aggregates full history in SQL instead of truncating at 50,000 rows", () => {
+test("check-in admin dashboard aggregates full history in D1 SQL instead of truncating rows", () => {
   const admin = read("../api/admin.js");
-  const migration = read("../supabase/migrations/20261227171146_prime_checkin_admin_aggregate_dashboard.sql");
-  assert.ok(admin.includes("/rest/v1/rpc/prime_get_checkin_admin_dashboard"));
+  const migration = read("../migrations/0024_daily_checkins.sql");
   const checkinAdmin = admin.slice(admin.indexOf('async checkin_admin_get'), admin.indexOf('async checkin_admin_config_set'));
-  assert.ok(checkinAdmin.includes('/rest/v1/rpc/prime_get_checkin_admin_dashboard'));
-  assert.doesNotMatch(checkinAdmin, /offset<50000/);
-  assert.ok(migration.includes("count(distinct user_id)"));
-  assert.ok(migration.includes("Africa/Lagos"));
-  assert.ok(migration.includes("longest_streak"));
+  assert.ok(checkinAdmin.includes('FROM daily_checkins'));
+  assert.ok(checkinAdmin.includes('COUNT(DISTINCT CASE'));
+  assert.ok(checkinAdmin.includes('GROUP BY d.auth_user_id'));
+  assert.ok(checkinAdmin.includes('ROW_NUMBER() OVER'));
+  assert.ok(checkinAdmin.includes('longest_streak'));
+  assert.doesNotMatch(checkinAdmin, /rpc\\/prime_get_checkin_admin_dashboard|offset<50000/);
+  assert.ok(migration.includes('UNIQUE (auth_user_id, checkin_date)'));
 });
+
 
 
 test("referral rewards require verified student accounts and catch a prior verified paid purchase", () => {
