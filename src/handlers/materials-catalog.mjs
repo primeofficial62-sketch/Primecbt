@@ -72,7 +72,6 @@ export async function handleMaterialsCatalog(request,env){
       let metadata={};try{metadata=JSON.parse(row?.metadata_json||"{}");}catch(_){}
       const levels=new Set(String(row?.offering_levels||"").split(",").map(value=>String(value||"").trim()).filter(value=>/^[1-6]00$/.test(value)));
       if(Array.isArray(metadata.offering_levels))for(const value of metadata.offering_levels){const match=String(value||"").match(/(?:^|\D)([1-6])00(?:\s*(?:L|LEVEL))?(?:$|\D)/i);if(match)levels.add(String(Number(match[1])*100));}
-      const codeMatch=String(row?.course_code||"").match(/(?:^|\D)([1-6])\d{2}(?:\D|$)/);if(!levels.size&&codeMatch)levels.add(String(Number(codeMatch[1])*100));
       return {
         id,title:String(row?.title||displayTitle(key)).replace(/\s+/g," ").trim().slice(0,180),
         file_url:"/api/material-pdf/"+encodeURIComponent(key)+"?s="+signRead(secret,key),
