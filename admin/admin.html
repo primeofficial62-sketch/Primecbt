@@ -4113,8 +4113,10 @@ if (f.size > 95 * 1024 * 1024) { st.textContent = 'That document is over 95 MB. 
       afterEdit: function (oldRow, data) { syncCourseChange(oldRow, data); },
       beforeSave: function (data, row) { return checkCourseUnique(data, row); },
       sort: function (r) { return (r.code || r.title || '') + ' ' + (r.title || ''); },
+      prepare: function () { return lookup('institutions', 'name'); },
       tools: [{ label: 'Merge duplicates', icon: 'refresh', run: function (done) { mergeDuplicateCourses(done); } }],
       fields: [
+        { key: 'institution_id', label: 'Institution', type: 'select', lookup: 'institutions', lookupLabel: 'name', required: true },
         { key: 'title', label: 'Course title', type: 'text', required: true, ph: 'e.g. General Chemistry' },
         { key: 'code', label: 'Course code', type: 'text', ph: 'e.g. CHM101' },
         { key: 'description', label: 'Description', type: 'textarea' }
