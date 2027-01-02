@@ -19,8 +19,10 @@ test("student academic catalogue authenticates with the new Auth project and rea
   assert.match(handler, /async function d1All\(env, sql, args = \[\]\)/);
   assert.match(handler, /const courseRows = await d1All\(env/);
   assert.match(handler, /const allRows = await d1All\(env/);
-  assert.doesNotMatch(handler, /function levelsForCourse/);
-  assert.match(handler, /offering_levels: \[\.\.\.new Set\(offeringLevels\.get\(id\) \|\| \[\]\)\]/);
+  assert.match(handler, /function metadataOfferingLevels\(row\)/);
+  assert.match(handler, /metadata\.offering_levels/);
+  assert.match(handler, /offering_levels: \[\.\.\.new Set\(\[\.\.\.\(offeringLevels\.get\(id\) \|\| \[\]\), \.\.\.metadataOfferingLevels\(row\)\]\)\]/);
+  assert.doesNotMatch(handler, /String\(row\.course_code\)\.match/);
   assert.doesNotMatch(handler, /SUPABASE_URL \|\|/);
 });
 
