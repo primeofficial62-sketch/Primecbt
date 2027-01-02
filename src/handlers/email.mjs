@@ -247,7 +247,7 @@ async function sendStaffApplicationNotice(cfg, applicationId, expectedUserId) {
     throw new Error("Pending staff application not found.");
   }
   if (application.notification_sent_at) return { already_sent: true };
-  if (!cfg.staffNotifyEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cfg.staffNotifyEmail)) {
+  if (!cfg.staffNotifyEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cfg.staffNotifyEmail)) {
     throw new Error("STAFF_APPLICATION_NOTIFY_EMAIL is not configured.");
   }
   if (!cfg.brevoKey || !brevoSender(cfg.from)) throw new Error("Brevo transactional email is not configured.");
